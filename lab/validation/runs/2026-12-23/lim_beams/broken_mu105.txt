@@ -1,0 +1,9 @@
+# separate run, 24 December 2026: broken_engine.mjs mu105 --n 600000 --seed 6017, first form of tools/co60_broad.mjs (part 2 of the rule only)
+case mu105, arguments --n 600000 --seed 6017
+free air (lines): engine's own 0.038978 MeV/g per photon/cm2, NIST mu_en/rho 0.037053, engine/NIST 1.0520
+cobalt-60 broad beam (lines): water 50 cm deep, mirrored edges, 600000 histories in 10 batches, seed 6017  (239 s)
+TAR lines 5 cm: 1.011 +- 0.003; with k = 0.985: 1.026; with NIST mu_en/rho: 1.063; reference 1.020 (-0.9 %, with k +0.6 %); tolerance 2 %: inside
+TAR lines 10 cm: 0.883 +- 0.003; with k = 0.985: 0.896; with NIST mu_en/rho: 0.929; reference 0.890 (-0.8 %, with k +0.7 %); tolerance 2 %: inside
+TAR lines 15 cm: 0.746 +- 0.004; with k = 0.985: 0.757; with NIST mu_en/rho: 0.785; reference 0.760 (-1.8 %, with k -0.3 %); tolerance 3 %: inside
+all three depths inside the tolerance
+exit 0

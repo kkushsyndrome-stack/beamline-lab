@@ -1,6 +1,6 @@
 /* Beamline Lab: a guided practical on the Monte Carlo bench with the trainee's own depth curve (src/panels.js).
  * The numeric answers are reproduced by tools/t_bench_tut.mjs from the bench itself: scene "pdd" (6 MV, point source 100 cm from the surface,
- * a 5 cm strip beam that scatters like a 10 x 10 cm2 field). The values are this program's, from its own transport; the 6 million histories of
+ * a 5 cm strip beam that scatters like an 8.5 x 8.5 cm2 field). The values are this program's, from its own transport; the 6 million histories of
  * a full run were used by tools/truth_pdd.out, the test uses fewer and a wider tolerance. */
 (function () {
   'use strict';
@@ -11,7 +11,7 @@
     modules: ['photonbeams'], needs: 'What percentage depth dose is, and how TPR20,10 specifies beam quality.',
     steps: [
       { h: 'Run the measurement', go: ['bench-pdd', 'Open the depth dose bench'],
-        body: '<p>The bench holds a water phantom and a 6 MV point source 100 cm from its surface. The beam is a 5 cm strip, which scatters like a 10 × 10 cm² field. Press <b>Run</b> and let at least a million histories accumulate: the blue curve in <b>Dose along the beam</b> fills in and its shaded band, one standard uncertainty from the spread between batches of histories, narrows roughly as one over the square root of the count.</p><p>Read the dose at 10 cm from the tiles under the chart.</p>',
+        body: '<p>The bench holds a water phantom and a 6 MV point source 100 cm from its surface. The beam is a 5 cm strip, which scatters like a square field of about 8.5 × 8.5 cm². Press <b>Run</b> and let at least a million histories accumulate: the blue curve in <b>Dose along the beam</b> fills in and its shaded band, one standard uncertainty from the spread between batches of histories, narrows roughly as one over the square root of the count.</p><p>Read the dose at 10 cm from the tiles under the chart.</p>',
         ask: { q: 'What is the dose at 10 cm depth, as a percentage of the maximum?', ans: 66.3, tol: 2, unit: '%', why: '<p>About 66%, close to the typical 67% quoted for a 6 MV beam in a 10 × 10 cm² field. This is the value after 6 million histories (the bench’s full run); a shorter run scatters by a percent or so, which is what the band shows.</p>' } },
       { h: 'Beam quality from the same curve',
         body: '<p>Beam quality is specified by the ratio of the doses at 20 cm and 10 cm depth: TPR<sub>20,10</sub> ≈ 1.2661 × (D<sub>20</sub> ÷ D<sub>10</sub>) − 0.0595. Read the two doses from the tiles, take their ratio, and work out the quality index.</p>',

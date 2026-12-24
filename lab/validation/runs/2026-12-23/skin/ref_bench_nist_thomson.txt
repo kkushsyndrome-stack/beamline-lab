@@ -1,0 +1,16 @@
+ref_line_photon bench: 2400000 histories, seed 231228, deposit nist, coherent thomson
+Line source of Ir-192 along z, 1 cm under the surface. side: top 5 mm, distance sideways; down: straight below the source.
+side 1 cm: surface/water in the 14 cm bench 0.9425 +- 0.0003; in unlimited water 0.9237 +- 0.0003; bench with surface / unlimited water 0.9171 +- 0.0003; bench water / unlimited water 0.9730 +- 0.0001
+down 1 cm: surface/water in the 14 cm bench 0.9752 +- 0.0001; in unlimited water 0.9611 +- 0.0001; bench with surface / unlimited water 0.9528 +- 0.0002; bench water / unlimited water 0.9770 +- 0.0001
+side 2 cm: surface/water in the 14 cm bench 0.9058 +- 0.0006; in unlimited water 0.8738 +- 0.0006; bench with surface / unlimited water 0.8620 +- 0.0006; bench water / unlimited water 0.9517 +- 0.0002
+down 2 cm: surface/water in the 14 cm bench 0.9614 +- 0.0002; in unlimited water 0.9367 +- 0.0002; bench with surface / unlimited water 0.9176 +- 0.0002; bench water / unlimited water 0.9544 +- 0.0002
+side 3 cm: surface/water in the 14 cm bench 0.8699 +- 0.0006; in unlimited water 0.8243 +- 0.0006; bench with surface / unlimited water 0.8063 +- 0.0006; bench water / unlimited water 0.9269 +- 0.0003
+down 3 cm: surface/water in the 14 cm bench 0.9527 +- 0.0004; in unlimited water 0.9190 +- 0.0004; bench with surface / unlimited water 0.8850 +- 0.0005; bench water / unlimited water 0.9289 +- 0.0004
+side 4 cm: surface/water in the 14 cm bench 0.8403 +- 0.0006; in unlimited water 0.7797 +- 0.0006; bench with surface / unlimited water 0.7539 +- 0.0007; bench water / unlimited water 0.8971 +- 0.0005
+down 4 cm: surface/water in the 14 cm bench 0.9464 +- 0.0005; in unlimited water 0.9047 +- 0.0006; bench with surface / unlimited water 0.8510 +- 0.0007; bench water / unlimited water 0.8992 +- 0.0005
+side 5 cm: surface/water in the 14 cm bench 0.8167 +- 0.0009; in unlimited water 0.7394 +- 0.0008; bench with surface / unlimited water 0.7040 +- 0.0008; bench water / unlimited water 0.8620 +- 0.0006
+down 5 cm: surface/water in the 14 cm bench 0.9429 +- 0.0004; in unlimited water 0.8939 +- 0.0006; bench with surface / unlimited water 0.8149 +- 0.0007; bench water / unlimited water 0.8642 +- 0.0006
+side 6 cm: surface/water in the 14 cm bench 0.8025 +- 0.0011; in unlimited water 0.7045 +- 0.0011; bench with surface / unlimited water 0.6546 +- 0.0011; bench water / unlimited water 0.8157 +- 0.0009
+down 6 cm: surface/water in the 14 cm bench 0.9418 +- 0.0005; in unlimited water 0.8859 +- 0.0006; bench with surface / unlimited water 0.7722 +- 0.0008; bench water / unlimited water 0.8199 +- 0.0007
+PROFILE {"histories":2400000,"seed":231228,"deposit":"nist","coherent":"thomson","bins":{"side 1":[0.94252,0.00027],"down 1":[0.97517,0.00011],"side 1.5":[0.92415,0.00043],"down 1.5":[0.96778,0.00014],"side 2":[0.90575,0.00056],"down 2":[0.96144,0.00024],"side 2.5":[0.88751,0.00065],"down 2.5":[0.95653,0.00031],"side 3":[0.86992,0.00062],"down 3":[0.95274,0.00039],"side 3.5":[0.85534,0.00078],"down 3.5":[0.94961,0.00038],"side 4":[0.84032,0.00063],"down 4":[0.94644,0.00046],"side 4.5":[0.82434,0.00134],"down 4.5":[0.9447,0.00046],"side 5":[0.81672,0.00088],"down 5":[0.94293,0.00043],"side 5.5":[0.80841,0.00119],"down 5.5":[0.94265,0.00053],"side 6":[0.8025,0.00114],"down 6":[0.94184,0.00048]}}
+time 40 s, processor time 15 s

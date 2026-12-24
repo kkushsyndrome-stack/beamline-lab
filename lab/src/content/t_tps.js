@@ -3,7 +3,7 @@
  * answer is reproduced by tools/t_tpstut.mjs with BL.tps and BL.tpscalc, with the exact settings the step gives.
  * Doses in the steps are cGy for the monitor units shown in the plan (100 MU a beam unless said), with the plan's
  * "Normalise to" set to Nothing, so that a number does not depend on a prescription. Every field is a strip in a
- * two-dimensional slice: a strip of width w behaves like a square field of side 2w. All values are those of this
+ * two-dimensional slice: these pages count a strip of width w as a square field of side 2w (a real strip is nearer 1.7w: D-21). All values are those of this
  * teaching model (the numbers move a little when the beam models or kernels are refitted), never of a real machine.
  */
 (function () {
@@ -25,7 +25,7 @@
     modules: ['tpsalgorithms'], needs: 'The idea of electronic equilibrium, and that an algorithm may be correction-based or model-based.',
     steps: [
       { h: 'Open the scenario and read the patient', go: ['tps-lung', 'Open the lung scenario'],
-        body: '<p>You have been asked whether a planning system that is still in use for lung treatments may be used for a 2.4 cm tumour that sits in the middle of the lung. The patient model is a digital thorax (no patient data). One 6 MV beam arrives at gantry 320 and the field is 4 cm wide (a strip of width 4 cm acts like an 8 cm square field in this two-dimensional teaching model). The algorithm starts as pencil-beam convolution.</p>' + NORM + '<p>Hover over the lung beside the tumour and read the relative electron density that the CT calibration gives it.</p>',
+        body: '<p>You have been asked whether a planning system that is still in use for lung treatments may be used for a 2.4 cm tumour that sits in the middle of the lung. The patient model is a digital thorax (no patient data). One 6 MV beam arrives at gantry 320 and the field is 4 cm wide (the pages count a 4 cm strip as an 8 cm square field; a real strip of that width is nearer 7 cm, see D-21 in the Validation centre). The algorithm starts as pencil-beam convolution.</p>' + NORM + '<p>Hover over the lung beside the tumour and read the relative electron density that the CT calibration gives it.</p>',
         ask: { q: 'What relative electron density does the lung have beside the tumour?', ans: 0.26, tol: 0.04, why: '<p>About 0.26, a typical value for inflated lung (the CT number is near −740 HU). Remember it: the lung is a quarter as dense as water, so an electron set in motion in it travels about four times as far sideways as it would in water.</p>' } },
       { h: 'Calculate with the pencil beam',
         body: '<p>Under <b>Algorithm</b> keep <b>Pencil-beam convolution</b> and press Calculate. In the panel <b>Dose-area histogram</b>, below the pictures, the table lists Min, Mean, Max and D95 of each structure. Read the minimum dose of the <b>Tumour</b>.</p><p>The pencil beam stretches each pencil along its own ray with the density it crosses, so it gets the attenuation of the primary beam right. Its sideways spread of electrons and scatter stays that of water, whatever the density.</p>',
@@ -82,10 +82,10 @@
     modules: ['beamdata', 'smallfields', 'tpsqa'], needs: 'The output factor and why the focal spot is partly hidden by the collimator in a very small field.',
     steps: [
       { h: 'Reference output for a 10 cm field', go: ['tps-sourcesize', 'Open the source-size scenario'],
-        body: '<p>You have inherited a beam model and want to know whether its small-field output is trustworthy. ' + NORM + '</p><p>Algorithm: <b>Collapsed-cone superposition</b>. Set the <b>Field width</b> of the beam to <b>5 cm</b> (a strip of width 5 cm acts like a 10 cm square field) and calculate. Hover over the isocentre marker (depth 10 cm in the water tank).</p>',
+        body: '<p>You have inherited a beam model and want to know whether its small-field output is trustworthy. ' + NORM + '</p><p>Algorithm: <b>Collapsed-cone superposition</b>. Set the <b>Field width</b> of the beam to <b>5 cm</b> (the pages count a 5 cm strip as a 10 cm square field, see D-21 in the Validation centre) and calculate. Hover over the isocentre marker (depth 10 cm in the water tank).</p>',
         ask: { q: 'What dose does the isocentre receive from 100 MU in the 5 cm wide strip?', ans: 78.8, tol: 6, unit: 'cGy', why: '<p>About 79 cGy. It is the reference for the output factor: the dose per monitor unit of a smaller field divided by that of the reference field, at the same depth.</p>' } },
       { h: 'The 1 cm field',
-        body: '<p>Set the width to <b>0.5 cm</b> (a 1 cm square equivalent) and calculate. The field is now comparable with the focal spot of the source.</p>',
+        body: '<p>Set the width to <b>0.5 cm</b> (the pages count it as a 1 cm square) and calculate. The field is now comparable with the focal spot of the source.</p>',
         ask: { q: 'What is the output factor of the 0.5 cm strip, its dose at the isocentre divided by that of the 5 cm strip?', ans: 0.214, tol: 0.03, why: '<p>About 0.21. Three effects add up: the loss of lateral electron equilibrium, the hiding of part of the source behind the collimator, and the little scatter a tiny field receives. The size of the last two depends on the source size in the model, which is what you change next.</p>' } },
       { h: 'Triple the source size',
         body: '<p>Open <b>Physics settings</b>, group <b>Source and geometry</b>, and note the commissioned <b>Effective source size</b> shown beside the setting. Type three times that value and calculate for the 0.5 cm strip. Then set the width to 5 cm and calculate once more. Compare the isocentre doses with the commissioned ones.</p>',

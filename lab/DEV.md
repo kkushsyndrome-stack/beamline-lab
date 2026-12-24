@@ -59,7 +59,7 @@ Run everything from the `lab` folder:
   only if you touched the engine or the bench).
 - `node tools/run_tests.mjs` runs every `tools/t_*.mjs`, the question-bank check and the smoke test, two at a time, one
   line per test. Cross-links are strict by default (a broken link fails the smoke test); `--strict` is accepted and
-  changes nothing; `--loose` turns broken links into notes; `--full` adds the three physics suites; `--list` prints
+  changes nothing; `--loose` turns broken links into notes; `--full` adds the three physics suites and the skin check (`tools/skin_paired.mjs`, BM-SKIN-001); `--list` prints
   what would run; `--no-build` skips the `node build.mjs` the runner otherwise runs first (CI builds before it); a word without dashes filters by file name (`node tools/run_tests.mjs beams`). The runner keeps only
   the last three lines of each test: run a failing test on its own to see all of it.
 - `node tools/t_release.mjs` checks that the version is the same everywhere (it is set only in `lab/VERSION`), that
@@ -114,8 +114,8 @@ Keep one plug-in file under about 150 KB; split into `name.js`, `name_data.js` i
   To embed the full interactive bench (canvas, tools, instruments) see how `src/chamber.js` and `src/linac.js` do it:
   `BL.bench.mount(el); BL.bench.load(scene); const off = BL.instruments(BL.bench, box, ['depth', 'profile']);` and in
   `leave`: `off(); BL.bench.unmount();`. Scene fields are listed at the top of `src/labs.js`.
-  The engine is a 2D slice (uniform in z) with 3D directions: a strip beam scatters like a square of about twice its
-  width. Coherent (Rayleigh) scattering is sampled with an approximate angular distribution (atomic form factors are not carried; the engine header gives the approximation), and there is no fluorescence. Say so where it matters.
+  The engine is a 2D slice (uniform in z) with 3D directions: at 10 cm depth a photon strip scatters like a square of
+  about 1.7 times its width with cobalt-60 and 6 MV (1.9 to 2 at 2 cm, 1.4 at 20 cm) and 1.4 to 1.6 at 18 MV (`tools/strip_square.mjs`, D-05). Coherent (Rayleigh) scattering is sampled with an approximate angular distribution (atomic form factors are not carried; the engine header gives the approximation), and there is no fluorescence. Say so where it matters.
 
 ## 4. Look and feel
 

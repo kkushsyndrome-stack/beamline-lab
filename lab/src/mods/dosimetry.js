@@ -1,8 +1,8 @@
 /* Beamline Lab reference dosimetry: an output calibration in a simulated bunker, with the IAEA TRS-398 and AAPM TG-51 worksheets.
    Pure calculations are in BL.dosimetry (no page needed); the page is at the bottom of the file.
    Protocol data: TRS-398 (2000 edition: Eqs. for k_TP, k_pol, k_s, Tables 9, 13, 14 NE 2571 row) and AAPM TG-51 (1999) with its
-   2014 photon addendum, exactly as listed in the project's reference_checks.md (read on 1 December 2026). TRS-398 Rev. 1 (2024) could
-   not be read, so it is not used. Chamber radii and calibration factors are typical, not from any certificate.
+   2014 photon addendum, exactly as listed in the project's reference_checks.md (read on 1 December 2026). TRS-398 Rev. 1 (2024) is
+   not used. Chamber radii and calibration factors are typical, not from any certificate.
    The simulated "bunker" is a model: it is for teaching the method, not for calibrating a machine. */
 (function () {
   'use strict';
@@ -1026,7 +1026,7 @@
         if (V.prev && c.data !== 'own') kids.push(BL.ui.button({ id: 'dos-restore', label: 'Bring back the last session', icon: 'reset', kind: 'quiet', size: 'small', title: workWords(V.prev) + ', ' + nameOf(V.prev.S.beamId), onClick: bringBack }));
         const mc = BL.machines && BL.machines.forBeam ? BL.machines.forBeam(c.beam) : null;
         if (bm) kids.push(BL.ui.disclosure('About this beam', h('p', { class: 'ui-hint', id: 'dos-beaminfo', text: (mc ? mc.vendor === 'Generic' ? mc.model : mc.vendor + ' ' + mc.model : 'Generic') + ', SAD ' + (bm.sad || 100) + ' cm. ' + (bm.matched || '') }), { id: 'dos-beamabout', open: !!V.aboutBeam, onToggle: o => { V.aboutBeam = o; } }));
-        if (c.data !== 'own') kids.push(h('p', { class: 'ui-hint', text: 'Session ' + S.seed + '. Data edition: ' + (c.protocol === 'tg51' ? 'TG-51 (1999) with the 2014 photon addendum.' : 'TRS-398, 2000 edition (Rev. 1, 2024, could not be read).') }));
+        if (c.data !== 'own') kids.push(h('p', { class: 'ui-hint', text: 'Session ' + S.seed + '. Data edition: ' + (c.protocol === 'tg51' ? 'TG-51 (1999) with the 2014 photon addendum.' : 'TRS-398, 2000 edition (not yet checked against Rev. 1, 2024).') }));
         fill(G.session, kids);
       }
       function railSetup() {
@@ -1265,7 +1265,7 @@
         if (V.aboutFor === V.cfg.protocol && wb.about.firstChild) return;
         V.aboutFor = V.cfg.protocol; BL.clear(wb.about);
         wb.about.appendChild(h('div', { id: 'dos-ref' }, h('h4', { text: (V.cfg.protocol === 'tg51' ? 'TG-51 and its 2014 addendum' : 'TRS-398, 2000 edition') + ': the equations and data used here' }), h('ul', { class: 'prose small' }, EQ[V.cfg.protocol].map(x => h('li', { html: x }))),
-          h('p', { class: 'small dim', text: V.cfg.protocol === 'tg51' ? 'Sources: Almond et al., Med Phys 26 (1999) 1847; McEwen et al., Med Phys 41 (2014) 041501, as listed in the project’s reference checks. The values were read from the documents, not from memory.' : 'Source: IAEA Technical Reports Series No. 398 (2000), as listed in the project’s reference checks. TRS-398 Rev. 1 (2024) could not be opened (the IAEA site refuses automated access), so the 2000 data are used and the revised chamber table may differ. The TRS-398 electron tables were not read: the electron worksheet uses the TG-51 k′R50 and k_ecal data in the same structure.' })));
+          h('p', { class: 'small dim', text: V.cfg.protocol === 'tg51' ? 'Sources: Almond et al., Med Phys 26 (1999) 1847; McEwen et al., Med Phys 41 (2014) 041501, as listed in the project’s reference checks. The values were read from the documents, not from memory.' : 'Source: IAEA Technical Reports Series No. 398 (2000), as listed in the project’s reference checks. The data are those of TRS-398 (2000); the revised chamber table (Rev. 1, 2024) was not checked and may differ. The TRS-398 electron tables were not read: the electron worksheet uses the TG-51 k′R50 and k_ecal data in the same structure.' })));
         wb.about.appendChild(h('p', { class: 'small', text: 'Chamber radii and calibration coefficients are typical, not from any certificate. Electron readings in the cross-calibration are shown already corrected for temperature, pressure, polarity and recombination.' })); wb.about.appendChild(BL.ui.notice({ id: 'dos-about-notice' }));
         wb.about.appendChild(h('div', { id: 'dos-mr' }, h('h4', { text: 'MR-linac reference dosimetry (1.5 T, 7 MV)' }),
           h('p', { class: 'small', text: 'In a magnetic field the response of an ionisation chamber changes with the orientation of the chamber axis relative to the field, because the field bends the secondary electrons. The usual formalism is kept and a factor k_B,Q is multiplied in: D = M N_D,w k_Q k_B,Q. There is no single averaged k_B,Q: the published values depend on the chamber type and orientation.' }),

@@ -1,0 +1,14 @@
+The runs of RULE.txt repeated on 24 December 2026, from 06:04, with the same seeds and tools/strip_square.mjs of sha256
+d55b6b57947e68cf10ed96f98280ffee61a0a81b689bd2eb8473440d53ccc9a3.
+Every line compared with the recorded file; only the CPU time is left out. This shows where the record comes from; it is no new evidence.
+the same  check.txt (check 52000): 5 lines, 0 differ
+the same  co60.txt (co60 1000000 52001): 49 lines, 0 differ
+the same  mv6.txt (mv6 1000000 52002): 40 lines, 0 differ
+the same  mv18.txt (mv18 800000 52003): 41 lines, 0 differ
+the same  e12.txt (e12 200000 52004): 13 lines, 0 differ
+the same  kv30.txt (kv30 500000 52005): 10 lines, 0 differ
+the same  kv50.txt (kv50 500000 52006): 10 lines, 0 differ
+the same  kv100.txt (kv100 500000 52007): 10 lines, 0 differ
+the same  wrong_co60.txt (co60 200000 52008 z0.9): 50 lines, 0 differ
+the same  wrong_mv18.txt (mv18 200000 52009 z0.9): 42 lines, 0 differ
+the same  wrong_e12.txt (e12 20000 52010 z0.9): 14 lines, 0 differ

@@ -423,7 +423,7 @@
         : ['k<sub>TP</sub> = [(273.2 + T) ÷ 293.2] × [101.3 ÷ P]', 'k<sub>pol</sub> = (|M<sup>+</sup>| + |M<sup>−</sup>|) ÷ (2M)', 'k<sub>s</sub> = 2.337 − 3.636 (M<sub>1</sub>/M<sub>2</sub>) + 2.299 (M<sub>1</sub>/M<sub>2</sub>)² for a pulsed beam with V<sub>1</sub>/V<sub>2</sub> = 2',
           'TPR<sub>20,10</sub> = 1.2661 × PDD<sub>20,10</sub> − 0.0595', 'k<sub>Q</sub> for this chamber type against TPR<sub>20,10</sub>: 0.62 → 0.998, 0.65 → 0.995, 0.68 → 0.993, 0.70 → 0.991, 0.72 → 0.989, 0.74 → 0.986, 0.76 → 0.982, 0.78 → 0.975, 0.80 → 0.969 (interpolate)', 'D<sub>w,Q</sub> = M<sub>Q</sub> N<sub>D,w</sub> k<sub>Q</sub>, with M<sub>Q</sub> = M k<sub>TP</sub> k<sub>s</sub> k<sub>pol</sub> k<sub>elec</sub>'];
       box.ref.appendChild(h('ul', { class: 'prose small' }, li.map(x => h('li', { html: x }))));
-      box.ref.appendChild(para('small dim', 'Checked against the protocols on 1 December 2026. The 2024 revision of TRS-398 could not be read and its chamber data may differ. Not for clinical use.'));
+      box.ref.appendChild(para('small dim', 'Checked against the protocols on 1 December 2026. They have not been checked against the 2024 revision of TRS-398, whose chamber data may differ. Not for clinical use.'));
       draw();
     }
     function chip(k) { const e = st.entries[k] || {}; BL.clear(chips[k]); if (e.ok === true) chips[k].appendChild(U.badge('agrees', 'good')); else if (e.ok === false) chips[k].appendChild(U.badge('check again', 'bad')); }

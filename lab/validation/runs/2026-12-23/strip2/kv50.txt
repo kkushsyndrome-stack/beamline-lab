@@ -1,0 +1,10 @@
+kv50: 500000 histories, seed 52006, 2 s of CPU; engine sha256 (LF) 8c2a977fafd08768
+PASS symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %: 1 cm +0.09 +- 0.65; 2 cm -0.02 +- 0.62; 3 cm +0.13 +- 0.54; 5 cm +0.39 +- 0.50; 10 cm +0.08 +- 0.38; 20 cm -0.14 +- 0.21 (limit 3 standard errors)
+dose at surface, strip of 0.443 D over circle of diameter D, minus 1, %: 1 cm +1.5 +- 0.3; 2 cm +1.2 +- 0.3; 3 cm -0.4 +- 0.2; 5 cm -1.4 +- 0.3; 10 cm -4.0 +- 0.2
+dose at 2 cm, strip of 0.443 D over circle of diameter D, minus 1, %: 1 cm +4.1 +- 0.2; 2 cm +2.1 +- 0.2; 3 cm +0.1 +- 0.2; 5 cm -3.3 +- 0.2; 10 cm -6.6 +- 0.1
+dose at 5 cm, strip of 0.443 D over circle of diameter D, minus 1, %: 1 cm +7.3 +- 0.2; 2 cm +6.5 +- 0.2; 3 cm +4.3 +- 0.2; 5 cm -1.2 +- 0.3; 10 cm -9.1 +- 0.1
+dose at 2 cm as % of the surface, strip minus circle, points: 1 cm +1.9 +- 0.3; 2 cm +0.7 +- 0.3; 3 cm +0.4 +- 0.2; 5 cm -1.7 +- 0.3; 10 cm -2.7 +- 0.3
+dose at 5 cm as % of the surface, strip minus circle, points: 1 cm +2.2 +- 0.1; 2 cm +2.3 +- 0.2; 3 cm +2.2 +- 0.2; 5 cm +0.1 +- 0.2; 10 cm -3.6 +- 0.2
+width of the strip with the dose of the circle at surface, over D: 1 cm 0.360 +- 0.014; 2 cm 0.397 +- 0.009; 3 cm 0.455 +- 0.008; 5 cm 0.487 +- 0.012; 10 cm 0.585 +- 0.007
+width of the strip with the dose of the circle at 2 cm, over D: 1 cm 0.338 +- 0.005; 2 cm 0.398 +- 0.004; 3 cm 0.441 +- 0.003; 5 cm 0.501 +- 0.003; 10 cm 0.578 +- 0.002
+width of the strip with the dose of the circle at 5 cm, over D: 1 cm 0.314 +- 0.004; 2 cm 0.357 +- 0.003; 3 cm 0.390 +- 0.003; 5 cm 0.457 +- 0.003; 10 cm 0.565 +- 0.002

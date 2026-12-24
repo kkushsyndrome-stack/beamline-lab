@@ -1,6 +1,7 @@
 // Runs every section's own test (tools/t_*.mjs), the question-bank check and the smoke test, two at a time,
 // and prints one line per test.   node tools/run_tests.mjs [--full] [--loose] [--list] [--no-build] [name-filter]
-//   --full    also the three physics suites (test_engine.mjs, test_lab.mjs, test_levels.mjs; slow)
+//   --full    also the three physics suites (test_engine.mjs, test_lab.mjs, test_levels.mjs; slow) and the skin check
+//             (skin_paired.mjs, BM-SKIN-001: recorded histories, seed and reference)
 //   --loose   the smoke test reports broken cross-links as notes (strict is the default; --strict is still accepted)
 //   --list    print the tests that would run, and run none
 //   --no-build  skip the `node build.mjs` that otherwise runs first (several tests read the built page; CI builds before it calls this)
@@ -11,12 +12,14 @@ import { pathToFileURL } from 'node:url';
 import { lab } from './files.mjs';
 
 export const PHYSICS = ['test_engine.mjs', 'test_lab.mjs', 'test_levels.mjs'];
-// The list of [command, arguments, name] for the given arguments.
+const SKIN = ['tools/skin_paired.mjs', '12000000', '231226', 'validation/runs/2026-12-23/skin/ref_bench_engine.txt'];
+// The list of [command, arguments, name, minutes allowed (15 if left out)] for the given arguments.
 export function testList(args) {
   const full = args.includes('--full'), loose = args.includes('--loose'), filt = args.find(a => !a.startsWith('--'));
   const tests = readdirSync(join(lab, 'tools')).filter(f => /^t_.*\.mjs$/.test(f) && (!filt || f.includes(filt))).map(f => ['node', ['tools/' + f], f]);
   tests.push(['node', ['tools/check_bank.mjs'], 'check_bank'], ['node', ['tools/smoke.mjs'].concat(loose ? ['--loose'] : []), 'smoke']);
   if (full) for (const f of PHYSICS) if (!filt || f.includes(filt)) tests.push(['node', [f], f]);
+  if (full && (!filt || 'skin_paired.mjs'.includes(filt))) tests.push(['node', SKIN, 'skin_paired.mjs', 40]);
   return tests;
 }
 
@@ -33,7 +36,7 @@ async function main() {
       const t0 = Date.now(), p = spawn(t[0], t[1], { cwd: lab });
       let log = '';
       p.stdout.on('data', d => { log += d; }); p.stderr.on('data', d => { log += d; });
-      const kill = setTimeout(() => { p.kill(); log += '\nTIMED OUT after 15 minutes'; }, 900000);
+      const min = t[3] || 15, kill = setTimeout(() => { p.kill(); log += '\nTIMED OUT after ' + min + ' minutes'; }, min * 60000);
       p.on('close', code => { clearTimeout(kill); out.push({ name: t[2], code, s: (Date.now() - t0) / 1000, tail: log.trim().split('\n').slice(-3).join(' | ') }); res(); });
     });
   }

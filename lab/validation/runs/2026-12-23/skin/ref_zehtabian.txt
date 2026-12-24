@@ -1,0 +1,16 @@
+ref_line_photon zehtabian: 1920000 histories, seed 231223, deposit nist, coherent cone
+Point Ir-192 source in a 30 cm cube of water; deficit of g(r), 100 (1 - g/g_centre), g normalised at 1 cm, sideways at the depth of the source.
+ok   V(28,2) source 2 cm under the face, r 2 cm: deficit 0.92 +- 0.02 %, published 0.97 %, difference -0.05
+ok   V(28,2) source 2 cm under the face, r 3 cm: deficit 2.28 +- 0.03 %, published 2.37 %, difference -0.09
+ok   V(28,2) source 2 cm under the face, r 4 cm: deficit 3.96 +- 0.04 %, published 3.91 %, difference +0.05
+ok   V(28,2) source 2 cm under the face, r 5 cm: deficit 5.77 +- 0.04 %, published 5.78 %, difference -0.01
+info V(28,2) source 2 cm under the face, r 6 cm: deficit 7.80 +- 0.06 %, published 7.63 %, difference +0.17
+info V(28,2) source 2 cm under the face, r 7 cm: deficit 9.69 +- 0.07 %, published 9.61 %, difference +0.08
+info V(25,5) source 5 cm under the face, r 2 cm: deficit 0.25 +- 0.01 %, published 0.29 %, difference -0.04
+info V(25,5) source 5 cm under the face, r 3 cm: deficit 0.65 +- 0.01 %, published 0.70 %, difference -0.05
+info V(25,5) source 5 cm under the face, r 4 cm: deficit 1.16 +- 0.02 %, published 1.19 %, difference -0.03
+info V(25,5) source 5 cm under the face, r 5 cm: deficit 1.82 +- 0.03 %, published 1.79 %, difference +0.03
+info V(25,5) source 5 cm under the face, r 6 cm: deficit 2.52 +- 0.04 %, published 2.44 %, difference +0.08
+info V(25,5) source 5 cm under the face, r 7 cm: deficit 3.22 +- 0.04 %, published 3.20 %, difference +0.02
+validation passed: 4 of 4 within 0.3 percentage points (V(28,2), 2 to 5 cm)
+time 286 s, processor time 4 s

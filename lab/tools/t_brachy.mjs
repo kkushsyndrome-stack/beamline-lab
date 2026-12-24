@@ -202,13 +202,14 @@ function fmtT(m) { return m.trak.toFixed(2) + ' uGy m2'; }
   const t0 = Date.now(), job = X.beyondJob({ kind: 'shield', nuc: 'ir192', thick: 3 }, 400000, 4); while (job.step(2000) < 1);
   const prof = X.beyondProfiles(job, { kind: 'shield' }), dn = prof[0].pts.find(p => p[0] === 2)[1], up = prof[1].pts.find(p => p[0] === 2)[1];
   ok('3 mm tungsten behind the source cuts the dose on that side to less than 40%, and the open side stays within 15% of 1', dn < 0.4 && up > 0.85 && up < 1.15, 'shielded ' + dn.toFixed(3) + ', open ' + up.toFixed(3) + ', ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
-  // D-17: regression only, no sourced reference (search: validation/runs/2026-12-15/d17/SEARCH.md). The gate on side2 is the
+  // D-17: regression only. This run is too noisy to test the value (one run: sd 0.033): tools/skin_paired.mjs does that against
+  // a second photon code (BM-SKIN-001), but without the air cells and the electrons, which are used here. The gate on side2 is the
   // ten-seed mean +- 3 single-run standard deviations: mean 0.9224, sd 0.0330 at 400000 histories, seeds 24 to 33
   // (validation/runs/2026-12-15/d17/skin_remeasure.txt; same numbers in validation/runs/2026-12-14/after_coh/coh_counterfactual.txt).
   const SIDE2_LO = 0.9224 - 3 * 0.0330, SIDE2_HI = 0.9224 + 3 * 0.0330;
   const jb = X.beyondJob({ kind: 'skin', nuc: 'ir192', depth: 1.0 }, 400000, 4); while (jb.step(2000) < 1);
   const pbs = X.beyondProfiles(jb, { kind: 'skin', depth: 1.0 }), side2 = pbs[0].pts.find(p => p[0] === 2)[1], down2 = pbs[1].pts.find(p => p[0] === 2)[1], side3 = pbs[0].pts.find(p => p[0] === 3)[1];
-  ok('near the skin surface the dose in the top 5 mm falls below the water value, by more than it does straight down (regression only, no sourced reference (D-17): side 2 cm within 0.9224 +- 3 x 0.0330)', side2 >= SIDE2_LO && side2 <= SIDE2_HI && side3 < 0.95 && down2 > side2, 'surface layer 2 cm ' + side2.toFixed(3) + ', 3 cm ' + side3.toFixed(3) + '; straight down 2 cm ' + down2.toFixed(3));
+  ok('near the skin surface the dose in the top 5 mm falls below the water value, by more than it does straight down (regression only; the value is tested by tools/skin_paired.mjs (D-17): side 2 cm within 0.9224 +- 3 x 0.0330)', side2 >= SIDE2_LO && side2 <= SIDE2_HI && side3 < 0.95 && down2 > side2, 'surface layer 2 cm ' + side2.toFixed(3) + ', 3 cm ' + side3.toFixed(3) + '; straight down 2 cm ' + down2.toFixed(3));
   const ja = X.beyondJob({ kind: 'air', nuc: 'i125', air: 1.5 }, 400000, 4); while (ja.step(2000) < 1);
   const pa = X.beyondProfiles(ja, { kind: 'air', air: 1.5 })[0].pts, ra = pa.find(p => p[0] >= 2.5);
   const jc = X.beyondJob({ kind: 'air', nuc: 'ir192', air: 1.5 }, 400000, 4); while (jc.step(2000) < 1);
@@ -242,7 +243,12 @@ ok('page: the well-chamber scan gives a result', /\d/.test(text('#br-c-sk')) && 
 app.click('#br-c-new'); app.pump(2);
 app.visit('brachy-seeds'); app.pump(2); pick('br-l-nuc', 'pd103'); app.pump(2);
 ok('page: the seed tool reports a number of seeds', /\d/.test(text('#br-l-n')), text('#br-l-n'));
-app.visit('brachy-shielded'); app.pump(2); app.click('#br-mc-run');
+app.visit('brachy-shielded'); app.pump(2);
+ok('page: the note says that plain water is the 14 cm bench, not the unlimited water of TG-43', /only 14 cm across/.test(app.text('#view')) && !/exactly what TG-43 gives/.test(app.text('#view')), '');
+pick('br-mc-kind', 'skin'); app.pump(2);
+ok('page: near the skin, the shortfall is given for the bench and for unlimited water, as for an endless line of sources', /For this endless line of sources/.test(app.text('#view')) && !/10% to 25%/.test(app.text('#view')), '');
+pick('br-mc-kind', 'shield'); app.pump(2);
+app.click('#br-mc-run');
 const t1 = Date.now(); await app.until(() => /Done/.test(text('#br-mc-prog')), 90000);
 ok('page: the Monte Carlo demonstration runs to the end', /Done/.test(text('#br-mc-prog')), ((Date.now() - t1) / 1000).toFixed(0) + ' s');
 app.click('#brachy-tab-safety'); app.pump(2); app.click('#br-sf-0-0'); app.pump(2); app.click('#br-sf-1-0'); app.pump(2); app.click('#br-sf-2-1'); app.pump(2); app.click('#br-sf-3-0'); app.pump(2);

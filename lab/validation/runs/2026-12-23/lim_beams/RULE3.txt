@@ -1,0 +1,11 @@
+Third set of runs. Written 24 December 2026 before any of them was started. New seeds; the rule of BM-CO60-002 is unchanged.
+
+A. broken_engine.mjs mu105 --n 3000000 --seed 61004 (every photon cross-section 5 % too high)
+   Question: does part 3 of the rule (dose relative to 0.6 cm) see this error, or only part 1? Reported as it comes.
+   Known beforehand: part 1 fails (1.052). A shorter run of the first form of the tool passed part 2 (seed 6017).
+   Estimate of the reviewer for part 3: -1.4, -1.6 and -2.2 %, which would pass.
+B. pdd_field.py lines 6000000 62001 and pdd_field.py unit 6000000 62002 (separate photon calculation, 10 x 10 cm2)
+   Check: the "lines" run agrees with the earlier one (59.83 +- 0.05 % and TPR20,10 0.5882 +- 0.0006, seed 11) within
+   3 combined standard errors. Reported as it comes: what the spectrum of a real unit changes. Known beforehand: about
+   -0.8 points, from separate runs of the lines and of the rest of the spectrum.
+C. Without random numbers: broken_engine.mjs stop10, nodensity, airI95 (sw_air). Known: 1.1324, 1.1345, 1.1507.

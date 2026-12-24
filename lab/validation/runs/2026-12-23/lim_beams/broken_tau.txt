@@ -1,0 +1,13 @@
+case tau105, arguments --n 1000000 --seed 63001
+free air (lines): engine's own 0.037122 MeV/g per photon/cm2, NIST mu_en/rho 0.037053, engine/NIST 1.0019
+free air, engine against NIST: tolerance 1 %: inside
+cobalt-60 broad beam (lines): water 50 cm deep, mirrored edges, 1000000 histories in 10 batches, seed 63001  (94 s)
+TAR lines 0.6 cm: 1.134 +- 0.005; with k = 0.985: 1.151; reference 1.080 (+5.0 %, with k +6.6 %); not judged
+TAR lines 5 cm: 1.063 +- 0.003; with k = 0.985: 1.079; with NIST mu_en/rho: 1.065; reference 1.020 (+4.2 %, with k +5.8 %); tolerance 2 %: OUTSIDE
+TAR lines 10 cm: 0.924 +- 0.003; with k = 0.985: 0.938; with NIST mu_en/rho: 0.926; reference 0.890 (+3.8 %, with k +5.4 %); tolerance 2 %: OUTSIDE
+TAR lines 15 cm: 0.778 +- 0.003; with k = 0.985: 0.790; with NIST mu_en/rho: 0.779; reference 0.760 (+2.4 %, with k +3.9 %); tolerance 3 %: OUTSIDE
+dose lines 5 cm over 0.6 cm: 0.938 +- 0.004; reference 0.944 (-0.7 %); tolerance 2 %: inside
+dose lines 10 cm over 0.6 cm: 0.815 +- 0.003; reference 0.824 (-1.1 %); tolerance 2 %: inside
+dose lines 15 cm over 0.6 cm: 0.686 +- 0.004; reference 0.704 (-2.5 %); tolerance 3 %: inside
+3 comparison(s) outside the tolerance
+exit 1

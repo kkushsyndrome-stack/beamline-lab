@@ -1,0 +1,17 @@
+# python pdd_field.py unit 6000000 62002 | 2026-12-24 | 8c2a977fafd08768 engine sha256 (LF line ends)
+unit: 6000000 photons, seed 62002, CPU 85 s; mean mu 0.0652 per cm; free air 0.03306 MeV/g
+ 5 x  5 cm, SSD 100: depth dose at 10 cm 53.8884 +- 0.0512 %, at 20 cm 25.2120 +- 0.0346 %
+10 x 10 cm, SSD 100: depth dose at 10 cm 59.1459 +- 0.0668 %, at 20 cm 29.7990 +- 0.0399 %
+15 x 15 cm, SSD 100: depth dose at 10 cm 62.0154 +- 0.0650 %, at 20 cm 32.9733 +- 0.0451 %
+20 x 20 cm, SSD 100: depth dose at 10 cm 63.7959 +- 0.0672 %, at 20 cm 35.1489 +- 0.0481 %
+tissue-air ratio at 0.5 cm, side 10.05 cm: 1.0267 +- 0.0004
+tissue-air ratio at 10.0 cm, side 11.00 cm: 0.7275 +- 0.0007
+tissue-air ratio at 10.0 cm, side 10.00 cm: 0.7168 +- 0.0007
+tissue-air ratio at 20.0 cm, side 10.00 cm: 0.4141 +- 0.0005
+tissue-air ratio at 20.0 cm, side 12.00 cm: 0.4362 +- 0.0006
+0 x 0: depth dose at 10 cm 44.94 %
+TPR20,10, 10 x 10 cm at the point: 0.5778 +- 0.0010
+depth 0.625 cm: tissue-air ratio (kerma) 10 x 10 1.0245 +- 0.0003; 122 x 122 1.0898 +- 0.0004; endless 1.0901 +- 0.0004; endless over 122 x 122: +0.03 %
+depth 5.000 cm: tissue-air ratio (kerma) 10 x 10 0.8994 +- 0.0005; 122 x 122 1.0202 +- 0.0005; endless 1.0207 +- 0.0005; endless over 122 x 122: +0.06 %
+depth 10.000 cm: tissue-air ratio (kerma) 10 x 10 0.7168 +- 0.0007; 122 x 122 0.8922 +- 0.0009; endless 0.8930 +- 0.0009; endless over 122 x 122: +0.09 %
+depth 15.000 cm: tissue-air ratio (kerma) 10 x 10 0.5489 +- 0.0006; 122 x 122 0.7581 +- 0.0008; endless 0.7590 +- 0.0008; endless over 122 x 122: +0.13 %

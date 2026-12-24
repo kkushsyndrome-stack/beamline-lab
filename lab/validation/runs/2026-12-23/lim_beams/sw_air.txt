@@ -1,0 +1,13 @@
+# node tools/sw_air.mjs | 2026-12-24 | v24.19.0 | sha256(src/engine.js, LF line ends) 8c2a977fafd0876826f5cdc1621a71f9c5bd37316262688e2d91e082d44c71fd
+sw_air engine definition: I(water) 75 eV, cut-off 30 keV, no track ends: 1.1301
+sw_air published definition: I(water) 75 eV, cut-off 10 keV, with track ends: 1.1327
+sw_air published cut-off: I(water) 75 eV, cut-off 10 keV, no track ends: 1.1321
+sw_air engine definition: I(water) 78 eV, cut-off 30 keV, no track ends: 1.1245
+sw_air published definition: I(water) 78 eV, cut-off 10 keV, with track ends: 1.1264
+sw_air published definition, spectrum of a real unit: I(water) 75 eV, cut-off 10 keV, with track ends: 1.1330
+check, class II form: engine definition 1.1300, published definition 1.1326
+half the grid: published definition 1.1327
+definition alone, (ii) over (i) at 75 eV: +0.23 %; 78 against 75 eV: -0.56 %
+track ends alone, at 10 keV and 75 eV: +0.06 %
+published definition at 75 eV against 1.133: -0.02 %; tolerance 0.5 %: inside
+# exit 0

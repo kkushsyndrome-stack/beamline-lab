@@ -1,0 +1,380 @@
+check: engine sha256 (LF) 8c2a977fafd08768, seed 52000, 40000 histories per beam
+check: PASS co60: 0 of 64000 cells differ between the engine as it is and the patched engine; next random number the same; 5 cm strip, MeV: at 5 cm 2655.894 and 2655.894, at 10 cm 1980.736 and 1980.736, at 20 cm 1267.211 and 1267.211; largest difference of any strip 4.7e-15
+check: PASS mv6: 0 of 64000 cells differ between the engine as it is and the patched engine; next random number the same; 5 cm strip, MeV: at 5 cm 3257.283 and 3257.283, at 10 cm 2698.457 and 2698.457, at 20 cm 1749.251 and 1749.251; largest difference of any strip 2.0e-15
+check: PASS mv18: 0 of 64000 cells differ between the engine as it is and the patched engine; next random number the same; 5 cm strip, MeV: at 5 cm 6419.677 and 6419.677, at 10 cm 5721.159 and 5721.159, at 20 cm 4448.111 and 4448.111; largest difference of any strip 3.0e-15
+check: PASS e12: 0 of 64000 cells differ between the engine as it is and the patched engine; next random number the same; 5 cm strip, MeV: at 5 cm 12836.169 and 12836.169, at 10 cm 96.233 and 96.233, at 20 cm 35.970 and 35.970; largest difference of any strip 3.5e-6
+co60: co60: 1000000 histories, seed 52001, 45 s of CPU; engine sha256 (LF) 8c2a977fafd08768
+co60: PASS symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %: 1 cm -0.05 +- 0.09; 2 cm -0.05 +- 0.12; 3 cm -0.00 +- 0.12; 5 cm +0.05 +- 0.12; 10 cm +0.08 +- 0.06; 20 cm +0.05 +- 0.04 (limit 3 standard errors)
+co60: PASS TAR ratio at 5 cm, square 5 cm over 10 cm: 0.950 +- 0.000 against 0.938 (+1.2 %, limit 2 %)
+co60: PASS TAR ratio at 5 cm, square 15 cm over 10 cm: 1.029 +- 0.000 against 1.035 (-0.6 %, limit 2 %)
+co60: PASS TAR ratio at 5 cm, square 20 cm over 10 cm: 1.049 +- 0.000 against 1.058 (-0.8 %, limit 2 %)
+co60: PASS TAR ratio at 5 cm, square 25 cm over 10 cm: 1.064 +- 0.000 against 1.071 (-0.6 %, limit 2 %)
+co60: PASS TAR ratio at 10 cm, square 5 cm over 10 cm: 0.903 +- 0.001 against 0.895 (+0.9 %, limit 2 %)
+co60: PASS TAR ratio at 10 cm, square 15 cm over 10 cm: 1.059 +- 0.001 against 1.066 (-0.6 %, limit 2 %)
+co60: PASS TAR ratio at 10 cm, square 20 cm over 10 cm: 1.099 +- 0.001 against 1.107 (-0.7 %, limit 2 %)
+co60: PASS TAR ratio at 10 cm, square 25 cm over 10 cm: 1.127 +- 0.001 against 1.137 (-0.9 %, limit 2 %)
+co60: PASS TAR ratio at 20 cm, square 5 cm over 10 cm: 0.850 +- 0.001 against 0.847 (+0.4 %, limit 2 %)
+co60: PASS TAR ratio at 20 cm, square 15 cm over 10 cm: 1.115 +- 0.001 against 1.124 (-0.8 %, limit 2 %)
+co60: PASS TAR ratio at 20 cm, square 20 cm over 10 cm: 1.202 +- 0.002 against 1.218 (-1.3 %, limit 2 %)
+co60: PASS TAR ratio at 20 cm, square 25 cm over 10 cm: 1.267 +- 0.002 against 1.282 (-1.2 %, limit 2 %)
+co60: quality index TPR20,10 (10 x 10 cm at the depth of the point): 0.590 +- 0.004; Table 6.5 gives 0.572 (not judged, D-10)
+co60: the same ratio for a strip 5 cm wide, minus that of 10 x 10 cm: +0.002 +- 0.001
+co60: square with the 10 cm dose of a rectangle 2 x 40 cm: 3.93 +- 0.02 cm; published mean of four beams 4.1 cm (outside the rule: no electron equilibrium)
+co60: PASS square with the 10 cm dose of a rectangle 4 x 40 cm: 6.845 +- 0.025 against 6.500 (+5.3 %, limit 10 %)
+co60: PASS square with the 10 cm dose of a rectangle 6 x 40 cm: 9.659 +- 0.026 against 9.200 (+5.0 %, limit 10 %)
+co60: PASS square with the 10 cm dose of a rectangle 10 x 40 cm: 14.846 +- 0.033 against 15.600 (-4.8 %, limit 10 %)
+co60: PASS square with the 10 cm dose of a rectangle 20 x 40 cm: 25.795 +- 0.054 against 25.600 (+0.8 %, limit 10 %)
+co60: side of the square with the dose of the strip at 5 cm, over w: 1 cm 2.00 +- 0.01; 2 cm 1.80 +- 0.01; 3 cm 1.72 +- 0.01; 5 cm 1.68 +- 0.01; 10 cm 1.59 +- 0.01; 20 cm 1.44 +- 0.00
+co60: side of the square with the dose of the strip at 10 cm, over w: 1 cm 2.26 +- 0.01; 2 cm 1.99 +- 0.01; 3 cm 1.83 +- 0.01; 5 cm 1.69 +- 0.01; 10 cm 1.55 +- 0.00; 20 cm 1.43 +- 0.00
+co60: side of the square with the dose of the strip at 20 cm, over w: 1 cm 2.66 +- 0.03; 2 cm 2.24 +- 0.01; 3 cm 2.04 +- 0.01; 5 cm 1.84 +- 0.01; 10 cm 1.60 +- 0.00; 20 cm 1.42 +- 0.00
+co60: the same at 10 cm from the published scatter pencils (co60): 1 cm 3.12; 2 cm 2.30; 3 cm 1.96; 5 cm 1.67; 10 cm 1.51; 20 cm 1.29
+co60: dose at 10 cm, strip over square of the same w, minus 1, %: 1 cm +6.5 +- 0.1; 2 cm +8.2 +- 0.1; 3 cm +8.8 +- 0.1; 5 cm +8.5 +- 0.1; 10 cm +6.6 +- 0.0; 20 cm +3.9 +- 0.0
+co60: relative output at 10 cm, square over 10 x 10: 1 cm 0.760 +- 0.001; 2 cm 0.800 +- 0.001; 3 cm 0.835 +- 0.001; 5 cm 0.896 +- 0.001; 10 cm 1.000 +- 0.000; 20 cm 1.104 +- 0.001
+co60: relative output at 10 cm, strip over 10 x 10: 1 cm 0.809 +- 0.001; 2 cm 0.866 +- 0.001; 3 cm 0.909 +- 0.001; 5 cm 0.972 +- 0.001; 10 cm 1.066 +- 0.000; 20 cm 1.148 +- 0.001
+co60: depth dose at 5 cm, SSD 100, strip, %: 1 cm 73.4 +- 0.5; 2 cm 76.2 +- 0.5; 3 cm 78.0 +- 0.6; 5 cm 80.3 +- 0.6; 10 cm 82.9 +- 0.6; 20 cm 84.8 +- 0.6
+co60: depth dose at 5 cm, SSD 100, square, %: 1 cm 71.1 +- 0.5; 2 cm 73.5 +- 0.5; 3 cm 75.5 +- 0.5; 5 cm 78.1 +- 0.6; 10 cm 81.3 +- 0.6; 20 cm 83.8 +- 0.6
+co60: depth dose at 5 cm, strip minus square, points: 1 cm +2.3 +- 0.0; 2 cm +2.6 +- 0.0; 3 cm +2.6 +- 0.0; 5 cm +2.2 +- 0.0; 10 cm +1.6 +- 0.0; 20 cm +1.0 +- 0.0
+co60: depth dose at 10 cm, SSD 100, strip, %: 1 cm 49.9 +- 0.3; 2 cm 52.9 +- 0.3; 3 cm 55.2 +- 0.4; 5 cm 58.6 +- 0.4; 10 cm 63.3 +- 0.4; 20 cm 67.1 +- 0.4
+co60: depth dose at 10 cm, SSD 100, square, %: 1 cm 47.2 +- 0.3; 2 cm 49.3 +- 0.3; 3 cm 51.3 +- 0.3; 5 cm 54.6 +- 0.3; 10 cm 60.2 +- 0.4; 20 cm 65.2 +- 0.4
+co60: depth dose at 10 cm, strip minus square, points: 1 cm +2.7 +- 0.0; 2 cm +3.6 +- 0.0; 3 cm +3.9 +- 0.1; 5 cm +3.9 +- 0.0; 10 cm +3.2 +- 0.0; 20 cm +1.9 +- 0.0
+co60: depth dose at 20 cm, SSD 100, strip, %: 1 cm 23.4 +- 0.2; 2 cm 25.6 +- 0.2; 3 cm 27.4 +- 0.2; 5 cm 30.3 +- 0.2; 10 cm 35.3 +- 0.2; 20 cm 40.3 +- 0.2
+co60: depth dose at 20 cm, SSD 100, square, %: 1 cm 21.4 +- 0.2; 2 cm 22.6 +- 0.2; 3 cm 23.8 +- 0.2; 5 cm 26.2 +- 0.2; 10 cm 31.1 +- 0.2; 20 cm 37.5 +- 0.2
+co60: depth dose at 20 cm, strip minus square, points: 1 cm +2.0 +- 0.0; 2 cm +3.0 +- 0.0; 3 cm +3.6 +- 0.0; 5 cm +4.2 +- 0.0; 10 cm +4.2 +- 0.0; 20 cm +2.9 +- 0.0
+co60: NOT JUDGED (D-10): depth dose at 10 cm, SSD 100, %, against Table 6.2: 5 x 5 cm 54.6 +- 0.3 against 53.3; 10 x 10 cm 60.2 +- 0.4 against 58.7; 15 x 15 cm 63.3 +- 0.4 against 61.6; 20 x 20 cm 65.2 +- 0.4 against 63.3
+co60: depth dose at 10 cm, strip minus square of 2 w, points: 1 cm +0.5 +- 0.0; 2 cm -0.1 +- 0.0; 3 cm -0.8 +- 0.0; 5 cm -1.6 +- 0.0; 10 cm -1.9 +- 0.0; 20 cm -1.6 +- 0.0
+co60: dose at 5 cm, square of 2 w over strip, minus 1, %: 1 cm -0.0 +- 0.0; 2 cm +0.9 +- 0.0; 3 cm +1.2 +- 0.0; 5 cm +1.4 +- 0.0; 10 cm +1.7 +- 0.0; 20 cm +1.8 +- 0.0
+co60: dose at 10 cm, square of 2 w over strip, minus 1, %: 1 cm -1.2 +- 0.1; 2 cm +0.2 +- 0.1; 3 cm +1.5 +- 0.1; 5 cm +2.8 +- 0.1; 10 cm +3.6 +- 0.0; 20 cm +3.1 +- 0.0
+co60: dose at 20 cm, square of 2 w over strip, minus 1, %: 1 cm -3.5 +- 0.1; 2 cm -2.2 +- 0.1; 3 cm -0.4 +- 0.1; 5 cm +2.8 +- 0.1; 10 cm +6.7 +- 0.1; 20 cm +6.6 +- 0.1
+co60: penumbra 20 to 80 % at 10 cm, mm, point source, strip: 1 cm 1.2 +- 0.0; 2 cm 1.3 +- 0.0; 3 cm 1.5 +- 0.0; 5 cm 1.7 +- 0.0; 10 cm 2.2 +- 0.0; 20 cm 2.6 +- 0.0
+co60: penumbra 20 to 80 % at 10 cm, mm, point source, square: 1 cm 1.0 +- 0.0; 2 cm 1.1 +- 0.0; 3 cm 1.2 +- 0.0; 5 cm 1.4 +- 0.0; 10 cm 1.7 +- 0.0; 20 cm 2.2 +- 0.0
+co60: penumbra 20 to 80 % at 10 cm, mm, point source, strip minus square: 1 cm +0.19 +- 0.00; 2 cm +0.25 +- 0.00; 3 cm +0.27 +- 0.00; 5 cm +0.35 +- 0.01; 10 cm +0.46 +- 0.01; 20 cm +0.41 +- 0.01
+co60: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, strip: 1 cm 5.2 +- 0.0; 2 cm 6.1 +- 0.0; 3 cm 6.4 +- 0.0; 5 cm 7.0 +- 0.0; 10 cm 7.9 +- 0.0; 20 cm 8.8 +- 0.0
+co60: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, square: 1 cm 4.8 +- 0.0; 2 cm 5.5 +- 0.0; 3 cm 5.7 +- 0.0; 5 cm 6.2 +- 0.0; 10 cm 7.0 +- 0.0; 20 cm 8.1 +- 0.0
+co60: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, strip minus square: 1 cm +0.41 +- 0.00; 2 cm +0.56 +- 0.01; 3 cm +0.68 +- 0.01; 5 cm +0.80 +- 0.01; 10 cm +0.84 +- 0.01; 20 cm +0.66 +- 0.01
+co60: ALL COMPARISONS PASSED
+mv6: mv6: 1000000 histories, seed 52002, 45 s of CPU; engine sha256 (LF) 8c2a977fafd08768
+mv6: PASS symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %: 1 cm +0.23 +- 0.12; 2 cm +0.02 +- 0.10; 3 cm +0.11 +- 0.08; 5 cm -0.00 +- 0.07; 10 cm +0.04 +- 0.04; 20 cm +0.07 +- 0.03 (limit 3 standard errors)
+mv6: quality index TPR20,10 (10 x 10 cm at the depth of the point): 0.671 +- 0.005
+mv6: the same ratio for a strip 5 cm wide, minus that of 10 x 10 cm: -0.001 +- 0.001
+mv6: PASS phantom scatter factor at 10 cm, square 5 cm: 0.928 +- 0.001 against 0.927 (+0.2 %, limit 2 %)
+mv6: PASS phantom scatter factor at 10 cm, square 14 cm: 1.035 +- 0.000 against 1.037 (-0.2 %, limit 2 %)
+mv6: PASS phantom scatter factor at 10 cm, square 20 cm: 1.069 +- 0.001 against 1.073 (-0.4 %, limit 2 %)
+mv6: PASS phantom scatter factor at 10 cm, square 26 cm: 1.093 +- 0.001 against 1.099 (-0.6 %, limit 2 %)
+mv6: square with the 10 cm dose of a rectangle 2 x 40 cm: 3.69 +- 0.02 cm; published mean of four beams 4.1 cm (outside the rule: no electron equilibrium)
+mv6: PASS square with the 10 cm dose of a rectangle 4 x 40 cm: 6.754 +- 0.023 against 6.500 (+3.9 %, limit 10 %)
+mv6: PASS square with the 10 cm dose of a rectangle 6 x 40 cm: 9.559 +- 0.032 against 9.200 (+3.9 %, limit 10 %)
+mv6: PASS square with the 10 cm dose of a rectangle 10 x 40 cm: 14.860 +- 0.048 against 15.600 (-4.7 %, limit 10 %)
+mv6: PASS square with the 10 cm dose of a rectangle 20 x 40 cm: 25.758 +- 0.046 against 25.600 (+0.6 %, limit 10 %)
+mv6: side of the square with the dose of the strip at 5 cm, over w: 1 cm 1.46 +- 0.01; 2 cm 1.74 +- 0.01; 3 cm 1.72 +- 0.01; 5 cm 1.68 +- 0.01; 10 cm 1.60 +- 0.01; 20 cm 1.44 +- 0.00
+mv6: side of the square with the dose of the strip at 10 cm, over w: 1 cm 1.57 +- 0.01; 2 cm 1.87 +- 0.01; 3 cm 1.80 +- 0.01; 5 cm 1.68 +- 0.01; 10 cm 1.56 +- 0.01; 20 cm 1.43 +- 0.00
+mv6: side of the square with the dose of the strip at 20 cm, over w: 1 cm 1.70 +- 0.02; 2 cm 2.11 +- 0.02; 3 cm 1.99 +- 0.01; 5 cm 1.80 +- 0.01; 10 cm 1.58 +- 0.01; 20 cm 1.43 +- 0.00
+mv6: the same at 10 cm from the published scatter pencils (mv6): 1 cm 3.02; 2 cm 2.24; 3 cm 1.91; 5 cm 1.64; 10 cm 1.58; 20 cm 1.36
+mv6: dose at 10 cm, strip over square of the same w, minus 1, %: 1 cm +7.6 +- 0.1; 2 cm +6.1 +- 0.1; 3 cm +6.3 +- 0.1; 5 cm +6.0 +- 0.1; 10 cm +4.7 +- 0.0; 20 cm +2.9 +- 0.0
+mv6: relative output at 10 cm, square over 10 x 10: 1 cm 0.768 +- 0.001; 2 cm 0.844 +- 0.001; 3 cm 0.876 +- 0.001; 5 cm 0.923 +- 0.001; 10 cm 1.000 +- 0.000; 20 cm 1.073 +- 0.001
+mv6: relative output at 10 cm, strip over 10 x 10: 1 cm 0.827 +- 0.001; 2 cm 0.895 +- 0.001; 3 cm 0.931 +- 0.001; 5 cm 0.979 +- 0.001; 10 cm 1.047 +- 0.000; 20 cm 1.104 +- 0.001
+mv6: depth dose at 5 cm, SSD 100, strip, %: 1 cm 82.5 +- 0.5; 2 cm 84.2 +- 0.5; 3 cm 85.3 +- 0.5; 5 cm 86.7 +- 0.5; 10 cm 88.3 +- 0.5; 20 cm 89.4 +- 0.6
+mv6: depth dose at 5 cm, SSD 100, square, %: 1 cm 80.8 +- 0.5; 2 cm 82.6 +- 0.5; 3 cm 83.7 +- 0.5; 5 cm 85.4 +- 0.5; 10 cm 87.3 +- 0.5; 20 cm 88.8 +- 0.5
+mv6: depth dose at 5 cm, strip minus square, points: 1 cm +1.7 +- 0.1; 2 cm +1.7 +- 0.0; 3 cm +1.6 +- 0.0; 5 cm +1.3 +- 0.0; 10 cm +0.9 +- 0.0; 20 cm +0.5 +- 0.2
+mv6: depth dose at 10 cm, SSD 100, strip, %: 1 cm 60.1 +- 0.4; 2 cm 62.3 +- 0.4; 3 cm 64.0 +- 0.4; 5 cm 66.6 +- 0.4; 10 cm 70.0 +- 0.4; 20 cm 72.6 +- 0.5
+mv6: depth dose at 10 cm, SSD 100, square, %: 1 cm 58.0 +- 0.4; 2 cm 59.6 +- 0.4; 3 cm 61.1 +- 0.4; 5 cm 63.7 +- 0.4; 10 cm 67.8 +- 0.4; 20 cm 71.3 +- 0.5
+mv6: depth dose at 10 cm, strip minus square, points: 1 cm +2.1 +- 0.1; 2 cm +2.7 +- 0.0; 3 cm +3.0 +- 0.0; 5 cm +2.9 +- 0.0; 10 cm +2.2 +- 0.0; 20 cm +1.3 +- 0.2
+mv6: depth dose at 20 cm, SSD 100, strip, %: 1 cm 32.8 +- 0.3; 2 cm 34.5 +- 0.3; 3 cm 36.1 +- 0.3; 5 cm 38.6 +- 0.3; 10 cm 42.7 +- 0.3; 20 cm 46.6 +- 0.4
+mv6: depth dose at 20 cm, SSD 100, square, %: 1 cm 31.1 +- 0.3; 2 cm 32.0 +- 0.3; 3 cm 33.0 +- 0.3; 5 cm 35.1 +- 0.3; 10 cm 39.4 +- 0.3; 20 cm 44.5 +- 0.3
+mv6: depth dose at 20 cm, strip minus square, points: 1 cm +1.7 +- 0.0; 2 cm +2.6 +- 0.0; 3 cm +3.1 +- 0.0; 5 cm +3.5 +- 0.0; 10 cm +3.3 +- 0.0; 20 cm +2.1 +- 0.1
+mv6: depth dose at 10 cm, strip minus square of 2 w, points: 1 cm +0.5 +- 0.1; 2 cm -0.2 +- 0.0; 3 cm -0.7 +- 0.0; 5 cm -1.2 +- 0.0; 10 cm -1.3 +- 0.0; 20 cm -1.1 +- 0.0
+mv6: dose at 5 cm, square of 2 w over strip, minus 1, %: 1 cm +3.0 +- 0.0; 2 cm +0.9 +- 0.0; 3 cm +1.0 +- 0.0; 5 cm +1.0 +- 0.0; 10 cm +1.2 +- 0.0; 20 cm +1.4 +- 0.0
+mv6: dose at 10 cm, square of 2 w over strip, minus 1, %: 1 cm +2.1 +- 0.1; 2 cm +0.6 +- 0.1; 3 cm +1.3 +- 0.1; 5 cm +2.2 +- 0.1; 10 cm +2.5 +- 0.0; 20 cm +2.3 +- 0.0
+mv6: dose at 20 cm, square of 2 w over strip, minus 1, %: 1 cm +0.3 +- 0.1; 2 cm -0.9 +- 0.1; 3 cm +0.2 +- 0.1; 5 cm +2.5 +- 0.1; 10 cm +4.8 +- 0.1; 20 cm +4.7 +- 0.0
+mv6: penumbra 20 to 80 % at 10 cm, mm, point source, strip: 1 cm 2.0 +- 0.0; 2 cm 2.3 +- 0.0; 3 cm 2.5 +- 0.0; 5 cm 2.8 +- 0.0; 10 cm 3.4 +- 0.0; 20 cm 3.8 +- 0.0
+mv6: penumbra 20 to 80 % at 10 cm, mm, point source, square: 1 cm 1.6 +- 0.0; 2 cm 1.9 +- 0.0; 3 cm 2.1 +- 0.0; 5 cm 2.4 +- 0.0; 10 cm 2.9 +- 0.0; 20 cm 3.5 +- 0.0
+mv6: penumbra 20 to 80 % at 10 cm, mm, point source, strip minus square: 1 cm +0.33 +- 0.00; 2 cm +0.35 +- 0.00; 3 cm +0.40 +- 0.01; 5 cm +0.47 +- 0.01; 10 cm +0.48 +- 0.01; 20 cm +0.38 +- 0.01
+mv6: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, strip: 1 cm 5.5 +- 0.0; 2 cm 6.4 +- 0.0; 3 cm 6.7 +- 0.0; 5 cm 7.1 +- 0.0; 10 cm 7.8 +- 0.0; 20 cm 8.3 +- 0.0
+mv6: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, square: 1 cm 5.1 +- 0.0; 2 cm 6.0 +- 0.0; 3 cm 6.2 +- 0.0; 5 cm 6.6 +- 0.0; 10 cm 7.2 +- 0.0; 20 cm 7.9 +- 0.0
+mv6: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, strip minus square: 1 cm +0.40 +- 0.01; 2 cm +0.43 +- 0.00; 3 cm +0.48 +- 0.01; 5 cm +0.54 +- 0.01; 10 cm +0.51 +- 0.01; 20 cm +0.39 +- 0.00
+mv6: ALL COMPARISONS PASSED
+mv18: mv18: 800000 histories, seed 52003, 45 s of CPU; engine sha256 (LF) 8c2a977fafd08768
+mv18: PASS symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %: 1 cm -0.12 +- 0.23; 2 cm -0.32 +- 0.14; 3 cm -0.36 +- 0.12; 5 cm -0.08 +- 0.06; 10 cm +0.00 +- 0.04; 20 cm +0.00 +- 0.02 (limit 3 standard errors)
+mv18: quality index TPR20,10 (10 x 10 cm at the depth of the point): 0.773 +- 0.008
+mv18: the same ratio for a strip 5 cm wide, minus that of 10 x 10 cm: -0.005 +- 0.001
+mv18: PASS phantom scatter factor at 10 cm, square 5 cm: 0.961 +- 0.001 against 0.949 (+1.3 %, limit 2 %)
+mv18: PASS phantom scatter factor at 10 cm, square 14 cm: 1.016 +- 0.000 against 1.019 (-0.3 %, limit 2 %)
+mv18: PASS phantom scatter factor at 10 cm, square 20 cm: 1.032 +- 0.000 against 1.038 (-0.6 %, limit 2 %)
+mv18: PASS phantom scatter factor at 10 cm, square 26 cm: 1.043 +- 0.000 against 1.052 (-0.9 %, limit 2 %)
+mv18: square with the 10 cm dose of a rectangle 2 x 40 cm: 2.82 +- 0.01 cm; published mean of four beams 4.1 cm (outside the rule: no electron equilibrium)
+mv18: PASS square with the 10 cm dose of a rectangle 4 x 40 cm: 6.056 +- 0.039 against 6.500 (-6.8 %, limit 10 %)
+mv18: PASS square with the 10 cm dose of a rectangle 6 x 40 cm: 9.313 +- 0.034 against 9.200 (+1.2 %, limit 10 %)
+mv18: PASS square with the 10 cm dose of a rectangle 10 x 40 cm: 14.745 +- 0.063 against 15.600 (-5.5 %, limit 10 %)
+mv18: PASS square with the 10 cm dose of a rectangle 20 x 40 cm: 25.841 +- 0.044 against 25.600 (+0.9 %, limit 10 %)
+mv18: side of the square with the dose of the strip at 5 cm, over w: 1 cm 1.44 +- 0.00; 2 cm 1.34 +- 0.01; 3 cm 1.37 +- 0.01; 5 cm 1.62 +- 0.01; 10 cm 1.60 +- 0.01; 20 cm 1.46 +- 0.00
+mv18: side of the square with the dose of the strip at 10 cm, over w: 1 cm 1.48 +- 0.00; 2 cm 1.41 +- 0.00; 3 cm 1.45 +- 0.01; 5 cm 1.59 +- 0.01; 10 cm 1.55 +- 0.01; 20 cm 1.44 +- 0.00
+mv18: side of the square with the dose of the strip at 20 cm, over w: 1 cm 1.53 +- 0.01; 2 cm 1.52 +- 0.01; 3 cm 1.61 +- 0.01; 5 cm 1.65 +- 0.01; 10 cm 1.56 +- 0.01; 20 cm 1.41 +- 0.01
+mv18: the same at 10 cm from the published scatter pencils (mv10): 1 cm 2.94; 2 cm 2.17; 3 cm 1.86; 5 cm 1.60; 10 cm 1.61; 20 cm 1.38
+mv18: the same at 10 cm from the published scatter pencils (mv25): 1 cm 2.52; 2 cm 1.89; 3 cm 1.64; 5 cm 1.46; 10 cm 1.63; 20 cm 1.32
+mv18: dose at 10 cm, strip over square of the same w, minus 1, %: 1 cm +14.7 +- 0.1; 2 cm +6.9 +- 0.1; 3 cm +4.4 +- 0.1; 5 cm +2.9 +- 0.0; 10 cm +2.1 +- 0.0; 20 cm +1.4 +- 0.0
+mv18: relative output at 10 cm, square over 10 x 10: 1 cm 0.681 +- 0.002; 2 cm 0.845 +- 0.001; 3 cm 0.911 +- 0.001; 5 cm 0.960 +- 0.001; 10 cm 1.000 +- 0.000; 20 cm 1.033 +- 0.000
+mv18: relative output at 10 cm, strip over 10 x 10: 1 cm 0.781 +- 0.001; 2 cm 0.904 +- 0.001; 3 cm 0.951 +- 0.001; 5 cm 0.987 +- 0.000; 10 cm 1.021 +- 0.000; 20 cm 1.047 +- 0.000
+mv18: depth dose at 5 cm, SSD 100, strip, %: 1 cm 94.5 +- 0.6; 2 cm 96.2 +- 0.4; 3 cm 97.1 +- 0.4; 5 cm 97.9 +- 0.4; 10 cm 98.3 +- 0.4; 20 cm 98.5 +- 0.4
+mv18: depth dose at 5 cm, SSD 100, square, %: 1 cm 92.3 +- 0.7; 2 cm 95.0 +- 0.5; 3 cm 96.4 +- 0.4; 5 cm 97.5 +- 0.4; 10 cm 98.1 +- 0.4; 20 cm 98.4 +- 0.4
+mv18: depth dose at 5 cm, strip minus square, points: 1 cm +2.2 +- 0.2; 2 cm +1.2 +- 0.1; 3 cm +0.8 +- 0.0; 5 cm +0.4 +- 0.0; 10 cm +0.2 +- 0.2; 20 cm +0.1 +- 0.0
+mv18: depth dose at 10 cm, SSD 100, strip, %: 1 cm 76.3 +- 0.5; 2 cm 78.6 +- 0.6; 3 cm 80.2 +- 0.6; 5 cm 81.8 +- 0.6; 10 cm 83.5 +- 0.7; 20 cm 84.7 +- 0.7
+mv18: depth dose at 10 cm, SSD 100, square, %: 1 cm 73.6 +- 0.6; 2 cm 76.4 +- 0.6; 3 cm 78.3 +- 0.6; 5 cm 80.4 +- 0.6; 10 cm 82.6 +- 0.6; 20 cm 84.1 +- 0.7
+mv18: depth dose at 10 cm, strip minus square, points: 1 cm +2.8 +- 0.2; 2 cm +2.3 +- 0.1; 3 cm +1.9 +- 0.1; 5 cm +1.4 +- 0.0; 10 cm +1.0 +- 0.1; 20 cm +0.5 +- 0.0
+mv18: depth dose at 20 cm, SSD 100, strip, %: 1 cm 48.6 +- 0.4; 2 cm 50.4 +- 0.4; 3 cm 51.8 +- 0.4; 5 cm 53.7 +- 0.4; 10 cm 56.6 +- 0.5; 20 cm 58.9 +- 0.5
+mv18: depth dose at 20 cm, SSD 100, square, %: 1 cm 46.4 +- 0.4; 2 cm 48.1 +- 0.4; 3 cm 49.4 +- 0.4; 5 cm 51.3 +- 0.4; 10 cm 54.6 +- 0.4; 20 cm 57.7 +- 0.5
+mv18: depth dose at 20 cm, strip minus square, points: 1 cm +2.2 +- 0.1; 2 cm +2.3 +- 0.1; 3 cm +2.4 +- 0.1; 5 cm +2.4 +- 0.0; 10 cm +1.9 +- 0.1; 20 cm +1.2 +- 0.0
+mv18: depth dose at 10 cm, strip minus square of 2 w, points: 1 cm -0.0 +- 0.2; 2 cm -0.9 +- 0.1; 3 cm -0.9 +- 0.1; 5 cm -0.7 +- 0.0; 10 cm -0.6 +- 0.0; 20 cm -0.4 +- 0.0
+mv18: dose at 5 cm, square of 2 w over strip, minus 1, %: 1 cm +8.7 +- 0.1; 2 cm +4.0 +- 0.1; 3 cm +1.7 +- 0.0; 5 cm +0.6 +- 0.0; 10 cm +0.6 +- 0.0; 20 cm +0.7 +- 0.0
+mv18: dose at 10 cm, square of 2 w over strip, minus 1, %: 1 cm +8.2 +- 0.1; 2 cm +4.2 +- 0.1; 3 cm +2.2 +- 0.1; 5 cm +1.3 +- 0.0; 10 cm +1.2 +- 0.0; 20 cm +1.1 +- 0.0
+mv18: dose at 20 cm, square of 2 w over strip, minus 1, %: 1 cm +7.2 +- 0.2; 2 cm +3.0 +- 0.1; 3 cm +2.0 +- 0.1; 5 cm +2.0 +- 0.1; 10 cm +2.5 +- 0.0; 20 cm +2.3 +- 0.0
+mv18: penumbra 20 to 80 % at 10 cm, mm, point source, strip: 1 cm 3.4 +- 0.0; 2 cm 4.0 +- 0.0; 3 cm 4.4 +- 0.0; 5 cm 4.7 +- 0.0; 10 cm 5.1 +- 0.0; 20 cm 5.4 +- 0.0
+mv18: penumbra 20 to 80 % at 10 cm, mm, point source, square: 1 cm 2.6 +- 0.0; 2 cm 3.5 +- 0.0; 3 cm 4.0 +- 0.0; 5 cm 4.4 +- 0.0; 10 cm 4.8 +- 0.0; 20 cm 5.2 +- 0.0
+mv18: penumbra 20 to 80 % at 10 cm, mm, point source, strip minus square: 1 cm +0.87 +- 0.02; 2 cm +0.54 +- 0.01; 3 cm +0.40 +- 0.01; 5 cm +0.31 +- 0.01; 10 cm +0.27 +- 0.00; 20 cm +0.19 +- 0.00
+mv18: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, strip: 1 cm 6.2 +- 0.0; 2 cm 7.2 +- 0.0; 3 cm 7.7 +- 0.0; 5 cm 8.0 +- 0.0; 10 cm 8.4 +- 0.0; 20 cm 8.7 +- 0.0
+mv18: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, square: 1 cm 5.6 +- 0.0; 2 cm 6.8 +- 0.0; 3 cm 7.3 +- 0.0; 5 cm 7.8 +- 0.0; 10 cm 8.1 +- 0.0; 20 cm 8.5 +- 0.0
+mv18: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, strip minus square: 1 cm +0.65 +- 0.01; 2 cm +0.42 +- 0.01; 3 cm +0.34 +- 0.00; 5 cm +0.28 +- 0.00; 10 cm +0.25 +- 0.00; 20 cm +0.18 +- 0.00
+mv18: ALL COMPARISONS PASSED
+e12: e12: 200000 histories, seed 52004, 29 s of CPU; engine sha256 (LF) 8c2a977fafd08768
+e12: PASS symmetry, R50 of the strip across y minus R50 of the strip across z, cm: 1 cm +0.005 +- 0.008; 2 cm -0.003 +- 0.004; 3 cm +0.002 +- 0.002; 5 cm +0.000 +- 0.001; 10 cm +0.000 +- 0.000; 20 cm +0.000 +- 0.000 (limit 3 standard errors or 0.01)
+e12: R50 strip, cm, parallel: 1 cm 3.76 +- 0.01; 2 cm 4.72 +- 0.01; 3 cm 4.96 +- 0.01; 5 cm 5.07 +- 0.00; 10 cm 5.07 +- 0.00; 20 cm 5.07 +- 0.00
+e12: R50 square, cm, parallel: 1 cm 2.80 +- 0.00; 2 cm 4.08 +- 0.00; 3 cm 4.78 +- 0.01; 5 cm 5.07 +- 0.00; 10 cm 5.07 +- 0.00; 20 cm 5.07 +- 0.00
+e12: R50 strip minus square, cm, parallel: 1 cm +0.96 +- 0.01; 2 cm +0.64 +- 0.00; 3 cm +0.18 +- 0.00; 5 cm +0.00 +- 0.00; 10 cm +0.00 +- 0.00; 20 cm +0.00 +- 0.00
+e12: maximum dose strip over square, minus 1, %, parallel: 1 cm +1.2 +- 0.0; 2 cm +1.9 +- 0.1; 3 cm +2.8 +- 0.1; 5 cm +1.5 +- 0.0; 10 cm +0.0 +- 0.0; 20 cm +0.0 +- 0.0
+e12: maximum dose square over 10 x 10, parallel: 1 cm 0.822 +- 0.001; 2 cm 0.865 +- 0.001; 3 cm 0.901 +- 0.001; 5 cm 0.969 +- 0.001; 10 cm 1.000 +- 0.000; 20 cm 1.000 +- 0.000
+e12: R50 strip, cm, SSD 100: 1 cm 3.72 +- 0.01; 2 cm 4.69 +- 0.01; 3 cm 4.94 +- 0.00; 5 cm 5.04 +- 0.00; 10 cm 5.04 +- 0.00; 20 cm 5.04 +- 0.00
+e12: R50 square, cm, SSD 100: 1 cm 2.81 +- 0.00; 2 cm 4.09 +- 0.00; 3 cm 4.78 +- 0.01; 5 cm 5.05 +- 0.00; 10 cm 5.04 +- 0.00; 20 cm 5.04 +- 0.00
+e12: R50 strip minus square, cm, SSD 100: 1 cm +0.91 +- 0.01; 2 cm +0.61 +- 0.01; 3 cm +0.16 +- 0.00; 5 cm -0.00 +- 0.00; 10 cm +0.00 +- 0.00; 20 cm +0.00 +- 0.00
+e12: maximum dose strip over square, minus 1, %, SSD 100: 1 cm +1.2 +- 0.0; 2 cm +1.4 +- 0.1; 3 cm +2.4 +- 0.1; 5 cm +1.3 +- 0.0; 10 cm +0.0 +- 0.0; 20 cm +0.0 +- 0.0
+e12: maximum dose square over 10 x 10, SSD 100: 1 cm 0.857 +- 0.001; 2 cm 0.891 +- 0.002; 3 cm 0.918 +- 0.002; 5 cm 0.974 +- 0.000; 10 cm 1.000 +- 0.000; 20 cm 1.000 +- 0.000
+e12: R50 of the strip and of the square of 2 w, cm, SSD 100: 1 cm 3.72 +- 0.01 and 4.09 +- 0.00; 2 cm 4.69 +- 0.01 and 4.99 +- 0.00; 3 cm 4.94 +- 0.00 and 5.05 +- 0.00
+kv30: kv30: 500000 histories, seed 52005, 1 s of CPU; engine sha256 (LF) 8c2a977fafd08768
+kv30: PASS symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %: 1 cm -1.65 +- 1.01; 2 cm -1.32 +- 0.75; 3 cm -0.69 +- 0.70; 5 cm -0.32 +- 0.56; 10 cm -0.01 +- 0.23; 20 cm +0.10 +- 0.09 (limit 3 standard errors)
+kv30: dose at surface, strip of 0.443 D over circle of diameter D, minus 1, %: 1 cm +0.2 +- 0.1; 2 cm -0.8 +- 0.1; 3 cm -1.7 +- 0.1; 5 cm -2.6 +- 0.1; 10 cm -2.3 +- 0.1
+kv30: dose at 2 cm, strip of 0.443 D over circle of diameter D, minus 1, %: 1 cm -0.3 +- 0.1; 2 cm -1.6 +- 0.1; 3 cm -3.2 +- 0.1; 5 cm -5.0 +- 0.1; 10 cm -5.0 +- 0.1
+kv30: dose at 5 cm, strip of 0.443 D over circle of diameter D, minus 1, %: 1 cm +2.7 +- 0.2; 2 cm -1.6 +- 0.1; 3 cm -3.9 +- 0.1; 5 cm -6.3 +- 0.1; 10 cm -8.0 +- 0.1
+kv30: dose at 2 cm as % of the surface, strip minus circle, points: 1 cm -0.2 +- 0.1; 2 cm -0.5 +- 0.1; 3 cm -1.0 +- 0.1; 5 cm -1.7 +- 0.1; 10 cm -1.9 +- 0.1
+kv30: dose at 5 cm as % of the surface, strip minus circle, points: 1 cm +0.5 +- 0.0; 2 cm -0.2 +- 0.0; 3 cm -0.6 +- 0.0; 5 cm -1.1 +- 0.1; 10 cm -1.9 +- 0.0
+kv30: width of the strip with the dose of the circle at surface, over D: 1 cm 0.431 +- 0.009; 2 cm 0.492 +- 0.007; 3 cm 0.552 +- 0.009; 5 cm 0.612 +- 0.008; 10 cm 0.678 +- 0.011
+kv30: width of the strip with the dose of the circle at 2 cm, over D: 1 cm 0.451 +- 0.003; 2 cm 0.487 +- 0.003; 3 cm 0.532 +- 0.003; 5 cm 0.598 +- 0.003; 10 cm 0.687 +- 0.004
+kv30: width of the strip with the dose of the circle at 5 cm, over D: 1 cm 0.390 +- 0.003; 2 cm 0.471 +- 0.002; 3 cm 0.510 +- 0.002; 5 cm 0.565 +- 0.002; 10 cm 0.666 +- 0.002
+kv50: kv50: 500000 histories, seed 52006, 2 s of CPU; engine sha256 (LF) 8c2a977fafd08768
+kv50: PASS symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %: 1 cm +0.09 +- 0.65; 2 cm -0.02 +- 0.62; 3 cm +0.13 +- 0.54; 5 cm +0.39 +- 0.50; 10 cm +0.08 +- 0.38; 20 cm -0.14 +- 0.21 (limit 3 standard errors)
+kv50: dose at surface, strip of 0.443 D over circle of diameter D, minus 1, %: 1 cm +1.5 +- 0.3; 2 cm +1.2 +- 0.3; 3 cm -0.4 +- 0.2; 5 cm -1.4 +- 0.3; 10 cm -4.0 +- 0.2
+kv50: dose at 2 cm, strip of 0.443 D over circle of diameter D, minus 1, %: 1 cm +4.1 +- 0.2; 2 cm +2.1 +- 0.2; 3 cm +0.1 +- 0.2; 5 cm -3.3 +- 0.2; 10 cm -6.6 +- 0.1
+kv50: dose at 5 cm, strip of 0.443 D over circle of diameter D, minus 1, %: 1 cm +7.3 +- 0.2; 2 cm +6.5 +- 0.2; 3 cm +4.3 +- 0.2; 5 cm -1.2 +- 0.3; 10 cm -9.1 +- 0.1
+kv50: dose at 2 cm as % of the surface, strip minus circle, points: 1 cm +1.9 +- 0.3; 2 cm +0.7 +- 0.3; 3 cm +0.4 +- 0.2; 5 cm -1.7 +- 0.3; 10 cm -2.7 +- 0.3
+kv50: dose at 5 cm as % of the surface, strip minus circle, points: 1 cm +2.2 +- 0.1; 2 cm +2.3 +- 0.2; 3 cm +2.2 +- 0.2; 5 cm +0.1 +- 0.2; 10 cm -3.6 +- 0.2
+kv50: width of the strip with the dose of the circle at surface, over D: 1 cm 0.360 +- 0.014; 2 cm 0.397 +- 0.009; 3 cm 0.455 +- 0.008; 5 cm 0.487 +- 0.012; 10 cm 0.585 +- 0.007
+kv50: width of the strip with the dose of the circle at 2 cm, over D: 1 cm 0.338 +- 0.005; 2 cm 0.398 +- 0.004; 3 cm 0.441 +- 0.003; 5 cm 0.501 +- 0.003; 10 cm 0.578 +- 0.002
+kv50: width of the strip with the dose of the circle at 5 cm, over D: 1 cm 0.314 +- 0.004; 2 cm 0.357 +- 0.003; 3 cm 0.390 +- 0.003; 5 cm 0.457 +- 0.003; 10 cm 0.565 +- 0.002
+kv100: kv100: 500000 histories, seed 52007, 3 s of CPU; engine sha256 (LF) 8c2a977fafd08768
+kv100: PASS symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %: 1 cm +1.11 +- 0.53; 2 cm +0.17 +- 0.42; 3 cm -0.06 +- 0.53; 5 cm -0.07 +- 0.51; 10 cm -0.10 +- 0.22; 20 cm +0.23 +- 0.12 (limit 3 standard errors)
+kv100: dose at surface, strip of 0.443 D over circle of diameter D, minus 1, %: 1 cm +1.4 +- 0.1; 2 cm +1.3 +- 0.2; 3 cm +1.2 +- 0.2; 5 cm +0.4 +- 0.3; 10 cm -1.8 +- 0.2
+kv100: dose at 2 cm, strip of 0.443 D over circle of diameter D, minus 1, %: 1 cm +2.8 +- 0.1; 2 cm +2.2 +- 0.1; 3 cm +1.2 +- 0.1; 5 cm -0.3 +- 0.1; 10 cm -3.4 +- 0.1
+kv100: dose at 5 cm, strip of 0.443 D over circle of diameter D, minus 1, %: 1 cm +6.1 +- 0.1; 2 cm +6.9 +- 0.2; 3 cm +5.5 +- 0.2; 5 cm +1.8 +- 0.1; 10 cm -4.8 +- 0.1
+kv100: dose at 2 cm as % of the surface, strip minus circle, points: 1 cm +1.1 +- 0.1; 2 cm +0.7 +- 0.2; 3 cm -0.1 +- 0.2; 5 cm -0.7 +- 0.2; 10 cm -1.6 +- 0.2
+kv100: dose at 5 cm as % of the surface, strip minus circle, points: 1 cm +2.2 +- 0.1; 2 cm +2.8 +- 0.1; 3 cm +2.3 +- 0.1; 5 cm +0.8 +- 0.2; 10 cm -2.4 +- 0.2
+kv100: width of the strip with the dose of the circle at surface, over D: 1 cm 0.316 +- 0.012; 2 cm 0.368 +- 0.010; 3 cm 0.386 +- 0.008; 5 cm 0.426 +- 0.010; 10 cm 0.507 +- 0.009
+kv100: width of the strip with the dose of the circle at 2 cm, over D: 1 cm 0.334 +- 0.004; 2 cm 0.382 +- 0.003; 3 cm 0.415 +- 0.003; 5 cm 0.450 +- 0.002; 10 cm 0.518 +- 0.003
+kv100: width of the strip with the dose of the circle at 5 cm, over D: 1 cm 0.282 +- 0.003; 2 cm 0.319 +- 0.003; 3 cm 0.357 +- 0.003; 5 cm 0.419 +- 0.002; 10 cm 0.509 +- 0.002
+wrong_co60: co60: 200000 histories, seed 52008, 9 s of CPU; engine sha256 (LF) 8c2a977fafd08768
+wrong_co60: DELIBERATE ERROR: z is multiplied by 0.9; this run must fail
+wrong_co60: FAIL symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %: 1 cm -0.60 +- 0.19 (OUT); 2 cm -1.01 +- 0.21 (OUT); 3 cm -1.46 +- 0.19 (OUT); 5 cm -1.43 +- 0.18 (OUT); 10 cm -1.20 +- 0.15 (OUT); 20 cm -0.92 +- 0.06 (OUT) (limit 3 standard errors)
+wrong_co60: PASS TAR ratio at 5 cm, square 5 cm over 10 cm: 0.951 +- 0.001 against 0.938 (+1.3 %, limit 2 %)
+wrong_co60: PASS TAR ratio at 5 cm, square 15 cm over 10 cm: 1.031 +- 0.001 against 1.035 (-0.4 %, limit 2 %)
+wrong_co60: PASS TAR ratio at 5 cm, square 20 cm over 10 cm: 1.050 +- 0.001 against 1.058 (-0.7 %, limit 2 %)
+wrong_co60: PASS TAR ratio at 5 cm, square 25 cm over 10 cm: 1.066 +- 0.001 against 1.071 (-0.4 %, limit 2 %)
+wrong_co60: PASS TAR ratio at 10 cm, square 5 cm over 10 cm: 0.904 +- 0.002 against 0.895 (+1.1 %, limit 2 %)
+wrong_co60: PASS TAR ratio at 10 cm, square 15 cm over 10 cm: 1.057 +- 0.001 against 1.066 (-0.8 %, limit 2 %)
+wrong_co60: PASS TAR ratio at 10 cm, square 20 cm over 10 cm: 1.096 +- 0.002 against 1.107 (-1.0 %, limit 2 %)
+wrong_co60: PASS TAR ratio at 10 cm, square 25 cm over 10 cm: 1.123 +- 0.002 against 1.137 (-1.2 %, limit 2 %)
+wrong_co60: PASS TAR ratio at 20 cm, square 5 cm over 10 cm: 0.848 +- 0.003 against 0.847 (+0.1 %, limit 2 %)
+wrong_co60: PASS TAR ratio at 20 cm, square 15 cm over 10 cm: 1.116 +- 0.003 against 1.124 (-0.8 %, limit 2 %)
+wrong_co60: PASS TAR ratio at 20 cm, square 20 cm over 10 cm: 1.199 +- 0.004 against 1.218 (-1.5 %, limit 2 %)
+wrong_co60: PASS TAR ratio at 20 cm, square 25 cm over 10 cm: 1.263 +- 0.005 against 1.282 (-1.5 %, limit 2 %)
+wrong_co60: quality index TPR20,10 (10 x 10 cm at the depth of the point): 0.592 +- 0.009; Table 6.5 gives 0.572 (not judged, D-10)
+wrong_co60: the same ratio for a strip 5 cm wide, minus that of 10 x 10 cm: -0.001 +- 0.001
+wrong_co60: square with the 10 cm dose of a rectangle 2 x 40 cm: 3.87 +- 0.05 cm; published mean of four beams 4.1 cm (outside the rule: no electron equilibrium)
+wrong_co60: PASS square with the 10 cm dose of a rectangle 4 x 40 cm: 6.830 +- 0.094 against 6.500 (+5.1 %, limit 10 %)
+wrong_co60: PASS square with the 10 cm dose of a rectangle 6 x 40 cm: 9.656 +- 0.075 against 9.200 (+5.0 %, limit 10 %)
+wrong_co60: PASS square with the 10 cm dose of a rectangle 10 x 40 cm: 14.894 +- 0.087 against 15.600 (-4.5 %, limit 10 %)
+wrong_co60: PASS square with the 10 cm dose of a rectangle 20 x 40 cm: 25.871 +- 0.079 against 25.600 (+1.1 %, limit 10 %)
+wrong_co60: side of the square with the dose of the strip at 5 cm, over w: 1 cm 1.96 +- 0.03; 2 cm 1.81 +- 0.02; 3 cm 1.72 +- 0.01; 5 cm 1.69 +- 0.01; 10 cm 1.57 +- 0.01; 20 cm 1.43 +- 0.01
+wrong_co60: side of the square with the dose of the strip at 10 cm, over w: 1 cm 2.22 +- 0.02; 2 cm 1.96 +- 0.02; 3 cm 1.82 +- 0.02; 5 cm 1.68 +- 0.01; 10 cm 1.55 +- 0.01; 20 cm 1.42 +- 0.01
+wrong_co60: side of the square with the dose of the strip at 20 cm, over w: 1 cm 2.58 +- 0.03; 2 cm 2.15 +- 0.04; 3 cm 1.99 +- 0.02; 5 cm 1.81 +- 0.01; 10 cm 1.58 +- 0.01; 20 cm 1.41 +- 0.01
+wrong_co60: the same at 10 cm from the published scatter pencils (co60): 1 cm 3.12; 2 cm 2.30; 3 cm 1.96; 5 cm 1.67; 10 cm 1.51; 20 cm 1.29
+wrong_co60: dose at 10 cm, strip over square of the same w, minus 1, %: 1 cm +6.6 +- 0.1; 2 cm +8.2 +- 0.2; 3 cm +8.7 +- 0.1; 5 cm +8.4 +- 0.1; 10 cm +6.3 +- 0.1; 20 cm +3.7 +- 0.1
+wrong_co60: relative output at 10 cm, square over 10 x 10: 1 cm 0.758 +- 0.002; 2 cm 0.800 +- 0.002; 3 cm 0.836 +- 0.002; 5 cm 0.897 +- 0.002; 10 cm 1.000 +- 0.000; 20 cm 1.101 +- 0.002
+wrong_co60: relative output at 10 cm, strip over 10 x 10: 1 cm 0.808 +- 0.002; 2 cm 0.866 +- 0.002; 3 cm 0.909 +- 0.001; 5 cm 0.973 +- 0.001; 10 cm 1.063 +- 0.001; 20 cm 1.141 +- 0.002
+wrong_co60: depth dose at 5 cm, SSD 100, strip, %: 1 cm 75.0 +- 1.5; 2 cm 77.7 +- 1.5; 3 cm 79.5 +- 1.5; 5 cm 81.7 +- 1.5; 10 cm 84.0 +- 1.5; 20 cm 85.5 +- 1.5
+wrong_co60: depth dose at 5 cm, SSD 100, square, %: 1 cm 72.6 +- 1.4; 2 cm 75.1 +- 1.4; 3 cm 76.9 +- 1.4; 5 cm 79.5 +- 1.5; 10 cm 82.6 +- 1.5; 20 cm 84.7 +- 1.5
+wrong_co60: depth dose at 5 cm, strip minus square, points: 1 cm +2.3 +- 0.1; 2 cm +2.7 +- 0.1; 3 cm +2.6 +- 0.1; 5 cm +2.2 +- 0.1; 10 cm +1.4 +- 0.0; 20 cm +0.8 +- 0.0
+wrong_co60: depth dose at 10 cm, SSD 100, strip, %: 1 cm 51.8 +- 1.0; 2 cm 55.0 +- 1.0; 3 cm 57.4 +- 1.1; 5 cm 60.9 +- 1.1; 10 cm 65.4 +- 1.2; 20 cm 68.8 +- 1.3
+wrong_co60: depth dose at 10 cm, SSD 100, square, %: 1 cm 49.0 +- 0.9; 2 cm 51.3 +- 0.9; 3 cm 53.4 +- 1.0; 5 cm 56.9 +- 1.1; 10 cm 62.4 +- 1.2; 20 cm 67.1 +- 1.2
+wrong_co60: depth dose at 10 cm, strip minus square, points: 1 cm +2.9 +- 0.1; 2 cm +3.7 +- 0.1; 3 cm +4.0 +- 0.1; 5 cm +4.0 +- 0.1; 10 cm +2.9 +- 0.1; 20 cm +1.7 +- 0.0
+wrong_co60: depth dose at 20 cm, SSD 100, strip, %: 1 cm 24.2 +- 0.5; 2 cm 26.5 +- 0.6; 3 cm 28.4 +- 0.6; 5 cm 31.5 +- 0.7; 10 cm 36.5 +- 0.8; 20 cm 41.4 +- 0.9
+wrong_co60: depth dose at 20 cm, SSD 100, square, %: 1 cm 22.2 +- 0.5; 2 cm 23.4 +- 0.5; 3 cm 24.7 +- 0.6; 5 cm 27.2 +- 0.6; 10 cm 32.4 +- 0.8; 20 cm 38.7 +- 0.8
+wrong_co60: depth dose at 20 cm, strip minus square, points: 1 cm +2.0 +- 0.1; 2 cm +3.1 +- 0.1; 3 cm +3.7 +- 0.1; 5 cm +4.3 +- 0.1; 10 cm +4.1 +- 0.1; 20 cm +2.7 +- 0.1
+wrong_co60: NOT JUDGED (D-10): depth dose at 10 cm, SSD 100, %, against Table 6.2: 5 x 5 cm 56.9 +- 1.1 against 53.3; 10 x 10 cm 62.4 +- 1.2 against 58.7; 15 x 15 cm 65.3 +- 1.2 against 61.6; 20 x 20 cm 67.1 +- 1.2 against 63.3
+wrong_co60: depth dose at 10 cm, strip minus square of 2 w, points: 1 cm +0.5 +- 0.1; 2 cm -0.2 +- 0.1; 3 cm -0.9 +- 0.1; 5 cm -1.5 +- 1.6; 10 cm -1.8 +- 0.1; 20 cm -1.4 +- 0.1
+wrong_co60: dose at 5 cm, square of 2 w over strip, minus 1, %: 1 cm +0.1 +- 0.1; 2 cm +0.9 +- 0.1; 3 cm +1.2 +- 0.1; 5 cm +1.3 +- 0.1; 10 cm +1.7 +- 0.1; 20 cm +1.7 +- 0.0
+wrong_co60: dose at 10 cm, square of 2 w over strip, minus 1, %: 1 cm -1.0 +- 0.1; 2 cm +0.4 +- 0.2; 3 cm +1.6 +- 0.2; 5 cm +2.8 +- 0.1; 10 cm +3.5 +- 0.1; 20 cm +3.1 +- 0.1
+wrong_co60: dose at 20 cm, square of 2 w over strip, minus 1, %: 1 cm -3.4 +- 0.2; 2 cm -1.6 +- 0.4; 3 cm +0.1 +- 0.3; 5 cm +3.1 +- 0.2; 10 cm +6.8 +- 0.2; 20 cm +6.7 +- 0.1
+wrong_co60: penumbra 20 to 80 % at 10 cm, mm, point source, strip: 1 cm 1.1 +- 0.0; 2 cm 1.3 +- 0.0; 3 cm 1.4 +- 0.0; 5 cm 1.7 +- 0.0; 10 cm 2.1 +- 0.0; 20 cm 2.5 +- 0.0
+wrong_co60: penumbra 20 to 80 % at 10 cm, mm, point source, square: 1 cm 1.0 +- 0.0; 2 cm 1.1 +- 0.0; 3 cm 1.2 +- 0.0; 5 cm 1.3 +- 0.0; 10 cm 1.7 +- 0.0; 20 cm 2.2 +- 0.0
+wrong_co60: penumbra 20 to 80 % at 10 cm, mm, point source, strip minus square: 1 cm +0.19 +- 0.00; 2 cm +0.25 +- 0.00; 3 cm +0.27 +- 0.01; 5 cm +0.33 +- 0.01; 10 cm +0.44 +- 0.01; 20 cm +0.35 +- 0.02
+wrong_co60: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, strip: 1 cm 5.2 +- 0.0; 2 cm 6.1 +- 0.0; 3 cm 6.4 +- 0.0; 5 cm 7.0 +- 0.0; 10 cm 7.8 +- 0.0; 20 cm 8.7 +- 0.0
+wrong_co60: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, square: 1 cm 4.8 +- 0.0; 2 cm 5.5 +- 0.0; 3 cm 5.8 +- 0.0; 5 cm 6.2 +- 0.0; 10 cm 7.0 +- 0.0; 20 cm 8.1 +- 0.0
+wrong_co60: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, strip minus square: 1 cm +0.42 +- 0.01; 2 cm +0.56 +- 0.01; 3 cm +0.67 +- 0.01; 5 cm +0.78 +- 0.01; 10 cm +0.79 +- 0.01; 20 cm +0.60 +- 0.01
+wrong_co60: FAILED 1 comparison(s)
+wrong_mv18: mv18: 200000 histories, seed 52009, 12 s of CPU; engine sha256 (LF) 8c2a977fafd08768
+wrong_mv18: DELIBERATE ERROR: z is multiplied by 0.9; this run must fail
+wrong_mv18: FAIL symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %: 1 cm -2.95 +- 0.43 (OUT); 2 cm -1.20 +- 0.22 (OUT); 3 cm -0.85 +- 0.13 (OUT); 5 cm -0.54 +- 0.09 (OUT); 10 cm -0.50 +- 0.06 (OUT); 20 cm -0.31 +- 0.03 (OUT) (limit 3 standard errors)
+wrong_mv18: quality index TPR20,10 (10 x 10 cm at the depth of the point): 0.772 +- 0.009
+wrong_mv18: the same ratio for a strip 5 cm wide, minus that of 10 x 10 cm: -0.006 +- 0.001
+wrong_mv18: PASS phantom scatter factor at 10 cm, square 5 cm: 0.964 +- 0.001 against 0.949 (+1.5 %, limit 2 %)
+wrong_mv18: PASS phantom scatter factor at 10 cm, square 14 cm: 1.016 +- 0.000 against 1.019 (-0.3 %, limit 2 %)
+wrong_mv18: PASS phantom scatter factor at 10 cm, square 20 cm: 1.032 +- 0.001 against 1.039 (-0.7 %, limit 2 %)
+wrong_mv18: PASS phantom scatter factor at 10 cm, square 26 cm: 1.042 +- 0.001 against 1.053 (-1.0 %, limit 2 %)
+wrong_mv18: square with the 10 cm dose of a rectangle 2 x 40 cm: 2.79 +- 0.02 cm; published mean of four beams 4.1 cm (outside the rule: no electron equilibrium)
+wrong_mv18: PASS square with the 10 cm dose of a rectangle 4 x 40 cm: 6.131 +- 0.063 against 6.500 (-5.7 %, limit 10 %)
+wrong_mv18: PASS square with the 10 cm dose of a rectangle 6 x 40 cm: 9.470 +- 0.096 against 9.200 (+2.9 %, limit 10 %)
+wrong_mv18: PASS square with the 10 cm dose of a rectangle 10 x 40 cm: 14.776 +- 0.088 against 15.600 (-5.3 %, limit 10 %)
+wrong_mv18: PASS square with the 10 cm dose of a rectangle 20 x 40 cm: 25.778 +- 0.116 against 25.600 (+0.7 %, limit 10 %)
+wrong_mv18: side of the square with the dose of the strip at 5 cm, over w: 1 cm 1.43 +- 0.01; 2 cm 1.36 +- 0.01; 3 cm 1.38 +- 0.02; 5 cm 1.62 +- 0.02; 10 cm 1.59 +- 0.02; 20 cm 1.44 +- 0.01
+wrong_mv18: side of the square with the dose of the strip at 10 cm, over w: 1 cm 1.48 +- 0.01; 2 cm 1.40 +- 0.01; 3 cm 1.45 +- 0.01; 5 cm 1.61 +- 0.02; 10 cm 1.55 +- 0.01; 20 cm 1.43 +- 0.01
+wrong_mv18: side of the square with the dose of the strip at 20 cm, over w: 1 cm 1.53 +- 0.01; 2 cm 1.53 +- 0.02; 3 cm 1.59 +- 0.02; 5 cm 1.65 +- 0.02; 10 cm 1.54 +- 0.02; 20 cm 1.40 +- 0.01
+wrong_mv18: the same at 10 cm from the published scatter pencils (mv10): 1 cm 2.94; 2 cm 2.17; 3 cm 1.86; 5 cm 1.60; 10 cm 1.61; 20 cm 1.38
+wrong_mv18: the same at 10 cm from the published scatter pencils (mv25): 1 cm 2.52; 2 cm 1.89; 3 cm 1.64; 5 cm 1.46; 10 cm 1.63; 20 cm 1.32
+wrong_mv18: dose at 10 cm, strip over square of the same w, minus 1, %: 1 cm +14.0 +- 0.3; 2 cm +6.2 +- 0.1; 3 cm +4.0 +- 0.1; 5 cm +2.8 +- 0.1; 10 cm +2.1 +- 0.0; 20 cm +1.3 +- 0.0
+wrong_mv18: relative output at 10 cm, square over 10 x 10: 1 cm 0.695 +- 0.004; 2 cm 0.856 +- 0.003; 3 cm 0.917 +- 0.002; 5 cm 0.962 +- 0.001; 10 cm 1.000 +- 0.000; 20 cm 1.033 +- 0.001
+wrong_mv18: relative output at 10 cm, strip over 10 x 10: 1 cm 0.792 +- 0.003; 2 cm 0.909 +- 0.002; 3 cm 0.953 +- 0.001; 5 cm 0.989 +- 0.000; 10 cm 1.021 +- 0.000; 20 cm 1.047 +- 0.001
+wrong_mv18: depth dose at 5 cm, SSD 100, strip, %: 1 cm 94.5 +- 0.8; 2 cm 95.3 +- 0.8; 3 cm 95.8 +- 0.7; 5 cm 96.4 +- 0.7; 10 cm 96.8 +- 0.7; 20 cm 97.0 +- 0.7
+wrong_mv18: depth dose at 5 cm, SSD 100, square, %: 1 cm 92.5 +- 1.2; 2 cm 94.5 +- 0.8; 3 cm 95.2 +- 0.8; 5 cm 96.1 +- 0.7; 10 cm 96.6 +- 0.7; 20 cm 96.9 +- 0.7
+wrong_mv18: depth dose at 5 cm, strip minus square, points: 1 cm +2.1 +- 0.7; 2 cm +0.8 +- 0.1; 3 cm +0.6 +- 0.2; 5 cm +0.3 +- 0.0; 10 cm +0.2 +- 0.0; 20 cm +0.1 +- 0.0
+wrong_mv18: depth dose at 10 cm, SSD 100, strip, %: 1 cm 77.0 +- 1.2; 2 cm 78.5 +- 1.2; 3 cm 79.7 +- 1.2; 5 cm 81.1 +- 1.3; 10 cm 82.7 +- 1.3; 20 cm 83.8 +- 1.3
+wrong_mv18: depth dose at 10 cm, SSD 100, square, %: 1 cm 74.4 +- 1.5; 2 cm 76.8 +- 1.2; 3 cm 78.1 +- 1.2; 5 cm 79.8 +- 1.3; 10 cm 81.8 +- 1.3; 20 cm 83.3 +- 1.3
+wrong_mv18: depth dose at 10 cm, strip minus square, points: 1 cm +2.6 +- 0.7; 2 cm +1.6 +- 0.1; 3 cm +1.6 +- 0.2; 5 cm +1.3 +- 0.0; 10 cm +0.9 +- 0.0; 20 cm +0.5 +- 0.0
+wrong_mv18: depth dose at 20 cm, SSD 100, strip, %: 1 cm 48.4 +- 0.7; 2 cm 50.0 +- 0.7; 3 cm 51.3 +- 0.7; 5 cm 53.2 +- 0.7; 10 cm 56.0 +- 0.7; 20 cm 58.2 +- 0.8
+wrong_mv18: depth dose at 20 cm, SSD 100, square, %: 1 cm 46.1 +- 0.9; 2 cm 47.9 +- 0.7; 3 cm 49.0 +- 0.8; 5 cm 50.9 +- 0.7; 10 cm 54.1 +- 0.7; 20 cm 57.1 +- 0.8
+wrong_mv18: depth dose at 20 cm, strip minus square, points: 1 cm +2.3 +- 0.4; 2 cm +2.1 +- 0.1; 3 cm +2.3 +- 0.1; 5 cm +2.3 +- 0.1; 10 cm +1.9 +- 0.0; 20 cm +1.1 +- 0.0
+wrong_mv18: depth dose at 10 cm, strip minus square of 2 w, points: 1 cm +0.1 +- 0.3; 2 cm -0.6 +- 0.2; 3 cm -0.7 +- 0.1; 5 cm -0.6 +- 0.0; 10 cm -0.6 +- 0.0; 20 cm -0.4 +- 0.0
+wrong_mv18: dose at 5 cm, square of 2 w over strip, minus 1, %: 1 cm +8.2 +- 0.2; 2 cm +3.5 +- 0.1; 3 cm +1.6 +- 0.1; 5 cm +0.6 +- 0.0; 10 cm +0.6 +- 0.0; 20 cm +0.7 +- 0.0
+wrong_mv18: dose at 10 cm, square of 2 w over strip, minus 1, %: 1 cm +8.1 +- 0.2; 2 cm +3.9 +- 0.1; 3 cm +2.0 +- 0.1; 5 cm +1.1 +- 0.0; 10 cm +1.2 +- 0.0; 20 cm +1.1 +- 0.0
+wrong_mv18: dose at 20 cm, square of 2 w over strip, minus 1, %: 1 cm +7.1 +- 0.3; 2 cm +3.2 +- 0.2; 3 cm +2.0 +- 0.1; 5 cm +2.1 +- 0.1; 10 cm +2.5 +- 0.1; 20 cm +2.2 +- 0.0
+wrong_mv18: penumbra 20 to 80 % at 10 cm, mm, point source, strip: 1 cm 3.3 +- 0.0; 2 cm 3.8 +- 0.0; 3 cm 4.1 +- 0.1; 5 cm 4.5 +- 0.1; 10 cm 4.8 +- 0.1; 20 cm 5.1 +- 0.1
+wrong_mv18: penumbra 20 to 80 % at 10 cm, mm, point source, square: 1 cm 2.5 +- 0.0; 2 cm 3.4 +- 0.0; 3 cm 3.8 +- 0.1; 5 cm 4.2 +- 0.1; 10 cm 4.5 +- 0.1; 20 cm 4.9 +- 0.1
+wrong_mv18: penumbra 20 to 80 % at 10 cm, mm, point source, strip minus square: 1 cm +0.77 +- 0.03; 2 cm +0.48 +- 0.02; 3 cm +0.35 +- 0.01; 5 cm +0.27 +- 0.01; 10 cm +0.24 +- 0.01; 20 cm +0.18 +- 0.00
+wrong_mv18: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, strip: 1 cm 6.1 +- 0.0; 2 cm 7.1 +- 0.0; 3 cm 7.5 +- 0.0; 5 cm 7.9 +- 0.0; 10 cm 8.2 +- 0.0; 20 cm 8.5 +- 0.0
+wrong_mv18: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, square: 1 cm 5.5 +- 0.0; 2 cm 6.7 +- 0.0; 3 cm 7.2 +- 0.0; 5 cm 7.6 +- 0.0; 10 cm 8.0 +- 0.0; 20 cm 8.3 +- 0.0
+wrong_mv18: penumbra 20 to 80 % at 10 cm, mm, source blur 3 mm, strip minus square: 1 cm +0.57 +- 0.02; 2 cm +0.39 +- 0.01; 3 cm +0.31 +- 0.01; 5 cm +0.26 +- 0.01; 10 cm +0.24 +- 0.00; 20 cm +0.17 +- 0.00
+wrong_mv18: FAILED 1 comparison(s)
+wrong_e12: e12: 20000 histories, seed 52010, 4 s of CPU; engine sha256 (LF) 8c2a977fafd08768
+wrong_e12: DELIBERATE ERROR: z is multiplied by 0.9; this run must fail
+wrong_e12: FAIL symmetry, R50 of the strip across y minus R50 of the strip across z, cm: 1 cm -0.231 +- 0.053 (OUT); 2 cm -0.048 +- 0.025; 3 cm -0.029 +- 0.014; 5 cm -0.001 +- 0.002; 10 cm -0.000 +- 0.000; 20 cm +0.000 +- 0.000 (limit 3 standard errors or 0.01)
+wrong_e12: R50 strip, cm, parallel: 1 cm 3.82 +- 0.03; 2 cm 4.76 +- 0.02; 3 cm 4.98 +- 0.02; 5 cm 5.09 +- 0.01; 10 cm 5.08 +- 0.01; 20 cm 5.08 +- 0.01
+wrong_e12: R50 square, cm, parallel: 1 cm 2.87 +- 0.01; 2 cm 4.14 +- 0.02; 3 cm 4.84 +- 0.02; 5 cm 5.09 +- 0.01; 10 cm 5.08 +- 0.01; 20 cm 5.08 +- 0.01
+wrong_e12: R50 strip minus square, cm, parallel: 1 cm +0.94 +- 0.03; 2 cm +0.62 +- 0.02; 3 cm +0.15 +- 0.02; 5 cm -0.00 +- 0.00; 10 cm +0.00 +- 0.00; 20 cm +0.00 +- 0.00
+wrong_e12: maximum dose strip over square, minus 1, %, parallel: 1 cm +1.2 +- 0.2; 2 cm +1.8 +- 0.2; 3 cm +3.4 +- 0.3; 5 cm +1.1 +- 0.1; 10 cm +0.0 +- 0.0; 20 cm +0.0 +- 0.0
+wrong_e12: maximum dose square over 10 x 10, parallel: 1 cm 0.828 +- 0.003; 2 cm 0.875 +- 0.004; 3 cm 0.907 +- 0.004; 5 cm 0.978 +- 0.001; 10 cm 1.000 +- 0.000; 20 cm 1.000 +- 0.000
+wrong_e12: R50 strip, cm, SSD 100: 1 cm 3.78 +- 0.03; 2 cm 4.74 +- 0.02; 3 cm 4.95 +- 0.02; 5 cm 5.06 +- 0.01; 10 cm 5.06 +- 0.01; 20 cm 5.06 +- 0.01
+wrong_e12: R50 square, cm, SSD 100: 1 cm 2.88 +- 0.01; 2 cm 4.16 +- 0.02; 3 cm 4.83 +- 0.02; 5 cm 5.06 +- 0.01; 10 cm 5.06 +- 0.01; 20 cm 5.06 +- 0.01
+wrong_e12: R50 strip minus square, cm, SSD 100: 1 cm +0.89 +- 0.03; 2 cm +0.58 +- 0.03; 3 cm +0.12 +- 0.02; 5 cm -0.00 +- 0.00; 10 cm +0.00 +- 0.00; 20 cm +0.00 +- 0.00
+wrong_e12: maximum dose strip over square, minus 1, %, SSD 100: 1 cm +1.0 +- 0.2; 2 cm +1.3 +- 0.2; 3 cm +2.6 +- 0.3; 5 cm +0.9 +- 0.2; 10 cm +0.0 +- 0.0; 20 cm +0.0 +- 0.0
+wrong_e12: maximum dose square over 10 x 10, SSD 100: 1 cm 0.863 +- 0.004; 2 cm 0.898 +- 0.004; 3 cm 0.923 +- 0.004; 5 cm 0.982 +- 0.002; 10 cm 1.000 +- 0.000; 20 cm 1.000 +- 0.000
+wrong_e12: R50 of the strip and of the square of 2 w, cm, SSD 100: 1 cm 3.78 +- 0.03 and 4.16 +- 0.02; 2 cm 4.74 +- 0.02 and 5.02 +- 0.02; 3 cm 4.95 +- 0.02 and 5.06 +- 0.01
+kerma_co60: co60 kerma only: 2000000 photons, seed 52011, 8 s CPU; mean over +-1 cm of depth; standard error in brackets
+kerma_co60: depth 5: square over 10 x 10: 5 0.948(0.000)  14 1.024(0.000)  15 1.029(0.000)  20 1.050(0.000)  25 1.065(0.000)  26 1.068(0.000)
+kerma_co60: depth 5: k: 1 2.005(0.009)  2 1.801(0.005)  3 1.736(0.005)  5 1.671(0.003)  10 1.593(0.003)  20 1.452(0.002)
+kerma_co60: depth 5: strip/square-1, %: 1 3.848(0.022)  2 4.452(0.022)  3 4.389(0.022)  5 4.092(0.018)  10 3.366(0.013)  20 2.416(0.010)
+kerma_co60: depth 10: square over 10 x 10: 5 0.902(0.000)  14 1.049(0.000)  15 1.059(0.000)  20 1.098(0.001)  25 1.127(0.001)  26 1.132(0.001)
+kerma_co60: depth 10: k: 1 2.254(0.010)  2 1.968(0.008)  3 1.836(0.006)  5 1.687(0.004)  10 1.563(0.003)  20 1.431(0.002)
+kerma_co60: depth 10: strip/square-1, %: 1 5.943(0.046)  2 7.687(0.046)  3 8.250(0.029)  5 8.088(0.030)  10 6.454(0.038)  20 4.107(0.019)
+kerma_co60: depth 20: square over 10 x 10: 5 0.847(0.001)  14 1.094(0.001)  15 1.114(0.001)  20 1.201(0.001)  25 1.266(0.001)  26 1.277(0.001)
+kerma_co60: depth 20: k: 1 2.607(0.020)  2 2.258(0.013)  3 2.046(0.009)  5 1.837(0.007)  10 1.608(0.003)  20 1.430(0.003)
+kerma_co60: depth 20: strip/square-1, %: 1 8.469(0.073)  2 12.239(0.061)  3 14.071(0.075)  5 15.352(0.068)  10 13.527(0.069)  20 8.510(0.044)
+kerma_co60: TPR20,10 (10 x 10): 0.588(0.003)
+kerma_mv6: mv6 kerma only: 2000000 photons, seed 52012, 7 s CPU; mean over +-1 cm of depth; standard error in brackets
+kerma_mv6: depth 5: square over 10 x 10: 5 0.962(0.000)  14 1.018(0.000)  15 1.022(0.000)  20 1.038(0.000)  25 1.049(0.000)  26 1.051(0.000)
+kerma_mv6: depth 5: k: 1 1.967(0.010)  2 1.799(0.008)  3 1.724(0.005)  5 1.680(0.004)  10 1.594(0.004)  20 1.444(0.002)
+kerma_mv6: depth 5: strip/square-1, %: 1 2.890(0.019)  2 3.233(0.023)  3 3.236(0.031)  5 2.998(0.016)  10 2.527(0.012)  20 1.831(0.008)
+kerma_mv6: depth 10: square over 10 x 10: 5 0.929(0.001)  14 1.035(0.000)  15 1.042(0.000)  20 1.070(0.001)  25 1.091(0.001)  26 1.094(0.001)
+kerma_mv6: depth 10: k: 1 2.197(0.015)  2 1.935(0.009)  3 1.808(0.007)  5 1.679(0.006)  10 1.556(0.003)  20 1.432(0.003)
+kerma_mv6: depth 10: strip/square-1, %: 1 4.342(0.036)  2 5.445(0.039)  3 5.802(0.039)  5 5.687(0.041)  10 4.597(0.030)  20 2.999(0.015)
+kerma_mv6: depth 20: square over 10 x 10: 5 0.889(0.001)  14 1.063(0.001)  15 1.076(0.001)  20 1.131(0.001)  25 1.173(0.002)  26 1.180(0.002)
+kerma_mv6: depth 20: k: 1 2.525(0.019)  2 2.156(0.015)  3 1.979(0.009)  5 1.781(0.005)  10 1.599(0.004)  20 1.425(0.003)
+kerma_mv6: depth 20: strip/square-1, %: 1 5.842(0.058)  2 8.175(0.090)  3 9.304(0.073)  5 10.143(0.087)  10 8.841(0.076)  20 5.735(0.033)
+kerma_mv6: TPR20,10 (10 x 10): 0.670(0.004)
+published: phantom scatter at 10 cm depth from NCS report 12, eq. 8.7.1 and Table 8.4; field size at that depth; shares nothing with the engine
+published: co60: dose at 10 cm, strip over square of the same w, minus 1, %: 1 cm +3.5; 2 cm +5.9; 3 cm +7.5; 5 cm +8.4; 10 cm +6.3; 20 cm +3.3
+published: co60: side of the square with the dose of the strip, over w: 1 cm 3.12; 2 cm 2.30; 3 cm 1.96; 5 cm 1.67; 10 cm 1.51; 20 cm 1.29
+published: mv6: dose at 10 cm, strip over square of the same w, minus 1, %: 1 cm +2.4; 2 cm +4.2; 3 cm +5.2; 5 cm +5.7; 10 cm +4.3; 20 cm +2.9
+published: mv6: side of the square with the dose of the strip, over w: 1 cm 3.02; 2 cm 2.24; 3 cm 1.91; 5 cm 1.64; 10 cm 1.58; 20 cm 1.36
+published: mv10: dose at 10 cm, strip over square of the same w, minus 1, %: 1 cm +2.1; 2 cm +3.5; 3 cm +4.4; 5 cm +4.6; 10 cm +3.3; 20 cm +2.5
+published: mv10: side of the square with the dose of the strip, over w: 1 cm 2.94; 2 cm 2.17; 3 cm 1.86; 5 cm 1.60; 10 cm 1.61; 20 cm 1.38
+published: mv25: dose at 10 cm, strip over square of the same w, minus 1, %: 1 cm +2.2; 2 cm +3.4; 3 cm +3.7; 5 cm +3.1; 10 cm +1.9; 20 cm +1.4
+published: mv25: side of the square with the dose of the strip, over w: 1 cm 2.52; 2 cm 1.89; 3 cm 1.64; 5 cm 1.46; 10 cm 1.63; 20 cm 1.32
+published: The tables of the report cover square fields of 4 to 40 cm: 1 to 3 cm lie outside, and for 20 cm the endless strip is an extrapolation.
+d21: beam model co60: fit with 2 w: a 0.0683, w 0.842 (stored 0.0683, 0.842); with k w: a 0.1163, w 1.066, rms 1.73 %; ka 0.95212 -> 0.769; largest change of depth dose -1.37 points (3 x 3 cm, 20 cm deep), of the phantom scatter factor 0.06 % (3 x 3 cm)
+d21: beam model x6: fit with 2 w: a 0.0367, w 0.810 (stored 0.0367, 0.81); with k w: a 0.0625, w 1.108, rms 1.48 %; ka 0.98471 -> 0.841; largest change of depth dose -1.10 points (4 x 4 cm, 20 cm deep), of the phantom scatter factor 0.14 % (3 x 3 cm)
+d21: beam model x6fff: fit with 2 w: a 0.0413, w 0.779 (stored 0.0413, 0.779); with k w: a 0.0683, w 1.025, rms 1.79 %; ka 0.94506 -> 0.784; largest change of depth dose -1.20 points (3 x 3 cm, 20 cm deep), of the phantom scatter factor 0.15 % (3 x 3 cm)
+d21: beam model x10: fit with 2 w: a 0.0390, w 1.296 (stored 0.039, 1.296); with k w: a 0.0523, w 1.517, rms 1.43 %; ka 0.93593 -> 0.857; largest change of depth dose -0.62 points (3 x 3 cm, 20 cm deep), of the phantom scatter factor 0.05 % (3 x 3 cm)
+d21: beam model x10fff: fit with 2 w: a 0.0346, w 0.947 (stored 0.0346, 0.947); with k w: a 0.0465, w 1.108, rms 1.67 %; ka 0.75907 -> 0.677; largest change of depth dose -0.53 points (3 x 3 cm, 20 cm deep), of the phantom scatter factor 0.06 % (3 x 3 cm)
+d21: beam model x15: fit with 2 w: a 0.0356, w 1.348 (stored 0.0356, 1.348); with k w: a 0.0378, w 1.348, rms 1.56 %; ka 0.78533 -> 0.741; largest change of depth dose -0.00 points (3 x 3 cm, 20 cm deep), of the phantom scatter factor 0.00 % (3 x 3 cm)
+d21: beam model x18: fit with 2 w: a 0.0378, w 1.640 (stored 0.0378, 1.64); with k w: a 0.0413, w 1.706, rms 1.32 %; ka 0.94867 -> 0.917; largest change of depth dose -0.14 points (3 x 3 cm, 20 cm deep), of the phantom scatter factor -0.02 % (40 x 40 cm)
+d21: planning reference co60, dose of a square of 2 w over that of the strip, minus 1, %, at 5/10/20 cm: 1 cm +0.0/-1.2/-3.5; 2 cm +0.9/+0.2/-2.2; 3 cm +1.2/+1.5/-0.4; 5 cm +1.4/+2.8/+2.8; 10 cm +1.7/+3.6/+6.7; 20 cm +1.8/+3.1/+6.6. The collimator factor of the model, read at 2 w instead of k w, adds, %: 1 cm -0.3; 2 cm +0.1; 3 cm +0.3; 5 cm +0.5; 10 cm +0.8; 20 cm +1.0
+d21: planning reference x6, dose of a square of 2 w over that of the strip, minus 1, %, at 5/10/20 cm: 1 cm +3.0/+2.1/+0.3; 2 cm +0.9/+0.6/-0.9; 3 cm +1.0/+1.3/+0.2; 5 cm +1.0/+2.2/+2.5; 10 cm +1.2/+2.5/+4.8; 20 cm +1.4/+2.3/+4.7. The collimator factor of the model, read at 2 w instead of k w, adds, %: 1 cm +1.3; 2 cm +0.4; 3 cm +0.6; 5 cm +1.0; 10 cm +1.3; 20 cm +1.7
+d21: planning reference x10 (INTERPOLATED: mean of mv6 and mv18, not run), dose of a square of 2 w over that of the strip, minus 1, %, at 5/10/20 cm: 1 cm +5.8/+5.1/+3.8; 2 cm +2.5/+2.4/+1.1; 3 cm +1.4/+1.8/+1.1; 5 cm +0.8/+1.8/+2.3; 10 cm +0.9/+1.9/+3.6; 20 cm +1.0/+1.7/+3.5. The collimator factor of the model, read at 2 w instead of k w, adds, %: 1 cm +1.8; 2 cm +1.3; 3 cm +1.3; 5 cm +1.3; 10 cm +1.6; 20 cm +1.9
+d21: planning reference x18, dose of a square of 2 w over that of the strip, minus 1, %, at 5/10/20 cm: 1 cm +8.7/+8.2/+7.2; 2 cm +4.0/+4.2/+3.0; 3 cm +1.7/+2.2/+2.0; 5 cm +0.6/+1.3/+2.0; 10 cm +0.6/+1.2/+2.5; 20 cm +0.7/+1.1/+2.3. The collimator factor of the model, read at 2 w instead of k w, adds, %: 1 cm +1.7; 2 cm +1.8; 3 cm +1.6; 5 cm +1.2; 10 cm +1.3; 20 cm +1.5
+seeds: Twelve more runs per photon beam, 200 000 histories each, made on 24 December 2026. Rule, written before them: a spread of 0.6 to 1.5 times the printed error means that the printed errors are right. Of the 18 factors one is above 1.5 (6 MV, 10 cm: 1.58).
+seeds: One run: node tools/strip_square.mjs co60 200000 54001 (cobalt-60 54001 to 54012, 6 MV 54101 to 54112, 18 MV 54201 to 54212). Mean of the 12 runs, error from their spread.
+seeds: SD/jack: spread between the runs over the error that a single run gives for itself (jackknife over 20 batches).
+seeds: co60: 12 seeds 54001-54012, 200000 histories each, CPU 111 s
+seeds: co60: side of the square with the dose of the strip at 10 cm, over w, 12 runs: 1 cm 2.261 +- 0.015 [SD/jack 1.36]; 2 cm 1.984 +- 0.008 [SD/jack 1.29]; 3 cm 1.830 +- 0.006 [SD/jack 1.15]; 5 cm 1.684 +- 0.004 [SD/jack 1.17]; 10 cm 1.555 +- 0.003 [SD/jack 1.12]; 20 cm 1.429 +- 0.002 [SD/jack 1.24]
+seeds: co60: y over z - 1, %: 1 cm -0.027 +- 0.046 [SD/jack 0.69] (-0.6 se); 2 cm 0.046 +- 0.068 [SD/jack 0.97] (0.7 se); 3 cm -0.021 +- 0.055 [SD/jack 0.81] (-0.4 se); 5 cm -0.001 +- 0.029 [SD/jack 0.47] (-0.0 se); 10 cm 0.006 +- 0.039 [SD/jack 0.91] (0.2 se); 20 cm 0.034 +- 0.027 [SD/jack 0.99] (1.3 se)
+seeds: co60: strip over square, %: 1 cm 6.44 +- 0.03 [SD/jack 0.76]; 2 cm 8.22 +- 0.04 [SD/jack 0.85]; 3 cm 8.79 +- 0.03 [SD/jack 0.70]; 5 cm 8.54 +- 0.04 [SD/jack 0.99]; 10 cm 6.51 +- 0.04 [SD/jack 1.44]; 20 cm 3.90 +- 0.02 [SD/jack 1.03]
+seeds: co60: square 2w over strip, %: 1 cm -1.14 +- 0.06 [SD/jack 1.28]; 2 cm 0.17 +- 0.06 [SD/jack 1.21]; 3 cm 1.53 +- 0.05 [SD/jack 1.03]; 5 cm 2.91 +- 0.04 [SD/jack 1.15]; 10 cm 3.51 +- 0.04 [SD/jack 1.19]; 20 cm 3.13 +- 0.01 [SD/jack 0.63]
+seeds: co60: TPR20,10 0.5836 +- 0.0017
+seeds: co60: PASS TAR 5 cm, 5 over 10: 0.9494 against 0.9381 (+1.20 %, limit 2)
+seeds: co60: PASS TAR 5 cm, 15 over 10: 1.0286 against 1.0347 (-0.59 %, limit 2)
+seeds: co60: PASS TAR 5 cm, 20 over 10: 1.0489 against 1.0575 (-0.82 %, limit 2)
+seeds: co60: PASS TAR 5 cm, 25 over 10: 1.0641 against 1.0706 (-0.61 %, limit 2)
+seeds: co60: PASS TAR 10 cm, 5 over 10: 0.9024 against 0.8947 (+0.86 %, limit 2)
+seeds: co60: PASS TAR 10 cm, 15 over 10: 1.0581 against 1.0657 (-0.71 %, limit 2)
+seeds: co60: PASS TAR 10 cm, 20 over 10: 1.0971 against 1.1067 (-0.86 %, limit 2)
+seeds: co60: PASS TAR 10 cm, 25 over 10: 1.1250 against 1.1368 (-1.04 %, limit 2)
+seeds: co60: PASS TAR 20 cm, 5 over 10: 0.8490 against 0.8469 (+0.26 %, limit 2)
+seeds: co60: PASS TAR 20 cm, 15 over 10: 1.1170 against 1.1244 (-0.66 %, limit 2)
+seeds: co60: PASS TAR 20 cm, 20 over 10: 1.2033 against 1.2177 (-1.19 %, limit 2)
+seeds: co60: PASS TAR 20 cm, 25 over 10: 1.2685 against 1.2823 (-1.07 %, limit 2)
+seeds: co60: PASS 4 x 40: 6.8405 against 6.5000 (+5.24 %, limit 10)
+seeds: co60: PASS 6 x 40: 9.6029 against 9.2000 (+4.38 %, limit 10)
+seeds: co60: PASS 10 x 40: 14.8627 against 15.6000 (-4.73 %, limit 10)
+seeds: co60: PASS 20 x 40: 25.8690 against 25.6000 (+1.05 %, limit 10)
+seeds: mv6: 12 seeds 54101-54112, 200000 histories each, CPU 113 s
+seeds: mv6: side of the square with the dose of the strip at 10 cm, over w, 12 runs: 1 cm 1.577 +- 0.006 [SD/jack 1.03]; 2 cm 1.877 +- 0.010 [SD/jack 1.27]; 3 cm 1.804 +- 0.007 [SD/jack 1.10]; 5 cm 1.678 +- 0.004 [SD/jack 0.85]; 10 cm 1.557 +- 0.005 [SD/jack 1.58]; 20 cm 1.430 +- 0.002 [SD/jack 0.77]
+seeds: mv6: y over z - 1, %: 1 cm 0.078 +- 0.121 [SD/jack 1.21] (0.6 se); 2 cm 0.032 +- 0.058 [SD/jack 0.83] (0.5 se); 3 cm 0.072 +- 0.059 [SD/jack 0.91] (1.2 se); 5 cm -0.002 +- 0.057 [SD/jack 1.09] (-0.0 se); 10 cm 0.027 +- 0.041 [SD/jack 1.29] (0.7 se); 20 cm 0.042 +- 0.024 [SD/jack 1.12] (1.8 se)
+seeds: mv6: strip over square, %: 1 cm 7.59 +- 0.07 [SD/jack 1.53]; 2 cm 6.06 +- 0.05 [SD/jack 1.17]; 3 cm 6.21 +- 0.04 [SD/jack 0.88]; 5 cm 5.98 +- 0.03 [SD/jack 0.88]; 10 cm 4.67 +- 0.02 [SD/jack 0.90]; 20 cm 2.89 +- 0.01 [SD/jack 1.13]
+seeds: mv6: square 2w over strip, %: 1 cm 2.04 +- 0.04 [SD/jack 0.69]; 2 cm 0.58 +- 0.05 [SD/jack 1.20]; 3 cm 1.23 +- 0.06 [SD/jack 1.28]; 5 cm 2.12 +- 0.02 [SD/jack 0.56]; 10 cm 2.58 +- 0.03 [SD/jack 1.18]; 20 cm 2.33 +- 0.01 [SD/jack 0.72]
+seeds: mv6: TPR20,10 0.6694 +- 0.0024
+seeds: mv6: PASS Sp 5: 0.9291 against 0.9263 (+0.30 %, limit 2)
+seeds: mv6: PASS Sp 14: 1.0347 against 1.0371 (-0.24 %, limit 2)
+seeds: mv6: PASS Sp 20: 1.0697 against 1.0737 (-0.37 %, limit 2)
+seeds: mv6: PASS Sp 26: 1.0933 against 1.0998 (-0.60 %, limit 2)
+seeds: mv6: PASS 4 x 40: 6.8072 against 6.5000 (+4.73 %, limit 10)
+seeds: mv6: PASS 6 x 40: 9.5907 against 9.2000 (+4.25 %, limit 10)
+seeds: mv6: PASS 10 x 40: 14.8715 against 15.6000 (-4.67 %, limit 10)
+seeds: mv6: PASS 20 x 40: 25.8365 against 25.6000 (+0.92 %, limit 10)
+seeds: mv18: 12 seeds 54201-54212, 200000 histories each, CPU 142 s
+seeds: mv18: side of the square with the dose of the strip at 10 cm, over w, 12 runs: 1 cm 1.483 +- 0.003 [SD/jack 1.10]; 2 cm 1.413 +- 0.003 [SD/jack 1.10]; 3 cm 1.457 +- 0.004 [SD/jack 0.79]; 5 cm 1.586 +- 0.004 [SD/jack 0.70]; 10 cm 1.551 +- 0.003 [SD/jack 0.73]; 20 cm 1.440 +- 0.002 [SD/jack 0.69]
+seeds: mv18: y over z - 1, %: 1 cm -0.123 +- 0.141 [SD/jack 1.00] (-0.9 se); 2 cm 0.024 +- 0.079 [SD/jack 0.87] (0.3 se); 3 cm 0.086 +- 0.048 [SD/jack 0.87] (1.8 se); 5 cm 0.027 +- 0.038 [SD/jack 1.22] (0.7 se); 10 cm 0.003 +- 0.020 [SD/jack 1.01] (0.1 se); 20 cm 0.011 +- 0.012 [SD/jack 1.12] (0.9 se)
+seeds: mv18: strip over square, %: 1 cm 14.60 +- 0.09 [SD/jack 1.17]; 2 cm 6.87 +- 0.04 [SD/jack 0.88]; 3 cm 4.39 +- 0.04 [SD/jack 1.15]; 5 cm 2.94 +- 0.02 [SD/jack 0.94]; 10 cm 2.15 +- 0.01 [SD/jack 0.96]; 20 cm 1.37 +- 0.01 [SD/jack 0.81]
+seeds: mv18: square 2w over strip, %: 1 cm 8.18 +- 0.05 [SD/jack 0.67]; 2 cm 4.15 +- 0.04 [SD/jack 0.84]; 3 cm 2.20 +- 0.03 [SD/jack 0.91]; 5 cm 1.26 +- 0.02 [SD/jack 0.75]; 10 cm 1.20 +- 0.02 [SD/jack 1.19]; 20 cm 1.11 +- 0.01 [SD/jack 1.31]
+seeds: mv18: TPR20,10 0.7852 +- 0.0036
+seeds: mv18: PASS Sp 5: 0.9609 against 0.9505 (+1.09 %, limit 2)
+seeds: mv18: PASS Sp 14: 1.0163 against 1.0177 (-0.14 %, limit 2)
+seeds: mv18: PASS Sp 20: 1.0322 against 1.0345 (-0.22 %, limit 2)
+seeds: mv18: PASS Sp 26: 1.0429 against 1.0467 (-0.36 %, limit 2)
+seeds: mv18: PASS 4 x 40: 6.0536 against 6.5000 (-6.87 %, limit 10)
+seeds: mv18: PASS 6 x 40: 9.3305 against 9.2000 (+1.42 %, limit 10)
+seeds: mv18: PASS 10 x 40: 14.7967 against 15.6000 (-5.15 %, limit 10)
+seeds: mv18: PASS 20 x 40: 25.8960 against 25.6000 (+1.16 %, limit 10)

@@ -1,0 +1,8 @@
+# node tools/co60_broad.mjs --n 700000 --seed 7101 | 2026-12-24 | sha256(src/engine.js, LF line ends) 8c2a977fafd0876826f5cdc1621a71f9c5bd37316262688e2d91e082d44c71fd | first form of the tool
+free air (lines): engine's own 0.037122 MeV/g per photon/cm2, NIST mu_en/rho 0.037053, engine/NIST 1.0019
+cobalt-60 broad beam (lines): water 50 cm deep, mirrored edges, 700000 histories in 10 batches, seed 7101  (116 s)
+TAR lines 5 cm: 1.008 +- 0.003; with k = 0.985: 1.023; with NIST mu_en/rho: 1.010; reference 1.020 (-1.2 %, with k +0.3 %); tolerance 2 %: inside
+TAR lines 10 cm: 0.895 +- 0.003; with k = 0.985: 0.909; with NIST mu_en/rho: 0.897; reference 0.890 (+0.6 %, with k +2.1 %); tolerance 2 %: OUTSIDE
+TAR lines 15 cm: 0.761 +- 0.004; with k = 0.985: 0.773; with NIST mu_en/rho: 0.763; reference 0.760 (+0.2 %, with k +1.7 %); tolerance 3 %: inside
+1 depth(s) outside the tolerance
+# exit 1

@@ -1,0 +1,10 @@
+phantom scatter at 10 cm depth from NCS report 12, eq. 8.7.1 and Table 8.4; field size at that depth; shares nothing with the engine
+co60: dose at 10 cm, strip over square of the same w, minus 1, %: 1 cm +3.5; 2 cm +5.9; 3 cm +7.5; 5 cm +8.4; 10 cm +6.3; 20 cm +3.3
+co60: side of the square with the dose of the strip, over w: 1 cm 3.12; 2 cm 2.30; 3 cm 1.96; 5 cm 1.67; 10 cm 1.51; 20 cm 1.29
+mv6: dose at 10 cm, strip over square of the same w, minus 1, %: 1 cm +2.4; 2 cm +4.2; 3 cm +5.2; 5 cm +5.7; 10 cm +4.3; 20 cm +2.9
+mv6: side of the square with the dose of the strip, over w: 1 cm 3.02; 2 cm 2.24; 3 cm 1.91; 5 cm 1.64; 10 cm 1.58; 20 cm 1.36
+mv10: dose at 10 cm, strip over square of the same w, minus 1, %: 1 cm +2.1; 2 cm +3.5; 3 cm +4.4; 5 cm +4.6; 10 cm +3.3; 20 cm +2.5
+mv10: side of the square with the dose of the strip, over w: 1 cm 2.94; 2 cm 2.17; 3 cm 1.86; 5 cm 1.60; 10 cm 1.61; 20 cm 1.38
+mv25: dose at 10 cm, strip over square of the same w, minus 1, %: 1 cm +2.2; 2 cm +3.4; 3 cm +3.7; 5 cm +3.1; 10 cm +1.9; 20 cm +1.4
+mv25: side of the square with the dose of the strip, over w: 1 cm 2.52; 2 cm 1.89; 3 cm 1.64; 5 cm 1.46; 10 cm 1.63; 20 cm 1.32
+The tables of the report cover square fields of 4 to 40 cm: 1 to 3 cm lie outside, and for 20 cm the endless strip is an extrapolation.

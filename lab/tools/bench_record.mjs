@@ -2,7 +2,8 @@
 // lab/validation/benchmarks.json.   node tools/bench_record.mjs [date]
 // For each benchmark with result.run, every pattern in result.match and in points[].match is searched in that run
 // file. The matched line is stored as evidence; for a point, group 1 is the calculated value (kept with its text),
-// group 2 its standard uncertainty unless ref_from says group 2 (or 3) is the reference. A pattern that matches
+// group 2 its standard uncertainty unless ref_from says group 2 (or 3) is the reference; ref_unc_from names the group
+// with the standard uncertainty of the reference. A pattern that matches
 // nothing is an error: the registry is left unchanged and the script exits 1. A result with "report": true and no
 // points is a reported value, not a pass: its summary is the matched run lines themselves.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -37,6 +38,7 @@ for (const b of R.benchmarks) {
     pt.calc_text = m[1]; pt.calc = parseFloat(m[1]);
     if (pt.ref_from) { pt.ref = parseFloat(m[pt.ref_from]); if (pt.ref_from === 3 && m[2] !== undefined) pt.calc_unc = parseFloat(m[2]); else delete pt.calc_unc; }
     else if (m[2] !== undefined) pt.calc_unc = parseFloat(m[2]);
+    if (pt.ref_unc_from) pt.ref_unc = parseFloat(m[pt.ref_unc_from]);
   }
   const nLines = ev.length;
   r.evidence = Array.from(new Set(ev));
