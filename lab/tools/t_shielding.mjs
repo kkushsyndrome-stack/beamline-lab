@@ -217,7 +217,7 @@ const spec = () => globalThis.__curve;
   const alike = ['W', 'E'].map(i => (/needs ([\d.]+) cm/.exec(txt('#shield-t-' + i)) || [])[1]);
   app.click('#shield-tab-primary'); app.pump(2);
   is('the plain page: west and east need the same, and neither number is on the page before the prediction', alike[0] === '169.3' && alike[1] === '169.3' && !/169\.3/.test(page()) && spec().label === 'Thickness the roof needs' && spec().series.length > 0);
-  app.input('#shield-cv-wall', 'E'); app.pump(2); is('...nor when the east wall is picked, and the page says why', !/169\.3/.test(page()) && !spec().series.length && /^The east wall needs about the same as the west wall/.test(txt('.wb-words')));
+  app.input('#shield-cv-wall', 'E'); app.pump(2); is('...nor when the east wall is picked, and the page says why', !/169\.3/.test(page()) && !spec().series.length && /^The east wall needs about the same as the west wall/.test(txt('.wb-words')) && spec().empty.length <= 40);
   app.input('#shield-pred-primary-input', '160'); app.click('#shield-pred-primary-lock'); app.pump(2); is('...and both are there after it', /needs 169\.3 cm/.test(west()) && /needs 169\.3 cm/.test(txt('#shield-t-E')));
   BL.Chart.prototype.set = set; }
 
@@ -237,6 +237,15 @@ const spec = () => globalThis.__curve;
   is('the set-ups say that they put the page\'s own boxes back', !!P && P.restores === true && typeof was === 'string');
   app.click('#shield-tab-survey'); app.pump(2); app.click('#shield-sv-measure'); app.pump(1); app.click('#shield-tab-plan'); app.pump(2); is('another page or a reading is no change of the set-up', now() === was);
   app.input('#shield-N_x', '0.9'); app.pump(1); const typed = now(); app.input('#shield-N_x', '0.3'); app.pump(1); is('a number typed in the design table is one, and typed back it is none', typed !== was && now() === was); }
+{ const bare = ['shield-tab-survey', 'shield-tab-compare'].filter(t => { app.click('#' + t); app.pump(2); const b = $('.wb-toolbar .btn.primary'); return !b || !b.querySelector('svg'); });
+  is('the main button of a page has a picture: on a phone its word is folded away   ' + bare.join(', '), bare.length === 0); }
+// --- one voice: the page's own sentence stays under the results and is said once after a change (the frame's "Result: ..." stood over it)
+{ const said = [], say = BL.ui.announce; BL.ui.announce = t => { if (!/page loaded$/.test(t)) said.push(String(t)); }; let watched = false; const watch = BL.calmL2.watchResults; BL.calmL2.watchResults = function () { watched = true; return watch.apply(this, arguments); };
+  const rest = () => new Promise(r => setTimeout(r, 1500));
+  nav('shielding-example'); await rest(); const open = said.length; app.input('#shield-pts', '50'); app.pump(1); app.input('#shield-pts', '60'); app.pump(1); await rest();
+  is('a change is said once, with the sentence that stands there; a page that opens is not   ' + JSON.stringify(said), open === 0 && said.length === 1 && said[0] === txt('.wb-words') && /^With \d/.test(said[0]) && !watched);
+  said.length = 0; app.fire('#shield-plan', 'keydown', { key: 'ArrowRight' }); await rest(); is('a wall that is picked is said once   ' + JSON.stringify(said), said.length === 1);
+  BL.ui.announce = say; BL.calmL2.watchResults = watch; }
 nav('shielding-hdr'); is('the iridium-192 room: the constant in microgray, the week in milligray', /µGy m²/.test($('#shield-h_gam').closest('.field, label, div').parentNode.textContent) && $('#shield-h_gam').value === '111' && /34[12]/.test(txt('#shield-hdr-w')) && /mGy m²/.test(txt('#shield-hdr-w')));
 nav('shielding-compare'); app.input('#shield-mc_n', '20000'); app.click('#shield-mc-run'); app.pump(1);
 await app.until(() => txt('#shield-mc-run') === 'Run', 60000); app.pump(2);

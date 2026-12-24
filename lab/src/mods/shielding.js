@@ -454,8 +454,9 @@
     + '.shield-report{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:var(--t-s)/var(--lh) var(--font-m)}'
     + '.shield-key{margin:0;padding:0;list-style:none;display:grid;gap:var(--sp-2)}.shield-key li{display:grid;grid-template-columns:var(--sp-6) minmax(0,1fr);gap:var(--sp-2);align-items:baseline}.shield-key b{font-family:var(--font-m)}'
     // the walls stand four to a row, so a tile's line and its chip need no second line; the stage takes the free 8 px under the head's
-    // tab row (it would lie just under half the view)
-    + '@media (min-width:1024px){#shield:is([data-page="plan"],[data-page="report"],[data-page="primary"],[data-page="secondary"]) .wb-tiles>.ui-tile{flex:1 1 236px;padding-inline:var(--sp-3)}#shield[data-page="checks"] .wb-tiles>.ui-tile{flex:1 1 170px}#shield:not(.lab-focused) .wb-stage-body.has-panes{height:calc(var(--stage-h) + var(--sp-2))}#shield:not(.lab-focused) .wb-stage-body>.shield-planbox{padding-block:var(--sp-1)}}'
+    // tab row (it would lie just under half the view). A longer number may still take a second line: with less room above and below it the
+    // tile keeps the height of its row, so the stage gives nothing away
+    + '@media (min-width:1024px){#shield:is([data-page="plan"],[data-page="report"],[data-page="primary"],[data-page="secondary"]) .wb-tiles>.ui-tile{flex:1 1 236px;padding:var(--sp-1) var(--sp-3) var(--sp-2)}#shield[data-page="checks"] .wb-tiles>.ui-tile{flex:1 1 170px}#shield:not(.lab-focused) .wb-stage-body.has-panes{height:calc(var(--stage-h) + var(--sp-2))}#shield:not(.lab-focused) .wb-stage-body>.shield-planbox{padding-block:var(--sp-1)}}'
     + '#shield .wb-words{max-width:72ch}#shield .wb-toolbar .input{background-color:var(--screen-2);border-color:var(--screen-ctl);color:var(--screen-ink)}'      // the room list stands on the dark stage in both themes
     // the plan: every line keeps its width and every letter its size at any scale; colours are the stage's
     + '.sh-plan :is(line,path,rect,circle,polygon,polyline){vector-effect:non-scaling-stroke}.sh-plan text{fill:var(--screen-ink);stroke:var(--screen);stroke-linejoin:round;paint-order:stroke;font-weight:var(--w-body)}'
@@ -515,7 +516,15 @@
   const freePlans = () => { while (plans.length) { try { plans.pop()(); } catch (e) { /* gone */ } } };
   function chartIn(id) { const el = h('div', { id: id || null }), c = new BL.Chart(el, { aspect: 0.6, minH: 120, fill: true }); charts.push(c); return { el: el, chart: c }; }
   // a sentence goes into the words under the strip; say: read out as well
-  const words = (wb, t, say) => wb.words(t, { say: !!say });
+  // the one sentence under the results. After a change it is said once the page has rested for 1.2 s; not when a page opens (spoken
+  // is null), nor where the page says its own (quiet, or hush() after an announcement)
+  let sayT = 0, spoken = null, line = '';
+  const words = (wb, t, quiet) => {
+    wb.words(t); line = t || ''; clearTimeout(sayT);
+    if (quiet || spoken === null) { spoken = line; return; }
+    if (line && line !== spoken) sayT = setTimeout(() => { spoken = line; wb.words(line, { say: true }); }, 1200);
+  };
+  const hush = () => { clearTimeout(sayT); spoken = line; };
 
   let refreshers = [];
   function changed() { save(); update(); }
@@ -665,7 +674,7 @@
     let S = null, vh = 0, D = null, G = null;
     plans.push(() => { if (S) S.destroy(); S = null; });
     const sayOf = b => (o.say || wallSay)(b);
-    const pick = id => { SEL = SEL === id ? null : id; const t = SEL ? sayOf(D.bars.find(b => b.id === SEL)) : ''; if (t) U().announce(t); if (o.onPick) o.onPick(); if (S) S.redraw(); };
+    const pick = id => { SEL = SEL === id ? null : id; const t = SEL ? sayOf(D.bars.find(b => b.id === SEL)) : ''; if (t) U().announce(t); if (o.onPick) o.onPick(); if (t) hush(); if (S) S.redraw(); };
     const onKey = ev => {
       if (ev.altKey || ev.ctrlKey || ev.metaKey) return false;
       if (o.onKey) return o.onKey(ev);
@@ -891,7 +900,7 @@
     const wallSel = first.length ? U().select({ id: 'shield-cv-wall', label: 'Barrier', items: first.map(b => [b.id, b.name]), value: CV[kind], onChange: v => { CV[kind] = v; ownIn(); update(); } }) : h('p', { class: 'muted', text: prim ? 'Tick a barrier as primary on the plan page.' : 'Every barrier is ticked as primary on the plan page.' });
     ownIn();
     dock(wb, group('The barrier shown', [wallSel, own], 'shield-g-wall', true), dockBeam(), dockWork(), dockRoom());
-    wb.own(U().seg({ id: 'shield-cv-x', ariaLabel: 'Draw the thickness against', size: 'small', items: [['W', 'Workload'], ['P', 'Permitted dose']], value: CV.x, onChange: v => { CV.x = v; update(); } }));
+    wb.own(U().seg({ id: 'shield-cv-x', ariaLabel: 'Draw the thickness against', size: 'small', items: [['W', 'Workload'], ['P', 'Limit P']], value: CV.x, onChange: v => { CV.x = v; update(); } }));
     const c = chartIn('shield-curve');
     wb.panes([{ id: 'curve', title: 'Thickness the barrier needs', el: c.el }]);
     wb.trace({ chart: c.chart });
@@ -904,7 +913,7 @@
       c.chart.set({ x: { label: P ? 'Permitted dose P' : 'Workload at 1 m', unit: P ? 'mSv/week' : 'Gy/week', log: true, min: q ? q.all[0][0] : 0.001, max: q ? q.all[q.all.length - 1][0] : 1 }, y: { label: 'Thickness', unit: 'cm', min: 0, max: q ? undefined : 200 },
         series: !q ? [] : (prim ? [{ name: 'Thickness needed', pts: q.all }] : [{ name: 'Thickness needed', pts: q.all }, { name: 'Leakage alone', pts: q.leak, dash: [7, 4] }, { name: 'Patient scatter alone', pts: q.scat, dash: [2, 4] }])
           .concat([{ name: 'Built, ' + fix(built, 0) + ' cm', pts: [[q.all[0][0], built], [q.all[q.all.length - 1][0], built]], dash: [12, 4, 2, 4] }, { name: 'This design', pts: [[q.cur, b.tReq * 100]], width: 0, markers: 'circle' }]),
-        marks: q ? [{ x: q.cur, label: 'this design' }] : [], legendAlways: true, label: b ? 'Thickness the ' + b.name.toLowerCase() + ' needs' : 'Thickness needed', empty: veil ? waits(D, b) + ' The card stands under the results.' : first.length ? whyNot(b) : prim ? 'Tick a barrier as primary on the plan page.' : 'No secondary barrier in this design.' });
+        marks: q ? [{ x: q.cur, label: 'this design' }] : [], legendAlways: true, label: b ? 'Thickness the ' + b.name.toLowerCase() + ' needs' : 'Thickness needed', empty: veil ? 'Predict it first, under the results.' : first.length ? whyNot(b) : prim ? 'Tick a barrier as primary on the plan page.' : 'No secondary barrier in this design.' });      // why it waits stands in the line of words
       const lead = mine().find(z => z.des);
       if (q && prim && isFinite(CV.guess) && lead && lead.id === b.id) U().predictMark(c.chart, { x: q.cur, y: CV.guess });
       wb.status(veil ? 'The thickness is shown after your prediction.' : dead ? 'No design yet for this barrier.' : (P ? 'The permitted dose' : 'The workload') + ' runs from a thirtieth to thirty times the value of this design; everything else stays as typed.', dead ? null : { chip: b.ok ? { text: 'meets its limit', kind: 'good' } : { text: 'exceeds its limit', kind: 'bad' } });
@@ -918,7 +927,7 @@
     const card = W3.predict({ id: 'shield-pred-primary', prompt: 'How thick (cm) must the ' + (lead ? lead.name.toLowerCase() : 'first primary barrier') + ' be, for the material and beam in the set-up panel?', unit: 'cm', relative: true, tolerance: 0.1, format: v => fix(v, 0) },
       () => { const b = firstPrimary(design()); return b ? b.tReq * 100 : NaN; },
       (v, a) => { judge(v); CV.guess = v; update(); for (const i of [0, 1]) W3.step('shielding-predict-primary', i); W3.done('shielding-predict-primary', { stars: CV.stars, value: a, unit: 'cm' }); },
-      (asked, v) => { const b = firstPrimary(design()); judge(asked ? NaN : v); if (b) { draw(b.id); if (asked) U().announce(wallSay(b)); } update(); });
+      (asked, v) => { const b = firstPrimary(design()); judge(asked ? NaN : v); if (b) { draw(b.id); if (asked) U().announce(wallSay(b)); } update(); if (asked) hush(); });
     if (card && CV.seen && card.querySelector('#shield-pred-primary-skip')) card.querySelector('#shield-pred-primary-skip').hidden = true;
     if (card) wb.predictSlot(card);
     const table = tbl('shield-prim-table', 'Primary barriers of this design', ['Barrier', '#d|m', '#W|Gy/wk', '#U', '#T', '#P|mSv/wk', '#B', '#n|TVLs', '#Thickness|cm', '#Width|m'], [], { empty: 'Tick a barrier as primary on the plan page.' });
@@ -1034,7 +1043,7 @@
     const to = v => { slide.set(Math.max(0, Math.min(100, Math.round(v))), true); rested(); }, step = d => to(num(st.sv_pos || 0) + d);
     const measure = () => { clearTimeout(restT); const m = model(), v = now(m); st.sv_log.push({ wall: st.sv_wall, pos: pos(), val: v }); save(); update(); U().announce('Reading ' + mine().length + ': ' + sig(v, 3) + ' µSv/h at ' + fix(pos(), 2) + ' m.'); };
     dock(wb, group('Wall and meter', [pickList('sv_wall', 'Wall to survey', IDS.map(i => [i, NAMES[i]])), slide, inp('sv_seed', 'Fault number (changes the hidden gap)', '')], 'shield-g-survey', true), dockBeam(), dockWork(), dockRoom());
-    wb.own(U().button({ id: 'shield-sv-measure', label: 'Measure', kind: 'primary', onClick: measure }));
+    wb.own(U().button({ id: 'shield-sv-measure', label: 'Measure', icon: 'target', kind: 'primary', onClick: measure }));
     wb.own(U().button({ id: 'shield-sv-back', label: 'Back 5 %', kind: 'quiet', size: 'small', title: 'Move the meter back 5 % of the wall', onClick: () => step(-5) }));
     wb.own(U().button({ id: 'shield-sv-on', label: 'On 5 %', kind: 'quiet', size: 'small', title: 'Move the meter on 5 % of the wall', onClick: () => step(5) }));
     wb.own(U().button({ id: 'shield-sv-clear', label: 'Clear readings', kind: 'quiet', size: 'small', onClick: () => { st.sv_log = []; st.sv_shown = false; save(); update(); U().announce('Readings cleared.'); } }));
@@ -1056,7 +1065,7 @@
         marks: [{ x: pos(), label: 'meter' }].concat(st.sv_shown ? [{ x: m.at, label: 'gap' }] : []), label: 'Survey readings along the wall', empty: 'Press Measure to take the first reading.' });
       if (!st.sv_shown) { const hits = log.filter(r => Math.abs(r.pos - m.at) <= m.width && r.val >= 3 * m.base); if (hits.length) W3.done('shielding-survey-gap', { stars: 1 + (log.length <= 8 ? 1 : 0) + (log.length <= 5 ? 1 : 0), value: log.length, unit: 'readings' }); else if (log.length) W3.prog('shielding-survey-gap', Math.min(0.8, log.length / 12)); }
       wb.status('0 m is the ' + (st.sv_wall === 'W' || st.sv_wall === 'E' ? 'north' : 'west') + ' end of the ' + NAMES[st.sv_wall].toLowerCase() + '.');
-      words(wb, said());
+      words(wb, said(), true);
     });
   };
 
@@ -1101,7 +1110,7 @@
       c.chart.set({ x: { label: 'Slab thickness', unit: 'cm', min: 0, max: top }, y: { label: 'Transmission', unit: '%', log: true, max: 100, min: line.length ? undefined : 0.01 },
         series: (tv ? [{ name: 'Tenth-value layer estimate', pts: line }] : []).concat(res && res.share > 0 ? [{ name: 'Monte Carlo', pts: [[t, res.share * 100]], width: 0, markers: 'circle' }] : []), marks: t > 0 && t <= top ? [{ x: t, label: 'this slab' }] : [], legendAlways: true, label: 'Transmission against thickness', empty: 'No tabulated layers for this material and beam. Press Run to see the Monte Carlo.' });
       if (!(mcState && mcState.live)) wb.status(mcState && mcState.res && !J ? 'The last run was for another slab: press Run for this one.' : 'An infinitely wide beam on a slab, with a collector behind it.');
-      words(wb, res ? sentence(J) : '');
+      words(wb, res ? sentence(J) : '', true);
     };
     const run = U().button({ id: 'shield-mc-run', label: 'Run', icon: 'play', kind: 'primary', onClick: () => { if (mcState && mcState.live) halt(true); else start(); } });
     wb.own(run);
@@ -1298,7 +1307,7 @@
   }
   function build() {
     if (stopMC) { stopMC(); stopMC = null; }
-    clearTimeout(restT); freeCharts(); freePlans(); refreshers = []; ui = {};
+    clearTimeout(restT); clearTimeout(sayT); spoken = null; freeCharts(); freePlans(); refreshers = []; ui = {};
     const wb = WB;
     wb.trace(null); wb.panes(null); wb.clearOwn(); wb.primary(null); wb.strip.clear(); wb.words(null); wb.predictSlot(null); wb.status(null);
     for (const k of ['rail', 'stage', 'panels']) BL.clear(wb[k]);
@@ -1361,7 +1370,7 @@
         presets: SETUPS,
         limits: 'A teaching calculator that follows the method in the IAEA handbook (Podgorsak 2005, chapter 16) and the structure of IAEA SRS-47 and NCRP 151. Those two reports were not opened for this page (NCRP 151 values are as reproduced in the documents named), so tenth-value layers, scatter fractions and reflection coefficients come from the sources named beside each number, or are values you enter. Limits and occupancy are set by your regulator. Not for use in a real design.',
         about: [h('p', { text: 'Barriers are designed to the weekly limit P with the workload, use and occupancy you enter, then checked as instantaneous dose rates. The plan is drawn to scale from the distances you type. The imaging and nuclear medicine worksheets do the arithmetic only: the air kerma per patient and the tenth-value layer come from the method you follow, or are clearly marked teaching values. Survey readings you load are compared with the design in the same units, and stay in this browser.' })] });
-      BL.calmL2.setup(WB, { fold: true, announce: true });
+      BL.calmL2.setup(WB, { fold: true });      // not its announce: that puts "Result: ..." over the page's own sentence
       r.appendChild(WB.root);
       if (arg && !known && !page) BL.unknownArg('shielding', arg);
       // a set-up is applied when it is picked or first opened; on Back the trainee's values stay and only the page follows the address
@@ -1375,6 +1384,6 @@
       W3.add(MISSIONS);
       build();
     },
-    leave() { alive = false; if (stopMC) stopMC(); stopMC = null; clearTimeout(restT); freeCharts(); freePlans(); refreshers = []; ui = {}; mcState = null; WB = null; TABSEL = null; SETUPS = null; svRows = []; SEL = null; },
+    leave() { alive = false; if (stopMC) stopMC(); stopMC = null; clearTimeout(restT); clearTimeout(sayT); spoken = null; freeCharts(); freePlans(); refreshers = []; ui = {}; mcState = null; WB = null; TABSEL = null; SETUPS = null; svRows = []; SEL = null; },
   };
 })();
