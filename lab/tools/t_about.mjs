@@ -252,7 +252,7 @@ const parsed = A.parseProgress(exportText);
 check('the export parses back', parsed.ok && same(parsed.state, original));
 const sum0 = A.summarise(original);
 check('summary counts', sum0.q.attempted === 1 && sum0.q.secure === 1 && sum0.q.attempts === 3 && sum0.q.correct === 2 && sum0.q.written === 1 && sum0.assignments.done >= 0 && sum0.levels.stars === 5 && sum0.levels.count === 2 && sum0.read === 0, JSON.stringify({ q: sum0.q, levels: sum0.levels, read: sum0.read }));
-// Changed 7 Dec 2026 (wave 1, record): the older record { read: true } was written when a lesson was merely opened, so a summary
+// Changed 7 Dec 2026: the older record { read: true } was written when a lesson was merely opened, so a summary
 // counts it as opened, not as read to the end. A record with the new end flag counts as read.
 { const hasPh = BL.MODULES.some(m => m.id === 'photons'), row = x => x.rows.find(r => r.id === 'photons'), sumEnd = BL.about.summarise({ modules: { photons: { read: true, end: true } } });
   check('an older { read: true } record is opened, not read; { read, end } is read', !hasPh || (row(sum0).opened === true && row(sum0).read === false && sumEnd.read === 1 && row(sumEnd).read === true), hasPh ? JSON.stringify([row(sum0).opened, row(sum0).read, sumEnd.read]) : 'no photons module'); }

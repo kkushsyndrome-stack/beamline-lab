@@ -10,7 +10,7 @@
     .map(x => ({ arg: x[0], tab: x[1], title: x[2], stage: x[3] }));
   const para = (cls, text, id) => h('p', { class: cls, id: id || null, text: text });
 
-  // ---------- missions (wave 3) ----------
+  // ---------- missions ----------
   S2.mission({ id: 'chamber-fano', section: 'chamber', title: 'Pass the Fano test', level: 2, preset: 'fano',
     goal: 'Run the Fano test until the gas-to-wall dose ratio is within 2% of 1 with an uncertainty under 1%.',
     steps: ['Choose Fano test', 'Press Run', 'Wait until the tile says Consistent'],

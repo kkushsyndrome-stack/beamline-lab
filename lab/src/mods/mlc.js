@@ -653,7 +653,7 @@
     mlc_mcniven: { kind: 'paper', cite: 'McNiven AL, Sharpe MB, Purdie TG (2010). A new metric for assessing IMRT modulation complexity and plan deliverability. Medical Physics 37, 505–515.', checked: true },
   });
 
-  // ---------- wave 3: missions and predictions ----------
+  // ---------- missions and predictions ----------
   // Every call is guarded: the mission framework and BL.ui.predict may be missing (the Node harness, an older build).
   const W3 = {
     reg: false, pred: {},

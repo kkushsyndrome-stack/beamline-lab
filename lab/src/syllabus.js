@@ -547,7 +547,7 @@
     .hb.is-neutral .hb-track { background: var(--line); } .hb.is-neutral .hb-track > i { background: var(--ink-3); opacity: 1; }
     @media (max-width: 560px) { .hb, .hb-row { grid-template-columns: minmax(0, 1fr) max-content; } .hb-row .hb-track { grid-column: 1 / -1; grid-row: 2; } .hb-row .hb-sub { grid-column: 1 / -1; } h1.pg-title.pg-h1 { font-size: calc(28px * var(--ts)); } .pg-title { font-size: calc(26px * var(--ts)); } }
   `);
-  // The calm page (DESIGN.md 3b/3c, R1 to R10): hairlines and space instead of boxes, one 34 px title (28 on a phone), one accent,
+  // The calm page: hairlines and space instead of boxes, one 34 px title (28 on a phone), one accent,
   // tiles as one strip. It applies to every page built on .pg (questions, missions, tutorials, data, assignments, plan, map,
   // library, the MR physics hub and the rest); a page that needs something louder says so in its own rule.
   BL.addStyle('pg-calm', `
@@ -694,7 +694,7 @@
     const C = BL.CURRICULA || {};
     return Object.keys(C).filter(k => C[k] && serves({ roles: curRoles(k) }, role));
   }
-  // The pathway chooser, step one of a newcomer's hero (SPEC section 4, item 1): a row a pathway (its glyph in a 56 px lit window, its
+  // The pathway chooser, step one of a newcomer's hero: a row a pathway (its glyph in a 56 px lit window, its
   // name, its short name and one short line of what it covers, the words of PATHWAYS[k].covers), then "Show me everything". The
   // frameworks a pathway follows (PATHWAYS[k].covers, word for word) are the row's description, read with its name, so a row on a
   // phone stays short. Pressing a row chooses it; no row is chosen for the trainee. The rows are built into the hero by homeView.
@@ -810,7 +810,7 @@
     return { kind: 'Simulator', title: sec.title, sub: p ? str(p.title) : '' };
   }
   // the mission to suggest today: the one under way, else an open one on the pathway's featured simulators, easiest first
-  // The water tank's "Measure dmax of a 6 MV beam" as the first mission of a pathway that has the Beam lab (SPEC section 4, item 1),
+  // The water tank's "Measure dmax of a 6 MV beam" as the first mission of a pathway that has the Beam lab,
   // until the stage merge. Switched off: the owner confirms it there; until then a newcomer's first mission is the 3.0.2 suggestion.
   const TANK_FIRST = false;
   function suggestMission(role, o) {
@@ -846,7 +846,7 @@
       ['50 questions attempted', x.tried, 50], ['A module done', n.done, 1], ['Three stars on a mission', x.msum.three, 1], ['A timed paper sat', n.papers, 1], ['A week in a row', n.best, 7],
       ['Ten missions done', x.msum.done, 10], ['250 questions right', x.right, 250]].map(r => ({ name: r[0], have: Math.min(r[1], r[2]), need: r[2], ok: r[1] >= r[2] }));
   }
-  // ---------- home: the launch pad (SPEC section 4) ----------
+  // ---------- home: the launch pad ----------
   // The parts of the page, each built by its own function from the store, in the order a trainee reads them: the head (the h1, the
   // pathway and the one search), the hero #home-today (the next action in words, the trail of three stops, the one Start, and the lit
   // window #home-continue-card that draws the stored last run), then a 12-column grid (Labs for your pathway, Progress, Pinned and

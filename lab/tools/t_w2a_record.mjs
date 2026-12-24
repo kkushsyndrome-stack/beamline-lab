@@ -1,4 +1,4 @@
-// Wave 2a, owner R (the record), items 1 to 5.   node tools/t_w2a_record.mjs
+// The record.   node tools/t_w2a_record.mjs
 //   5. A number the program cannot read is told beside the field: a message, aria-invalid on the field, aria-describedby to the
 //      message, all cleared by a good entry; the assignment's check result is said once through the status region.
 //   1. A written answer in a practical is compared with the model answer and self-marked; only a mark of covered or partly counts.

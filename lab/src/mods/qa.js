@@ -22,7 +22,7 @@
   'use strict';
   const BL = window.BL, h = BL.h, fmt = BL.fmt, RAD = Math.PI / 180;
 
-  // wave 3: missions, predictions and the first-screen hint. Every call is guarded, so the page works without the framework.
+  // missions, predictions and the first-screen hint. Every call is guarded, so the page works without the framework.
   const W3 = {
     missions(list) { for (const m of list) { try { if (BL.addMission) BL.addMission(m); } catch (e) { /* the page works without missions */ } } },
     done(id, o) { try { if (BL.missions && BL.missions.complete) BL.missions.complete(id, o || {}); } catch (e) { /* ignore */ } },
@@ -475,7 +475,7 @@
   // ---------- shared page pieces ----------
   BL.addStyle('qa', '.qa-verdict,.qa-acts{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}' +
     '.qa-cell{width:calc(84px * var(--ts))}.wb-stage-body.qa-sheet{height:auto;max-height:none;overflow:visible;padding:var(--sp-3) var(--sp-4) var(--sp-4)}' +
-    '#view:not([data-tier="compact"]) #qa-wb{--wb-chrome:194px}#view[data-tier="compact"] #qa-wb .wb-stage-body.has-panes:has(.wb-pane:not([hidden]) .chart){height:max(var(--stage-h),calc(240px + 128px * var(--ts)))}#view[data-tier="compact"] #qa-wb .wb-pane-layout{display:none}#qa-wb .wb-tiles .ui-tile-label .sym{text-transform:none;letter-spacing:0;white-space:nowrap}');       // with a tab row the stage would end just under half of the view: it takes the gap under the strip; on a phone a pane holds its whole chart (the legend, the tools and 240 px of plot), and one pane is all it has room for, so there is no choice of layout
+    '#view:not([data-tier="compact"]) #qa-wb{--wb-chrome:194px}#view[data-tier="compact"] #qa-wb .wb-pane-layout{display:none}#qa-wb .wb-tiles .ui-tile-label .sym{text-transform:none;letter-spacing:0;white-space:nowrap}');       // with a tab row the stage would end just under half of the view: it takes the gap under the strip; a phone has room for one pane, so there is no choice of layout
   const KIT = BL.ui, ui = qa.ui = {};
   // a button of the kit: kind 'primary', 'quiet' or none; size 'small' or none
   // the main action carries a glyph, because a narrow toolbar shows the glyph alone

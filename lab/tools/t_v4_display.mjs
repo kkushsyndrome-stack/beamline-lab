@@ -1,4 +1,4 @@
-// Display and access (package b1-display, SPEC section 10): node tools/t_v4_display.mjs [--page <built page or URL>]
+// Display and access: node tools/t_v4_display.mjs [--page <built page or URL>]
 //   1. in a real browser (Edge or Chrome through tools/browser.mjs, the built page ../beamline-lab.html by default):
 //      each of the twelve settings writes its html attribute and its stored value at once; the sheet is a column beside the
 //      page from 768 px (the page narrows by 400 px at 1440 x 900 and by 360 px at 1024 x 768, #view[data-tier] follows and
@@ -308,7 +308,7 @@ else {
     const o4 = await J("(() => { const d = document.getElementById('display'), r = d.getBoundingClientRect(), v = document.getElementById('view'), cs = getComputedStyle(v); return { pos: getComputedStyle(d).position, h: Math.round(r.height), bottom: Math.round(r.bottom), ih: innerHeight, sheetH: getComputedStyle(document.documentElement).getPropertyValue('--sheet-h').trim(), pad: parseFloat(cs.paddingBottom), smaller: !!document.getElementById('disp-smaller') && getComputedStyle(document.getElementById('disp-smaller')).display !== 'none', stage: (() => { const s = document.querySelector('.wb-stage'); if (!s) return null; const sr = s.getBoundingClientRect(); return { top: Math.round(sr.top), bottom: Math.round(sr.bottom), pos: getComputedStyle(s).position }; })(), focus: document.activeElement.id, cap: /--top-h/.test((document.querySelector('#view .wb') || { style: { getPropertyValue: () => '' } }).style.getPropertyValue('--stage-h')), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, tab: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tab-h')) || 0 }; })()");
     ok(o4.pos === 'fixed' && Math.abs(o4.h - Math.round(o4.ih * 0.6 - o4.tab)) <= 2 && o4.bottom === o4.ih - o4.tab && o4.sheetH === o4.h + 'px' && o4.pad >= o4.h + o4.tab, 'below 768 the sheet runs along the bottom, on the bottom bar, at 60 % of the window with the bar; --sheet-h says so and the page is padded by both', o4);
     // the stage budget is set; the stage is pinned only while it fits the room above the sheet (today tank's stage does not fit
-    // until b1-workbench sizes it from --stage-h, so it scrolls with the page and its top is brought under the top bar on opening)
+    // while nothing sizes it from --stage-h, it scrolls with the page and its top is brought under the top bar on opening)
     const pn = await J("(() => { const s = document.querySelector('#view .wb-stage'), wb = document.querySelector('#view .wb'), r = s.getBoundingClientRect(), cs = getComputedStyle(document.documentElement), room = innerHeight - (parseFloat(cs.getPropertyValue('--top-h')) || 48) - (parseFloat(cs.getPropertyValue('--sheet-h')) || 0) - (parseFloat(cs.getPropertyValue('--tab-h')) || 0); return { h: Math.round(r.height), room: Math.round(room), pin: wb.hasAttribute('data-dsp-pin'), pos: getComputedStyle(s).position, pad: document.documentElement.style.getPropertyValue('scroll-padding-top') }; })()");
     ok(o4.cap && pn.pin === (pn.h <= pn.room + 1) && (pn.pin ? pn.pos === 'sticky' && !!pn.pad : pn.pos !== 'sticky' && !pn.pad), 'a lab: the stage budget (--stage-h on .wb) is the room above the sheet; the stage is pinned (with the scroll padding) only while it fits that room', pn);
     ok(o4.stage && Math.abs(o4.stage.top - 48) <= 2, 'a lab: opening brings the top of the stage under the top bar', o4.stage);
@@ -469,7 +469,7 @@ else {
   const kl = app.document.getElementById('keys-list');
   ok(!!kl && /Search sections, set-ups, tutorials, lessons and questions/.test(kl.textContent) && kl.querySelectorAll('tr[data-key-id]').length >= ids.length, 'Shift ? opens the keys sheet built from the registry', kl && kl.querySelectorAll('tr[data-key-id]').length);
   const css = readFileSync(join(HERE, '..', 'src', 'styles', '90-display.css'), 'utf8');
-  ok(/360px/.test(css) && /400px/.test(css) && /60dvh/.test(css) && /40dvh/.test(css), '90-display.css carries the sizes of SPEC section 10 (360, 400, 60dvh, 40dvh)');
+  ok(/360px/.test(css) && /400px/.test(css) && /60dvh/.test(css) && /40dvh/.test(css), '90-display.css carries the sizes (360, 400, 60dvh, 40dvh)');
 }
 
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: all ' + n + ' checks');

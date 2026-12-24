@@ -738,7 +738,7 @@
     mysurvey: 'Load your own survey readings, or use the sample, and see which points exceed 1.5 times the design.', compare: 'Run the Monte Carlo and compare its tenth-value layer with the table.',
     rooms: 'Pick an imaging or nuclear medicine room and follow the worksheet.', report: 'Copy the report: every number carries its equation and source.' };
 
-  // ---------- wave 3: missions and predictions ----------
+  // ---------- missions and predictions ----------
   // Every call is guarded: the mission framework and BL.ui.predict may be missing (the Node harness, an older build).
   const W3 = {
     reg: false, pred: {},

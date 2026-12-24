@@ -1,4 +1,4 @@
-// Wave 3, builder S4: missions, predictions and layout of the X-ray imaging lab, the image quality lab, the nuclear medicine lab and MR and PET.
+// Missions, predictions and layout of the X-ray imaging lab, the image quality lab, the nuclear medicine lab and MR and PET.
 // Run from the lab folder: node tools/t_w3s4.mjs
 import { boot } from './dom.mjs';
 const app = boot({ mods: ['mods/a_beams.js', 'mods/kv.js', 'mods/ct.js', 'mods/xray.js', 'mods/xray_data.js', 'mods/iq.js', 'mods/a_nm.js', 'mods/imaging.js', 'mods/nm.js'], content: 'none' });

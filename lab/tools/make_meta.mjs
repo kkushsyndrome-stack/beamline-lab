@@ -1,7 +1,7 @@
 // Makes src/mods/a_meta.js: the facts of the 43 sections, their glyphs and the small lit window that shows a glyph on a stage plate.
 //   node tools/make_meta.mjs            writes src/mods/a_meta.js (the same bytes every time; LF line ends, no date)
 //   node tools/make_meta.mjs --check    writes nothing; exits 1 when the file on disk is not what a fresh run gives
-// Inputs, both tracked, never read from briefs/: tools/meta/sections.json (the nine groups and the 43 sections) and
+// Inputs, both tracked: tools/meta/sections.json (the nine groups and the 43 sections) and
 // tools/meta/glyphs.json (the 43 glyphs, drawn in the icon grammar of ui.js: 24 x 24, round caps and joins).
 // Takes under a second. Next step: node build.mjs, or node tools/t_v4_meta.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';

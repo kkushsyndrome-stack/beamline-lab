@@ -1,4 +1,4 @@
-// Wave 1, clinical physics (owner C): regression checks for the four fixes of reviews/full_review/R1_clinical_physics.md
+// Clinical physics: regression checks for four corrections
 // (D2 leakage tenth-value layers, D5 weekly design limits, D3 monitor units at fixed SSD, D4 and D6 the Pd-103 seed data and the
 // line and point forms, I5 the unit of the seed air-kerma rate constants). Every check below fails on the code before the fix.
 //   node tools/t_w1_clinical.mjs   (a few seconds)

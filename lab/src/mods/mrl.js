@@ -16,7 +16,7 @@
   const BL = window.BL, h = BL.h, fmt = BL.fmt;
   const mrl = BL.mrl = {};
   const S2 = BL.s2;
-  // missions (wave 3)
+  // missions
   S2.mission({ id: 'mrl-radius', section: 'mrl', title: 'Tune a 5 mm circle', level: 1, preset: 'gyro',
     goal: 'Choose the electron energy and the field strength so that the circle the electron travels on has a radius of 5 mm.',
     // each step is ticked by what the trainee does: a field strength pressed, then the goal reached

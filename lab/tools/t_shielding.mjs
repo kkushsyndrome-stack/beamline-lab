@@ -12,7 +12,7 @@ const near = (name, got, want, rel, abs) => {
 };
 const is = (name, cond) => { if (!cond) bad++; console.log((cond ? 'ok   ' : 'FAIL ') + name); };
 
-// --- the brief's hand-worked primary barrier: W = 500 Gy/wk, d = 6 m, U = 0.25, T = 1, P = 0.02 mSv/wk
+// --- a hand-worked primary barrier: W = 500 Gy/wk, d = 6 m, U = 0.25, T = 1, P = 0.02 mSv/wk
 const B1 = S.primaryB(0.02, 6, 500, 0.25, 1);
 near('primary B (500 Gy/wk, 6 m, U 0.25, T 1, P 0.02 mSv)', B1, 5.76e-6, 1e-9);
 near('number of tenth-value layers', S.ntvl(B1), 5.2396, 0, 1e-3);

@@ -16,7 +16,7 @@ app.visit('home');
 ok(count('.module') === 0 && app.$$('.syl-body').every(b => b.hidden), 'the syllabus starts collapsed');
 app.click('#home-expand');
 ok(count('.module') === 12, 'home shows the 12 built-in modules once expanded (' + count('.module') + ')');
-// with no pathway chosen the hero is the chooser and choosing is the one action (SPEC section 4); once a pathway is chosen the hero has the Start
+// with no pathway chosen the hero is the chooser and choosing is the one action; once a pathway is chosen the hero has the Start
 ok(!!app.$('#role-chooser') && !app.$('#home-start') && !app.$('#home-continue'), 'with no pathway chosen the hero is the chooser: no Start and no Continue line');
 BL.setRole('romp', false); BL.store.set('roleSkip', true); app.visit('home');
 ok(!!app.$('#home-start') && !app.$('#home-continue'), 'home has one Start before any progress, and no Continue line');

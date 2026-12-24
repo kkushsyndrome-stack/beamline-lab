@@ -1,4 +1,4 @@
-// Wave 2a, builder M2a: the keyboard way to paint the bench, the chamber section line spoken through BL.ui.announce, the linac tour
+// The keyboard way to paint the bench, the chamber section line spoken through BL.ui.announce, the linac tour
 // (the starting part is not a visit; steps tick as they are taken) and the fault the water tank opens with (the same on every first run).
 //   node tools/t_w2a_m2a.mjs
 // (The mission set-up after Start for each section is checked by tools/t_w2a_start.mjs --only <section>.)

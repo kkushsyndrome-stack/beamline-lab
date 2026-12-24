@@ -1,4 +1,4 @@
-// Wave 1, platform items 2 to 4, 6 and 7 (item 1, the worker threads, is tools/t_w1_worker.mjs).   node tools/t_w1_platform.mjs
+// The platform (the worker threads are tested in tools/t_w1_worker.mjs).   node tools/t_w1_platform.mjs
 //   2  saved progress: a format number inside the saved state, an unversioned state kept whole, a visible notice when a
 //      save fails (BL.store.ok()), no silent overwrite between two windows
 //   3  one file that fails to load does not blank the program: the build isolates each file and records the failure, and
@@ -482,7 +482,7 @@ await scenario('a11y');
 await scenario('headings');
 {
   const page = pageSource(), css = (page.split('</style>')[0] || '').replace(/\/\*[\s\S]*?\*\//g, '');
-  // the tokens the page ships (SPEC section 2): dark = the first :root block (the base); light = the base plus the light block by
+  // the tokens the page ships: dark = the first :root block (the base); light = the base plus the light block by
   // attribute (:root:where([data-theme="light"])); auto = the base plus the light block of the system setting; var() resolved
   const base = {}, lightAttr = {}, lightSys = {};
   const vars = t => { const v = {}; for (const d of t.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) v[d[1]] = d[2].trim().toLowerCase(); return v; };
@@ -522,9 +522,9 @@ await scenario('headings');
   check('inputs, selects, number boxes, segmented controls and switches use --line-ctl', ['.input, select.input', '.input-unit span', '.ui-numbox', '.seg', '.ui-switch'].every(s => /var\(--line-ctl\)/.test(rule(s))));
   const phone = (css.match(/@media \(max-width: 767\.98px\), \(pointer: coarse\) \{\r?\n([\s\S]*?)\n\}/) || [])[1] || '';
   check('below 768 px and on touch screens: small and icon buttons, label rows 36 px; tick boxes 24 px', /\.btn\.small \{ min-height: 36px; \}/.test(phone) && /\.btn\.small\.icon-only[^{]*\{ width: 36px; \}/.test(phone) && /\.check, \.ui-toggle[^{]*\{ min-height: 36px; \}/.test(phone) && /width: 24px; height: 24px/.test(phone) && /\.wb-more::after/.test(phone) && /\.lab-jump::after/.test(phone));
-  // since b1-workbench (v4) the head has no bottom padding at any width, so on a phone it is shorter still than the 8 px of before
+  // since version 4 the head has no bottom padding at any width, so on a phone it is shorter still than the 8 px of before
   check('the page head is 4 px shorter on a phone (the 262 px chamber head)', /\n\.wb-head \{[^}]*padding: var\(--sp-2\) 0 0;/.test(css) && !/\.wb-head \{[^}]*padding-bottom: (?!0)/.test(css));
-  check('calm interface: the primary button is the accent on the stage too (no amber primary), and the page title is 34 px (28 below 640 px; on Home since b1-home a quiet --t-xl label beside the hero that names the next step)', /\.screen \.btn\.primary \{ background: var\(--(screen-)?accent\);/.test(css) && !/\.screen \.btn\.primary \{ background: var\(--(screen-)?lamp\)/.test(css) && /\n\.wb-title \{[^}]*font: var\(--w-head\) var\(--t-3xl\)\//.test(css) && /--t-3xl: calc\(34px \* var\(--ts\)\)/.test(css) && /\n\.home-head h1 \{ font: var\(--w-head\) var\(--t-xl\)\//.test(css) && /@media \(max-width: 640px\) \{\s*\.wb-title, \.rd-title \{ font-size: calc\(28px \* var\(--ts\)\); \}/.test(css));
+  check('calm interface: the primary button is the accent on the stage too (no amber primary), and the page title is 34 px (28 below 640 px; on Home since version 4 a quiet --t-xl label beside the hero that names the next step)', /\.screen \.btn\.primary \{ background: var\(--(screen-)?accent\);/.test(css) && !/\.screen \.btn\.primary \{ background: var\(--(screen-)?lamp\)/.test(css) && /\n\.wb-title \{[^}]*font: var\(--w-head\) var\(--t-3xl\)\//.test(css) && /--t-3xl: calc\(34px \* var\(--ts\)\)/.test(css) && /\n\.home-head h1 \{ font: var\(--w-head\) var\(--t-xl\)\//.test(css) && /@media \(max-width: 640px\) \{\s*\.wb-title, \.rd-title \{ font-size: calc\(28px \* var\(--ts\)\); \}/.test(css));
   check('calm interface: no instrument bar; the idle mission dock is hidden; tiles are one strip and panels have no box', !/\.lab-instrument-bar/.test(css) && /\.ms-dock\[hidden\] \{ display: none; \}/.test(css) && /\.ui-panel \{ border: 0; border-top: 1px solid var\(--line\)/.test(css) && /\.ui-tiles > \.ui-tile \{[^}]*border-left: 1px solid var\(--line\)/.test(css));
   check('resize observers that change what they observe wait for the next frame', /this\.roFrame = requestAnimationFrame/.test(read('src/core.js')) && /fitFrame = requestAnimationFrame/.test(read('src/ui.js')) && /checkFrame = requestAnimationFrame/.test(read('src/ui.js')));
   check('the page markup: a skip link first, #view focusable', /<div id="app" class="app">\s*<a class="skip-link" id="skip-link" href="#view">Skip to main content<\/a>/.test(page) && /<main id="view" tabindex="-1">/.test(page));

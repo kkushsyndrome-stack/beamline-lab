@@ -1,4 +1,4 @@
-// Wave 1, platform item 1: the simulation runner's worker threads (src/core.js, BL.sim).   node tools/t_w1_worker.mjs
+// The platform: the simulation runner's worker threads (src/core.js, BL.sim).   node tools/t_w1_worker.mjs
 // The program runs with a Worker made from Node's worker_threads (tools/dom.mjs, workers: true), so the page's own worker
 // source and the page's own BL.sim.start and BL.sim.frame are what run. Checked:
 //   - the seeds sent to the workers are base + i * 7919 (the precedence of the seed expression);

@@ -1,4 +1,4 @@
-// The first run (package b2-motion; specification section 11, "First run"), in a real browser, from an empty store:
+// The first run, in a real browser, from an empty store:
 //   chooser -> pathway -> a tour of four cards (each at most 25 words with its title) -> the first run in the lab the tour ends in.
 //   - every card has its hole on a visible, unclipped target (inside the window, not under another element), the card does not
 //     cover the hole, the hole holds the whole target; at 375 x 812 the targets are the Menu key of the bottom bar, Display, the

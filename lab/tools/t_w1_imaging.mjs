@@ -1,4 +1,4 @@
-// Wave 1, owner F (imaging dose): one CT dose scale, tube output against published values, the adipose insert, the ambient dose coefficient.
+// Imaging dose: one CT dose scale, tube output against published values, the adipose insert, the ambient dose coefficient.
 // Run from the lab folder: node tools/t_w1_imaging.mjs
 import { boot } from './dom.mjs';
 const app = boot({ mods: ['mods/a_beams.js', 'mods/kv.js', 'mods/ct.js', 'mods/xray.js', 'mods/xray_data.js', 'mods/hpdose.js'], content: 'all' });

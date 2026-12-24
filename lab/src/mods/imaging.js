@@ -1647,7 +1647,7 @@
     start(); show();
   }
 
-  // ================= missions, predictions and the "try this" line (wave 3); every call into the mission framework is guarded =================
+  // ================= missions, predictions and the "try this" line; every call into the mission framework is guarded =================
   const mdone = (id, o) => { try { if (BL.missions && BL.missions.complete) BL.missions.complete(id, o); } catch (e) { /* the framework is optional */ } };
   const mprog = (id, f, note) => { try { if (BL.missions && BL.missions.progress) BL.missions.progress(id, clamp(f, 0, 1), note); } catch (e) { /* optional */ } };
   const mstep = (id, i) => { try { if (BL.missions && BL.missions.step) BL.missions.step(id, i); } catch (e) { /* optional */ } };

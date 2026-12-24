@@ -1490,7 +1490,7 @@
     };
     const open = () => BL.importer.open({ accept: ['table'], title: 'Load my measurements', columns: OWN_COLS, help: 'A depth dose (depth and reading), a profile (position from the central axis and reading) or output factors (field side and ratio), as a table. Say whether lengths are in mm or cm.',
       sample: () => ownSample(OWNST.kind, OWNST.beam, OWNST),
-      onData: r => { try { ownTable(r); } catch (e) { BL.toast(e.message); return; } try { BL.importer.remember(ownKey(OWNST.kind), r, OWNST.keep); } catch (e) { /* the page works without storage */ } compareOwn(); } });
+      onData: r => { try { ownTable(r); } catch (e) { BL.toast(e); return; } try { BL.importer.remember(ownKey(OWNST.kind), r, OWNST.keep); } catch (e) { /* the page works without storage */ } compareOwn(); } });
     box.appendChild(h('div', { class: 'row' }, ui.button({ id: 'tps-own-load', label: 'Load my measurements', icon: 'download', size: 'small', onClick: open }), runBtn,
       BL.importer.clearButton(ownKey('all'), () => { for (const k of OWN_KINDS) BL.importer.forget(ownKey(k[0])); OWNST.out = null; OWNST.err = ''; V.ownRender(); })));
     box.appendChild(BL.importer.privacyNote());

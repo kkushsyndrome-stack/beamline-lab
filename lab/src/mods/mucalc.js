@@ -18,7 +18,7 @@
   'use strict';
   const BL = window.BL, h = BL.h, fmt = BL.fmt;
 
-  // wave 3: missions, predictions and the first-screen hint. Every call is guarded, so the page works without the framework.
+  // missions, predictions and the first-screen hint. Every call is guarded, so the page works without the framework.
   const W3 = {
     missions(list) { for (const m of list) { try { if (BL.addMission) BL.addMission(m); } catch (e) { /* the page works without missions */ } } },
     done(id, o) { try { if (BL.missions && BL.missions.complete) BL.missions.complete(id, o || {}); } catch (e) { /* ignore */ } },

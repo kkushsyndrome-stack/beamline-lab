@@ -1,4 +1,4 @@
-// Wave 3, builder S2: the missions and predictions of the bench, the chamber lab, the linac, accelerator physics, the
+// The missions and predictions of the bench, the chamber lab, the linac, accelerator physics, the
 // geometry viewer and the MR-linac lab.
 //   node tools/t_w3s2.mjs
 // Checks: every mission is registered once with a valid shape; ids are unique and start with their section; and each

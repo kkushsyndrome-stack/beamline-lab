@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const BL = window.BL, h = BL.h, fmt = BL.fmt, S2 = BL.s2;
-  // missions (wave 3)
+  // missions
   S2.mission({ id: 'geom-rays', section: 'geom', title: 'Hunt the deepest shadow', level: 2, preset: 'farmer',
     goal: 'In the X-ray view, click rays until you have found one that passes less than 5% of the photons, and one that goes through the object but passes more than 90%.',
     steps: ['Switch to the X-ray view', 'Click a ray to read what it crosses', 'Find the darkest and the lightest path through the object'],

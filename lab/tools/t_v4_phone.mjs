@@ -1,4 +1,4 @@
-// The bottom bar for phones and tablets (package b1-phone; specification section 3, "Bottom bar"), in a real browser:
+// The bottom bar for phones and tablets, in a real browser:
 //   - below 1024 px with a window at least 480 px high the bar shows (html[data-tabbar="on"], --tab-h its height, at least 56 px),
 //     five keys of equal width, each at least 64 x 48 px at 320, one word a key, a nav landmark named "Quick actions", the page
 //     in view with aria-current; at 150 % text the bar grows and no word is cut;
@@ -173,7 +173,7 @@ try {
   await fresh('tank', { wait: 900 });
   const ctl = await J(`(async () => { const k = document.getElementById('tab-controls'), t = document.getElementById('tank-rail-toggle'); const before = t.getAttribute('aria-expanded'); k.click(); await new Promise(r => setTimeout(r, 200));
     const top = document.querySelector('header.top').getBoundingClientRect().bottom, bar = document.getElementById('tabbar').getBoundingClientRect().top, r = t.getBoundingClientRect();
-    // b2-kit: on a phone the controls open as a bottom sheet (ui.controlsSheet) whose in-page toggle is hidden: the focus goes to
+    // on a phone the controls open as a bottom sheet (ui.controlsSheet) whose in-page toggle is hidden: the focus goes to
     // the sheet's title, inside the rail, and that is what must be in view between the bars
     const f = document.activeElement, rail = document.getElementById('tank-rail'), inSheet = rail.classList.contains('is-sheet') && rail.contains(f), fr = inSheet ? f.getBoundingClientRect() : r;
     return { before, after: t.getAttribute('aria-expanded'), key: k.getAttribute('aria-expanded'), ctrl: k.getAttribute('aria-controls'), focus: document.activeElement === t || inSheet, inView: fr.top >= top - 1 && fr.bottom <= bar + 1 }; })()`);

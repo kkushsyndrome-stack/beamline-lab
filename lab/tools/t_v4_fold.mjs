@@ -1,4 +1,4 @@
-// The first-view rule of the workbench (SPEC section 5, "First-view rule"), for the 31 labs (the 29 sections of kind simulator,
+// The first-view rule of the workbench, for the 31 labs (the 29 sections of kind simulator,
 // beams and uncert), in a real browser on the built page (lab/beamline-lab.html):
 //   1440 x 900, default sidebar, after the lab's primary action (wb.primary(); at first view where there is none), the page at
 //     its top: the toolbar's top, the whole stage and the first row of the read-out strip lie inside the window, and the stage

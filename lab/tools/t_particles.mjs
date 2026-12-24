@@ -113,7 +113,7 @@ for (const E of [100, 150, 200]) { const l = P.letCurve(E, 0), c = P.braggCurve(
 
 // ---- the pages
 const errs = () => app.errors.length - baseErrors + app.consoleErrors.length;
-for (const p of ['range', 'bragg', 'sobp', 'scattering', 'scanning', 'robust', 'let', 'hu', 'carbon']) { app.visit('particles-' + p); app.pump(3); ok('preset #particles-' + p + ' opens without errors', errs() === 0 && (app.text('#pt-main') + app.text('#pt-read-col')).length > 500); }   // the analysis panels sit in the frame's read column (#pt-read-col) since b1-workbench
+for (const p of ['range', 'bragg', 'sobp', 'scattering', 'scanning', 'robust', 'let', 'hu', 'carbon']) { app.visit('particles-' + p); app.pump(3); ok('preset #particles-' + p + ' opens without errors', errs() === 0 && (app.text('#pt-main') + app.text('#pt-read-col')).length > 500); }   // the analysis panels sit in the frame's read column (#pt-read-col) since version 4
 ok('all nine presets are registered', (BL.PRESETS.particles || []).length === 9);
 for (const t of ['range', 'bragg', 'sobp', 'delivery', 'robust', 'biology', 'ct', 'ions', 'dosimetry']) { app.click('#pt-tab-' + t); app.pump(2); ok('tab ' + t + ' builds', errs() === 0 && !!app.document.getElementById('pt-main').childNodes.length); }
 app.visit('particles-range'); app.input('#pt-range-E', '200'); ok('range page responds to the energy field (200 MeV: about 25.9 cm)', /25\.\d\d/.test(app.text('#pt-range-out')), app.text('#pt-range-out').slice(0, 60));

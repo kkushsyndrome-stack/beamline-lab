@@ -17,7 +17,7 @@
   'use strict';
   const BL = window.BL, h = BL.h, fmt = BL.fmt;
 
-  // wave 3: missions, predictions and the first-screen hint. Every call is guarded, so the page works without the framework.
+  // missions, predictions and the first-screen hint. Every call is guarded, so the page works without the framework.
   const W3 = {
     missions(list) { for (const m of list) { try { if (BL.addMission) BL.addMission(m); } catch (e) { /* the page works without missions */ } } },
     done(id, o) { try { if (BL.missions && BL.missions.complete) BL.missions.complete(id, o || {}); } catch (e) { /* ignore */ } },
@@ -477,9 +477,8 @@
   // number rows (label left, box right) and a three-column choice in the dock; an equation wraps rather than scrolls
   BL.addStyle('num-rows', '.num-rows{display:grid;gap:var(--sp-2)}.num-rows .ui-field{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-2);row-gap:var(--sp-1)}.num-rows .ui-numbox.wide{width:calc(112px * var(--ts))}.num-rows .ui-numbox.wide .ui-num{width:4ch}.num-rows .ui-field>.ui-num{width:calc(112px * var(--ts));text-align:right}.num-rows :is(.ui-hint,.ui-range-msg){grid-column:1/-1}'
     + '.seg-thirds .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.seg-thirds .seg button{padding-inline:var(--sp-1)}');
-  // a head with a row of topics is 53 px taller than the budget of the stage counts on: the gap under the strip goes to the picture, and on a
-  // phone the picture keeps its 240 px under whatever stands over it in its pane (--pane-top, measured by the page: headWatch)
-  BL.addStyle('topic-lab', '.wb.topic-lab{--wb-chrome:192px}#view[data-tier="compact"] .wb.topic-lab .wb-stage-body.has-panes{height:max(var(--stage-h),calc(240px + var(--pane-top,calc(40px*var(--ts)))))}'
+  // a head with a row of topics is 53 px taller than the budget of the stage counts on: the gap under the strip goes to the picture
+  BL.addStyle('topic-lab', '.wb.topic-lab{--wb-chrome:192px}'
     // the arrows of a topic row that scrolls stand beside the topics, not over them
     + '.topic-lab .wb-topics:is(.is-cut,.is-cut-start) .tabs{margin-right:calc(2*var(--hit));-webkit-mask-image:none;mask-image:none}.topic-lab .wb-topics .tabs-back{left:auto;right:var(--hit)}.topic-lab .wb-topics:is(.is-cut,.is-cut-start) :is(.tabs-more,.tabs-back){display:inline-flex}.topic-lab .wb-topics.is-cut:not(.is-cut-start) .tabs-back,.topic-lab .wb-topics.is-cut-start:not(.is-cut) .tabs-more{opacity:.45}'
     // the prediction in the strip's place is as low as the strip: its answer stands beside the question
@@ -543,19 +542,12 @@
       let stg = null;
       const planeName = () => (st.plane === 'inline' ? 'inline' : 'crossline');
       const profTitle = () => (st.plane === 'inline' ? 'Inline' : 'Crossline') + ' profile at 10 cm';
-      // what stands over a picture in its pane (the title, a chart's own head), measured, so a phone can add it to the 240 px of the picture
-      const headRO = window.ResizeObserver ? new ResizeObserver(() => {
-        const p = wb.stage.querySelector('.wb-pane:not([hidden])'); if (!p) return;
-        let n = 10; for (const e of p.querySelectorAll('.wb-pane-title,.chart-top')) n += e.offsetHeight || 0;
-        if (wb.stage.style.getPropertyValue('--pane-top') !== n + 'px') { wb.stage.style.setProperty('--pane-top', n + 'px'); if (U.stageBudget) U.stageBudget(); }
-      }) : null;
-      const headWatch = () => { if (!headRO) return; headRO.disconnect(); for (const e of wb.stage.querySelectorAll('.wb-pane-title,.chart-top')) headRO.observe(e); };
       function dropStage() { if (stg) { stg.destroy(); stg = null; STG = null; } if (pic) { pic.destroy(); pic = null; } wb.trace(null); wb.panes(null); }
       function stagePanes(own) {
         dropStage();
         const prof = { id: 'profile', title: profTitle(), el: h('div', null, canvas) };
         wb.panes(own ? [own, prof] : [prof], { layouts: own ? ['two'] : ['single'] });
-        stg = STG = U.stage(canvas, { aspect: 1.2, minH: 160, maxH: 2400, zoom: false, draw: drawProfile }); headWatch();
+        stg = STG = U.stage(canvas, { aspect: 1.2, minH: 160, maxH: 2400, zoom: false, draw: drawProfile });
       }
       // Where one picture shows at a time, the switch stands right after the primary button and says each picture in one word, so it is in
       // sight on a phone too (the titles would be longer than the toolbar).
@@ -568,7 +560,7 @@
       function stageChart(id, title, datum) {
         const box = h('div', { id: 'small-' + id + 'chart' });
         stagePanes({ id: id, title: title, el: box });
-        pic = new BL.Chart(box, { fill: true, minH: 160 }); headWatch(); wb.trace({ chart: pic, datum: datum });
+        pic = new BL.Chart(box, { fill: true, minH: 160 }); wb.trace({ chart: pic, datum: datum });
       }
       const status = text => { const s = BL.$('small-state'); if (s && s.isConnected) s.textContent = text; else wb.status(h('span', { id: 'small-state', text: text })); };
 
@@ -1054,7 +1046,7 @@
       topics.set(st.tab);
       show(st.tab);
       const offTier = U.onTier ? U.onTier(() => { if (alive && st.tab === 'output' && st.ex && !taken(st.ex)) update(); }) : null;
-      this._off = () => { alive = false; if (offTier) offTier(); if (off) { const g = off; off = null; g(); } if (headRO) headRO.disconnect(); dropCharts(); dropStage(); REFRESH = null; };
+      this._off = () => { alive = false; if (offTier) offTier(); if (off) { const g = off; off = null; g(); } dropCharts(); dropStage(); REFRESH = null; };
     },
     leave() { if (this._off) { this._off(); this._off = null; } },
   };

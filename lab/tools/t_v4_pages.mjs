@@ -91,7 +91,7 @@ const ALLOW_CLIPPED = [
   ['.skip-link', 'the skip link is moved out of the window until it takes focus'],
   ['canvas, svg, img, video', 'a picture crops its own contents; it holds no HTML text'],
   ['[data-v4-allow-clip]', 'a marker a page may carry for a deliberate clip, with the reason in its source'],
-  ['html[data-tabbar="on"] body:not([data-norun]) .wb-toolbar > .btn.primary > .btn-label', 'while the bottom bar shows its Run, the toolbar\'s primary shows only its icon; its words stay as its own text, visually hidden like .sr (b1-phone)'],
+  ['html[data-tabbar="on"] body:not([data-norun]) .wb-toolbar > .btn.primary > .btn-label', 'while the bottom bar shows its Run, the toolbar\'s primary shows only its icon; its words stay as its own text, visually hidden like .sr'],
   ['html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] .home-search > .btn > .btn-label', 'with larger text the search button of a phone\'s Home shows only its icon; its word stays as its name, visually hidden like .sr'],
   // only below 360 px of window width (see allowNow): at 375 px the word has room and must show in full
   ['#view[data-tier="compact"] .home-search > .btn > .btn-label', 'on the narrowest phones and with larger text the search button of Home shows only its icon; its word stays as its name, visually hidden like .sr'],
@@ -174,7 +174,7 @@ function inPage(opt) {
     if (inBar(a.el) !== inBar(c.el) || inTop(a.el) !== inTop(c.el)) continue;
     if ((a.el.tagName === 'INPUT' && c.el.tagName === 'LABEL') || (c.el.tagName === 'INPUT' && a.el.tagName === 'LABEL')) continue;
     // a tool scrolled under the held (position: sticky) part of the row that scrolls it lies beneath that part, not beside it: the
-    // workbench toolbar holds its primary and its end group in sight while the rest scrolls (b1-workbench)
+    // workbench toolbar holds its primary and its end group in sight while the rest scrolls
     if (underSticky(a.el, c.el) || underSticky(c.el, a.el)) continue;
     const ox = Math.min(a.s.right, c.s.right) - Math.max(a.s.left, c.s.left), oy = Math.min(a.s.bottom, c.s.bottom) - Math.max(a.s.top, c.s.top);
     if (ox > 2 && oy > 2) add('overlap', sel(a.el) + ' x ' + sel(c.el), '"' + txt(a.el) + '" and "' + txt(c.el) + '" overlap by ' + Math.round(ox) + ' x ' + Math.round(oy) + ' px');

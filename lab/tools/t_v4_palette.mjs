@@ -1,4 +1,4 @@
-// The command palette of version 4 (package b1-palette: src/mods/search.js and src/styles/75-palette.css).
+// The command palette (src/mods/search.js and src/styles/75-palette.css).
 //   node tools/t_v4_palette.mjs [--page <built page>]        (about 40 s; the real-browser part is skipped with a note without Edge or Chrome)
 //   1. the stand-in (tools/dom.mjs): the 15 queries of the navigation audit (the first row is the one a trainee means), the six
 //      command words (an action first, and Enter runs it), rows that open exactly what they show (a question, the passage of a
@@ -51,10 +51,10 @@ else {
     ok(!es.pal && es.under, 'Escape closes the palette and nothing under it (a dialog beneath stays open)', JSON.stringify(es));
     await s.eval(`document.getElementById('pal-under').close(); document.getElementById('pal-under').remove()`);
     // Ctrl+K inside another open dialog (the missions sheet): the palette opens over it. This is the one shortcut registry's job (ui.js,
-    // the kit-search entry with inDialog: true; item O). Until that entry is changed (the needs list of this package) the lines are
+    // the kit-search entry with inDialog: true). Until that entry is changed the lines are
     // reported as a note, and they are strict from the day the entry carries the flag.
     const kitSearchOpen = /id: 'kit-search'[^\n]*inDialog: true/.test(readFileSync(join(lab, 'src/ui.js'), 'utf8'));
-    if (!kitSearchOpen) console.log('note: Ctrl+K over another dialog waits for b1-workbench (ui.js kit-search needs inDialog: true); not checked yet');
+    if (!kitSearchOpen) console.log('note: Ctrl+K over another dialog is not checked: ui.js does not say inDialog');
     if (kitSearchOpen) {
     await s.eval(`(() => { const b = document.createElement('dialog'); b.id = 'pal-under'; b.innerHTML = '<button id="pal-under-b">x</button>'; document.body.appendChild(b); b.showModal(); document.getElementById('pal-under-b').focus(); })()`);
     await press('k', 2); await s.wait(300);

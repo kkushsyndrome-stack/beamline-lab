@@ -170,7 +170,7 @@
     for (const p of c.list) {
       if (!p.enter) out.push('Part ' + p.id + ' has no enter(wb, presetId, ctx) function.');
       for (const f of ['blurb', 'purpose', 'limits']) if (!p[f]) out.push('Part ' + p.id + ' has no ' + f + '.');
-      const maxSets = p.id === 'spins' ? 5 : 4;                       // the brief lists five set-ups for part 2, and 2 to 4 for every other part
+      const maxSets = p.id === 'spins' ? 5 : 4;                       // part 2 has five set-ups, every other part 2 to 4
       if (p.presets.length < 2 || p.presets.length > maxSets) out.push('Part ' + p.id + ' has ' + p.presets.length + ' set-ups (2 to ' + maxSets + ' expected).');
       if (!(p.order >= 1 && p.order <= TOTAL)) out.push('Part ' + p.id + ' has order ' + p.order + ' (1 to ' + TOTAL + ' expected).');
       if (orders.has(p.order)) out.push('Parts ' + orders.get(p.order) + ' and ' + p.id + ' share order ' + p.order + '.'); else orders.set(p.order, p.id);

@@ -1,4 +1,4 @@
-/* Beamline Lab, accelerator physics: missions, predictions, the first line to try on each page (wave 3), and the three pages
+/* Beamline Lab, accelerator physics: missions, predictions, the first line to try on each page, and the three pages
  * that have no model: interlocks, supporting systems, betatron and microtron.
  * The page itself is src/mods/accel.js, which calls these through BL.accelW3 when this file is loaded. */
 (function () {

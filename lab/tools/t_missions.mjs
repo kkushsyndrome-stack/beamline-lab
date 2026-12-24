@@ -127,7 +127,7 @@ ok(/0 of 3 steps/.test(app.text('#mtest-missions')) && $('#mtest-missions .ms-pr
 M.step('mtest-one', 1); app.pump(2);
 ok(/on/.test($('#mtest-missions-step-1').className) && !/on/.test($('#mtest-missions-step-0').className || '') && /1 of 3 steps/.test(app.text('#mtest-missions')), 'a ticked step shows at once');
 ok(/Step done/.test(app.text('#mtest-missions-live')), 'the tick is announced to screen readers');
-ok(!/ui-cel/.test($('#mtest-missions-step-1').className) && !/ui-cel/.test(($('#mtest-missions .ms-bar') || {}).className || ''), 'a ticked step shows its tick and nothing more (SPEC section 12: a small celebration only for a first completed run)');
+ok(!/ui-cel/.test($('#mtest-missions-step-1').className) && !/ui-cel/.test(($('#mtest-missions .ms-bar') || {}).className || ''), 'a ticked step shows its tick and nothing more (a small celebration only for a first completed run)');
 M.progress('mtest-one', 0.6); app.pump(2); ok($('#mtest-missions .ms-prog').getAttribute('aria-valuenow') === '67' || $('#mtest-missions .ms-prog').getAttribute('aria-valuenow') === '60', 'progress shows on the bar', $('#mtest-missions .ms-prog').getAttribute('aria-valuenow'));
 ok(!!$('#mtest-missions-hint') && /central 80/.test(app.text('#mtest-missions-hint')) && /Flatness within 0.5/.test(app.text('#mtest-missions-body')), 'the hint and the star criteria are shown');
 M.complete('mtest-one', { stars: 2, value: 0.42, unit: '%', note: 'Flatness' }); app.pump(2);
@@ -139,7 +139,7 @@ app.click('#mtest-missions-next');
 ok(M.active() !== 'mtest-one' && M.active() !== null && /is-active/.test(dock().className), 'Next mission starts the next one', M.active());
 app.click('#mtest-missions-stop'); ok(M.active() === null && !/is-active/.test(dock().className), 'Stop this mission returns to the list');
 M.start('mtest-one', { go: false }); app.fire('#view', 'keydown'); app.pump(2); M.complete('mtest-one', { stars: 3, value: 0.3, unit: '%', note: 'Flatness' }); app.pump(2);
-ok(dock().getAttribute('data-state') === 'done' && !!$('#mtest-missions-complete') && /ui-cel/.test($('#mtest-missions-complete').className), 'a replay that meets a better goal (3 stars after 2) shows the tick and stars and is celebrated (SPEC section 12: a met goal)', $('#mtest-missions-complete') && $('#mtest-missions-complete').className);
+ok(dock().getAttribute('data-state') === 'done' && !!$('#mtest-missions-complete') && /ui-cel/.test($('#mtest-missions-complete').className), 'a replay that meets a better goal (3 stars after 2) shows the tick and stars and is celebrated (a met goal)', $('#mtest-missions-complete') && $('#mtest-missions-complete').className);
 app.click('#mtest-missions-close'); M.start('mtest-one', { go: false }); app.fire('#view', 'keydown'); app.pump(2); M.complete('mtest-one', { stars: 3, value: 0.3, unit: '%', note: 'Flatness' }); app.pump(2);
 ok(dock().getAttribute('data-state') === 'done' && !!$('#mtest-missions-complete') && !/ui-cel/.test($('#mtest-missions-complete').className), 'a replay completed again that meets no new goal shows the tick and stars, with no celebration (not a first completed run)', $('#mtest-missions-complete') && $('#mtest-missions-complete').className);
 M.stop(); app.pump(1);
@@ -277,7 +277,7 @@ app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has
 // ---- home: today, continue, progress (streak, milestones, a ring per area)
 {
   app.visit('home');
-  ok(!!$('#home-today') && $$('#home-plan .home-plan-i').length >= 1 && /About \d+ minutes/.test(app.text('#home-today-min')) && !!app.text('#home-today-title'), 'home: today is a short plan with its minutes (since b1-home the minutes are in the line above the next step, #home-today-min)', app.text('#home-today-min') + ' | ' + app.text('#home-today-title'));
+  ok(!!$('#home-today') && $$('#home-plan .home-plan-i').length >= 1 && /About \d+ minutes/.test(app.text('#home-today-min')) && !!app.text('#home-today-title'), 'home: today is a short plan with its minutes (since version 4 the minutes are in the line above the next step, #home-today-min)', app.text('#home-today-min') + ' | ' + app.text('#home-today-title'));
   ok(!!$('#home-progress') && !!$('#home-streak') && !!$('#home-milestones') && $$('#home-rings .home-ring').length === BL.syllabus.byArea(BL.syllabus.visible(), 'teap').length, 'home: a streak, milestones and a ring per area');
   ok(/First question right/.test(app.text('#home-milestones')) && !!$('#home-ms-next'), 'home: milestones reached, and the next one with how far to go');
   ok(!$('#home-first') && !$('#home-first-hour'), 'home: the first-hour list is for trainees who have not begun');
