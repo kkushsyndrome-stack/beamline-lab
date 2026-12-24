@@ -423,7 +423,7 @@ const DAY = 86400000, NOW = Date.now();
     cmdkRecent: [{ r: 'mu', k: 'Section', t: 'Monitor units', s: 'Beam lab' }, { r: 'questions', k: 'Section', t: 'Questions', s: 'Assess' }],
     modules: { radiation: { opened: true, t: NOW - 4 * DAY } } };
   const app = boot({ mods: 'all', content: 'all', quiet: true, storage: { [KEY]: JSON.stringify(old) } }), BL = app.BL;
-  ok(app.$('#nav-resume') && app.$('#nav-resume').getAttribute('href') === '#tank-pdd6' && /6\u00a0MV depth dose/.test(app.text('#nav-resume')), 'a 3.0.2 store gives a filled Continue on first opening (its newest place)', app.$('#nav-resume') && app.text('#nav-resume'));
+  ok(app.$('#nav-resume') && app.$('#nav-resume').getAttribute('href') === '#tank-pdd6' && /6\sMV depth dose/.test(app.text('#nav-resume')), 'a 3.0.2 store gives a filled Continue on first opening (its newest place)', app.$('#nav-resume') && app.text('#nav-resume'));
   const rec = app.$$('#nav-recent a').map(a => a.getAttribute('href'));
   ok(rec.length === 3 && !app.$('#nav-recent').hidden && rec[0] === '#module-photonbeams', 'and a filled Recent', rec.join());
   const v = BL.visits().map(x => x.r);
