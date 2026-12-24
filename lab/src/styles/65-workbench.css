@@ -19,6 +19,8 @@ html[data-page="simulator"] { scrollbar-gutter: stable; }
 .wb-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-width: 0; min-height: calc(var(--sp-6) + var(--sp-1)); }
 .wb-glyph { flex: none; }
 .wb-title { flex: 0 1 auto; min-width: 0; font: var(--w-head) var(--t-3xl)/var(--lh-head) var(--font-b); letter-spacing: var(--ls-head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: var(--sp-0); margin-block: calc(-1 * var(--sp-0)); }
+/* the focus ring lies inside the title's box, clear of the small line over it; the box grows around the words, which stay where they are */
+.wb-title:focus-visible { outline-offset: calc(-1 * (var(--focus-w) + var(--sp-0))); padding: var(--sp-0) var(--sp-2) calc(var(--sp-0) + var(--sp-1)); margin: calc(-1 * var(--sp-0)) calc(-1 * var(--sp-2)) calc(-1 * (var(--sp-0) + var(--sp-1))); }
 /* at compact and with larger text the title wraps (never cut); the switcher then takes its own line below it */
 #view[data-tier="compact"] .wb-title, html[data-text] .wb-title { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; text-wrap: balance; }
 .wb-learn:empty { display: none; }

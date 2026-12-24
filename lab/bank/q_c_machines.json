@@ -322,7 +322,7 @@
   "id": "mac-019",
   "t": "beamshaping",
   "lv": 3,
-  "q": "For a 10 × 10 cm² photon beam at SSD 100 cm, the percentage depth dose is 67.2% at 10 cm and 38.1% at 20 cm. TRS-398 gives TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595, where PDD<sub>20,10</sub> is the ratio of the depth doses at 20 cm and 10 cm. What is the beam quality index TPR<sub>20,10</sub>?",
+  "q": "For a 10 × 10 cm² photon beam at SSD 100 cm, the percentage depth dose is 67.2% at 10 cm and 38.1% at 20 cm. For a beam with a flattening filter TRS-398 gives TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595, where PDD<sub>20,10</sub> is the ratio of the depth doses at 20 cm and 10 cm. What is the beam quality index TPR<sub>20,10</sub>?",
   "o": [
    "0.567",
    "0.718",

@@ -61,7 +61,7 @@
     const progress = wb ? null : h('progress',{max:'1',value:'0','aria-label':'Requested run progress',hidden:true});
     const show = open => {
       if (open && wb && panel.parentNode !== wb.panels) wb.panels.insertBefore(panel, wb.panels.firstChild);
-      panel.hidden = !open; toggle.setAttribute('aria-expanded',String(open));
+      panel.hidden = !open; toggle.setAttribute('aria-expanded',String(open)); if (panel.isConnected) toggle.setAttribute('aria-controls',panel.id);
       if (!open) return;
       rebuild();
       if (!wb) return;
@@ -80,7 +80,7 @@
     const panel = wb ? ui.panel('Material section',content,{id:'bench-inspection-panel',span:'all',actions:[save,ui.button({id:'lab-inspect-close',label:'Close',icon:'close',kind:'quiet',size:'small',onClick:()=>{ show(false); const more=wb.toolbar.querySelector('[aria-haspopup="menu"]'), back=toggle.getClientRects().length||!more?toggle:more; try { back.focus({preventScroll:true}); back.scrollIntoView({block:'nearest',inline:'nearest'}); } catch (e) { /* the page stays where it is */ } }})]})
       : h('section',{class:'lab-inspector',id:'bench-inspection-panel','aria-label':'Geometry and run inspection'},h('div',{class:'lab-section-head'},h('h3',{text:'Material section'}),save),content);
     panel.hidden = true;
-    toggle.setAttribute('aria-controls',panel.id); toggle.setAttribute('aria-expanded','false');
+    if (!wb) toggle.setAttribute('aria-controls',panel.id); toggle.setAttribute('aria-expanded','false');   // in the frame the panel joins the page at its first opening
     const bar = wb ? h('span',{class:'lab-frame-run'},status,meta) : h('div',{class:'lab-run-strip'},status,progress,meta,toggle);
     const counted = !!(wb && b.nums && b.nums.parentNode);
     if (wb) {

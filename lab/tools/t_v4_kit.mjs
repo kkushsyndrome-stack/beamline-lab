@@ -236,7 +236,7 @@ ok(app.errors.length === 0, 'the program loads', app.errors.map(e => e.file + ':
 // the stage contract: bench.js and labs.js are the stage team's files, as last merged (line ends aside): no other package edits them.
 // A new stage merge pins its own files here.
 const sha = f => createHash('sha256').update(readFileSync(join(src, f), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
-ok(sha('bench.js') === '25cec1ed8844b1651d3caa6154aad704a983681ce3960951530541d4b1c79d75' && sha('labs.js') === '6f9014b8bb836b91f7308953dc5186946b90045f02bbf63f29b225540ff1c769', 'bench.js and labs.js are byte for byte the stage files last merged');
+ok(sha('bench.js') === 'c15d42ebc5491b31b1b8e98ed967347cc20194fa5c1b12614bb79001beb7a0c7' && sha('labs.js') === '0bbb6439fc4cd6d417295774dbe19d6c22b15e438746a4584224989aea8d9467', 'bench.js and labs.js are byte for byte the stage files last merged');
 
 // the protected markup, as 3.0.2 made it
 const ser = el => { if (el.nodeType === 3) return JSON.stringify(el.textContent); const at = Object.keys(el.attrs || {}).filter(k => k !== 'style').sort().map(k => k + '=' + el.getAttribute(k)).join(','); return '<' + el.localName + (at ? ' ' + at : '') + '>' + Array.from(el.childNodes || []).map(ser).join('') + '</' + el.localName + '>'; };

@@ -775,7 +775,8 @@
           series: n ? [{ name: 'Across, Δu', color: '--ss1', pts: pts('du'), markers: 'circle' }, { name: 'Up, Δv', color: '--ss4', pts: pts('dv'), markers: 'square', dash: [5, 3] }] : [] });
         probe.textContent = !s ? '' : s.res ? 'Field centre (blue cross) ' + ui.mm(s.res.field.u) + ', ' + ui.mm(s.res.field.v) + ' mm; ball (green ring) ' + ui.mm(s.res.ball.u) + ', ' + ui.mm(s.res.ball.v) + ' mm' + (s.mark ? '; your mark is ' + wlDist(s).toFixed(2) + ' mm from the tool’s ball centre.' : '. Click the ball, or focus the image and use the arrow keys and Space, to mark its centre by eye.') : 'The tool could not find a field and a ball in this image.';
         if (!s) wb.words(null); else if (!probe.isConnected) wb.words(probe);
-        const pic = BL.$('qa-wl-canvas'); if (pic) { if (s) pic.setAttribute('aria-describedby', 'qa-wl-probe'); else pic.removeAttribute('aria-describedby'); }      // the line is on the page only while there is an image
+        const pic = document.getElementById('qa-wl-canvas');   // the picture is described by the line once the line is on the page
+        if (pic) { if (probe.isConnected) pic.setAttribute('aria-describedby', 'qa-wl-probe'); else pic.removeAttribute('aria-describedby'); }
         const ok1 = sol && sol.isoRadius <= tolR, ok2 = sol && sol.maxAll <= tolR;
         const one = n < 2;                       // one image cannot show an isocentre: the ball offset takes up all of it
         P.state(title, ok1 && ok2 ? 'good' : 'bad', sol && !one ? (ok1 && ok2 ? 'Within tolerance' : 'Over tolerance') : '');

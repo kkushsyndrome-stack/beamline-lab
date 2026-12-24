@@ -211,3 +211,35 @@ html[data-size="large"] .labs-flow[data-form="racks"] .labs-tile { grid-template
   .labs-next { border: 1px solid CanvasText; }
   .labs-run path { stroke: Highlight; }
 }
+
+/* ---------- the Monte Carlo bench (src/bench.js): a flat picture with its curve under it. What picture and curve share is the stage budget
+   and 8 px of the 24 that it leaves under the strip. On a phone the page is scrolled past its head, so the head does not count: the window
+   less the bars, the toolbar, the lines under the stage and the first read-out (the window as tall as the browser lets it be, so the
+   layout stays while the browser's own bar comes and goes). Under an open Controls sheet it is what the sheet leaves. ---------- */
+/* fixed: it only measures, and adds nothing to what the stage could scroll */
+.bench-room { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; width: 0; height: var(--stage-h); }
+html:not([data-focus="stage"]) #view:is([data-tier="expanded"], [data-tier="wide"], [data-tier="ultra"]) .wb:not([data-dsp-cap]) .bench-room { height: calc(var(--stage-h) + var(--sp-2)); }
+html:not([data-focus="stage"]) #view[data-tier="compact"] .wb:not([data-dsp-cap], [data-ctl-cap]) .bench-room { height: max(var(--stage-h), calc(100lvh - var(--top-h) - var(--tab-h) - var(--tb-h) - var(--status-h) - var(--strip-h) - var(--sp-4) - var(--wb-extra, 0px))); }
+#view .bench-curve canvas:focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
+.bench-curve .chart-tools { margin-right: var(--sp-3); }
+.bench-curve-name { float: left; padding: 4px 10px 0 12px; font: var(--w-head) var(--t-s)/var(--lh-head) var(--font-d); color: var(--screen-ink); }
+/* the line that reads the picture is never lower than its instruction, so the stage keeps its height when a pointer comes and goes */
+.bench-foot .probe::before { content: attr(data-ask); float: left; width: 100%; margin-right: -100%; visibility: hidden; white-space: normal; }
+/* a phone: the lines under a flat picture are close and small, the reading keeps to one line, so the heights stay while a finger moves */
+#view[data-tier="compact"] .bench-foot.is-flat { gap: 2px 10px; padding-block: 1px; }
+#view[data-tier="compact"] .bench-foot.is-flat .probe { flex-basis: 100%; font: var(--w-body) var(--t-xs)/var(--lh) var(--font-b); }
+#view[data-tier="compact"] .bench-foot.is-flat .probe.is-reading { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#view[data-tier="compact"] .bench-foot.is-flat .bench-legend { gap: 2px 9px; font-family: var(--font-b); }
+#view[data-tier="compact"] .bench-foot.is-flat .bench-legend span { gap: 4px; }
+#view[data-tier="compact"] .bench-foot.is-flat .bench-legend i { width: 10px; height: 10px; }
+#view[data-tier="compact"] .bench-foot.is-flat .bench-legend i.ln { width: 12px; height: 3px; }
+/* the key of the curve on a phone: the kit's 28 px a row; a key of one row is 36 px high to the finger */
+#view[data-tier="compact"] .bench-curve .chart-legend button { position: relative; padding: 1px 5px; margin-bottom: 0; font-size: var(--t-xs); }
+#view[data-tier="compact"] .bench-curve:not(.has-key) .chart-legend button::after { content: ""; position: absolute; inset: -4px 0; }
+#view[data-tier="compact"] .bench-curve.has-key .bench-curve-name { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+#view[data-tier="compact"] .bench-curve .chart-tools { margin-right: var(--sp-1); }
+.bench-rate-now { margin-left: 14px; }
+/* on a phone the rate stands in the second of the two rows that the words of a run keep, so the stage keeps its height when a run starts */
+html:not([data-text]) #view[data-tier="compact"] .wb-statusline .txt:has(> .bench-rate-now) { position: relative; }
+#view[data-tier="compact"] .wb-statusline .lab-frame-run { vertical-align: top; }
+html:not([data-text]) #view[data-tier="compact"] .bench-rate-now { position: absolute; left: 0; bottom: 0; min-height: 0; margin: 0; }

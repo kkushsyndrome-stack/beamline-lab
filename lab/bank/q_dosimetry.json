@@ -877,7 +877,7 @@
   "id": "rd-013",
   "t": "refdos",
   "lv": 2,
-  "q": "For a 10 cm × 10 cm field at 100 cm SSD, the percentage depth doses of a photon beam are 67.0% at 10 cm and 38.5% at 20 cm depth. By the TRS-398 (2000 edition) relation TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595, what is TPR<sub>20,10</sub>?",
+  "q": "For a 10 cm × 10 cm field at 100 cm SSD, the percentage depth doses of a photon beam with a flattening filter are 67.0% at 10 cm and 38.5% at 20 cm depth. By the TRS-398 (2000 edition) relation TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595, what is TPR<sub>20,10</sub>?",
   "o": [
    "0.575",
    "0.668",
