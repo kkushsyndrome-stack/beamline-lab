@@ -1043,7 +1043,8 @@
     const to = v => { slide.set(Math.max(0, Math.min(100, Math.round(v))), true); rested(); }, step = d => to(num(st.sv_pos || 0) + d);
     const measure = () => { clearTimeout(restT); const m = model(), v = now(m); st.sv_log.push({ wall: st.sv_wall, pos: pos(), val: v }); save(); update(); U().announce('Reading ' + mine().length + ': ' + sig(v, 3) + ' µSv/h at ' + fix(pos(), 2) + ' m.'); };
     dock(wb, group('Wall and meter', [pickList('sv_wall', 'Wall to survey', IDS.map(i => [i, NAMES[i]])), slide, inp('sv_seed', 'Fault number (changes the hidden gap)', '')], 'shield-g-survey', true), dockBeam(), dockWork(), dockRoom());
-    wb.own(U().button({ id: 'shield-sv-measure', label: 'Measure', icon: 'target', kind: 'primary', onClick: measure }));
+    const mb = U().button({ id: 'shield-sv-measure', label: 'Measure', icon: 'target', kind: 'primary', onClick: measure });
+    mb.setAttribute('data-short', 'Measure'); wb.own(mb);   // the word of the key in the phone's bar
     wb.own(U().button({ id: 'shield-sv-back', label: 'Back 5 %', kind: 'quiet', size: 'small', title: 'Move the meter back 5 % of the wall', onClick: () => step(-5) }));
     wb.own(U().button({ id: 'shield-sv-on', label: 'On 5 %', kind: 'quiet', size: 'small', title: 'Move the meter on 5 % of the wall', onClick: () => step(5) }));
     wb.own(U().button({ id: 'shield-sv-clear', label: 'Clear readings', kind: 'quiet', size: 'small', onClick: () => { st.sv_log = []; st.sv_shown = false; save(); update(); U().announce('Readings cleared.'); } }));
