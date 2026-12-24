@@ -440,8 +440,11 @@
       return;
     }
   }
+  // the rim of a part: within two pixels of its edge
+  const rim = (ids, p, k, i, j, W, H) => i < 2 || j < 2 || i > W - 3 || j > H - 3 || ids[k - 1] !== p || ids[k + 1] !== p || ids[k - W] !== p || ids[k + W] !== p || ids[k - 2] !== p || ids[k + 2] !== p || ids[k - 2 * W] !== p || ids[k + 2 * W] !== p;
   // Shades the depth and part buffers: normals come from the depth gradient, edges between parts are drawn dark,
   // faces made by the cut plane are flat and hatched.
+  const SEL = [131, 214, 186];           // the selection colour until the page gives it (--screen-accent)
   function shade(C, V, B, px, step, sel) {
     const W = V.W, H = V.H, depth = B.depth, pid = B.pid, inv = 1 / (2 * step * V.s), near = V.D - V.R, span = 2 * V.R || 1;
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -463,7 +466,10 @@
       }
       if (!(okL && okR && okU && okD) && step <= 2) f *= ((l >= 0 && pid[l] !== p) || (up >= 0 && pid[up] !== p) || (r >= 0 && pid[r] !== p) || (dn >= 0 && pid[dn] !== p)) ? 0.5 : 0.8;
       let cr = col[0] * f, cg = col[1] * f, cb = col[2] * f;
-      if (sel === p) { cr = cr * 0.62 + 255 * 0.38 * Math.min(1, f + 0.15); cg = cg * 0.62 + 214 * 0.38 * Math.min(1, f + 0.15); cb = cb * 0.62 + 120 * 0.38 * Math.min(1, f + 0.15); }
+      if (sel === p) {
+        const m = 0.38 * Math.min(1, f + 0.15);
+        if (step <= 2 && rim(pid, p, k, i, j, W, H)) { cr = SEL[0]; cg = SEL[1]; cb = SEL[2]; } else { cr = cr * 0.62 + SEL[0] * m; cg = cg * 0.62 + SEL[1] * m; cb = cb * 0.62 + SEL[2] * m; }
+      }
       px[o] = cr; px[o + 1] = cg; px[o + 2] = cb; px[o + 3] = 255;
     }
   }
@@ -535,8 +541,9 @@
       const k = j * W + i, p = ids[k], o = k * 4;
       let r, g, b;
       if (p < 0) { const grid = 0; r = 9 + grid; g = 14; b = 24; }
-      else { const c = C.parts[p].M.col; r = c[0]; g = c[1]; b = c[2]; if (sel === p) { r = r * 0.7 + 76; g = g * 0.7 + 64; b = b * 0.7 + 36; } }
+      else { const c = C.parts[p].M.col; r = c[0]; g = c[1]; b = c[2]; if (sel === p) { r = r * 0.7 + 0.3 * SEL[0]; g = g * 0.7 + 0.3 * SEL[1]; b = b * 0.7 + 0.3 * SEL[2]; } }
       if ((i > 0 && ids[k - 1] !== p) || (j > 0 && ids[k - W] !== p)) { r *= 0.42; g *= 0.42; b *= 0.42; if (p < 0) { r += 34; g += 40; b += 52; } }
+      if (sel >= 0 && sel === p && rim(ids, p, k, i, j, W, H)) { r = SEL[0]; g = SEL[1]; b = SEL[2]; }
       px[o] = r; px[o + 1] = g; px[o + 2] = b; px[o + 3] = 255;
     }
   }
@@ -609,115 +616,193 @@
 
   // ---------- the page: a workbench on the design system ----------
   BL.addStyle('geom', `
-.geom-stagebox { position: relative; line-height: 0; max-width: calc(68vh / 0.68); margin: 0 auto; }
-.geom-stagebox canvas.geom-ov { display: block; width: 100%; cursor: grab; }
+.geom-stagebox canvas.geom-ov { cursor: grab; }
 .geom-stagebox canvas.geom-ov:active { cursor: grabbing; }
+.geom-stagebox[data-tool="point"] canvas.geom-ov { cursor: crosshair; }
 .geom-img { display: none; }
-.geom-probe { font-family: var(--font-m); font-size: var(--t-xs); color: var(--screen-dim); margin-left: auto; min-height: 16px; }
-.geom-parts { display: flex; flex-direction: column; gap: 2px; max-height: 460px; overflow-y: auto; }
-.geom-layer-h { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .04em; color: var(--ink-3); text-transform: uppercase; padding: 8px 4px 2px; }
+#geom-toolbar .ui-seg { flex-wrap: nowrap; max-width: none; }
+#geom-toolbar .ui-seg button { min-width: calc(var(--sp-5) + var(--sp-1)); }
+#view[data-tier="compact"] #geom-view button { padding-inline: var(--sp-1); }
+.geom-say { display: grid; align-items: center; min-height: var(--sp-5); }
+.geom-say > * { grid-area: 1 / 1; min-width: 0; }
+.geom-say.is-said #geom-hint { visibility: hidden; }
+.geom-now { display: flex; align-items: center; gap: var(--sp-0) var(--sp-3); }
+#geom-probe { color: var(--screen-ink); font-family: var(--font-m); min-width: 0; }
+.geom-more { flex: none; min-height: var(--sp-5); padding: 0 var(--sp-1); border: 0; border-radius: var(--r-xs); background: transparent; cursor: pointer; font: inherit; color: var(--screen-ink); text-decoration: underline; text-decoration-color: var(--screen-ctl); text-underline-offset: 3px; }
+.geom-more:hover { color: var(--screen-accent-2); }
+.geom-more:focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
+.geom-parts { display: flex; flex-direction: column; gap: var(--sp-0); }
+.geom-layer-h { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); color: var(--ink-3); text-transform: uppercase; padding: var(--sp-2) var(--sp-1) var(--sp-0); }
 .geom-layer-h:first-child { padding-top: 0; }
-.geom-part { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 2px 6px; min-height: 34px; border-radius: var(--r-s); border: 1px solid transparent; }
-.geom-part[aria-current="true"] { border-color: var(--accent); background: var(--tint); }
-.geom-part input { accent-color: var(--accent); width: 16px; height: 16px; } .geom-vis { display: grid; place-items: center; width: 28px; height: 28px; margin: -1px -4px; cursor: pointer; } .geom-vis:has(:disabled) { cursor: default; }
-.geom-part button { border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; padding: 6px 0; font: inherit; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.geom-part { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: var(--sp-2); align-items: center; padding: 0 var(--sp-2) 0 var(--sp-1); min-height: var(--row); border-radius: var(--r-s); box-shadow: inset 0 0 0 1px transparent; }
+.geom-part[aria-current="true"] { background: var(--tint); box-shadow: inset 0 0 0 1px var(--accent); }
+.geom-vis { display: grid; place-items: center; min-width: var(--sp-6); min-height: var(--row); cursor: pointer; }
+.geom-vis:has(:disabled) { cursor: default; }
+.geom-part .ui-check { width: var(--sp-5); height: var(--sp-5); }
+.geom-nm { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--sp-3); min-width: 0; }
+.geom-part button { flex: 1 1 auto; min-height: var(--row); max-width: 100%; border: 0; border-radius: var(--r-xs); background: transparent; color: var(--ink); text-align: left; cursor: pointer; padding: var(--sp-1) 0; font: inherit; font-weight: var(--w-num); overflow-wrap: anywhere; }
 .geom-part button:hover { color: var(--accent); }
-.geom-part small { color: var(--ink-3); font-family: var(--font-m); font-size: var(--t-xs); white-space: nowrap; }
+.geom-part small { color: var(--ink-3); font-size: var(--t-xs); overflow-wrap: anywhere; }
 .geom-part.off button { color: var(--ink-3); text-decoration: line-through; }
-.geom-why { display: grid; gap: 14px 22px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
-.geom-why h4 { margin-bottom: 4px; }
-.geom-why p { color: var(--ink-2); }
-.geom-keys { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--t-xs); color: var(--ink-2); }
-.geom-keys span { display: inline-flex; align-items: center; gap: 6px; }
-.geom-objnav { display: flex; gap: 6px; }
-.geom-objnav .btn { flex: 1; }
-.geom-tbctx { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#geom-send { white-space: normal; max-width: 100%; }
+.geom-why { display: grid; gap: var(--sp-4) var(--sp-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.geom-why h4 { margin-bottom: var(--sp-1); }
+.geom-why p { color: var(--ink-2); max-width: 72ch; }
+.geom-keys { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); font-size: var(--t-xs); color: var(--ink-2); }
+.geom-keys span { display: inline-flex; align-items: center; gap: var(--sp-2); }
+@media (pointer: coarse) { #geom-toolbar .ui-seg button { min-width: var(--hit); } }
+@media (forced-colors: active) {
+  .geom-part .swatch, .geom-keys .swatch { forced-color-adjust: none; border-color: CanvasText; }
+  .geom-part[aria-current="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
 `);
   const E_MIN = 0.03, E_MAX = 6, AXN = ['x', 'y', 'z'];
   const E_PRESETS = [[0.03, '30 keV'], [0.06, '60 keV'], [0.1, '100 keV'], [0.38, '0.38 MeV'], [1.25, '1.25 MeV'], [2, '2 MeV'], [6, '6 MeV']];
-  const FEATURED = ['farmer', 'linachead', 'mlc', 'hdr', 'ctgantry', 'mrlinac'];
+  const MEASURE = 'Click a part to measure it across and along through that point. The outer dimensions of the cut are drawn on the picture.';
+  const SLOW = 700;                       // ms: a picture that takes longer than this says so through the frame
   const mm = (cm, d) => fmt.fix(cm * 10, d === undefined ? (cm < 1 ? 2 : 1) : d) + ' mm';
   const len = cm => (cm >= 10 ? fmt.sig(cm, 3) + ' cm' : mm(cm));
-  const swatchOf = (p, slice) => { const U = BL.ui; if (slice && U.MATERIALS && U.MATERIALS.indexOf(p.mat) >= 0) return U.mat(p.mat); return 'rgb(' + (slice ? p.M.col : p.col).join(',') + ')'; };
+  const inText = s => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);      // a material's name inside a sentence (PMMA keeps its capitals)
+  const wrapDeg = a => ((a + 180) % 360 + 360) % 360 - 180;
+  const swatchOf = (p, slice) => 'rgb(' + (slice ? p.M.col : p.col).join(',') + ')';      // the colour the picture is painted with
+  const setSel = () => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(BL.css('--screen-accent') || '').trim()); if (m) for (let k = 0; k < 3; k++) SEL[k] = parseInt(m[k + 1], 16); };
+  const kept = {};                        // object id -> the state it was left in, for going back to it in this visit
+  const plain = {};                       // history entry of the plain route -> the object it showed, for going back to it
+  const entryNo = () => { try { const s = history.state; return s && s.bl !== undefined && s.bl !== null ? String(s.bl) : ''; } catch (e) { return ''; } };
 
   let cleanup = null;
   BL.views.geom = {
     enter(root, arg) {
-      const ux = BL.ui, list = entries(), saved = BL.store.get('geom', {});
-      const id = list.some(e => e.id === arg) ? arg : list.some(e => e.id === saved.obj) ? saved.obj : list[0].id;
+      const ux = BL.ui, list = entries(), saved = BL.store.get('geom', {}), known = list.some(e => e.id === arg);
+      const at = known ? '' : entryNo(), id = known ? arg : at && plain[at] ? plain[at] : list.some(e => e.id === saved.obj) ? saved.obj : list[0].id;
+      if (at) plain[at] = id;
       const C = getObject(id), def = C.def, dv = def.view || {};
-      const st = { mode: ['solid', 'xray', 'layers', 'slice'].indexOf(saved.mode) >= 0 ? saved.mode : 'solid', yaw: dv.yaw === undefined ? -32 : dv.yaw, pitch: dv.pitch === undefined ? 20 : dv.pitch, zoom: 1,
-        E: dv.E || 0.06, level: dv.level === undefined ? 0.5 : dv.level, window: dv.window === undefined ? 1 : dv.window, invert: false,
-        cut: { axis: dv.cut === undefined ? 'y' : dv.cut, f: dv.cutAt === undefined ? 0.5 : dv.cutAt, flip: !!dv.cutFlip }, peel: 0, explode: 0.6, hidden: (def.off || []).reduce((o, k) => { o[k] = true; return o; }, {}), sel: null,
-        slice: { axis: dv.slice || 'y', f: dv.sliceAt === undefined ? 0.5 : dv.sliceAt, rot: 0, zoom: 1, panH: 0, panV: 0, tool: 'select' }, pin: null, ruler: null, chords: null, auto: true, fit: null };
-      state.obj = id; state.mode = st.mode; state.st = st;
-      const save = () => BL.store.set('geom', { obj: id, mode: st.mode });
-      save();
-
-      const feat = FEATURED.map(k => list.find(e => e.id === k)).filter(Boolean);
-      if (!feat.some(e => e.id === id)) { const cur = list.find(e => e.id === id); if (cur) feat.push(cur); }
+      const YAW = dv.yaw === undefined ? -32 : dv.yaw, PITCH = dv.pitch === undefined ? 20 : dv.pitch;
+      let st = null;
+      // all that a set-up fixes, as one string, for the frame's mark "changed" (not the view, the selection or the automatic window)
+      const setupState = () => (st ? JSON.stringify([st.cut.axis, st.cut.f, st.cut.flip, st.peel, st.explode, Object.keys(st.hidden).filter(k => st.hidden[k]).sort(), st.slice.axis, st.slice.f, st.slice.rot, st.E, st.invert, st.auto || [st.level, st.window], Math.round(st.yaw), Math.round(st.pitch)]) : '');
       const wb = ux.workbench({ id: 'geom', eyebrow: 'Physics lab', title: 'Geometry viewer',
         purpose: 'Take a detector, a source or a machine part, look through it as a radiograph, peel it apart layer by layer, cut it anywhere, and read what each part is and why it is there.',
-        presets: { view: 'geom', current: id, items: feat.map(e => ({ id: e.id, title: e.title })) }, stageTitle: 'Object view',
+        presets: { view: 'geom', current: id, items: list.map(e => ({ id: e.id, title: e.title, group: e.group })), state: setupState, restores: true }, stageTitle: 'Object view',
         limits: 'Every part is an idealised solid with nominal or typical dimensions and no drawing is a manufacturer’s design. The radiograph is a parallel, single-energy, primary-only projection, exp(−Σ μt), with no scatter, divergence or detector response.',
         about: [h('p', { text: 'Parts are analytic solids (boxes, cones, spheres, solids of revolution, prisms) combined by union, difference and intersection, and the pictures are made by casting rays through the part list. Welds, threads, glue, wiring and tolerances are left out. Attenuation uses the total coefficients in the engine’s NIST tables; a material that is not in those tables borrows the coefficient per gram of the nearest one that is, at its own typical density, and is listed whenever it is used.' }),
           h('p', null, 'Use it to understand construction, not as an engineering reference. For the named Varian and Elekta designs, and how the bending system and collimation differ between families, see ', h('a', { href: '#machines', text: 'Treatment machines' }), '.')] });
       BL.calmL2.setup(wb);
-      root.appendChild(wb.root);
 
-      // ----- the picture: one hidden canvas holds the rendered pixels, the stage canvas shows them with labels on top
+      // the object's own settings when it is picked or first opened; on going back, what the trainee left
+      const fresh = () => ({ mode: ['solid', 'xray', 'layers', 'slice'].indexOf(saved.mode) >= 0 ? saved.mode : 'solid', yaw: YAW, pitch: PITCH, zoom: 1,
+        E: dv.E || 0.06, level: dv.level === undefined ? 0.5 : dv.level, window: dv.window === undefined ? 1 : dv.window, invert: false,
+        cut: { axis: dv.cut === undefined ? 'y' : dv.cut, f: dv.cutAt === undefined ? 0.5 : dv.cutAt, flip: !!dv.cutFlip }, peel: 0, explode: 0.6, hidden: (def.off || []).reduce((o, k) => { o[k] = true; return o; }, {}), sel: null,
+        slice: { axis: dv.slice || 'y', f: dv.sliceAt === undefined ? 0.5 : dv.sliceAt, rot: 0, zoom: 1, panH: 0, panV: 0, tool: 'select' }, pin: null, ruler: null, chords: null, auto: true, fit: null });
+      wb.setup(id, () => { st = fresh(); });
+      if (!st) st = kept[id] || fresh();
+      kept[id] = st;
+      state.obj = id; state.mode = st.mode; state.st = st;
+      const save = () => BL.store.set('geom', { obj: id, mode: st.mode });
+      save();
+      root.appendChild(wb.root);
+      if (arg && !known) BL.unknownArg('geom', arg, 'object');
+      setSel();
+
+      // ----- the picture: a hidden canvas holds the rendered pixels; the stage canvas shows them with the labels on top
       const img = h('canvas', { class: 'geom-img', id: 'geom-canvas', 'aria-hidden': 'true' });
-      const ov = h('canvas', { class: 'geom-ov', id: 'geom-overlay', tabindex: '0', role: 'img', 'aria-label': def.title + ': drag to turn, Ctrl and the wheel to zoom, arrow keys to turn, plus and minus to zoom' });
+      const ov = h('canvas', { class: 'geom-ov', id: 'geom-overlay', 'aria-label': def.title });
       const box = h('div', { class: 'geom-stagebox', id: 'geom-stagebox' }, ov, img);       // the shown canvas first: the hidden pixel buffer is not the picture
       wb.stage.appendChild(box);
-      try { Object.defineProperty(ov, 'clientWidth', { configurable: true, get: () => box.clientWidth }); } catch (e) { /* the real property is fine */ }
-      const probe = h('span', { class: 'geom-probe', id: 'geom-probe' });
-      wb.stageEl.appendChild(h('div', { class: 'wb-stage-foot' }, h('span', { id: 'geom-hint', text: 'Ctrl + wheel to zoom, drag to turn, click a part to read about it. Try the X-ray view.' }), probe));
-      const lamp = h('span', { class: 'lamp' }, h('i'), h('span', { text: 'Ready' }));
 
-      // ----- the toolbar: view switch, view-specific tools, orientation, zoom
+      // ----- the status line: how to use the picture, or what is under the pointer, or what is selected
+      const small = () => !!ux.tier && ux.tier() === 'compact';
+      const touch = () => { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (ux.tier && ux.tier() === 'compact'); } catch (e) { return false; } };
+      const hint = h('span', { id: 'geom-hint' }), probe = h('span', { id: 'geom-probe' });
+      const more = h('button', { type: 'button', class: 'geom-more', id: 'geom-read', text: 'Read about it', hidden: true, on: { click: () => showPanel() } });
+      const say = h('span', { class: 'geom-say', id: 'geom-say' }, hint, h('span', { class: 'geom-now' }, probe, more));
+      wb.status(say);
+      function paintHint() {
+        const t = touch(), tool = st.slice.tool;
+        const use = st.mode !== 'slice' ? 'drag to turn, ' + (st.mode === 'xray' ? (t ? 'tap to read a ray.' : 'click to read one ray.') : t ? 'tap to read a part.' : 'click a part to read about it.')
+          : tool === 'ruler' ? (t ? 'tap two points to rule.' : 'drag, or click two points, to rule a distance.') : tool === 'pan' ? (t ? 'drag to move the slice.' : 'drag to move the slice, or click the point to centre.') : t ? 'tap a part to measure it.' : 'click a part to measure it.';
+        hint.textContent = (t ? 'Pinch to zoom, ' : 'Ctrl + wheel to zoom, ') + use;
+      }
+      const selPart = () => (st.sel && C.byId[st.sel] ? C.parts[C.byId[st.sel].i] : null);
+      const rest = () => { if (st.mode === 'xray') return st.pin && st.pin.text ? st.pin.text : ''; const p = selPart(); return p ? p.name + ', ' + inText(p.M.name) : ''; };
+      function tell(text) { const r = rest(); probe.textContent = text || r; more.hidden = !!text || !r; say.classList.toggle('is-said', !!(text || r)); }
+      function showPanel() {
+        const x = BL.$(st.mode === 'xray' ? 'geom-ray-panel-title' : 'geom-selected-title'); if (!x) return;
+        x.setAttribute('tabindex', '-1');
+        try { x.focus({ preventScroll: true }); (x.closest('.ui-panel') || x).scrollIntoView({ block: 'start', behavior: ux.reduced() ? 'auto' : 'smooth' }); } catch (e) { /* the panel is on the page */ }
+      }
+
+      // ----- the toolbar: the view switch stays; the tools of a view are built when the view changes (drawTools)
       const viewSeg = ux.seg({ id: 'geom-view', label: null, ariaLabel: 'View', size: 'small', items: [['solid', 'Solid'], ['xray', 'X-ray'], ['layers', 'Layers'], ['slice', 'Slice']], value: st.mode, onChange: m => setMode(m) });
-      const tbctx = h('span', { class: 'geom-tbctx', id: 'geom-tbctx' });
-      const qb = (bid, label, fn, icon, title) => ux.button({ id: bid, label: label, icon: icon, kind: 'quiet', size: 'small', title: title, ariaLabel: title || label, onClick: fn });
-      wb.toolbar.appendChild(viewSeg);
-      wb.toolbar.appendChild(h('span', { class: 'vr' }));
-      wb.toolbar.appendChild(tbctx);
-      wb.toolbar.appendChild(h('span', { class: 'sep' }));
-      wb.toolbar.appendChild(h('span', { class: 'wb-status' }, lamp));
-      wb.toolbar.appendChild(h('span', { class: 'vr' }));
-      wb.toolbar.appendChild(qb('geom-front', 'Front', () => orient(0, 0, 'y'), null, 'Look from the front'));
-      wb.toolbar.appendChild(qb('geom-side', 'Side', () => orient(90, 0, 'x'), null, 'Look from the side'));
-      wb.toolbar.appendChild(qb('geom-top', 'Top', () => orient(0, 90, 'z'), null, 'Look from above'));
-      wb.toolbar.appendChild(h('span', { class: 'vr' }));
-      wb.toolbar.appendChild(ux.button({ id: 'geom-zoom-out', icon: 'zoom-out', kind: 'quiet', size: 'small', ariaLabel: 'Zoom out (or -)', onClick: () => zoomBy(1 / 1.25) }));
-      wb.toolbar.appendChild(ux.button({ id: 'geom-zoom-in', icon: 'zoom-in', kind: 'quiet', size: 'small', ariaLabel: 'Zoom in (Ctrl and the wheel, or +)', onClick: () => zoomBy(1.25) }));
-      wb.toolbar.appendChild(ux.button({ id: 'geom-reset', icon: 'fit', kind: 'quiet', size: 'small', ariaLabel: 'Reset the view', title: 'Reset the view', onClick: () => resetView() }));
-      BL.calmL2.tidy(wb, 'geom', { ids: ['geom-zoom-in', 'geom-zoom-out', 'geom-reset'] });       // the wheel and + and − still zoom; the buttons are in More
+      wb.toolbar.insertBefore(viewSeg, wb.toolbar.firstChild);
+      const qb = (bid, label, fn, icon, title, pressed) => ux.button({ id: bid, label: label, icon: icon, kind: 'quiet', size: 'small', title: title, onClick: fn, pressed: pressed });
+      const ib = (bid, icon, name, fn) => ux.button({ id: bid, icon: icon, kind: 'quiet', size: 'small', ariaLabel: name, onClick: fn });
+      const VIEW_TOOLS = [h('span', { class: 'sep' }), qb('geom-front', 'Front', () => orient(0, 0, 'y'), null, 'Look from the front'), qb('geom-side', 'Side', () => orient(90, 0, 'x'), null, 'Look from the side'), qb('geom-top', 'Top', () => orient(0, 90, 'z'), null, 'Look from above'), h('span', { class: 'vr' }),
+        ib('geom-zoom-out', 'zoom-out', 'Zoom out (or -)', () => { zoomBy(1 / 1.25); saySoon(zoomSay); }), ib('geom-zoom-in', 'zoom-in', 'Zoom in (Ctrl and the wheel, or +)', () => { zoomBy(1.25); saySoon(zoomSay); }), ib('geom-reset', 'fit', 'Reset the view (or 0)', () => resetView())];
+      let tools = {};
+      function drawTools() {
+        wb.clearOwn(); tools = {};
+        const own = x => { wb.own(x); return x; };
+        own(h('span', { class: 'vr' }));
+        if (st.mode === 'solid') {
+          tools.axis = own(ux.seg({ id: 'geom-cut-axis', ariaLabel: 'Cut across', size: 'small', items: [['off', 'No cut'], ['x', 'x'], ['y', 'y'], ['z', 'z']], value: st.cut.axis, onChange: a => { st.cut.axis = a; refresh(); } }));
+          tools.flip = own(qb('geom-cut-flip', 'Other side', () => { st.cut.flip = !st.cut.flip; refresh(); }, 'layers', 'Keep the other side of the cut', st.cut.flip));
+        } else if (st.mode === 'xray') {
+          tools.energy = own(ux.seg({ id: 'geom-energy-set', ariaLabel: 'Photon energy presets', size: 'small', items: E_PRESETS, value: null, onChange: e => setEnergy(+e) }));
+        } else if (st.mode === 'layers') {
+          tools.peel = own(qb('geom-peel-more', 'Peel', () => peelBy(1), 'minus', 'Peel one more layer'));
+          tools.unpeel = own(qb('geom-peel-less', 'Restore', () => peelBy(-1), 'plus', 'Put one layer back'));
+          tools.explode = own(qb('geom-explode-toggle', 'Explode', () => { st.explode = st.explode > 0.01 ? 0 : 0.6; refresh(); }, 'layers', 'Explode or collapse the parts', st.explode > 0.01));
+        } else {
+          tools.slice = own(ux.seg({ id: 'geom-slice-axis', ariaLabel: 'Slice across', size: 'small', items: [['x', 'x'], ['y', 'y'], ['z', 'z']], value: st.slice.axis, onChange: setAxis }));
+          tools.tool = own(ux.seg({ id: 'geom-slice-tool', ariaLabel: 'What a click or a drag does', size: 'small', items: [['select', 'Measure'], ['ruler', 'Ruler'], ['pan', 'Move']], value: st.slice.tool, onChange: setTool }));
+          tools.rot = own(qb('geom-slice-rot', 'Turn 90°', () => setRot(!st.slice.rot), null, 'Turn the slice by 90 degrees', !!st.slice.rot));
+        }
+        VIEW_TOOLS.forEach(own);
+        requestAnimationFrame(() => requestAnimationFrame(showPick));
+      }
+      // on a narrow bar the chosen view is brought clear of the bar's end (the bar scrolls inside itself, the page does not)
+      function showPick() {
+        const tb = wb.toolbar, b = viewSeg.button && viewSeg.button(st.mode), end = tb.querySelector('.wb-toolbar-end');
+        if (!alive || !b || !(tb.scrollWidth - tb.clientWidth > 1)) return;
+        const r = b.getBoundingClientRect(), t = tb.getBoundingClientRect(), stop = (end && end.getClientRects().length ? end.getBoundingClientRect().left : t.right) - 24;
+        if (r.right > stop) tb.scrollLeft += Math.ceil(r.right - stop); else if (r.left < t.left + 8) tb.scrollLeft -= Math.ceil(t.left + 8 - r.left);
+      }
 
-      // ----- the rail: the object, then the controls of the current view
+      // ----- the dock: the controls of the view, the angle in numbers, the object
+      const controls = h('div', { class: 'stack', id: 'geom-controls-body' });
+      // "Reset set-up" opens the object with fresh(), which holds the value of every control here. The frame would also write back
+      // what it noted at the first press in the dock, by the id of a control's box: values the picture or the toolbar had moved
+      // by then. So these boxes carry no id (the number box, the slider and the label keep theirs)
+      const free = c => { c.removeAttribute('id'); return c; };
+      const turnS = free(ux.slider({ id: 'geom-yaw', label: 'Turn about z', min: -180, max: 180, step: 1, value: Math.round(st.yaw), unit: '°', onChange: v => { st.yaw = v; dropPin(); refresh(true); } }));
+      const tiltS = free(ux.slider({ id: 'geom-pitch', label: 'Tilt', min: -90, max: 90, step: 1, value: Math.round(st.pitch), unit: '°', onChange: v => { st.pitch = v; dropPin(); refresh(true); } }));
+      const angle = ux.group('Viewing angle', [turnS, tiltS], { id: 'geom-angle', collapsible: true, open: false });
+      wb.rail.appendChild(ux.group('This view', [controls], { id: 'geom-controls' }));
+      wb.rail.appendChild(angle);
       const objGroups = {}, objItems = [];
       for (const e of list) { (objGroups[e.group] || (objGroups[e.group] = { group: e.group, items: [] })).items.push([e.id, e.title]); }
       for (const g of Object.keys(objGroups)) objItems.push(objGroups[g]);
-      const at = list.findIndex(e => e.id === id), step = d => BL.go('geom-' + list[(at + d + list.length) % list.length].id);
       wb.rail.appendChild(ux.group('Object', [
         ux.select({ id: 'geom-object', label: 'Object', items: objItems, value: id, onChange: v => BL.go('geom-' + v) }),
-        h('div', { class: 'geom-objnav' }, ux.button({ id: 'geom-prev', label: 'Previous', size: 'small', icon: 'chevron-left', onClick: () => step(-1) }), ux.button({ id: 'geom-next', label: 'Next', size: 'small', icon: 'chevron-right', onClick: () => step(1) })),
         h('div', null, ux.badge(def.source === 'published' ? 'Published dimensions' : 'Schematic: not to scale', def.source === 'published' ? 'good' : 'warn', { id: 'geom-source' })),
         def.blurb ? h('p', { class: 'ui-hint', id: 'geom-blurb', text: def.blurb }) : null]));
-      const controls = h('div', { class: 'stack', id: 'geom-controls-body' });
-      wb.rail.appendChild(ux.group('This view', [controls], { id: 'geom-controls' }));
 
-      // ----- tiles
-      const tSize = ux.tile({ id: 'geom-tile-size', label: 'Overall size', unit: 'cm' }), tParts = ux.tile({ id: 'geom-tile-parts', label: 'Parts shown' }),
-        tA = ux.tile({ id: 'geom-tile-a', label: 'View' }), tB = ux.tile({ id: 'geom-tile-b', label: 'Detail' });
-      for (const t of [tSize, tParts, tA, tB]) wb.tiles.appendChild(t);
-      const setTile = (t, label, value, unit, sub) => { const l = BL.$(t.id + '-label'); if (l) l.textContent = label; t.update({ value: value, unit: unit || '', sub: sub || '' }); };
+      // ----- the read-outs: the parts shown lead; the last two belong to the view
+      const tParts = ux.tile({ id: 'geom-tile-parts', label: 'Parts shown' }), tSize = ux.tile({ id: 'geom-tile-size', label: 'Overall size (cm)' });
+      const LABELS = { solid: ['Cut plane', 'Viewing angle'], xray: ['Photon energy', 'Window of transmission'], layers: ['Layers removed', 'Explode along ' + AXN[C.ax]], slice: ['Slice plane', 'Zoom'] };
+      let tA = null, tB = null;
+      function drawTiles() {
+        tA = ux.tile({ id: 'geom-tile-a', label: LABELS[st.mode][0] }); tB = ux.tile({ id: 'geom-tile-b', label: LABELS[st.mode][1] });
+        wb.strip.set([tParts, tSize, tA, tB], { lead: tParts });
+      }
+      const setTile = (t, value, unit, sub) => t.update({ value: value, unit: unit || '', sub: sub || '' });
 
       // ----- panels: parts, selected part, then the view's own results, then why it matters and sources
       const partsBox = h('div', { class: 'geom-parts', id: 'geom-parts' }), peelNote = h('span', { class: 'small dim', id: 'geom-peelnote' }), selBox = h('div', { class: 'stack', id: 'geom-selbox' });
       const seen = { lo: 1, hi: false };
-      const rayPred = S2.predict({ id: 'geom-predict', prompt: 'Predict the percentage of the photons that get through the ray you click next (dark in the picture means more absorbed).', unit: '%', tolerance: 15 }), seenModes = new Set([st.mode]);
-      const showAll = ux.button({ id: 'geom-showall', label: 'Show all', size: 'small', icon: 'eye', onClick: () => { st.hidden = {}; st.peel = 0; drawControls(); refresh(); } });
+      const rayPred = S2.predict({ id: 'geom-predict', prompt: 'Predict the percentage of the photons that get through the ray you click next. The scale in the picture shows the transmission of each grey.', unit: '%', tolerance: 15 }), seenModes = new Set([st.mode]);
+      const showAll = ux.button({ id: 'geom-showall', label: 'Show all', size: 'small', icon: 'eye', onClick: () => { st.hidden = {}; st.peel = 0; refresh(); pinRay(); } });
       const partsPanel = ux.panel('Parts, outside in', [partsBox, h('div', { class: 'row' }, showAll, peelNote)], { id: 'geom-parts-panel', help: 'Layer 0 is the outermost. Each part has a visibility switch; peeling in the Layers view hides whole layers.' });
       const selPanel = ux.panel('Selected part', selBox, { id: 'geom-selected' });
       const rayBox = h('div', { class: 'wb-slot', id: 'geom-raybox' }), sliceBox = h('div', { class: 'wb-slot', id: 'geom-slicebox' });
@@ -728,50 +813,67 @@
       wb.panels.appendChild(ux.panel('Dimensions and sources', srcBody, { id: 'geom-dims', span: 'all' }));
 
       // ----- rendering
-      let W = 0, H = 0, B = null, image = null, job = null, raf = 0, sliceR = null, sliceP = null, alive = true, lastV = null, wl = null, kit = null;
+      let W = 0, H = 0, cw = 0, ch = 0, B = null, image = null, job = null, raf = 0, sliceR = null, sliceP = null, alive = true, lastV = null, wl = {}, kit = null, painted = 0, cost = 0, slow = false;
       const ictx = img.getContext('2d');
       const vis = () => visible(C, st.hidden, st.peel);
+      // the pixel buffer takes the shape of the stage as the kit measured it, and about the same number of pixels at every shape
       function size() {
-        const cw = Math.max(240, box.clientWidth || 640), w = Math.round(Math.min(cw, BL.geom.maxW)), hgt = Math.round(w * 0.68);
+        if (B && kit.w === cw && kit.h === ch) return;
+        cw = kit.w; ch = kit.h;
+        const w = Math.max(120, Math.round(Math.min(cw, BL.geom.maxW * Math.sqrt(0.68 * cw / ch)))), hgt = Math.max(80, Math.round(w * ch / cw));
         if (w === W && hgt === H) return;
         W = w; H = hgt; img.width = W; img.height = H;
         B = buffers(W, H); image = ictx.createImageData(W, H);
       }
+      // on a phone the transmission scale would stand on the object: its columns of the buffer are left free at the right
+      const beside = () => (st.mode === 'xray' && small() ? Math.round((38 + 2.6 * ux.px(12)) * W / cw) : 0);
       const clip = () => (st.mode === 'solid' && st.cut.axis !== 'off' ? { axis: AX[st.cut.axis], pos: C.box[AX[st.cut.axis]] + st.cut.f * (C.box[AX[st.cut.axis] + 3] - C.box[AX[st.cut.axis]]), ge: !st.cut.flip } : null);
       const viewOpts = () => ({ W: W, H: H, yaw: st.yaw, pitch: st.pitch, zoom: st.zoom, vis: vis(), xray: st.mode === 'xray', E: st.E, clip: clip(), fit: st.fit });
       const selIndex = () => (st.sel && C.byId[st.sel] ? C.byId[st.sel].i : -1);
+      const slicePos = () => C.box[AX[st.slice.axis]] + st.slice.f * (C.box[AX[st.slice.axis] + 3] - C.box[AX[st.slice.axis]]);
       function paint() {
         if (!image) return;
+        const t0 = performance.now();
         if (st.mode === 'slice') { if (sliceR) slicePixels(C, sliceR, image.data, selIndex()); }
         else if (st.mode === 'xray') tone(job ? job.V : lastV, B, image.data, st.level, st.window, st.invert);
         else shade(C, job ? job.V : lastV, B, image.data, job ? job.step : 1, selIndex());
         ictx.putImageData(image, 0, 0);
+        painted = performance.now(); cost = painted - t0;
         if (kit) kit.redraw();
       }
       function refresh(noFit) {            // something changed: draw again from the coarsest pass (noFit: keep the framing, as while turning)
         if (!alive) return;
         size();
-        drawParts(); drawInfo();
         if (st.mode === 'slice') {
           job = null; explode(C, 0);
-          sliceP = slicePlane(C, st.slice.axis, C.box[AX[st.slice.axis]] + st.slice.f * (C.box[AX[st.slice.axis] + 3] - C.box[AX[st.slice.axis]]), W, H, st.slice.zoom, st.slice.panH, st.slice.panV, st.slice.rot);
+          sliceP = slicePlane(C, st.slice.axis, slicePos(), W, H, st.slice.zoom, st.slice.panH, st.slice.panV, st.slice.rot);
           sliceR = sliceIds(C, sliceP, vis());
-          setBusy(false); paint();
+          state.busy = false; endSlow(); drawState(); drawKeys(); paint();
           return;
         }
         explode(C, st.mode === 'layers' ? st.explode : 0);
-        if (!noFit || !st.fit) st.fit = fitView(C, { W: W, H: H, yaw: st.yaw, pitch: st.pitch, vis: vis() });
+        if (!noFit || !st.fit) {
+          const w = W - beside(); st.fit = fitView(C, { W: w, H: H, yaw: st.yaw, pitch: st.pitch, vis: vis() });
+          if (st.fit) st.fit.k *= Math.min(W, H) / Math.min(w, H);      // makeView scales by the whole picture
+        }
         lastV = makeView(C, viewOpts());
-        job = { V: lastV, pass: 0, step: ux.reduced() ? 1 : 8, y: 0 };
-        setBusy(true);
+        if (beside()) lastV.c = lastV.c.map((v, a) => v + lastV.u[a] * 0.5 * beside() * lastV.s);
+        placePin();
+        drawState();
+        job = { V: lastV, pass: 0, step: 8, y: 0, t0: performance.now(), shown: false };
+        state.busy = true;
         if (!raf) raf = requestAnimationFrame(tick);
       }
-      function setBusy(b) { state.busy = b; lamp.className = 'lamp' + (b ? ' on' : ''); lamp.lastChild.textContent = b ? 'Rendering' : 'Ready'; }
+      // the part of the picture's rays that is done: a pass with step s leaves one pixel in s x s cast
+      const doneOf = j => { const s = j.step, was = j.pass ? 1 / (4 * s * s) : 0; return was + (1 / (s * s) - was) * Math.min(1, j.y / H); };
+      // the rays are cast in slices of 11 ms a frame, so that keys and typing get in between; the picture sharpens as they come (on a
+      // slow computer in fewer steps, so that showing it does not take the time that casting needs). With
+      // motion reduced or paused it shows the end only (and, when that is not there at once, one coarse picture to turn by)
       function tick() {
         raf = 0;
         if (!job || !alive) return;
-        const t0 = performance.now(), V = job.V, budget = ux.reduced() ? 1e9 : 11;
-        while (job && performance.now() - t0 < budget) {
+        const t0 = performance.now(), V = job.V;
+        while (job && performance.now() - t0 < 11) {
           const s = job.step, j = job.y, first = job.pass === 0;
           for (let i = 0; i < W; i += s) {
             if (!first && i % (2 * s) === 0 && j % (2 * s) === 0) continue;
@@ -784,119 +886,185 @@
           job.y += s;
           if (job.y >= H) { if (s === 1) { job = null; break; } job.pass++; job.step = s / 2; job.y = 0; if (first) break; }
         }
-        if (!job) { setBusy(false); if (st.mode === 'xray' && st.auto) autoWin(); paintDone(); } else { paint(); raf = requestAnimationFrame(tick); }
+        if (!job) { state.busy = false; if (st.mode === 'xray' && st.auto) autoWin(); drawInfo(); paint(); endSlow(); return; }
+        if (ux.motionPaused() ? !job.shown && t0 - painted > 120 : t0 - painted > 3 * cost) { job.shown = true; paint(); }
+        if (slow || t0 - job.t0 > SLOW) { slow = true; wb.busy(true, { label: 'Drawing', lamp: 'Drawing', stop: true, value: doneOf(job), max: 1 }); }
+        raf = requestAnimationFrame(tick);
+      }
+      // the frame says the end of a long render. With nothing focused, or the read-outs out of view, it would move the focus or
+      // leave a "Results ready" chip on the picture, which a view redrawn at each turn must not: then only the sentence is said
+      function endSlow(leaving) {
+        if (!slow) return;
+        slow = false;
+        if (leaving) { wb.busy(false, { done: false }); return; }
+        const a = document.activeElement, r = wb.strip.el.getBoundingClientRect(), quiet = !a || a === document.body || r.top >= (window.innerHeight || 800) || r.bottom <= 0;
+        if (quiet) { wb.busy(false, { done: false }); ux.announce('Picture drawn.'); } else wb.busy(false, { say: 'Picture drawn.' });
       }
       // Window and level from the 1st and 99th percentiles of transmission over the object's footprint.
       function autoWin() {
         if (!B) return;
-        const t = [];
-        for (let k = 0; k < W * H; k++) if (B.pid[k] >= 0) t.push(Math.exp(-B.tau[k]));
-        if (t.length < 20) return;
-        t.sort((a, b) => a - b);
-        const lo = t[Math.floor(0.01 * (t.length - 1))], hi = t[Math.ceil(0.99 * (t.length - 1))], win = Math.max(0.005, (hi - lo) * 1.08), lev = (lo + hi) / 2;
+        let n = 0; const t = new Float64Array(W * H);
+        for (let k = 0; k < W * H; k++) if (B.pid[k] >= 0) t[n++] = Math.exp(-B.tau[k]);
+        if (n < 20) return;
+        const q = t.subarray(0, n).sort(), lo = q[Math.floor(0.01 * (n - 1))], hi = q[Math.ceil(0.99 * (n - 1))], win = Math.max(0.005, (hi - lo) * 1.08), lev = (lo + hi) / 2;
         st.level = Math.round(lev * 1000) / 1000; st.window = Math.round(win * 1000) / 1000;
-        if (wl) { wl.sl.set(st.level, false); wl.sw.set(st.window, false); }
+        if (wl.sl) { wl.sl.set(st.level, false); wl.sw.set(st.window, false); }
       }
-      function paintDone() { const keep = job; job = null; paint(); job = keep; }
 
       // ----- the stage: the rendered pixels, then scale bar, axes, colour bar, dimensions and the ruler
       function niceLen(cm) { const p = Math.pow(10, Math.floor(Math.log10(cm))), f = cm / p; return (f >= 5 ? 5 : f >= 2 ? 2 : 1) * p; }
       function drawStage(c, S) {
         if (!image || !W) return;
+        if (S.w !== cw || S.h !== ch) refresh();        // the stage has a new size (the window, a sheet, the full window): the buffer follows it
         c.save(); c.imageSmoothingEnabled = true; c.drawImage(img, 0, 0, S.w, S.h); c.restore();
         overlay(c, S);
       }
+      // a line in the stage's own colour on a dark one, so that it reads over a light part and a dark one
+      function lined(c, color, width, path) {
+        c.save(); c.lineCap = 'round'; c.strokeStyle = BL.css('--screen'); c.lineWidth = width + 2.5; c.globalAlpha = 0.7; c.beginPath(); path(); c.stroke();
+        c.globalAlpha = 1; c.strokeStyle = color; c.lineWidth = width; c.beginPath(); path(); c.stroke(); c.restore();
+      }
+      function cross(c, x, y, r, color) { lined(c, color, 1.5, () => { if (r) { c.moveTo(x + r, y); c.arc(x, y, r, 0, 6.2832); } c.moveTo(x - 12, y); c.lineTo(x + 12, y); c.moveTo(x, y - 12); c.lineTo(x, y + 12); }); }
       function overlay(c, S) {
-        const w = S.w, hgt = S.h, k = w / W, T = S.text;
-        const ink = BL.css('--screen-ink') || '#dfe7f3', dim = BL.css('--screen-dim') || '#8f9db6', lampC = BL.css('--lamp') || '#f2b759';
+        const w = S.w, hgt = S.h, k = w / W, T = S.text, f = ux.px(12);
+        const ink = BL.css('--screen-ink'), dim = BL.css('--screen-dim'), pick = BL.css('--screen-accent');
         c.lineWidth = 1;
         const s = st.mode === 'slice' ? (sliceP ? sliceP.s : 1) : (lastV ? lastV.s : 1), bar = niceLen(W * s * 0.22), bw = bar / s * k, bx = 14, by = hgt - 14;
         c.strokeStyle = ink; c.lineWidth = 1.5; c.beginPath(); c.moveTo(bx, by - 5); c.lineTo(bx, by); c.lineTo(bx + bw, by); c.lineTo(bx + bw, by - 5); c.stroke(); c.lineWidth = 1;
         T(bar >= 1 ? fmt.sig(bar, 2) + ' cm' : fmt.sig(bar * 10, 2) + ' mm', bx, by - 9, { size: 12, mono: true });
+        // on the plain route a phone's top bar names the page, not the object, so the picture carries its name, in three lines at most
+        let cap = 0;
+        if (!known && small()) {
+          const wide = t => S.textWidth(t, { size: 12 }), room = w - 28 - (st.mode === 'xray' ? wide('transmission') + 8 : 0), rows = [''];
+          for (const word of def.title.split(' ')) { const t = (rows[rows.length - 1] + ' ' + word).trim(); if (!rows[rows.length - 1] || rows.length === 3 || wide(t) <= room) rows[rows.length - 1] = t; else rows.push(word); }
+          for (let t of rows) { if (wide(t) > room) { while (t.length > 1 && wide(t + '…') > room) t = t.slice(0, -1); t = t.trim() + '…'; } T(t, 14, 8 + f + cap, { size: 12, color: dim }); cap += f + 3; }
+        }
+        const m = mark && document.activeElement === ov ? toBuf(mark) : null;
         if (st.mode !== 'slice') {
           if (!lastV) return;
-          const ox = w - 44, oy = hgt - 40, L = 24, cols = [BL.css('--ss2') || '#f08a7c', BL.css('--ss3') || '#7fd69a', BL.css('--ss1') || '#7aa8ff'];
+          const L = 24, ox = w - L - f - 8, oy = hgt - L - f - 4, cols = [BL.css('--ss2'), BL.css('--ss3'), BL.css('--ss1')];
           for (let a = 0; a < 3; a++) {
             const ex = UNIT[a][0] * lastV.u[0] + UNIT[a][1] * lastV.u[1] + UNIT[a][2] * lastV.u[2], ey = UNIT[a][0] * lastV.v[0] + UNIT[a][1] * lastV.v[1] + UNIT[a][2] * lastV.v[2];
             c.strokeStyle = cols[a]; c.lineWidth = 1.8; c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + ex * L, oy - ey * L); c.stroke();
-            T(AXN[a], ox + ex * (L + 9), oy - ey * (L + 9) + 4, { size: 12, align: 'center', color: cols[a] });
+            if (Math.hypot(ex, ey) > 0.2) T(AXN[a], ox + ex * (L + f * 0.75), oy - ey * (L + f * 0.75) + f / 3, { size: 12, align: 'center', color: ink });
           }
           c.lineWidth = 1;
           if (st.mode === 'xray') {            // transmission scale: the grey that each transmission is drawn with
-            const bx2 = w - 26, by0 = 16, bh = 96, lo2 = st.level - st.window / 2, hi2 = st.level + st.window / 2;
+            const bx2 = w - 26, by0 = small() ? f + 18 : 16, bh = Math.max(64, Math.min(96, hgt * 0.4)), lo2 = st.level - st.window / 2, hi2 = st.level + st.window / 2;
             for (let q = 0; q < 48; q++) {
               const Tq = hi2 - (hi2 - lo2) * q / 47, v = Math.max(0, Math.min(1, (Tq - lo2) / Math.max(1e-6, st.window))), g = st.invert ? v : 1 - v;
               c.fillStyle = 'rgb(' + Math.round(6 + 236 * g) + ',' + Math.round(9 + 238 * g) + ',' + Math.round(14 + 238 * g) + ')'; c.fillRect(bx2, by0 + bh * q / 48, 10, bh / 48 + 1);
             }
             c.strokeStyle = dim; c.strokeRect(bx2 + 0.5, by0 + 0.5, 10, bh);
-            T(fmt.fix(Math.min(1, hi2), 2), bx2 - 4, by0 + 9, { size: 11, align: 'right', mono: true });
-            T(fmt.fix(Math.max(0, lo2), 2), bx2 - 4, by0 + bh, { size: 11, align: 'right', mono: true });
-            T('transmission', bx2 + 10, by0 + bh + 15, { size: 11, align: 'right', color: dim });
+            T(fmt.fix(Math.min(1, hi2), 2), bx2 - 6, by0 + f * 0.8, { size: 12, align: 'right', mono: true });
+            T(fmt.fix(Math.max(0, lo2), 2), bx2 - 6, by0 + bh, { size: 12, align: 'right', mono: true });
+            T('transmission', bx2 + 10, small() ? 8 + f : by0 + bh + f + 4, { size: 12, align: 'right', color: dim });
+            if (st.pin) cross(c, (st.pin.i + 0.5) * k, (st.pin.j + 0.5) * k, 7, pick);
           }
-          if (st.pin && st.mode === 'xray') { c.strokeStyle = lampC; c.lineWidth = 1.5; c.beginPath(); c.arc(st.pin.i * k, st.pin.j * k, 7, 0, 6.2832); c.moveTo(st.pin.i * k - 12, st.pin.j * k); c.lineTo(st.pin.i * k + 12, st.pin.j * k); c.moveTo(st.pin.i * k, st.pin.j * k - 12); c.lineTo(st.pin.i * k, st.pin.j * k + 12); c.stroke(); c.lineWidth = 1; }
+          if (m) cross(c, m[0] * k, m[1] * k, 0, ink);
           return;
         }
         if (!sliceR) return;
         const P = sliceP, toX = X => (X - (P.cx - W * P.s / 2)) / P.s * k, toY = Y => ((P.cy + H * P.s / 2) - Y) / P.s * k;
         const an = AXN[P.eh.findIndex(v => v !== 0)], vn = AXN[P.ev.findIndex(v => v !== 0)], sg = v => (v.some(x => x < 0) ? '−' : '');
-        T(sg(P.eh) + an + ' →', w - 12, hgt - 12, { size: 12, align: 'right', color: dim }); T('↑ ' + sg(P.ev) + vn, 12, 20, { size: 12, color: dim });
+        T(sg(P.eh) + an + ' →', w - 12, hgt - 12, { size: 12, align: 'right', color: dim }); T('↑ ' + sg(P.ev) + vn, 12, 8 + f + cap + (cap ? 4 : 0), { size: 12, color: dim });
         const ex = sliceR.extent;
         if (ex) {                           // overall dimensions of what the plane cuts
-          const x0 = toX(ex[0]), x1 = toX(ex[1]), y0 = toY(ex[3]), y1 = toY(ex[2]), yy = Math.min(hgt - 34, y1 + 16), xx = Math.max(30, x0 - 16);
+          const x0 = toX(ex[0]), x1 = toX(ex[1]), y0 = toY(ex[3]), y1 = toY(ex[2]), yy = Math.min(hgt - 2.8 * f, y1 + 16), xx = Math.max(f + 18, x0 - 16);
           c.strokeStyle = dim; c.beginPath();
           c.moveTo(x0, yy - 4); c.lineTo(x0, yy + 4); c.moveTo(x0, yy); c.lineTo(x1, yy); c.moveTo(x1, yy - 4); c.lineTo(x1, yy + 4);
           c.moveTo(xx - 4, y0); c.lineTo(xx + 4, y0); c.moveTo(xx, y0); c.lineTo(xx, y1); c.moveTo(xx - 4, y1); c.lineTo(xx + 4, y1); c.stroke();
-          T(len(ex[1] - ex[0]), (x0 + x1) / 2, yy + 15, { size: 12, align: 'center', mono: true });
+          T(len(ex[1] - ex[0]), (x0 + x1) / 2, yy + f + 3, { size: 12, align: 'center', mono: true });
           c.save(); c.translate(xx - 7, (y0 + y1) / 2); c.rotate(-Math.PI / 2); T(len(ex[3] - ex[2]), 0, 0, { size: 12, align: 'center', mono: true }); c.restore();
         }
-        const dimLine = (a, b, label) => {
-          const x0 = toX(a[0]), y0 = toY(a[1]), x1 = toX(b[0]), y1 = toY(b[1]);
-          c.strokeStyle = lampC; c.fillStyle = lampC; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
-          c.beginPath(); c.arc(x0, y0, 3, 0, 6.2832); c.arc(x1, y1, 3, 0, 6.2832); c.fill(); c.lineWidth = 1;
-          T(label, (x0 + x1) / 2 + 8, (y0 + y1) / 2 - 8, { size: 12, mono: true, color: lampC });
+        // a measured line with its length: beside its right end when it runs across, above its top end when it runs up
+        const dimLine = (a, b, label, free) => {
+          const x0 = toX(a[0]), y0 = toY(a[1]), x1 = toX(b[0]), y1 = toY(b[1]), up = Math.abs(y1 - y0) > Math.abs(x1 - x0), tw = S.textWidth(label, { size: 12, mono: true });
+          lined(c, pick, 1.5, () => { c.moveTo(x0, y0); c.lineTo(x1, y1); });
+          c.fillStyle = pick; c.beginPath(); c.arc(x0, y0, 3, 0, 6.2832); c.arc(x1, y1, 3, 0, 6.2832); c.fill();
+          let tx, ty;
+          if (free) { tx = (x0 + x1) / 2 + (up ? 10 : -tw / 2); ty = (y0 + y1) / 2 + (up ? f / 3 : -10); }
+          else if (up) { tx = (x0 + x1) / 2 - tw / 2; ty = Math.min(y0, y1) - 9; } else { tx = Math.max(x0, x1) + 9; ty = (y0 + y1) / 2 + f / 3; if (tx + tw > w - 6) { tx = w - 6 - tw; ty = (y0 + y1) / 2 - 10; } }
+          T(label, Math.max(6, Math.min(w - 6 - tw, tx)), Math.max(f + 2, Math.min(hgt - 6, ty)), { size: 12, mono: true });
         };
         if (st.chords) { if (st.chords.h) dimLine(st.chords.h[0], st.chords.h[1], len(st.chords.h[2])); if (st.chords.v) dimLine(st.chords.v[0], st.chords.v[1], len(st.chords.v[2])); }
-        if (st.ruler) dimLine(st.ruler[0], st.ruler[1], len(Math.hypot(st.ruler[1][0] - st.ruler[0][0], st.ruler[1][1] - st.ruler[0][1])));
+        if (st.ruler) dimLine(st.ruler[0], st.ruler[1], len(Math.hypot(st.ruler[1][0] - st.ruler[0][0], st.ruler[1][1] - st.ruler[0][1])), true);
+        if (m) cross(c, m[0] * k, m[1] * k, 0, ink);
       }
-      // the picture turns and zooms by its own keys (the keydown below): the kit makes it a group whose name carries them (the name
-      // given above already does), and its state sentence says the view, not "Still picture."
+      // the picture turns and zooms by its own keys (the keydown below): the kit makes it a group whose name carries them, and its
+      // state sentence says the view
+      const KEYS_SAY = { turn: 'Drag or use the arrow keys to turn, plus and minus to zoom. Shift and the arrow keys move a marker, and Enter reads what is under it.',
+        move: 'Use the arrow keys to move the slice, plus and minus to zoom. Shift and the arrow keys move a marker, and Enter measures what is under it.' };
       const MODE_SAY = { solid: 'Solid view', xray: 'X-ray view', layers: 'Layers view', slice: 'Slice view' };
-      const viewSay = () => def.title + '. ' + (MODE_SAY[st.mode] || 'View') + (st.mode === 'slice' ? ', at ' + Math.round(100 * st.slice.zoom) + ' per cent.'
-        : ', turned to ' + Math.round(st.yaw) + ' degrees and tilted ' + Math.round(st.pitch) + ' degrees, at ' + Math.round(100 * st.zoom) + ' per cent.');
-      kit = ux.stage(ov, { zoom: false, pan: false, pad: 0, aspect: 0.68, minH: 160, maxH: 4000, draw: drawStage, keys: 'arrow keys to turn, plus and minus to zoom', describe: viewSay });
-      ov.style.touchAction = 'none';
+      const turnSay = () => (st.mode === 'slice' ? 'Slice across ' + st.slice.axis + ', middle of the picture at ' + placeSay([sliceP.cx, sliceP.cy]) + '.' : 'Turned to ' + Math.round(st.yaw) + ' degrees, tilted ' + Math.round(st.pitch) + '.');
+      const zoomSay = () => 'Zoom ' + Math.round(100 * (st.mode === 'slice' ? st.slice.zoom : st.zoom)) + ' per cent.';
+      const viewSay = () => { const p = selPart(); return def.title + '. ' + (p ? p.name + ' selected. ' : '') + (MODE_SAY[st.mode] || 'View') + (st.mode === 'slice' ? ', at ' + Math.round(100 * st.slice.zoom) + ' per cent.'
+        : ', turned to ' + Math.round(st.yaw) + ' degrees and tilted ' + Math.round(st.pitch) + ' degrees, at ' + Math.round(100 * st.zoom) + ' per cent.'); };
+      kit = ux.stage(ov, { zoom: false, pan: false, pad: 0, aspect: 0.68, maxH: Infinity, draw: drawStage, keys: KEYS_SAY.turn, describe: viewSay });      // no height of its own: the stage budget caps it
+      ov.style.touchAction = 'none';       // a finger turns the picture; the page scrolls beside it
+      const nameStage = () => { const t = def.title + '. ' + (st.mode === 'slice' ? KEYS_SAY.move : KEYS_SAY.turn); if (ov.getAttribute('aria-label') !== t) ov.setAttribute('aria-label', t); };
+      if (ux.keys && ux.keys.describe) {
+        const where = 'Geometry viewer picture';
+        ux.keys.describe({ id: 'geom-turn', keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], label: 'Turn the object; in the Slice view, move the slice', where: where });
+        ux.keys.describe({ id: 'geom-zoom', keys: ['+', '-', '0'], label: 'Zoom in, zoom out, reset the view', where: where });
+        ux.keys.describe({ id: 'geom-mark', keys: ['Shift+ArrowLeft', 'Shift+ArrowRight', 'Shift+ArrowUp', 'Shift+ArrowDown'], label: 'Move a marker over the picture', where: where });
+        ux.keys.describe({ id: 'geom-read-key', keys: ['Enter', 'Space'], label: 'Read the part or the ray under the marker; with the Ruler, set one end', where: where });
+        ux.keys.describe({ id: 'geom-esc', keys: ['Escape'], label: 'Put away the marker, or a ruler with one end set', where: where });
+      }
 
-      // ----- tiles and the layer panel
+      // ----- what the page says about the state: the tiles, the parts list, the tools and controls. Everything is updated in place,
+      // so the focus stays where it is
+      const layersSay = k => (k === 1 ? 'layer 0' : 'layers 0 to ' + (k - 1));
       const cutText = () => (st.cut.axis === 'off' ? 'no cut' : st.cut.axis + ' = ' + fmt.fix(clip().pos, 2) + ' cm');
       function missionPeel() {
         if (st.mode !== 'layers' || C.maxLayer < 1 || st.peel < C.maxLayer) return;
-        const sel = st.sel && C.byId[st.sel] ? C.parts[C.byId[st.sel].i] : null, core = !!sel && sel.layer === C.maxLayer;
+        const sel = selPart(), core = !!sel && sel.layer === C.maxLayer;
         S2.done('geom-peel', { stars: S2.stars([true, core, core && seenModes.has('xray')]), value: st.peel, unit: 'layers peeled' });
       }
       function drawInfo() {
-        missionPeel();
-        const b = C.box, e = [b[3] - b[0], b[4] - b[1], b[5] - b[2]].map(v => fmt.sig(v, 3)).join(' × ');
-        setTile(tSize, 'Overall size', e, 'cm', def.title);
+        const b = C.box, e = [b[3] - b[0], b[4] - b[1], b[5] - b[2]].map(v => fmt.sig(v, 3)).join('×\u200b');
+        setTile(tSize, e, '', 'along x, y and z');
         const v = vis(), shown = v.filter(Boolean).length, n = C.parts.filter(p => p.layer < st.peel).length, off = Object.keys(st.hidden).filter(k => st.hidden[k]).length;
-        setTile(tParts, 'Parts shown', shown + ' of ' + C.parts.length, '', (n ? n + ' peeled' : '') + (n && off ? ', ' : '') + (off ? off + ' switched off' : '') || 'none hidden');
-        peelNote.textContent = (n ? n + ' peeled' : '') + (n && off ? ', ' : '') + (off ? off + ' switched off' : '') || 'All ' + C.parts.length + ' parts shown';
-        if (st.mode === 'solid') { setTile(tA, 'Cut plane', cutText(), '', st.cut.axis === 'off' ? 'Choose an axis to cut across' : (st.cut.flip ? 'far side kept' : 'near side kept')); setTile(tB, 'Viewing angle', fmt.fix(st.yaw, 0) + ' / ' + fmt.fix(st.pitch, 0), '°', 'turn about z / tilt'); }
-        else if (st.mode === 'xray') { setTile(tA, 'Photon energy', st.E >= 1 ? fmt.sig(st.E, 3) : fmt.sig(st.E * 1000, 3), st.E >= 1 ? 'MeV' : 'keV', 'parallel beam, primary only'); setTile(tB, 'Window of transmission', fmt.fix(st.level - st.window / 2, 2) + ' to ' + fmt.fix(st.level + st.window / 2, 2), '', st.auto ? 'auto window' : 'set by hand'); }
-        else if (st.mode === 'layers') { setTile(tA, 'Layers removed', n ? 'layers 0 to ' + (st.peel - 1) : 'none', '', 'of ' + (C.maxLayer + 1) + ' layers'); setTile(tB, 'Explode along ' + AXN[C.ax], fmt.fix(100 * st.explode, 0), '%', 'spacing of the parts'); }
-        else { setTile(tA, 'Slice plane', sliceP ? AXN[sliceP.axis] + ' = ' + fmt.fix(sliceP.pos, 3) : '–', 'cm', st.slice.rot ? 'turned 90°' : ''); setTile(tB, 'Zoom', fmt.fix(st.slice.zoom, 2), '×', 'Ctrl and the wheel'); }
+        const gone = (n ? n + ' peeled' : '') + (n && off ? ', ' : '') + (off ? off + ' switched off' : '');
+        setTile(tParts, shown + ' of ' + C.parts.length, '', gone || 'none hidden');
+        peelNote.textContent = gone || 'All ' + C.parts.length + ' parts shown';
+        if (st.mode === 'solid') { setTile(tA, cutText(), '', st.cut.axis === 'off' ? 'Choose an axis to cut across' : 'the side with ' + (st.cut.flip ? 'smaller ' : 'larger ') + st.cut.axis + ' is kept'); setTile(tB, fmt.fix(st.yaw, 0) + ' / ' + fmt.fix(st.pitch, 0), '°', 'turn about z / tilt'); }
+        else if (st.mode === 'xray') { setTile(tA, st.E >= 1 ? fmt.sig(st.E, 3) : fmt.sig(st.E * 1000, 3), st.E >= 1 ? 'MeV' : 'keV', 'parallel beam, primary only'); setTile(tB, fmt.fix(Math.max(0, st.level - st.window / 2), 2) + ' to ' + fmt.fix(Math.min(1, st.level + st.window / 2), 2), '', st.auto ? 'auto window' : 'set by hand'); }
+        else if (st.mode === 'layers') { setTile(tA, n ? layersSay(st.peel) : 'none', '', 'of ' + (C.maxLayer + 1) + ' layers'); setTile(tB, fmt.fix(100 * st.explode, 0), '%', 'spacing of the parts'); }
+        else { setTile(tA, sliceP ? AXN[sliceP.axis] + ' = ' + fmt.fix(sliceP.pos, 3) : '–', 'cm', st.slice.rot ? 'turned 90°' : 'where the object is cut'); setTile(tB, fmt.fix(st.slice.zoom, 2), '×', touch() ? 'pinch the picture' : 'Ctrl and the wheel'); }
       }
-      function drawParts() {
-        BL.clear(partsBox);
+      const rows = [];
+      function buildParts() {
         let layer = -1;
         for (const p of C.parts.slice().sort((a, b) => a.layer - b.layer || a.i - b.i)) {
           if (p.layer !== layer) { layer = p.layer; partsBox.appendChild(h('div', { class: 'geom-layer-h', text: 'Layer ' + layer + (layer === 0 ? ' · outermost' : '') })); }
           const cb = h('input', { type: 'checkbox', class: 'ui-check', id: 'geom-vis-' + p.id, 'aria-label': 'Show ' + p.name });
-          cb.checked = !st.hidden[p.id]; cb.disabled = p.layer < st.peel;
-          cb.addEventListener('change', () => { st.hidden[p.id] = !cb.checked; refresh(); });
-          const sw = h('span', { class: 'swatch', title: p.M.name }); sw.style.background = swatchOf(p, st.mode === 'slice');
-          partsBox.appendChild(h('div', { class: 'geom-part' + (!st.hidden[p.id] && p.layer >= st.peel ? '' : ' off'), 'data-layer': String(p.layer), 'aria-current': st.sel === p.id ? 'true' : null }, h('label', { class: 'geom-vis' }, cb), sw,
-            h('button', { type: 'button', id: 'geom-part-' + p.id, text: p.name, title: p.name + ' (' + p.M.name + ')', on: { click: () => select(p.id) } }), h('small', { text: p.M.name.length > 14 ? p.M.name.slice(0, 13) + '…' : p.M.name })));
+          cb.addEventListener('change', () => { st.hidden[p.id] = !cb.checked; refresh(); pinRay(); });
+          const sw = h('span', { class: 'swatch', 'aria-hidden': 'true' });
+          const btn = h('button', { type: 'button', id: 'geom-part-' + p.id, 'aria-pressed': 'false', text: p.name, on: { click: () => select(p.id) } });
+          const row = h('div', { class: 'geom-part', 'data-layer': String(p.layer) }, h('label', { class: 'geom-vis' }, cb), sw, h('div', { class: 'geom-nm' }, btn, h('small', { text: p.M.name })));
+          rows.push({ p: p, cb: cb, sw: sw, btn: btn, row: row }); partsBox.appendChild(row);
         }
+      }
+      function drawParts() {
+        for (const r of rows) {
+          const p = r.p, on = !st.hidden[p.id] && p.layer >= st.peel, sel = st.sel === p.id, col = swatchOf(p, st.mode === 'slice');
+          r.cb.checked = !st.hidden[p.id]; r.cb.disabled = p.layer < st.peel;
+          r.row.classList.toggle('off', !on); r.btn.setAttribute('aria-pressed', String(sel));
+          if (sel) r.row.setAttribute('aria-current', 'true'); else r.row.removeAttribute('aria-current');
+          if (r.col !== col) { r.col = col; r.sw.style.background = col; }
+        }
+      }
+      function drawState() {
+        drawParts(); drawInfo(); missionPeel();
+        if (tools.axis) { tools.axis.set(st.cut.axis, false); tools.flip.setPressed(st.cut.flip); }
+        if (tools.energy) tools.energy.set(E_PRESETS.some(e => Math.abs(e[0] - st.E) < 1e-9) ? st.E : null, false);
+        if (tools.peel) { tools.peel.setAttribute('aria-disabled', String(st.peel >= C.maxLayer)); tools.unpeel.setAttribute('aria-disabled', String(st.peel <= 0)); tools.explode.setPressed(st.explode > 0.01); }
+        if (tools.slice) { tools.slice.set(st.slice.axis, false); tools.tool.set(st.slice.tool, false); tools.rot.setPressed(!!st.slice.rot); }
+        if (wl.sync) wl.sync();
+        measured();
+        turnS.set(Math.round(st.yaw), false); tiltS.set(Math.round(st.pitch), false);
+        tell('');
       }
       const volCache = {};
       function drawSelected() {
@@ -913,105 +1081,126 @@
           ux.tile({ id: 'geom-sel-vol', label: 'Volume as drawn', value: fmt.sig(volCache[p.id], 3), unit: 'cm³' }),
           ux.tile({ id: 'geom-sel-mu', label: 'μ at ' + fmt.energy(st.E), value: m ? fmt.sig(m, 3) : '0', unit: 'cm⁻¹' }),
           ux.tile({ id: 'geom-sel-hvl', label: 'Half-value layer', value: isFinite(hv) ? (hv >= 100 ? fmt.sig(hv / 100, 3) : fmt.sig(hv, 3)) : '–', unit: isFinite(hv) && hv >= 100 ? 'm' : 'cm' })], { dense: true }));
-        if (!p.M.exact) selBox.appendChild(h('p', { class: 'small dim', text: p.M.name + ' is not in the engine’s tables: its attenuation uses the coefficient per gram of ' + BL.B.MATS[BL.ID[p.M.mu]].name.toLowerCase() + ', at ' + fmt.sig(p.rho, 3) + ' g/cm³ (a typical density).' }));
+        if (!p.M.exact) selBox.appendChild(h('p', { class: 'small dim', text: p.M.name + ' is not in the engine’s tables: its attenuation uses the coefficient per gram of ' + inText(BL.B.MATS[BL.ID[p.M.mu]].name) + ', at ' + fmt.sig(p.rho, 3) + ' g/cm³ (a typical density).' }));
       }
-      function select(pid) { st.sel = st.sel === pid ? null : pid; st.chords = null; drawParts(); drawSelected(); paint(); missionPeel(); }
+      function select(pid) { st.sel = st.sel === pid ? null : pid; st.chords = null; measured(); drawParts(); drawSelected(); tell(''); paint(); missionPeel(); }
       function standIns() {
         const seen = {}, v = vis();
-        C.parts.forEach((p, i) => { if (v[i] && !p.M.exact && p.M.mu) seen[p.M.name + ' as ' + BL.B.MATS[BL.ID[p.M.mu]].name.toLowerCase() + ' per gram at ' + fmt.sig(p.rho, 3) + ' g/cm³'] = 1; });
+        C.parts.forEach((p, i) => { if (v[i] && !p.M.exact && p.M.mu) seen[p.M.name + ' as ' + inText(BL.B.MATS[BL.ID[p.M.mu]].name) + ' per gram at ' + fmt.sig(p.rho, 3) + ' g/cm³'] = 1; });
         return Object.keys(seen);
       }
-
-      // ----- the toolbar's tools for the current view, and the rail's controls
-      function drawToolbarCtx() {
-        BL.clear(tbctx);
-        if (st.mode === 'solid') {
-          tbctx.appendChild(ux.seg({ id: 'geom-cut-axis', ariaLabel: 'Cut across', size: 'small', items: [['off', 'No cut'], ['x', 'x'], ['y', 'y'], ['z', 'z']], value: st.cut.axis, onChange: a => { st.cut.axis = a; refreshCutText(); refresh(); } }));
-          tbctx.appendChild(qb('geom-cut-flip', 'Other side', () => { st.cut.flip = !st.cut.flip; refresh(); }, 'layers', 'Keep the other side of the cut'));
-        } else if (st.mode === 'xray') {
-          tbctx.appendChild(ux.seg({ id: 'geom-energy-set', ariaLabel: 'Photon energy presets', size: 'small', items: E_PRESETS, value: E_PRESETS.some(e => Math.abs(e[0] - st.E) < 1e-9) ? st.E : null, onChange: e => { st.E = +e; if (wl && wl.se) wl.se.set(st.E, false); drawSelected(); pinRay(); refresh(); } }));
-        } else if (st.mode === 'layers') {
-          tbctx.appendChild(qb('geom-peel-more', 'Peel', () => { if (st.peel < C.maxLayer) { st.peel++; if (wl && wl.sp) wl.sp.set(st.peel, false); refresh(); } }, 'minus', 'Peel one more layer'));
-          tbctx.appendChild(qb('geom-peel-less', 'Restore', () => { if (st.peel > 0) { st.peel--; if (wl && wl.sp) wl.sp.set(st.peel, false); refresh(); } }, 'plus', 'Put one layer back'));
-          tbctx.appendChild(qb('geom-explode-toggle', 'Explode', () => { st.explode = st.explode > 0.01 ? 0 : 0.6; if (wl && wl.sx) wl.sx.set(st.explode, false); refresh(); }, 'layers', 'Explode or collapse the parts'));
-        } else {
-          tbctx.appendChild(ux.seg({ id: 'geom-slice-axis', ariaLabel: 'Slice across', size: 'small', items: [['x', 'x'], ['y', 'y'], ['z', 'z']], value: st.slice.axis, onChange: a => { st.slice.axis = a; st.chords = null; st.ruler = null; st.slice.panH = st.slice.panV = 0; drawControls(); refresh(); drawKeys(); } }));
-          tbctx.appendChild(ux.seg({ id: 'geom-slice-tool', ariaLabel: 'What dragging does', size: 'small', items: [['select', 'Measure'], ['ruler', 'Ruler'], ['pan', 'Move']], value: st.slice.tool, onChange: t => { st.slice.tool = t; } }));
-          tbctx.appendChild(qb('geom-slice-rot', 'Turn 90°', () => { st.slice.rot = st.slice.rot ? 0 : 1; st.chords = null; st.ruler = null; st.slice.panH = st.slice.panV = 0; refresh(); drawKeys(); }, null, 'Turn the slice by 90 degrees'));
-        }
+      function setEnergy(v) { st.E = v; drawSelected(); pinRay(); refresh(); }
+      function setPeel(n) { if (n < 0 || n > C.maxLayer) return false; st.peel = n; refresh(); return true; }
+      // the toolbar's Peel and Restore say what they did (the slider says its own value)
+      function peelBy(d) {
+        const layer = d > 0 ? st.peel : st.peel - 1;
+        if (setPeel(st.peel + d)) saySoon(() => 'Layer ' + layer + (d > 0 ? ' removed, ' : ' put back, ') + vis().filter(Boolean).length + ' of ' + C.parts.length + ' parts shown.');
       }
-      let cutOut = null;
-      function refreshCutText() { if (cutOut) cutOut.textContent = cutText(); }
+      function setAxis(a) { st.slice.axis = a; newSlice(); refresh(); }
+      function setTool(t) { st.slice.tool = t; dropRule(); if (tools.tool) tools.tool.set(t, false); if (wl.sync) wl.sync(); paintHint(); paintTool(); kit.redraw(); }
+      function setRot(on) { st.slice.rot = on ? 1 : 0; newSlice(); refresh(); }
+
+      // ----- the controls and the result panel of the current view, built when the view changes; wl.sync puts the state into them
       function drawControls() {
-        BL.clear(controls); BL.clear(rayBox); BL.clear(sliceBox); wl = null;
-        drawToolbarCtx();
+        BL.clear(controls); BL.clear(rayBox); BL.clear(sliceBox);
+        const w = wl = {}, onPhone = [];      // onPhone: what a phone's toolbar holds only out of sight, so its dock holds it too
+        const extra = c => { onPhone.push(c); controls.appendChild(free(c)); return c; };
+        w.fold = () => { for (const c of onPhone) c.hidden = !small(); };
+        angle.hidden = st.mode === 'slice';
         if (st.mode === 'solid') {
-          cutOut = h('p', { class: 'small', id: 'geom-cut-text', text: cutText() });
-          controls.appendChild(ux.slider({ id: 'geom-cut-pos', label: 'Position of the cut plane', min: 0, max: 1, step: 0.005, value: st.cut.f, format: v => fmt.fix(100 * v, 1), unit: '% of the object', onChange: v => { st.cut.f = v; refreshCutText(); refresh(); } }));
-          controls.appendChild(cutOut);
-          controls.appendChild(h('p', { class: 'ui-hint', text: 'Everything on one side of the plane is removed. Cut faces are hatched; gas-filled spaces are left empty so that you can see into them. Choose the axis in the toolbar and click a part to select it.' }));
+          const out = h('p', { class: 'small', id: 'geom-cut-text' }), pos = free(ux.slider({ id: 'geom-cut-pos', label: 'Position of the cut plane', min: 0, max: 100, step: 0.5, value: 100 * st.cut.f, format: v => fmt.fix(v, 1), unit: '%', onChange: v => { st.cut.f = v / 100; refresh(); } }));
+          const ax = extra(ux.seg({ id: 'geom-dock-cut', label: 'Cut across', size: 'small', items: [['off', 'No cut'], ['x', 'x'], ['y', 'y'], ['z', 'z']], value: st.cut.axis, onChange: a => { st.cut.axis = a; refresh(); } }));
+          const fl = extra(ux.toggle({ id: 'geom-dock-flip', label: 'Keep the other side', value: st.cut.flip, onChange: on => { st.cut.flip = on; refresh(); } }));
+          controls.appendChild(pos); controls.appendChild(out);
+          controls.appendChild(h('p', { class: 'ui-hint', text: 'Everything on one side of the plane is removed. Cut faces are hatched; gas-filled spaces are left empty so that you can see into them. Choose the axis to cut across, and click a part to select it.' }));
+          w.sync = () => { out.textContent = cutText(); pos.setDisabled(st.cut.axis === 'off'); ax.set(st.cut.axis, false); fl.set(st.cut.flip, false); };
         } else if (st.mode === 'xray') {
-          const w = wl = {};
-          w.se = ux.slider({ id: 'geom-energy', label: 'Photon energy', min: E_MIN, max: E_MAX, log: true, value: st.E, unit: 'MeV', format: v => fmt.sig(v, 3), onChange: v => { st.E = v; const es = BL.$('geom-energy-set'); if (es && es.set) es.set(E_PRESETS.some(e => Math.abs(e[0] - v) < 1e-9) ? v : null, false); drawSelected(); pinRay(); refresh(); } });
-          w.sl = ux.slider({ id: 'geom-level', label: 'Level (transmission at mid grey)', min: 0, max: 1, step: 0.005, value: st.level, decimals: 3, onChange: v => { st.level = v; st.auto = false; if (w.cb) w.cb.set(false, false); paint(); drawInfo(); } });
-          w.sw = ux.slider({ id: 'geom-window', label: 'Window (range of transmission)', min: 0.005, max: 1, step: 0.005, value: st.window, decimals: 3, onChange: v => { st.window = v; st.auto = false; if (w.cb) w.cb.set(false, false); paint(); drawInfo(); } });
-          w.cb = ux.toggle({ id: 'geom-autowin', label: 'Auto window', value: st.auto, onChange: on => { st.auto = on; if (on) { autoWin(); paint(); drawInfo(); } } });
-          const inv = ux.toggle({ id: 'geom-invert', label: 'Dense parts dark', value: st.invert, onChange: on => { st.invert = on; paint(); } });
+          w.se = free(ux.slider({ id: 'geom-energy', label: 'Photon energy', min: E_MIN, max: E_MAX, log: true, value: st.E, unit: 'MeV', format: v => fmt.sig(v, 3), onChange: v => setEnergy(v) }));
+          w.sl = free(ux.slider({ id: 'geom-level', label: 'Level (transmission at mid grey)', min: 0, max: 1, step: 0.005, value: st.level, decimals: 3, onChange: v => { st.level = v; st.auto = false; if (w.cb) w.cb.set(false, false); paint(); drawInfo(); } }));
+          w.sw = free(ux.slider({ id: 'geom-window', label: 'Window (range of transmission)', min: 0.005, max: 1, step: 0.005, value: st.window, decimals: 3, onChange: v => { st.window = v; st.auto = false; if (w.cb) w.cb.set(false, false); paint(); drawInfo(); } }));
+          w.cb = free(ux.toggle({ id: 'geom-autowin', label: 'Auto window', value: st.auto, onChange: on => { st.auto = on; if (on) { autoWin(); paint(); } drawInfo(); } }));
+          const inv = free(ux.toggle({ id: 'geom-invert', label: 'Dense parts dark', value: st.invert, onChange: on => { st.invert = on; paint(); } }));
           const setWL = (l, wd) => { st.auto = false; w.cb.set(false, false); st.level = l; st.window = wd; w.sl.set(l, false); w.sw.set(wd, false); paint(); drawInfo(); };
-          controls.appendChild(w.se); controls.appendChild(w.sl); controls.appendChild(w.sw); controls.appendChild(w.cb); controls.appendChild(inv);
+          for (const x of [w.se, w.sl, w.sw, w.cb, inv]) controls.appendChild(x);
           controls.appendChild(h('div', { class: 'row' }, ux.button({ id: 'geom-auto', label: 'Fit window now', size: 'small', onClick: () => { autoWin(); paint(); drawInfo(); } }), ux.button({ id: 'geom-full', label: 'Full range', size: 'small', onClick: () => setWL(0.5, 1) })));
-          const si = standIns();
-          controls.appendChild(h('p', { class: 'ui-hint', id: 'geom-standins', text: (si.length ? 'Stand-ins in this picture: ' + si.join('; ') + '. ' : 'Every material in this picture is in the engine’s NIST tables. ') + 'With auto window on, the grey range is stretched to the object (1st to 99th percentile of transmission) every time the picture is drawn; switch it off and fix the window to see how contrast is lost as the energy rises. Click the picture to list what one ray passes through.' }));
+          const note = h('p', { class: 'ui-hint', id: 'geom-standins' });
+          controls.appendChild(note);
           rayBox.appendChild(ux.panel('Along one ray', [rayPred.el, h('div', { id: 'geom-ray' })], { id: 'geom-ray-panel', span: 'all' }));
+          w.sync = () => {
+            const si = standIns(), t = (si.length ? 'Stand-ins in this picture: ' + si.join('; ') + '. ' : 'Every material in this picture is in the engine’s NIST tables. ') + 'With auto window on, the grey range is stretched to the object (1st to 99th percentile of transmission) every time the picture is drawn; switch it off and fix the window to see how contrast is lost as the energy rises. Click the picture to list what one ray passes through.';
+            if (note.textContent !== t) note.textContent = t;
+            if (w.se.value !== st.E) w.se.set(st.E, false);
+          };
           pinRay();
         } else if (st.mode === 'layers') {
-          const w = wl = {};
-          w.sp = ux.slider({ id: 'geom-peel', label: 'Peel: remove layers from the outside in', min: 0, max: C.maxLayer, step: 1, value: st.peel, unit: 'layers removed', decimals: 0, onChange: v => { st.peel = v; refresh(); } });
-          w.sx = ux.slider({ id: 'geom-explode', label: 'Explode along the ' + AXN[C.ax] + ' axis', min: 0, max: 1, step: 0.01, value: st.explode, format: v => fmt.fix(100 * v, 0), unit: '%', onChange: v => { st.explode = v; refresh(); } });
+          w.sp = free(ux.slider({ id: 'geom-peel', label: 'Peel: remove layers from the outside in', min: 0, max: C.maxLayer, step: 1, value: st.peel, decimals: 0, onChange: v => setPeel(v) }));
+          w.sx = free(ux.slider({ id: 'geom-explode', label: 'Explode along the ' + AXN[C.ax] + ' axis', min: 0, max: 100, step: 1, value: 100 * st.explode, format: v => fmt.fix(v, 0), unit: '%', onChange: v => { st.explode = v / 100; refresh(); } }));
           controls.appendChild(w.sp); controls.appendChild(w.sx);
           controls.appendChild(h('p', { class: 'ui-hint', text: 'Each part has a layer number: 0 is the outermost. Peeling hides every layer below the number you set, in all four views. The switches in the parts list hide single parts.' }));
+          w.sync = () => { if (w.sp.value !== st.peel) w.sp.set(st.peel, false); if (w.sx.value !== Math.round(100 * st.explode)) w.sx.set(100 * st.explode, false); };
         } else {
-          const posText = () => st.slice.axis + ' = ' + fmt.fix(C.box[AX[st.slice.axis]] + st.slice.f * (C.box[AX[st.slice.axis] + 3] - C.box[AX[st.slice.axis]]), 3) + ' cm';
-          const posOut = h('p', { class: 'small', id: 'geom-slice-text', text: posText() });
-          controls.appendChild(ux.slider({ id: 'geom-slice-pos', label: 'Position of the plane', min: 0, max: 1, step: 0.0025, value: st.slice.f, format: v => fmt.fix(100 * v, 1), unit: '% of the object', onChange: v => { st.slice.f = v; st.chords = null; posOut.textContent = posText(); refresh(); } }));
+          const posOut = h('p', { class: 'small', id: 'geom-slice-text' });
+          const ax = extra(ux.seg({ id: 'geom-dock-axis', label: 'Slice across', size: 'small', items: [['x', 'x'], ['y', 'y'], ['z', 'z']], value: st.slice.axis, onChange: setAxis }));
+          const tl = extra(ux.seg({ id: 'geom-dock-tool', label: 'What a tap or a drag does', size: 'small', items: [['select', 'Measure'], ['ruler', 'Ruler'], ['pan', 'Move']], value: st.slice.tool, onChange: setTool }));
+          const rt = extra(ux.toggle({ id: 'geom-dock-rot', label: 'Turn the slice by 90°', value: !!st.slice.rot, onChange: setRot }));
+          controls.appendChild(free(ux.slider({ id: 'geom-slice-pos', label: 'Position of the plane', min: 0, max: 100, step: 0.25, value: 100 * st.slice.f, format: v => fmt.fix(v, 1), unit: '%', onChange: v => { st.slice.f = v / 100; st.chords = null; refresh(); } })));
           controls.appendChild(posOut);
-          controls.appendChild(h('p', { class: 'ui-hint', text: 'Choose the axis, the ruler and the turn in the toolbar. Drag with Measure to read a part across and along, with Ruler to rule any distance, with Move to shift the picture.' }));
-          const can = !!(BL.addScene && BL.views.bench), body = [h('div', { class: 'geom-keys', id: 'geom-keys' }), h('p', { class: 'small', id: 'geom-measure', text: 'Click a part to measure it across and along through that point. The outer dimensions of the cut are drawn on the picture.' })];
-          if (can) body.push(h('div', { class: 'row' }, ux.button({ id: 'geom-send', label: 'Send this slice to the bench', icon: 'arrow-right', kind: 'primary', size: 'small', onClick: () => sendToBench() }), h('span', { class: 'small dim grow', text: 'Turns the slice into a Monte Carlo experiment in ' + ((def.bench && def.bench.fill) || 'water') + ', with the beam entering from the left of the picture.' })));
+          controls.appendChild(h('p', { class: 'ui-hint', text: 'Choose the axis to slice across. With Measure, click a part to read it across and along. With Ruler, drag or click two points to rule any distance. With Move, drag to shift the picture.' }));
+          w.sync = () => { posOut.textContent = st.slice.axis + ' = ' + fmt.fix(slicePos(), 3) + ' cm'; ax.set(st.slice.axis, false); tl.set(st.slice.tool, false); rt.set(!!st.slice.rot, false); };
+          const can = !!(BL.addScene && BL.views.bench), body = [h('div', { class: 'geom-keys', id: 'geom-keys' }), h('p', { class: 'small', id: 'geom-measure', text: MEASURE })];
+          if (can) body.push(h('div', { class: 'row' }, ux.button({ id: 'geom-send', label: 'Send this slice to the bench', icon: 'arrow-right', kind: 'primary', size: 'small', onClick: () => sendToBench() }), h('div', { class: 'small dim grow', text: 'Turns the slice into a Monte Carlo experiment in ' + ((def.bench && def.bench.fill) || 'water') + ', with the beam entering from the left of the picture.' })));
           sliceBox.appendChild(ux.panel('Slice: dimensions and the bench', body, { id: 'geom-slice-panel', span: 'all' }));
+          keysAt = null; measured();
         }
+        w.fold();
       }
-      function drawKeys() {
-        const box = BL.$('geom-keys');
-        if (!box || !sliceR) return;
-        BL.clear(box);
-        const seen = {};
-        for (let k = 0; k < sliceR.ids.length; k += 7) if (sliceR.ids[k] >= 0) seen[C.parts[sliceR.ids[k]].mat] = 1;
-        for (const key of Object.keys(seen)) { const sw = h('span', { class: 'swatch' }); sw.style.background = (ux.MATERIALS && ux.MATERIALS.indexOf(key) >= 0) ? ux.mat(key) : 'rgb(' + MAT[key].col.join(',') + ')'; box.appendChild(h('span', null, sw, MAT[key].name)); }
+      let keysAt = null;
+      function drawKeys() {                 // the materials in the slice
+        const el = BL.$('geom-keys');
+        if (!el || !sliceR) return;
+        const got = {};
+        for (let k = 0; k < sliceR.ids.length; k += 7) if (sliceR.ids[k] >= 0) got[C.parts[sliceR.ids[k]].mat] = 1;
+        const now = Object.keys(got).join(' ');
+        if (now === keysAt) return;
+        keysAt = now; BL.clear(el);
+        for (const key of Object.keys(got)) { const sw = h('span', { class: 'swatch' }); sw.style.background = 'rgb(' + MAT[key].col.join(',') + ')'; el.appendChild(h('span', null, sw, MAT[key].name)); }
       }
-      function pinRay() {
-        const box = BL.$('geom-ray');
-        if (!box) return;
-        BL.clear(box);
-        if (!st.pin || !lastV) { box.appendChild(h('p', { class: 'small dim', text: 'Click the picture to list what one ray passes through, with its path length, attenuation coefficient and μt in each part.' })); return; }
+      // the pinned ray stays the same line through the object when the framing changes: a point of it is kept, and its place in
+      // the picture is worked out again
+      function placePin() {
+        const p = st.pin; if (!p || !p.o) return;
+        const V = lastV, d = [0, 1, 2].map(a => p.o[a] - V.c[a]), dot = u => d[0] * u[0] + d[1] * u[1] + d[2] * u[2];
+        p.i = dot(V.u) / V.s + W / 2 - 0.5; p.j = H / 2 - 0.5 - dot(V.v) / V.s;
+      }
+      function dropPin() { if (st.pin) { st.pin = null; pinRay(); } }
+      function pinRay(chosen) {           // chosen: by the trainee just now, so a locked prediction is judged on it
+        const el = BL.$('geom-ray');
+        if (!el) return;
+        BL.clear(el);
+        if (!st.pin || !lastV) { el.appendChild(h('p', { class: 'small dim', text: 'Click the picture to list what one ray passes through, with its path length, attenuation coefficient and μt in each part.' })); return; }
         const V = lastV, X = (st.pin.i + 0.5 - W / 2) * V.s, Y = (H / 2 - st.pin.j - 0.5) * V.s;
         const o = [0, 1, 2].map(a => V.c[a] + V.u[a] * X + V.v[a] * Y - V.w[a] * V.D), r = pathIntegral(C, o, V.w, st.E, vis());
-        const rows = r.segments.map(s => ({ name: s.name, mat: MAT[s.mat].name, path: fmt.fix(s.length * 10, 2), mu: fmt.sig(s.mu, 3), tau: fmt.sig(s.tau, 3) }));
-        box.appendChild(ux.table({ id: 'geom-ray-table', columns: [{ key: 'name', label: 'Along the ray' }, { key: 'mat', label: 'Material' }, { key: 'path', label: 'Path (mm)', num: true }, { key: 'mu', label: 'μ (cm⁻¹)', num: true }, { key: 'tau', label: 'μt', num: true }], rows: rows, empty: 'This ray misses the object.' }));
-        if (rayPred.locked()) rayPred.reveal(100 * r.T);
+        st.pin.o = o; st.pin.text = r.segments.length ? 'This ray: transmission ' + fmt.sig(r.T, 3) + ', μt ' + fmt.sig(r.tau, 3) : 'This ray misses the object';
+        const lines = r.segments.map(s => ({ name: s.name, mat: MAT[s.mat].name, path: fmt.fix(s.length * 10, 2), mu: fmt.sig(s.mu, 3), tau: fmt.sig(s.tau, 3) }));
+        el.appendChild(ux.table({ id: 'geom-ray-table', columns: [{ key: 'name', label: 'Along the ray' }, { key: 'mat', label: 'Material' }, { key: 'path', label: 'Path (mm)', num: true }, { key: 'mu', label: 'μ (cm⁻¹)', num: true }, { key: 'tau', label: 'μt', num: true }], rows: lines, empty: 'This ray misses the object.' }));
+        if (chosen && rayPred.locked()) rayPred.reveal(100 * r.T);
         if (r.segments.length) {
           seen.lo = Math.min(seen.lo, r.T); if (r.T > 0.9) seen.hi = true;
           if (seen.lo < 0.5) S2.done('geom-rays', { stars: S2.stars([true, seen.lo < 0.05, seen.lo < 0.05 && seen.hi]), value: 100 * seen.lo, unit: '% transmission', note: 'darkest ray so far' });
         }
-        box.appendChild(h('p', { class: 'small', style: 'margin-top:6px', text: 'Sum of μt = ' + fmt.sig(r.tau, 3) + ', so the transmission is exp(−' + fmt.sig(r.tau, 3) + ') = ' + fmt.sig(r.T, 3) + ' at ' + fmt.energy(st.E) + '.' }));
+        el.appendChild(h('p', { class: 'small', text: 'Sum of μt = ' + fmt.sig(r.tau, 3) + ', so the transmission is exp(−' + fmt.sig(r.tau, 3) + ') = ' + fmt.sig(r.T, 3) + ' at ' + fmt.energy(st.E) + '.' }));
+        tell('');
       }
-      function setMode(m) { st.mode = m; seenModes.add(m); state.mode = m; st.pin = null; save(); viewSeg.set(m, false); drawControls(); refresh(); if (m === 'slice') drawKeys(); }
+      function paintTool() { box.setAttribute('data-tool', st.mode === 'xray' || (st.mode === 'slice' && st.slice.tool !== 'pan') ? 'point' : 'turn'); }
+      function setMode(m) { st.mode = m; seenModes.add(m); state.mode = m; st.pin = null; dropRule(); save(); viewSeg.set(m, false); buildView(); refresh(); }
+      function buildView() { more.textContent = st.mode === 'xray' ? 'See the ray' : 'Read about it'; drawTools(); drawTiles(); drawControls(); paintHint(); paintTool(); nameStage(); }
+      function newSlice() { st.slice.panH = st.slice.panV = 0; st.chords = null; st.ruler = null; rule = null; measured(); }
       function orient(yaw, pitch, axis) {
-        if (st.mode === 'slice') { st.slice.axis = axis; st.slice.rot = 0; st.slice.panH = st.slice.panV = 0; st.chords = null; st.ruler = null; drawControls(); } else { st.yaw = yaw; st.pitch = pitch; st.pin = null; }
-        refresh(); if (st.mode === 'slice') drawKeys();
+        if (st.mode === 'slice') { st.slice.axis = axis; st.slice.rot = 0; newSlice(); } else { st.yaw = yaw; st.pitch = pitch; dropPin(); }
+        refresh(); saySoon(turnSay);
       }
-      function zoomBy(f) { if (st.mode === 'slice') st.slice.zoom = Math.max(0.4, Math.min(60, st.slice.zoom * f)); else st.zoom = Math.max(0.3, Math.min(60, st.zoom * f)); st.pin = null; refresh(true); }
-      function resetView() { st.yaw = dv.yaw === undefined ? -32 : dv.yaw; st.pitch = dv.pitch === undefined ? 20 : dv.pitch; st.zoom = 1; st.slice.zoom = 1; st.slice.panH = st.slice.panV = 0; st.slice.rot = 0; st.pin = null; st.ruler = null; st.chords = null; refresh(); }
+      function zoomBy(f) { if (st.mode === 'slice') st.slice.zoom = Math.max(0.4, Math.min(60, st.slice.zoom * f)); else st.zoom = Math.max(0.3, Math.min(60, st.zoom * f)); refresh(true); }
+      function resetView() { st.yaw = YAW; st.pitch = PITCH; st.zoom = 1; st.slice.zoom = 1; st.slice.rot = 0; dropPin(); newSlice(); refresh(); saySoon(() => turnSay() + ' ' + zoomSay()); }
       function sendToBench() {
         const scene = sliceScene(C, sliceP, vis(), def.bench || {});
         BL.addScene(scene);
@@ -1019,37 +1208,68 @@
         BL.go('bench-' + scene.id);
       }
 
-      // ----- pointer and keyboard
-      let drag = null;
+      // ----- pointer and keyboard. A place in the picture is [column, row] of the pixel buffer. rule: the first end of a ruler that
+      // is being set by two clicks; mark: the marker the keys move, as fractions of the picture
+      let drag = null, rule = null, mark = null, sayT = 0;
+      // said once the keys or presses have come to rest, so that a held key is not a stream of words
+      function saySoon(words) { clearTimeout(sayT); sayT = setTimeout(() => { const t = alive ? words() : ''; if (t) ux.announce(t); }, 450); }
       const at2 = ev => { const r = ov.getBoundingClientRect(); return [(ev.clientX - r.left) / (r.width || 1) * W, (ev.clientY - r.top) / (r.height || 1) * H]; };
+      const toBuf = m => [Math.min(W - 1, m[0] * W), Math.min(H - 1, m[1] * H)];
+      // where the marker first stands: on the part nearest the middle of the picture (the middle itself may be beside the object)
+      function firstMark() {
+        const ids = st.mode === 'slice' ? sliceR && sliceR.ids : B && B.pid;
+        let best = Infinity, x = W / 2, y = H / 2;
+        if (ids) for (let j = 1; j < H; j += 3) for (let i = 1; i < W; i += 3) { const d = (i - W / 2) * (i - W / 2) + (j - H / 2) * (j - H / 2); if (d < best && ids[j * W + i] >= 0) { best = d; x = i; y = j; } }
+        return [x / W, y / H];
+      }
       const inPlane = p => [sliceP.cx + (p[0] - W / 2) * sliceP.s, sliceP.cy + (H / 2 - p[1]) * sliceP.s];
+      // a place in the slice by the object's own axes, the one across the picture first
+      const placeSay = xy => { const q = planePoint(sliceP, xy[0], xy[1]); return [sliceP.eh, sliceP.ev].map(e => { const a = e.findIndex(v => v !== 0); return AXN[a] + ' ' + fmt.fix(q[a] * 10, 1) + ' mm'; }).join(', '); };
+      // the sentence of the slice panel belongs to the lines on the picture: with none there it says how to measure
+      function measured() {
+        const note = BL.$('geom-measure'), t = rule ? 'One end of the ruler is set. Choose the other end.' : st.ruler ? ruled() : st.chords ? st.chords.said : MEASURE;
+        if (note && note.textContent !== t) note.textContent = t;
+      }
+      const ruled = () => 'Ruler: ' + len(Math.hypot(st.ruler[1][0] - st.ruler[0][0], st.ruler[1][1] - st.ruler[0][1])) + '.';
+      function dropRule() { if (rule) st.ruler = null; rule = null; measured(); }
       function hover(p) {
         const i = Math.floor(p[0]), j = Math.floor(p[1]);
-        if (i < 0 || j < 0 || i >= W || j >= H) { probe.textContent = ''; return; }
+        if (i < 0 || j < 0 || i >= W || j >= H) { tell(''); return; }
         if (st.mode === 'slice') {
           if (!sliceR) return;
           const q = sliceR.ids[j * W + i], xy = inPlane(p);
-          probe.textContent = (q >= 0 ? C.parts[q].name + ', ' + C.parts[q].M.name.toLowerCase() + '  ·  ' : '') + fmt.fix(xy[0] * 10, 1) + ', ' + fmt.fix(xy[1] * 10, 1) + ' mm';
-        } else if (st.mode === 'xray') { const t = B.tau[j * W + i]; probe.textContent = 'transmission ' + fmt.sig(Math.exp(-t), 3) + '  ·  μt ' + fmt.sig(t, 3); }
-        else { const q = B.pid[j * W + i]; probe.textContent = q >= 0 ? C.parts[q].name + ', ' + C.parts[q].M.name.toLowerCase() : ''; }
+          if (rule) { st.ruler = [rule, xy]; kit.redraw(); tell(ruled()); return; }
+          tell((q >= 0 ? C.parts[q].name + ', ' + inText(C.parts[q].M.name) + ' · ' : '') + placeSay(xy));
+        } else if (st.mode === 'xray') { const t = B.tau[j * W + i]; tell('transmission ' + fmt.sig(Math.exp(-t), 3) + ' · μt ' + fmt.sig(t, 3)); }
+        else { const q = B.pid[j * W + i]; tell(q >= 0 ? C.parts[q].name + ', ' + inText(C.parts[q].M.name) : ''); }
       }
+      // reads what is at p, and returns it as a sentence (said when the reading was asked for by a key)
       function click(p) {
         const i = Math.floor(p[0]), j = Math.floor(p[1]);
-        if (i < 0 || j < 0 || i >= W || j >= H) return;
-        if (st.mode === 'xray') { st.pin = { i: i, j: j }; pinRay(); kit.redraw(); return; }
+        if (i < 0 || j < 0 || i >= W || j >= H) return '';
+        if (st.mode === 'xray') { st.pin = { i: i, j: j }; pinRay(true); kit.redraw(); return st.pin.text + '.'; }
         if (st.mode === 'slice') {
-          const q = sliceR ? sliceR.ids[j * W + i] : -1, xy = inPlane(p), note = BL.$('geom-measure');
+          const q = sliceR ? sliceR.ids[j * W + i] : -1, xy = inPlane(p);
+          if (st.slice.tool === 'ruler') {
+            st.chords = null;
+            if (!rule) { rule = xy; st.ruler = [xy, xy]; measured(); kit.redraw(); return 'One end of the ruler is set.'; }
+            st.ruler = [rule, xy]; rule = null; measured(); kit.redraw(); return ruled();
+          }
+          if (st.slice.tool === 'pan') { st.slice.panH += xy[0] - sliceP.cx; st.slice.panV += xy[1] - sliceP.cy; mark = mark ? [0.5, 0.5] : null; refresh(); return 'Centred.'; }
           st.chords = null;
+          let said = 'No part here.';
           if (q >= 0) {
             const pt = planePoint(sliceP, xy[0], xy[1]), v = vis(), a = chordAt(C, pt, sliceP.eh, v), b = chordAt(C, pt, sliceP.ev, v), L = 4 * C.fit.r + 10;
-            st.chords = { h: a ? [[xy[0] + a.t0 - L, xy[1]], [xy[0] + a.t1 - L, xy[1]], a.length] : null, v: b ? [[xy[0], xy[1] + b.t0 - L], [xy[0], xy[1] + b.t1 - L], b.length] : null };
-            if (note) note.textContent = C.parts[q].name + ' at this point: ' + (a ? len(a.length) : '–') + ' across and ' + (b ? len(b.length) : '–') + ' up the picture.';
+            st.chords = { h: a ? [[xy[0] + a.t0 - L, xy[1]], [xy[0] + a.t1 - L, xy[1]], a.length] : null, v: b ? [[xy[0], xy[1] + b.t0 - L], [xy[0], xy[1] + b.t1 - L], b.length] : null, said: '' };
+            said = st.chords.said = C.parts[q].name + ' at this point: ' + (a ? len(a.length) : '–') + ' across and ' + (b ? len(b.length) : '–') + ' up the picture.';
             if (st.sel !== C.parts[q].id) { st.sel = C.parts[q].id; drawParts(); drawSelected(); }
           }
-          paint(); return;
+          measured(); tell(''); paint(); return said;
         }
         const q = B.pid[j * W + i];
         if (q >= 0) select(C.parts[q].id); else if (st.sel) select(st.sel);
+        const s = selPart();
+        return s ? s.name + ', ' + inText(s.M.name) + '. ' + s.desc : 'Nothing selected.';
       }
       const ptrs = {};
       let pinch = null;
@@ -1065,27 +1285,35 @@
         drag.moved = true;
         if (st.mode === 'slice') {
           if (st.slice.tool === 'pan') { st.slice.panH = drag.panH - dx * sliceP.s; st.slice.panV = drag.panV + dy * sliceP.s; st.chords = null; refresh(); }
-          else { st.ruler = [inPlane(drag.p0), inPlane(p)]; kit.redraw(); const note = BL.$('geom-measure'); if (note) note.textContent = 'Ruler: ' + len(Math.hypot(st.ruler[1][0] - st.ruler[0][0], st.ruler[1][1] - st.ruler[0][1])) + '.'; }
-        } else { st.yaw = drag.yaw - dx * 0.45 * 640 / W; st.pitch = Math.max(-90, Math.min(90, drag.pitch + dy * 0.45 * 640 / W)); st.pin = null; refresh(true); }
+          else { rule = null; st.ruler = [inPlane(drag.p0), inPlane(p)]; measured(); tell(ruled()); kit.redraw(); }
+        } else { st.yaw = wrapDeg(drag.yaw - dx * 0.45 * 640 / W); st.pitch = Math.max(-90, Math.min(90, drag.pitch + dy * 0.45 * 640 / W)); dropPin(); refresh(true); }
       });
-      const up = ev => { delete ptrs[ev.pointerId]; if (pinch) { if (Object.keys(ptrs).length < 2) pinch = null; return; } if (!drag) return; const d = drag; drag = null; if (!d.moved) click(at2(ev)); };
+      const up = ev => { delete ptrs[ev.pointerId]; if (pinch) { if (Object.keys(ptrs).length < 2) pinch = null; return; } if (!drag) return; const d = drag; drag = null; if (!d.moved) { mark = null; click(at2(ev)); } };
       ov.addEventListener('pointerup', up);
       ov.addEventListener('pointercancel', ev => { delete ptrs[ev.pointerId]; pinch = null; drag = null; });
-      ov.addEventListener('pointerleave', () => { if (!drag) probe.textContent = ''; });
+      ov.addEventListener('pointerleave', () => { if (!drag) tell(''); });
+      ov.addEventListener('blur', () => { if (mark) { mark = null; tell(''); kit.redraw(); } });
       ov.addEventListener('wheel', ev => { if (!(ev.ctrlKey || ev.metaKey)) return; ev.preventDefault(); zoomBy(Math.exp(-ev.deltaY * 0.0015)); }, { passive: false });   // a plain wheel scrolls the page
       ov.addEventListener('keydown', ev => {
+        if (ev.ctrlKey || ev.metaKey || ev.altKey) return;           // the browser's own keys (Ctrl and + zoom the page)
         const k = ev.key, d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[k];
-        if (d) {
-          if (st.mode === 'slice') { st.slice.panH -= d[0] * 20 * sliceP.s; st.slice.panV -= d[1] * 20 * sliceP.s; } else { st.yaw -= d[0] * 6; st.pitch = Math.max(-90, Math.min(90, st.pitch + d[1] * 6)); st.pin = null; }
-          ev.preventDefault(); refresh(true);
-        } else if (k === '+' || k === '=') { ev.preventDefault(); zoomBy(1.25); } else if (k === '-' || k === '_') { ev.preventDefault(); zoomBy(0.8); } else if (k === '0') { ev.preventDefault(); resetView(); }
+        if (d && ev.shiftKey) {
+          mark = mark || firstMark(); mark = [Math.max(0, Math.min(1, mark[0] + 0.01 * d[0])), Math.max(0, Math.min(1, mark[1] - 0.01 * d[1] * W / H))];
+          hover(toBuf(mark)); kit.redraw();
+          saySoon(() => (mark ? (say.classList.contains('is-said') ? probe.textContent : 'No part here.') : ''));
+        } else if (d) {
+          if (st.mode === 'slice') { st.slice.panH -= d[0] * 20 * sliceP.s; st.slice.panV -= d[1] * 20 * sliceP.s; } else { st.yaw = wrapDeg(st.yaw - d[0] * 6); st.pitch = Math.max(-90, Math.min(90, st.pitch + d[1] * 6)); dropPin(); }
+          refresh(true); saySoon(turnSay);
+        } else if (k === 'Enter' || k === ' ') { clearTimeout(sayT); if (!mark) mark = firstMark(); ux.announce(click(toBuf(mark))); kit.redraw(); }
+        else if (k === 'Escape' && (mark || rule)) { mark = null; dropRule(); tell(''); kit.redraw(); }
+        else if (k === '+' || k === '=') { zoomBy(1.25); saySoon(zoomSay); } else if (k === '-' || k === '_') { zoomBy(0.8); saySoon(zoomSay); } else if (k === '0') resetView(); else return;
+        ev.preventDefault();
       });
-      let ro = null;
-      if (window.ResizeObserver) { ro = new ResizeObserver(() => { const w0 = W; size(); if (W !== w0) refresh(); else kit.redraw(); }); ro.observe(wb.stage); }
-      drawControls(); drawSelected(); refresh();
-      if (st.mode === 'slice') drawKeys();
-      BL.geom.view = { C: C, st: st, refresh: refresh, select: select, setMode: setMode, click: click, size: () => [W, H], slice: () => sliceR, buffers: () => B, finish() { while (job) tick(); kit.drawNow(); } };
-      cleanup = () => { alive = false; job = null; state.busy = false; if (raf) cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); if (kit) kit.destroy(); explode(C, 0); BL.geom.view = null; };
+      const offTier = ux.onTier ? ux.onTier(() => { if (wl.fold) wl.fold(); }) : null;
+      buildParts(); buildView(); drawSelected(); refresh();
+      if (st.pin) pinRay();
+      BL.geom.view = { C: C, st: st, refresh: refresh, select: select, setMode: setMode, click: click, size: () => [W, H], slice: () => sliceR, buffers: () => B, view: () => lastV, finish() { while (job) tick(); kit.drawNow(); } };
+      cleanup = () => { alive = false; job = null; state.busy = false; clearTimeout(sayT); if (offTier) offTier(); dropRule(); endSlow(true); if (raf) cancelAnimationFrame(raf); raf = 0; if (kit) kit.destroy(); explode(C, 0); BL.geom.view = null; };
     },
     leave() { if (cleanup) { cleanup(); cleanup = null; } },
   };
