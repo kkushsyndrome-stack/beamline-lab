@@ -26,6 +26,12 @@ const rows = () => Array.from(U.palette.state.list.querySelectorAll('[role="opti
   const tt = S.search('water tank', { per: 3 }).groups.filter(g => g.kind === 'tutorial' || g.kind === 'lesson' || g.kind === 'text');
   ok(tt.length >= 2 && tt.every(g => g.items.length <= 3), 'results are capped for each kind');
 }
+// the micro sign of a keyboard and the Greek letter mu are one letter, typed or searched
+{
+  const mic = String.fromCharCode(0xb5), mu = String.fromCharCode(0x3bc), sig = q => JSON.stringify(S.search(q, { all: true }).groups.map(g => [g.kind, g.items.map(i => i.route)]));
+  for (const u of ['Sv', 'm', 'Gy']) ok(S.search(mic + u).total > 0 && sig(mic + u) === sig(mu + u), 'the two signs find the same for the unit ' + mu + u + ' (' + S.search(mic + u).total + ' and ' + S.search(mu + u).total + ')');
+  ok(JSON.parse(S.exportIndex()).w.indexOf(mic) < 0, 'the index that the build stores holds the Greek letter only');
+}
 // a word that only one lesson section holds, found as lesson text with a snippet that shows it
 {
   const seen = new Map(), titles = new Set();
@@ -149,6 +155,19 @@ const rows = () => Array.from(U.palette.state.list.querySelectorAll('[role="opti
   ok(U.palette.isOpen() && U.palette.state.input.value === '', 'the / key opens the palette'); U.palette.close();
   app.visit('search-gamma-index');
   ok(!!app.$('#search-results') && !!app.$('#search-g-section') && app.$$('#search-g-section a')[0].getAttribute('href') === '#qa' && !U.palette.isOpen(), 'the #search address still resolves, to a results page from the same engine');
+  // the address keeps the point of a number
+  { const real = app.window.history.replaceState; let to = '';
+    app.window.history.replaceState = (s, t, u) => { to = String(u || ''); };
+    app.visit('search'); U.palette.close(); app.input('#search-q', '1.25 MeV'); app.fire('#search-form', 'submit');
+    app.window.history.replaceState = real;
+    ok(/#search-1u002e25-mev$/.test(to), 'a number keeps its point in the address of a search (' + to + ')'); }
+  app.visit('search-1u002e25-mev');
+  ok(/1\.25 mev/.test(app.text('#search-page')) && !/1 25/.test(app.text('#search-page')), 'a number in the address comes back with its point');
+  // the marks in a lesson are for the words that matter, not for "what is the"
+  U.palette.open('what is the inverse square law');
+  { const i = rows().findIndex(x => x.getAttribute('data-kind') === 'Lesson'), it = U.palette.state.shown[i];
+    ok(!!it && it.words.join() === 'inverse,square,law', 'a lesson is opened with the words that were searched: ' + (it && it.words.join())); }
+  U.palette.close();
   delete U.announce;
 }
 // the program still works with a damaged or missing index, and makes the index itself

@@ -17,7 +17,8 @@
   const arr = x => (Array.isArray(x) ? x : []);
   const str = x => (x === undefined || x === null ? '' : String(x));
   const plain = s => str(s).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
-  const lower = s => { const l = s.toLowerCase(); return l.length === s.length ? l : s; };   // keeps offsets valid for snippets
+  // small letters; the micro sign of a keyboard (U+00B5) and the Greek letter mu (U+03BC) look the same and count as one letter
+  const lower = s => { const l = s.toLowerCase().replace(/\u00b5/g, '\u03bc'); return l.length === s.length ? l : s; };   // keeps offsets valid for snippets
   // key, plural label (the results page), singular label (the palette), icon
   const KINDS = [['section', 'Sections', 'Section', 'beam'], ['setup', 'Set-ups', 'Set-up', 'settings'], ['tutorial', 'Tutorials', 'Tutorial', 'flask'], ['lesson', 'Lessons', 'Lesson', 'book'], ['text', 'Lesson text', 'Lesson text', 'layers'], ['question', 'Questions', 'Question', 'target']];
   const KI = {}; KINDS.forEach((k, i) => { KI[k[0]] = i; });
@@ -448,12 +449,12 @@
   const ICON = {}; KINDS.forEach(k => { ICON[k[0]] = k[3]; });
   const ROWS_FIRST = 10;      // rows of a kind shown before "Show all"
   // The words of a search in the address, and back. An address holds a to z, 0 to 9 and the hyphen only, so a letter of another script
-  // is written as u and its four-digit code ("μ/ρ" is search-u03bc-u03c1) and read back as that letter.
+  // is written as u and its four-digit code ("μ/ρ" is search-u03bc-u03c1) and read back as that letter. The point inside a number is written the same way ("1.25 MeV" is search-1u002e25-mev).
   const slug = q => {
-    const s = q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/[^a-z0-9-]/gu, c => (c.length === 1 ? 'u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4) : '-')).replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '');
+    const s = q.toLowerCase().replace(/(\d)\.(?=\d)/g, '$1u002e').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/[^a-z0-9-]/gu, c => (c.length === 1 ? 'u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4) : '-')).replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '');
     return s.length <= 80 ? s : s.slice(0, 81).replace(/-[^-]*$/, '').slice(0, 80);
   };
-  const unslug = a => a.replace(/u(0[0-9a-f]{3})/g, (m, x) => { const c = String.fromCharCode(parseInt(x, 16)); return parseInt(x, 16) > 127 && /\p{L}/u.test(c) ? c : m; }).replace(/-/g, ' ');
+  const unslug = a => a.replace(/(\d)u002e(?=\d)/g, '$1.').replace(/u(0[0-9a-f]{3})/g, (m, x) => { const c = String.fromCharCode(parseInt(x, 16)); return parseInt(x, 16) > 127 && /\p{L}/u.test(c) ? c : m; }).replace(/-/g, ' ');
 
   // One result as an item row: the section's glyph where the row has a section, else the kind's icon.
   function resultRow(it, kind) {
@@ -716,7 +717,7 @@
     let r = null;
     try { r = search(qt, { per: PER }); } catch (e) { console.error(e); return res; }
     res.corrected = r.corrected || [];
-    const qw = words(qt).concat(res.corrected.map(c => c[1]));
+    const qw = qWords(qt).concat(res.corrected.map(c => c[1]));
     const lessonItems = []; let lessonAt = -1;
     for (const g of r.groups) {
       if (only && only.indexOf(g.kind) < 0) continue;

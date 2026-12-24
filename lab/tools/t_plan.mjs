@@ -147,6 +147,75 @@ P.removeSet('zz9');
 ok(!P.get().items.some(x => x.set === 'zz9') && P.get().sets.length === 1, 'a set can be removed');
 ok(P.get().items.filter(x => x.by === 'plan').length === nBefore, 'the planner\'s own items are untouched by an import');
 
+// ---------- a set that changes: an item keeps its id for life ----------
+{ reset(); P.clock = () => NOW;
+  const own = (t, d) => ({ kind: 'custom', title: t, due: d, minutes: 30 }), named = t => P.get().items.find(x => x.title === t);
+  // a draft saved before the ids were kept: its files carried i1, i2, i3
+  BL.store.set('plan', { sv: { id: 'setone', title: 'Set', note: '', items: [own('A', '2026-12-10'), own('B', '2026-12-11'), own('C', '2026-12-12')] } });
+  const f1 = P.exportSet();
+  ok(f1.items.map(x => x.id).join() === 'i1,i2,i3', 'a draft without ids is saved with the ids its older files carry');
+  P.importSet(f1); P.setDone(named('A').id, true);
+  const idB = named('B').id;
+  app.visit('plan-supervisor'); app.click('#plan-sv-del-0');
+  const f2 = P.exportSet(), r = P.importSet(f2);
+  ok(f2.items.map(x => x.id).join() === 'i2,i3' && r.updated === 2 && r.added === 0, 'after the first item is removed the others keep their ids (' + f2.items.map(x => x.id).join() + ')');
+  ok(!!named('B') && !P.isDone(named('B')) && !P.isDone(named('C')) && !named('A') && named('B').id === idB, 'the tick of the removed item does not move to the next item');
+  app.input('#plan-sv-kind', 'custom'); app.input('#plan-sv-text', 'D'); app.input('#plan-sv-due', '2026-12-13'); app.click('#plan-sv-add');
+  const f3 = P.exportSet(); app.click('#plan-sv-del-0'); const f4 = P.exportSet();
+  ok(f3.items.length === 3 && new Set(f3.items.map(x => x.id)).size === 3 && f4.items.find(x => x.title === 'D').id === f3.items.find(x => x.title === 'D').id, 'an item added on the page gets an id of its own and keeps it');
+  // a new set asks first
+  app.click('#plan-sv-clear');
+  ok(P.get().sv.items.length === 2 && !!app.$('#plan-sv-clear-ask') && app.document.activeElement === app.$('#plan-sv-clear-no'), 'Start a new set asks first, with the focus on the safe choice');
+  app.click('#plan-sv-clear-no'); ok(P.get().sv.items.length === 2 && !app.$('#plan-sv-clear-ask'), 'and the set can be kept');
+  app.click('#plan-sv-clear'); app.click('#plan-sv-clear-yes');
+  ok(P.get().sv.items.length === 0 && P.get().sv.id !== 'setone', 'or a new set is started, with an id of its own');
+  app.input('#plan-sv-due', '0002-01-12'); app.click('#plan-sv-add');
+  ok(P.get().sv.items.length === 0, 'a year half typed is not a due date in a set');
+}
+
+// ---------- targets before the start, too few hours, work done before, items removed ----------
+{ reset(); P.clock = () => NOW;
+  const bad = { id: 'w', title: 'Written exam', date: '2026-02-10', kind: 'exam' }, base = { pathway: 'romp', start: '2026-12-01', hours: 6, days: [1, 2, 3, 4, 5], include: {} };
+  const e1 = P.generate(Object.assign({}, base, { targets: [bad] }));
+  ok(e1.notes.some(n => /Written exam.*10 Feb 2026.*not after the start/.test(n)) && e1.notes.some(n => /no examination in it/.test(n)), 'a target before the start is named, and the plan says it has no examination: ' + e1.notes.join(' '));
+  const e2 = P.generate(Object.assign({}, base, { targets: [bad, { id: 'o', title: 'Oral', date: '2027-06-14', kind: 'oral' }] }));
+  ok(e2.notes.some(n => /Written exam/.test(n)) && !e2.notes.some(n => /no examination/.test(n)), 'with another examination only the target is named');
+  const e3 = P.generate(Object.assign({}, base, { targets: [{ id: 'a', title: 'Part 1', date: '2027-06-14', kind: 'exam' }, { id: 'b', title: 'Part 2', date: '2027-06-15', kind: 'exam' }] }));
+  ok(e3.notes.some(n => /Part 2/.test(n)), 'a target with no free day before it is named');
+  app.visit('plan-setup'); app.input('#plan-target-new-title', 'Written exam'); app.input('#plan-target-new-date', '2026-02-10'); app.click('#plan-target-add');
+  ok(!app.$('#plan-target-early').hidden && /10 Feb 2026/.test(app.text('#plan-target-early')), 'the Set up page names it as soon as it is added');
+  app.click('#plan-build');
+  ok(/something to check|left out/.test(app.text('#plan-build-result')) && /no examination in it/.test(app.text('#plan-build-result')) && / warn/.test(app.$('#plan-build-result').className), 'the result of the build says so, as a warning');
+  app.visit('plan'); ok(!!app.$('#plan-early') && /no examination in it/.test(app.text('#plan-early')), 'and so does the plan');
+  const gid = P.get().targets[0].id;
+  app.visit('plan-setup'); app.input('#plan-target-date-' + gid, '2027-02-10');
+  ok(app.$('#plan-target-early').hidden, 'the message goes when the date is put right');
+  app.click('#plan-build'); app.visit('plan'); ok(!app.$('#plan-early'), 'and the plan has its examination');
+  P.clock = () => new Date(2027, 1, 20, 9).getTime(); P.replan(); app.visit('plan');
+  ok(!app.$('#plan-early') && P.get().early.length === 0, 'an examination that has really gone by is no mistake: a re-plan says nothing');
+  P.clock = () => new Date(2027, 1, 27, 9).getTime(); P.replan(); ok(P.get().early.length === 0, 'nor does the next one');
+  // hours
+  P.clock = () => NOW;
+  const over = P.generate(Object.assign({}, base, { hours: 60, targets: [{ id: 'g', title: 'Exam', date: '2026-12-07', kind: 'exam' }] }));
+  ok(over.unplaced.length > 0 && over.suggestHours === null && over.notes.some(n => /Even 60 hours a week would not fit everything/.test(n)), 'more than 60 hours is never advised; the page says that hours alone do not help (' + over.suggestHours + ')');
+  // work finished before the plan
+  reset(); const mods = P.modulesFor('romp').slice(0, 12); for (const m of mods) BL.touchModule(m.id, 'read');
+  P.build({ start: '2026-12-01', hours: 6, targets: [] }); app.visit('plan');
+  const hrs = parseFloat(app.text('#plan-tile-week-value'));
+  ok(hrs > 0 && hrs <= 6.05 && P.get().items.filter(x => x.kind === 'module' && P.isDone(x)).length === 12, 'lessons read before the plan are ticked in it and are not hours of the first week (' + hrs + ' h)');
+  ok(/12 done before the plan/.test(app.text('#plan-week-2026-11-30')) && /12 done before the plan/.test(P.text()), 'the week says how many were done before');
+  ok(/Week of Mon 30 Nov 2026 /.test(P.text()) && !/Week of \w+ \d+ \w+ \(/.test(P.text()), 'every week in the copied text has its year');
+  BL.store.set('plan', Object.assign(P.get(), { targets: [{ id: 'z', title: 'Oral', date: '2027-06-14', kind: 'oral' }] }));
+  ok(/Targets: Oral Mon 14 Jun 2027\./.test(P.text()), 'and so has every target');
+  // removed items
+  const gone = P.get().items.filter(x => x.kind === 'module' && !P.isDone(x)).slice(0, 2).map(x => x.id).concat(P.get().items.find(x => x.before).id);
+  for (const id of gone) P.removeItem(id);
+  P.replan(); ok(gone.every(id => !P.get().items.some(x => x.id === id)), 'an item that was removed stays out when the plan is laid out again');
+  app.visit('plan-setup'); ok(/3 items you removed are left out/.test(app.text('#plan-removed')), 'the Set up page says how many');
+  app.click('#plan-removed-back'); app.click('#plan-build');
+  ok(gone.every(id => P.get().items.some(x => x.id === id)) && !app.$('#plan-removed'), 'and brings them back');
+}
+
 // ---------- the .ics file ----------
 function parseIcs(txt) {
   const out = { crlf: txt.endsWith('\r\n') && !/[^\r]\n/.test(txt), rawLines: txt.split('\r\n'), events: [], props: {} };
@@ -274,6 +343,23 @@ app.click('#plan-done-' + it0.id);
 ok(P.get().items.find(x => x.id === it0.id).done === true, 'ticking the box marks the item done');
 app.input('#plan-due-' + it0.id, '2026-12-30');
 ok(P.get().items.find(x => x.id === it0.id).due === '2026-12-30', 'editing the date in the timeline moves the item');
+// typed in the box itself: a browser sends "change" at each part that makes a whole date
+{ const itT = P.get().items.find(x => x.due > '2026-12-07' && !P.isDone(x)), id = '#plan-due-' + itT.id, dueOf = () => P.get().items.find(x => x.id === itT.id).due, was = dueOf(), box = app.$(id), other = app.$('#plan-replan');
+  box.focus(); app.input(id, '2026-12-01');
+  ok(dueOf() === was && app.$(id) === box, 'a date is not taken while it is typed, and the row stays as it is');
+  app.input(id, '2026-12-15'); app.fire(id, 'keydown', { key: 'Enter' });
+  ok(dueOf() === '2026-12-15' && app.document.activeElement === app.$(id), 'Enter takes it, and the focus stays on the date');
+  app.input(id, '2026-12-16'); other.focus(); const b1 = app.$(id); app.fire('body', 'pointerdown'); app.fire(id, 'blur'); await app.sleep(5);
+  ok(dueOf() === '2026-12-16' && app.$(id) === b1, 'leaving the box takes it; the list waits while a button is pressed');
+  app.fire('body', 'pointerup'); await app.sleep(5);
+  ok(app.$(id) !== b1 && /16 Dec/.test(app.text('#plan-when-' + itT.id)), 'and is built again after the press');
+  app.$(id).focus(); app.input(id, '0002-12-20'); const b2 = app.$(id); app.$('#plan-add').focus(); app.fire(id, 'blur'); await app.sleep(5);
+  ok(dueOf() === '2026-12-16' && b2.value === '2026-12-16' && !P.setDue(itT.id, '0002-12-20') && !P.addItem('x', '0002-12-20'), 'a year half typed is not a date: the earlier date stays');
+  app.$(id).focus(); app.input(id, '2027-06-17'); app.fire(id, 'keydown', { key: 'Enter' });
+  ok(!app.$(id) && app.document.activeElement === app.$('#plan-list-title'), 'an item that moves to a week that is not shown hands the focus to the heading of the list');
+  P.setDue(itT.id, '2026-12-16'); app.visit('plan');
+  app.$(id).focus(); app.input(id, '2026-12-17'); app.visit('home'); ok(dueOf() === '2026-12-17', 'a date still in the box is taken when the page is left');
+  app.visit('plan'); }
 app.input('#plan-add-title', 'Ask supervisor about the audit'); app.input('#plan-add-due', '2026-12-18'); app.click('#plan-add');
 ok(P.get().items.some(x => x.title === 'Ask supervisor about the audit' && x.by === 'me'), 'the add form adds an item of the trainee\'s own');
 app.click('#plan-view-month');

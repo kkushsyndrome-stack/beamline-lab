@@ -157,8 +157,9 @@
   BL.views.data = {
     enter(root, arg) {
       const ui = BL.ui, st = Object.assign({ mat: 'water', E: 1.25, tab: 'photon' }, BL.store.get('data', {})), known = !arg || !!LOOK[arg];
-      const fit = t => { if (t === 'proton' && st.E < 5) st.E = 150; if (t !== 'proton' && st.E > 20) st.E = 6; };
-      if (arg && known) { st.tab = arg; fit(arg); }
+      // another look-up may need another energy; the same one opened again keeps the energy that was chosen
+      const fit = t => { if (t === 'proton' && st.E < 5) st.E = 150; if (t !== 'proton' && st.E > LOOK[t].range[1]) st.E = 6; };
+      if (arg && known) { if (arg !== st.tab) fit(arg); st.tab = arg; }
       if (!LOOK[st.tab]) st.tab = 'photon';
       const page = ui.page({ id: 'data-page', section: 'data', title: 'Data',
         purpose: 'Coefficients and stopping powers as the engine uses them, with the formula sheet and the sources.',
@@ -186,7 +187,7 @@
         const m = B.MATS[BL.ID[st.mat]], L = LOOK[st.tab], Ec = clampE(st.E, L.range), read = L.read(m, Ec);
         BL.clear(tiles);
         read.forEach((r, i) => tiles.appendChild(ui.tile({ id: 'data-r-' + r[0], label: r[1], value: r[2], unit: r[3], sub: i ? '' : 'at ' + fmt.sig(Ec, 3) + ' MeV' + (Ec !== st.E ? ', the end of the tables' : '') })));
-        chart.set(chartOf(st.tab, m, st.E));
+        chart.set(chartOf(st.tab, m, Ec));                       // the mark stands where the values are read, at the end of the table for an energy beyond it
         const cols = L.cols.map(id => read.find(r => r[0] === id)).filter(Boolean);
         BL.clear(valuesBox);
         valuesBox.appendChild(ui.table({ id: 'data-values-table', caption: L.title(m), stack: false, frozen: true, columns: [{ key: 'e', label: 'Energy', unit: 'MeV', num: true, rowHeader: true }].concat(cols.map(c => ({ key: c[0], label: typeof c[1] === 'string' ? c[1] : c[1].textContent, labelHtml: typeof c[1] === 'string' ? null : '<span class="sym">' + c[1].innerHTML + '</span>', unit: c[3], num: true }))),
@@ -203,7 +204,7 @@
       // the engine
       const checks = ui.table({ id: 'data-checks', caption: 'What the engine has been compared with', columns: [{ key: 'a', label: 'Test', html: true, wide: true }, { key: 'b', label: 'Residual, its uncertainty and what the check can tell', html: true, wide: true }], rows: CHECKS.map(c => [c[0], c[1]]) });
       const erase = ui.button({ id: 'data-reset', label: 'Erase my progress', kind: 'danger', onClick: (ev, b) => {
-        if (b.dataset.sure) { BL.store.reset(); BL.toast('Progress erased'); BL.go('home'); return; }
+        if (b.dataset.sure) { BL.store.reset(); if (BL.about && BL.about.shellAgain) BL.about.shellAgain(); BL.toast('Progress erased'); BL.go('home'); return; }
         b.dataset.sure = '1'; b.setLabel('Press again to erase everything'); ui.announce('Press again to erase everything');
       } });
       rest.appendChild(h('div', { class: 'dt-cols' },

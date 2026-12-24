@@ -231,8 +231,9 @@
     const assign = isObj(s.assign) ? s.assign : {}, mods = isObj(s.modules) ? s.modules : {}, lev = isObj(s.levels) ? s.levels : {};
     const SY = BL.syllabus, bank = Array.isArray(BL.BANK) ? BL.BANK : [];
     const all = SY ? SY.countRecord(quiz, bank) : { total: 0, attempted: 0, secure: 0 };
-    // when a pathway is chosen, the figures of the home page (the pathway's questions) are given beside the whole bank's
-    const qp = SY && SY.questionPool ? SY.questionPool() : null, path = qp && qp.pathway ? SY.countRecord(quiz, qp.questions) : null;
+    // when a pathway is chosen, the figures of the home page (the pathway's questions, BL.syllabus.questionPool) are given beside the whole
+    // bank's. The pathway is the one of the state: a file that is looked at may come from a trainee of another pathway.
+    const role = BL.ROLES.some(r => r[0] === s.role) && !s.navAll ? s.role : null, path = role && SY && SY.topicServes ? SY.countRecord(quiz, bank.filter(x => !x || SY.topicServes(x.t, role))) : null;
     let attempts = 0, correct = 0;
     for (const q of bank) { if (q.kind && q.kind !== 'mc') continue; const r = seen[q.id]; if (isObj(r) && r.n > 0) { attempts += r.n; correct += r.ok || 0; } }      // multiple choice only: the record keeps tries for those
     const A = Array.isArray(BL.ASSIGNMENTS) ? BL.ASSIGNMENTS : [];
@@ -384,13 +385,13 @@
       };
       function finish() {
         const n = results.filter(r => r.pass).length;
-        summary.textContent = n + ' of ' + CHECKS.length + ' checks passed. The seed is fixed for each run, so a run repeats; the other button uses a different seed.';
+        summary.textContent = n + ' of ' + CHECKS.length + ' checks passed. Each further run uses a new seed. When you open the page again, the runs repeat from the first seed.';
         btn.removeAttribute('aria-disabled'); again.hidden = false; live.stop = true;
         BL.ui.announce(n + ' of ' + CHECKS.length + ' checks passed');                       // once, when the run is over
       }
       live.raf = window.requestAnimationFrame(frame);
     }
-    return card('Run the checks now', [h('p', { class: 'small muted', text: 'Three of the checks above, repeated here in your browser with this program’s own engine. They take a few seconds to about half a minute, depending on the device. Each run uses a fixed random seed so that it repeats; a different seed gives a slightly different number.' }),
+    return card('Run the checks now', [h('p', { class: 'small muted', text: 'Three of the checks above, repeated here in your browser with this program’s own engine. They take a few seconds to about half a minute, depending on the device. The first run after you open the page always uses the same random seed, so it repeats. Each further run uses a new seed and gives slightly different numbers.' }),
       list, h('div', { class: 'row' }, btn, again), summary], 'about-live');
   }
 
@@ -613,9 +614,9 @@
   // The progress page.
   function summaryNodes(sum, opts) {
     const o = opts || {}, q = sum.q;
-    const pre = (o.id || 'about-sum') + '-t-', w = q.pathway ? ', whole bank' : '';
+    const pre = (o.id || 'about-sum') + '-t-', w = q.pathway ? ', whole bank' : '', own = ', ' + (o.pathway || 'your pathway');
     const out = [BL.ui.tiles([['read', 'Modules read to the end', sum.read + ' / ' + sum.nMod], ['lab', 'Experiments opened', sum.lab + ' / ' + sum.nMod],
-      q.pathway ? ['qpa', 'Questions attempted, your pathway', q.pathway.attempted + ' / ' + q.pathway.total] : null, q.pathway ? ['qps', 'Questions secure, your pathway', q.pathway.secure + ' / ' + q.pathway.total] : null,
+      q.pathway ? ['qpa', 'Questions attempted' + own, q.pathway.attempted + ' / ' + q.pathway.total] : null, q.pathway ? ['qps', 'Questions secure' + own, q.pathway.secure + ' / ' + q.pathway.total] : null,
       ['qa', 'Questions attempted' + w, q.attempted + ' / ' + q.total], ['qs', 'Questions secure' + w, q.secure + ' / ' + q.total], ['as', 'Assignments done', sum.assignments.done + ' / ' + sum.assignments.total], ['wr', 'Written answers', q.written], ['st', 'Challenge stars', sum.levels.stars],
       sum.missions ? ['ms', 'Missions done', sum.missions.done] : null, sum.missions ? ['mt', 'Mission stars', sum.missions.stars] : null].filter(Boolean).map(t => tile(pre + t[0], t[1], t[2])), { dense: true })];
     const rows = sum.rows.filter(r => o.all || r.read || r.opened || r.lab || r.attempted || r.assigned);
@@ -689,7 +690,7 @@
         out.appendChild(h('div', { class: 'stack', id: 'about-import-preview' }, h('h4', { text: mode === 'view' ? 'Contents of the file' : 'File accepted' }),
           h('p', { class: 'small muted', text: 'Exported ' + (typeof env.exported === 'string' ? exportedDay(env.exported) : 'on an unknown date') + ' by version ' + (env.version || 'unknown') + (env.build ? ', build ' + env.build : '') + '. ' + (r.empty ? 'The file holds no saved work.' : Object.keys(r.state).filter(k => k !== '_v').length + ' records.') }),
           h('p', { class: 'small', id: 'about-import-name', text: nameOf(r.state) ? 'Name in the file: ' + nameOf(r.state) : 'The file holds no name.' }),
-          summaryNodes(sum, { id: 'about-import-table' }), outcomeBlock(r.state, 'about-import-lo')));
+          summaryNodes(sum, { id: 'about-import-table', pathway: 'pathway of the file' }), outcomeBlock(r.state, 'about-import-lo')));
         const ownIn = ownDataIn(r.state);
         if (ownIn.length) out.appendChild(h('div', { class: 'callout warn', id: 'about-import-own', role: 'note' }, h('p', { class: 'small', text: 'This file also holds measured data its owner chose to keep on their device: ' + ownIn.map(o => o.label).join('; ') + '. Importing it puts that data on this device.' })));
         if (mode === 'import') {
@@ -773,5 +774,5 @@
     leave() { stopLive(); },
   };
   BL.addSection('ref', 'about', 'About and validation', 20);
-  BL.about = { outcomeCsv: outcomeCsv, nameOf: nameOf, ownDataIn: ownDataIn, withoutOwnData: withoutOwnData, checks: CHECKS, report: reportRows, runSync: runSync, summarise: summarise, parseProgress: parseProgress, buildExport: buildExport, applyState: applyState, readAll: readAll, pages: PAGES.map(p => p[0]), KEY: KEY };
+  BL.about = { outcomeCsv: outcomeCsv, nameOf: nameOf, ownDataIn: ownDataIn, withoutOwnData: withoutOwnData, checks: CHECKS, report: reportRows, runSync: runSync, summarise: summarise, parseProgress: parseProgress, buildExport: buildExport, applyState: applyState, shellAgain: shellAgain, readAll: readAll, pages: PAGES.map(p => p[0]), KEY: KEY };
 })();

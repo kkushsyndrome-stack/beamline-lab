@@ -77,6 +77,18 @@ console.log('\n--- the data page: the tables, the read-offs and the sections ---
   check('the tab panel holds the look-up only', ['data-mat', 'data-tiles', 'data-lookup', 'data-values'].every(i => inside(i, 'data-page-panel')) && ['data-formulae', 'data-engine', 'data-checked', 'data-sources', 'data-progress'].every(i => !inside(i, 'data-page-panel')));
   app.click('#data-tab-electron');
   check('a tab changes the table and the address', app.window.location.hash === '#data-electron' && !!app.$('#data-r-col') && !app.$('#data-r-murho') && /Electron stopping power of/.test(app.text('#data-lookup-title')), app.window.location.hash);
+  // the energy that was chosen: kept when the same table is opened again, and marked on the chart at the end of the table when it lies beyond
+  app.input('#data-e', '22'); app.visit('data-electron');
+  check('22 MeV electrons stay at 22 MeV when the page is opened again', BL.store.get('data').E === 22 && app.$$('#data-values-table tr.at').some(r => r.childNodes[0].textContent === '22'), String(BL.store.get('data').E));
+  { const real = BL.Chart.prototype.set; let spec = null; BL.Chart.prototype.set = function (s) { spec = s; return real.apply(this, arguments); };
+    app.input('#data-e', '40'); BL.Chart.prototype.set = real;
+    check('an energy beyond the table is marked at its end', !!spec && spec.marks[0].x === 25 && spec.marks[0].x <= spec.x.max && /25 MeV, the end of the tables/.test(app.text('#data-tiles')), spec && String(spec.marks[0].x)); }
+  app.input('#data-e', '6');
+  // erasing here puts the page back to the settings of an empty store, as on About
+  { const ui = BL.ui, had = ui.display, keep = JSON.parse(JSON.stringify(BL.about.readAll() || {})); let n = 0; ui.display = Object.assign({}, had, { refresh: () => { n++; } });
+    app.click('#data-reset'); const first = n; app.click('#data-reset'); ui.display = had;
+    check('Erase my progress on Data also sets the display again, at the second press', first === 0 && n === 1, String(n));
+    for (const k of Object.keys(keep)) BL.store.set(k, keep[k]); }
   app.visit('data-nosuch');
   check('an unknown part says so', !!app.$('#unknown-arg'));
 }
@@ -244,6 +256,12 @@ check('summary counts', sum0.q.attempted === 1 && sum0.q.secure === 1 && sum0.q.
 // counts it as opened, not as read to the end. A record with the new end flag counts as read.
 { const hasPh = BL.MODULES.some(m => m.id === 'photons'), row = x => x.rows.find(r => r.id === 'photons'), sumEnd = BL.about.summarise({ modules: { photons: { read: true, end: true } } });
   check('an older { read: true } record is opened, not read; { read, end } is read', !hasPh || (row(sum0).opened === true && row(sum0).read === false && sumEnd.read === 1 && row(sumEnd).read === true), hasPh ? JSON.stringify([row(sum0).opened, row(sum0).read, sumEnd.read]) : 'no photons module'); }
+// the pathway of a file is the file's own, whatever is chosen on this device
+{ const was = BL.store.get('role'), own = BL.BANK.filter(q => BL.syllabus.topicServes(q.t, 'dimp')).length;
+  BL.store.set('role', 'romp');
+  const f = A.summarise({ role: 'dimp' }).q.pathway, none = A.summarise({}).q.pathway, every = A.summarise({ role: 'dimp', navAll: true }).q.pathway;
+  check('a file of another pathway is counted against its own questions', !!f && f.total === own && own !== BL.syllabus.questionPool().questions.length && none === null && every === null, JSON.stringify([f && f.total, own, BL.syllabus.questionPool().questions.length]));
+  BL.store.set('role', was); }
 check('the printable summary shows it', /Progress on this device/.test(app.text('#about-sheet')) && /Questions attempted/.test(app.text('#about-sheet')) && !!app.$('#about-sheet-table'));
 let printed = 0; Object.defineProperty(G, 'print', { value: () => { printed++; }, configurable: true, writable: true });
 app.click('#about-print');

@@ -221,7 +221,7 @@ ok(app.text('#mod-progress-rule') === S.progressRule && sentences(S.progressRule
   ok(J([sum.q.attempted, sum.q.secure]) === J([allAttempted, allSecure]) && !!sum.q.pathway && J([sum.q.pathway.attempted, sum.q.pathway.secure, sum.q.pathway.total]) === J([attempted, secure, homePath.attempted[1]]), 'the progress file’s summary carries both lines', J({ all: [sum.q.attempted, sum.q.secure], path: sum.q.pathway }));
   app.visit('about-progress');
   app.$('#about-import-text').value = JSON.stringify(BL.about.buildExport(st, new Date(2026, 11, 8))); app.click('#about-look-text');
-  ok(J(both(app.text('#about-import-preview'), ', your pathway')) === J(aPath) && !/Questions tried/.test(sheet + app.text('#about-import-preview')), 'the preview of the file shows the same lines, and no page says “tried”');
+  ok(J(both(app.text('#about-import-preview'), ', pathway of the file')) === J(aPath) && !/Questions tried/.test(sheet + app.text('#about-import-preview')), 'the preview of the file shows the same lines, and no page says “tried”');
   const rows = BL.MODULES.filter(m => !m.supersededBy).map(m => [m, BL.moduleProgress(m), sum.rows.find(r => r.id === m.id)]);
   const bad = rows.filter(([m, p, r]) => !r || r.attempted !== p.attempted || r.secure !== p.secure || r.total !== p.total);
   ok(rows.length > 50 && bad.length === 0, 'every module row on the About page counts as the module page does (attempted, secure, total)', bad.length ? bad.slice(0, 3).map(([m, p, r]) => m.id + ' ' + J({ about: r && [r.attempted, r.secure, r.total], module: [p.attempted, p.secure, p.total] })).join('; ') : rows.length + ' modules');

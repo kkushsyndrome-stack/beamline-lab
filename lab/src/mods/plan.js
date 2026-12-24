@@ -8,9 +8,10 @@
  *
  * Saved state: BL.store 'plan' = { v, pathway, start, targets: [{ id, title, date, kind }], hours, days: [0-6], include: { modules, tutorials,
  *   assignments, questions, review, mock }, items: [item], sets: [{ id, title, note, at, n }], sv: { id, title, note, items }, rem: { mode, time,
- *   alarmTime, alarms, scope }, rev, notify, notified: { date } }.
+ *   alarmTime, alarms, scope }, rev, notify, notified: { date }, removed: [ids of planned items taken out by hand], passed: [targets whose day
+ *   has gone by], early: [{ id, text }] and noExam (targets before the start of the last build) }.
  * item = { id, kind: module|tutorial|assignment|questions|review|revision|mock|custom, ref, title, minutes, due: 'YYYY-MM-DD', link, by: plan|me|supervisor,
- *   target, big, done, set, note }.
+ *   target, big, done, set, note, before (finished before the plan was built) }. An item of sv has an id for life, so a file saved again finds it.
  * Dates are local calendar dates ('YYYY-MM-DD'); the .ics file uses floating local times, so no time zone is stored anywhere.
  * Pure functions for tests are on BL.plan (generate, build, replan, dueSoon, ics, supervisor export and import, text). */
 (function () {
@@ -24,6 +25,8 @@
   const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const parseDay = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); if (!m) return null; const d = new Date(+m[1], +m[2] - 1, +m[3], 12); return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d : null; };
   const validDay = s => !!parseDay(s);
+  // a date that somebody gives: a year before 2000 is a year half typed ("0002"), not a date here. A saved item keeps whatever date it has.
+  const typedDay = s => validDay(s) && String(s) >= '2000';
   const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return ymd(d); };
   const diffDays = (a, b) => Math.round((parseDay(b) - parseDay(a)) / 864e5);
   const dowOf = s => parseDay(s).getDay();
@@ -57,9 +60,22 @@
     if (!p.sv || typeof p.sv !== 'object') p.sv = { id: rid(), title: '', note: '', items: [] };
     if (!Array.isArray(p.sv.items)) p.sv.items = [];
     if (!p.sv.id) p.sv.id = rid();
+    p.sv.items = p.sv.items.filter(x => x && typeof x === 'object');
+    withIds(p.sv.items);
+    if (!Array.isArray(p.removed)) p.removed = [];
+    if (!Array.isArray(p.passed)) p.passed = [];
+    if (!Array.isArray(p.early)) p.early = [];
     if (!(p.rev >= 0)) p.rev = 0;
     if (!p.notified || typeof p.notified !== 'object') p.notified = {};
     return p;
+  }
+  // Gives every item of a supervisor's set an id. An item without one (a set made before the ids were kept) gets its number in the
+  // list, which is the id that the files saved from that set carry.
+  function withIds(list) {
+    const used = new Set();
+    for (const x of list) { if (slug(x.id) && !used.has(x.id)) used.add(x.id); else x.id = ''; }
+    list.forEach((x, i) => { if (x.id) return; let n = i + 1; while (used.has('i' + n)) n++; x.id = 'i' + n; used.add(x.id); });
+    return list;
   }
   const get = () => load();
   const put = p => { BL.store.set('plan', p); return p; };
@@ -85,6 +101,10 @@
     return false;
   }
   const isDone = it => !!(it && (it.done || autoDone(it)));
+  // Work finished before the plan was built stands in the plan with its tick, but it is not study time of the week it stands in.
+  const earlier = it => !!it.before && isDone(it);
+  const minutesOf = list => list.reduce((s, x) => s + (earlier(x) ? 0 : x.minutes), 0);
+  const earlierText = list => { const n = list.filter(earlier).length; return n ? ', ' + n + ' done before the plan' : ''; };
 
   // ---------- the planner ----------
   const AREA_FIRST = { dimp: ['imaging', 'physics', 'dosimetry', 'qa', 'radbio', 'protection', 'professional'], hp: ['protection', 'physics', 'radbio', 'dosimetry', 'professional', 'qa', 'imaging'] };
@@ -125,20 +145,29 @@
   }
   const normDays = d => { const x = Array.from(new Set(arr(d).map(Number).filter(n => n >= 0 && n <= 6))).sort((a, b) => a - b); return x.length ? x : [1, 2, 3, 4, 5]; };
   const studyDays = (from, to, days) => { const out = []; for (let d = from; d <= to; d = addDays(d, 1)) if (days.indexOf(dowOf(d)) >= 0) out.push(d); return out; };
-  const REVIEW_MIN = 20;
+  const REVIEW_MIN = 20, HOURS_MAX = 60;
+  const OVER = 'Even ' + HOURS_MAX + ' hours a week would not fit everything: include less, or choose a later date.', NO_EXAM = 'The plan has no examination in it.';
+  // Targets that do not come after the start: nothing can be planned for them, and the page says so. One whose day went by while the
+  // plan ran (passed, set by replan) is no mistake and is left out here.
+  const isExam = t => t.kind === 'exam' || t.kind === 'oral', targetKey = t => t.id + ' ' + t.date;
+  const earlyTargets = (targets, start, passed) => arr(targets).filter(t => t && validDay(t.date) && t.date <= start && arr(passed).indexOf(targetKey(t)) < 0);
+  const named = t => '“' + (clean(t.title, 80) || 'Target') + '” (' + niceY(t.date) + ')';
+  const earlyText = (t, start) => named(t) + ' is not after the start date (' + niceY(start) + '), so nothing is planned for it.';
 
-  // generate(cfg, { skipDone }) -> { items, unplaced, load, totalMin, placedMin, suggestHours, notes }
+  // generate(cfg, { skipDone, leaveOut, passed }) -> { items, unplaced, load, totalMin, placedMin, suggestHours, notes, early, noExam }
   // Each item gets a due date: the day it is finished. Content stops before each examination's revision buffer; nothing is placed
   // beyond the capacity of hours a week (spaced review takes 20 minutes of every week first), and what does not fit is returned in `unplaced`.
   function generate(cfg, o) {
     o = o || {};
     const role = BL.ROLES.some(r => r[0] === cfg.pathway) ? cfg.pathway : BL.role() || 'romp', inc = Object.assign({}, DEF_INC, cfg.include || {});
     const start = validDay(cfg.start) ? cfg.start : today(), days = normDays(cfg.days);
-    const hoursMin = Math.max(30, Math.min(60, +cfg.hours || 6) * 60), reviewMin = inc.review ? Math.min(REVIEW_MIN, hoursMin / 4) : 0;
+    const hoursMin = Math.max(30, Math.min(HOURS_MAX, +cfg.hours || 6) * 60), reviewMin = inc.review ? Math.min(REVIEW_MIN, hoursMin / 4) : 0;
     const perDay = (hoursMin - reviewMin) / days.length;
     const targets = arr(cfg.targets).filter(t => t && validDay(t.date) && t.date > start).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-    const notes = [], load = {}, items = [];
-    let queue = pool(role, inc);
+    const early = earlyTargets(cfg.targets, start, o.passed), noExam = early.some(isExam) && !targets.some(isExam);
+    const notes = early.map(t => earlyText(t, start)), load = {}, items = [], leaveOut = new Set(arr(o.leaveOut));
+    if (noExam) notes.push(NO_EXAM);
+    let queue = pool(role, inc).filter(x => !leaveOut.has(x.id));
     const skipped = o.skipDone ? queue.filter(x => isDone(x)) : [];
     if (o.skipDone) queue = queue.filter(x => !isDone(x));
     const totalMin = queue.reduce((s, x) => s + x.minutes, 0);
@@ -167,8 +196,8 @@
     }
     targets.forEach((t, k) => {
       const winEnd = addDays(t.date, -1);
-      if (winEnd < segStart) return;
-      const winLen = diffDays(segStart, winEnd) + 1, exam = t.kind === 'exam' || t.kind === 'oral';
+      if (winEnd < segStart) { notes.push(named(t) + ' has no free day between it and the target before it, so nothing is planned for it alone.'); return; }
+      const winLen = diffDays(segStart, winEnd) + 1, exam = isExam(t);
       const buf = exam ? Math.min(14, Math.floor(winLen / 3)) : 0, bufStart = addDays(t.date, -buf);
       const contentDays = studyDays(segStart, buf ? addDays(bufStart, -1) : winEnd, days), bufDays = buf ? studyDays(bufStart, winEnd, days) : [];
       fillInto(contentDays, queue, t.id, 'plan');
@@ -199,10 +228,11 @@
     items.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
     const placedContent = items.filter(x => x.kind === 'module' || x.kind === 'tutorial' || x.kind === 'assignment' || x.kind === 'questions').reduce((s, x) => s + x.minutes, 0);
     const unplaced = queue.map(x => ({ id: x.id, title: x.title, minutes: x.minutes }));
-    let suggest = null;
-    if (unplaced.length && placedContent > 0) suggest = Math.min(60, Math.ceil((+cfg.hours || 6) * totalMin / placedContent * 2) / 2);
+    // the hours that would fit everything; more than the page can be set to is no advice, so then it says that hours alone do not help
+    const need = unplaced.length && placedContent > 0 ? Math.ceil((+cfg.hours || 6) * totalMin / placedContent * 2) / 2 : 0, suggest = need && need <= HOURS_MAX ? need : null;
     if (unplaced.length) notes.push(unplaced.length + ' item' + (unplaced.length === 1 ? '' : 's') + ' (' + hoursText(unplaced.reduce((s, x) => s + x.minutes, 0)) + ') do not fit before ' + (targets.length ? 'the last target' : 'the horizon') + ' at ' + cfg.hours + ' hours a week.');
-    return { items: items, unplaced: unplaced, load: load, totalMin: totalMin, placedMin: placedContent, suggestHours: suggest, notes: notes, lastDate: lastDate, skipped: skipped };
+    if (need > HOURS_MAX) notes.push(OVER);
+    return { items: items, unplaced: unplaced, load: load, totalMin: totalMin, placedMin: placedContent, suggestHours: suggest, notes: notes, lastDate: lastDate, skipped: skipped, early: early.map(t => ({ id: t.id, text: earlyText(t, start) })), noExam: noExam };
   }
   const cfgOf = p => ({ pathway: pathwayOf(p), start: startOf(p), targets: p.targets, hours: p.hours, days: p.days, include: p.include });
 
@@ -214,35 +244,44 @@
     p.pathway = pathwayOf(p);
     // Planned items that are already done (ticked by hand, or finished in the program) stay in the plan, ticked, where they were.
     const keepDone = p.items.filter(x => x.by === 'plan' && isDone(x)), have = new Set(keepDone.map(x => x.id)), from = startOf(p);
-    const g = generate(cfgOf(p), { skipDone: true });
-    const late = g.skipped.filter(x => !have.has(x.id)).map(x => Object.assign({}, x, { due: from, by: 'plan', target: '', big: false, link: linkFor(x.kind, x.ref) }));
+    const g = generate(cfgOf(p), { skipDone: true, leaveOut: p.removed, passed: p.passed });
+    const late = g.skipped.filter(x => !have.has(x.id)).map(x => Object.assign({}, x, { due: from, by: 'plan', target: '', big: false, before: true, link: linkFor(x.kind, x.ref) }));
     p.items = p.items.filter(x => x.by !== 'plan').concat(keepDone, late, g.items.filter(x => !have.has(x.id)));
-    p.unplaced = g.unplaced; p.suggest = g.suggestHours; p.notes = g.notes; p.load = g.load; p.built = clock();
+    p.unplaced = g.unplaced; p.suggest = g.suggestHours; p.notes = g.notes; p.load = g.load; p.early = g.early; p.noExam = g.noExam; p.built = clock();
     put(p);
     return g;
   }
   // "Re-plan from today": plan items not yet done are laid out again from today; the trainee's own overdue items move to today.
   // The supervisor's dates are the supervisor's: they stay, and show as overdue.
   function replan() {
-    const p = get(), t = today();
+    const p = get(), t = today(), was = startOf(p), gone = new Set(p.passed);
     for (const x of p.items) if (x.by === 'me' && !isDone(x) && x.due < t) { x.moved = x.moved || x.due; x.due = t; }
     p.start = t;
     p.targets = p.targets.filter(x => validDay(x.date));
+    p.passed = p.targets.filter(x => x.date <= t && (x.date > was || gone.has(targetKey(x)))).map(targetKey);
     return build();
   }
   function setDue(id, date) {
     const p = get(), it = p.items.find(x => x.id === id);
-    if (!it || !validDay(date)) return false;
+    if (!it || !typedDay(date)) return false;
     it.due = date; it.edited = true;
     put(p); return true;
   }
   function addItem(title, due, minutes, big) {
     const p = get(), t = clean(title, 120);
-    if (!t || !validDay(due)) return null;
+    if (!t || !typedDay(due)) return null;
     const it = { id: 'c-' + rid(), kind: 'custom', ref: '', title: t, minutes: Math.max(5, Math.min(1200, Math.round(+minutes || 60))), due: due, link: '', by: 'me', target: '', big: !!big };
     p.items.push(it); put(p); return it;
   }
-  function removeItem(id) { const p = get(), n = p.items.length; p.items = p.items.filter(x => x.id !== id); if (p.items.length !== n) put(p); return p.items.length !== n; }
+  // An item of the planner that is taken out is remembered, so a later build does not bring it back. Revision, mock papers and review
+  // are made from the dates, not from the content, and are not remembered.
+  function removeItem(id) {
+    const p = get(), it = p.items.find(x => x.id === id);
+    if (!it) return false;
+    p.items = p.items.filter(x => x.id !== id);
+    if (it.by === 'plan' && ['module', 'tutorial', 'assignment', 'questions'].indexOf(it.kind) >= 0 && p.removed.indexOf(id) < 0) p.removed.push(id);
+    put(p); return true;
+  }
   function setDone(id, on) { const p = get(), it = p.items.find(x => x.id === id); if (!it) return false; it.done = !!on; put(p); return true; }
 
   // Open items due within `days` days of today (overdue ones included), soonest first. The home page can show the count.
@@ -261,11 +300,12 @@
     if (!title) return null;
     return { kind: it.kind, ref: it.kind === 'custom' || !slug(ref) ? '' : ref, title: title, due: it.due, minutes: Math.max(5, Math.min(1200, Math.round(+it.minutes || 60))), big: !!it.big, note: clean(it.note, 300) };
   }
-  // The file a supervisor hands out: a title, a note and items. No names, no trainee data. Re-exporting with the same id updates what trainees already imported.
+  // The file a supervisor hands out: a title, a note and items. No names, no trainee data. Re-exporting with the same id updates what trainees
+  // already imported, item by item: each item keeps the id it got when it was added, so a tick stays with its item.
   function exportSet(draft) {
-    const d = draft || get().sv, items = arr(d.items).map(svValid).filter(Boolean);
+    const d = draft || get().sv, items = withIds(arr(d.items).map(x => { const v = svValid(x); return v ? Object.assign({ id: x.id }, v) : null; }).filter(Boolean));
     return { format: FORMAT, version: 1, id: slug(d.id) ? d.id : rid(), title: clean(d.title, 120) || 'Supervisor plan', note: clean(d.note, 1000), created: today(),
-      items: items.map((x, i) => Object.assign({ id: 'i' + (i + 1) }, x)) };
+      items: items };
   }
   function parseSet(src) {
     let o = src;
@@ -367,11 +407,11 @@
     o = o || {};
     const p = get(), its = p.items.filter(x => validDay(x.due)).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)), L = [];
     L.push('Study plan, ' + pathwayName(pathwayOf(p)), 'Written ' + niceY(today()) + '. ' + p.hours + ' hours a week.');
-    if (p.targets.length) L.push('Targets: ' + p.targets.filter(x => validDay(x.date)).sort((a, b) => (a.date < b.date ? -1 : 1)).map(x => clean(x.title, 80) + ' ' + nice(x.date)).join('; ') + '.');
+    if (p.targets.length) L.push('Targets: ' + p.targets.filter(x => validDay(x.date)).sort((a, b) => (a.date < b.date ? -1 : 1)).map(x => clean(x.title, 80) + ' ' + niceY(x.date)).join('; ') + '.');
     let wk = '';
     for (const x of its) {
       const w = mondayOf(x.due);
-      if (w !== wk) { wk = w; const inWk = its.filter(y => mondayOf(y.due) === w); L.push('', 'Week of ' + nice(w) + ' (' + inWk.length + ' item' + (inWk.length === 1 ? '' : 's') + ', ' + hoursText(inWk.reduce((s, y) => s + y.minutes, 0)) + ')'); }
+      if (w !== wk) { wk = w; const inWk = its.filter(y => mondayOf(y.due) === w); L.push('', 'Week of ' + niceY(w) + ' (' + inWk.length + ' item' + (inWk.length === 1 ? '' : 's') + ', ' + hoursText(minutesOf(inWk)) + earlierText(inWk) + ')'); }
       L.push('  [' + (isDone(x) ? 'x' : ' ') + '] ' + nice(x.due) + '  ' + x.title + ' (' + x.minutes + ' min)' + (x.by === 'supervisor' ? ' [supervisor]' : ''));
     }
     if (!its.length) L.push('', 'No items yet.');
@@ -481,7 +521,8 @@
       // a day in a sentence of the page: with its year when that is not the present one
       const day = s => (String(s).slice(0, 4) === today().slice(0, 4) ? nice(s) : niceY(s));
       const st = { tab: known && arg && arg !== 'month' ? arg : 'plan', view: arg === 'month' ? 'month' : 'timeline', month: today().slice(0, 7), msg: '', draft: {}, min: 60, svMin: 60 };
-      let alive = true, T = null;
+      // typing: takes the date still in a date box; waiting: a list that must be built again; pressed: a mouse button or a finger is down
+      let alive = true, T = null, typing = null, waiting = false, pressed = false;
       const route = v => (v === 'plan' ? (st.view === 'month' ? 'plan-month' : 'plan') : 'plan-' + v);
       const page = ui.page({ id: 'plan-page', section: 'plan', title: 'Study plan',
         purpose: 'Plan your reading, practicals and questions up to your examination dates, tick items off as you finish them, and send the dates to your calendar so that your phone reminds you.',
@@ -502,7 +543,7 @@
         const t = today(), wk = mondayOf(t), open = p.items.filter(x => !isDone(x)).length, nd = p.items.length - open, soon = dueSoon(7), over = soon.filter(x => x.overdue).length;
         T.due.update({ value: soon.length, unit: soon.length === 1 ? 'item' : 'items', sub: over ? over + ' overdue' : 'none overdue' });
         T.done.update({ value: p.items.length ? nd + ' of ' + p.items.length : '0', sub: open ? open + ' to do' : p.items.length ? 'nothing left to do' : 'nothing planned yet' });
-        const hrs = Math.round(p.items.filter(x => validDay(x.due) && mondayOf(x.due) === wk).reduce((s, x) => s + x.minutes, 0) / 6) / 10;
+        const hrs = Math.round(minutesOf(p.items.filter(x => validDay(x.due) && mondayOf(x.due) === wk)) / 6) / 10;
         T.week.update({ value: hrs });
         const nx = p.targets.filter(x => validDay(x.date) && x.date >= t).sort((a, b) => (a.date < b.date ? -1 : 1))[0], dd = nx ? diffDays(t, nx.date) : null;
         T.next.update({ value: nx ? dd : '–', unit: nx ? (dd === 1 ? 'day' : 'days') : '', sub: nx ? clean(nx.title, 40) + ', ' + day(nx.date) : 'none set' });
@@ -510,7 +551,33 @@
       };
       const isEmpty = p => !p.items.length && !p.targets.length;
       const panel = (title, kids, o) => ui.panel(title, kids, Object.assign({}, o, { class: 'pp' }));
-      const dateInput = (id, value, on, label) => { const i = h('input', { type: 'date', class: 'input', id: id, 'aria-label': label || 'Date', value: value || '' }); i.value = value || ''; i.addEventListener('change', () => on(i.value)); return i; };
+      // A date box. A browser sends "change" at each typed part that makes a whole date (the 1 of a 15, the year 0002 of 2027), so nothing
+      // is taken while the focus is in the box: on(date, now) is called when the box is left, when Enter is pressed, or when the date
+      // was set without the focus (now: nobody is on the way to another control). With no on, the button of the form reads the box.
+      const dateInput = (id, value, on, label) => {
+        const i = h('input', { type: 'date', class: 'input', id: id, 'aria-label': label || 'Date', value: value || '' }); i.value = value || '';
+        if (!on) return i;
+        let was = i.value;
+        const take = how => {
+          typing = null; const v = i.value; if (v === was) return;
+          if (!typedDay(v)) { i.value = was; if (how !== 'gone') BL.toast('That is not a full date, so the earlier date stays. Write the year with four figures, from 2000 on.'); return; }
+          was = v; on(v, how === 'now');
+        };
+        const inside = () => document.activeElement === i;
+        i.addEventListener('input', () => { if (inside()) typing = take; });
+        i.addEventListener('change', () => { if (inside()) typing = take; else take('now'); });
+        i.addEventListener('blur', () => { if (!inside()) take('left'); });          // still inside: only the window lost the focus
+        i.addEventListener('keydown', ev => { if (ev.key === 'Enter') take('now'); });
+        return i;
+      };
+      // The list is built again after a date changed. Not under a mouse press: the button that is being pressed would go before its click.
+      const land = id => { const e = document.getElementById(id); if (!e) return; if (!/^(A|BUTTON|INPUT)$/.test(e.tagName)) e.setAttribute('tabindex', '-1'); try { e.focus(); } catch (x) { /* ignore */ } };
+      const redraw = () => { const a = document.activeElement, id = a && a !== document.body ? a.id : ''; render(); if (id && !document.getElementById(id)) land('plan-list-title'); };
+      const later = () => { if (waiting && alive && !pressed) redraw(); };
+      const redrawSoon = () => { waiting = true; if (!pressed) setTimeout(later, 0); };
+      const onDown = () => { pressed = true; }, onCancel = () => { pressed = false; }, onUp = () => { pressed = false; if (waiting) setTimeout(later, 0); };
+      const PRESS = [['pointerdown', onDown], ['pointerup', onUp], ['pointercancel', onCancel], ['dragend', onUp]];
+      for (const e of PRESS) document.addEventListener(e[0], e[1], true);
       const field = (label, control, id) => ui.field(label, control, { id: id });
       const textIn = (id, value, on, ph) => { const i = h('input', { type: 'text', class: 'input', id: id, placeholder: ph || '', autocomplete: 'off' }); i.value = value || ''; i.addEventListener('change', () => on(i.value)); return i; };
       const remove = (id, name, go) => { const b = ui.button({ id: id, label: 'Remove', kind: 'quiet', size: 'small', onClick: go }); b.setAttribute('aria-label', 'Remove ' + name); return b; };
@@ -529,7 +596,7 @@
             x.by === 'supervisor' ? h('span', { class: 'chip accent', text: 'Set by supervisor' }) : null, x.by === 'me' ? h('span', { class: 'chip', text: 'Yours' }) : null, x.big ? h('span', { class: 'chip warn', text: 'Big item' }) : null, done ? h('span', { class: 'chip good', text: auto ? 'Done in the program' : 'Done' }) : null,
             h('span', { class: 'plan-kind', text: KINDS[x.kind] + ', ' + x.minutes + ' min' })),
           h('span', { class: 'plan-due', id: 'plan-when-' + x.id, text: (late ? 'Overdue: ' : '') + day(x.due) }),
-          dateInput('plan-due-' + x.id, x.due, v => { if (setDue(x.id, v)) render(); }, 'Due date for ' + x.title),
+          dateInput('plan-due-' + x.id, x.due, (v, now) => { if (setDue(x.id, v)) { if (now) redraw(); else redrawSoon(); } }, 'Due date for ' + x.title),
           remove('plan-remove-' + x.id, x.title, () => { const to = nextOf('.plan-row [id^="plan-remove-"]', 'plan-remove-' + x.id, 'plan-list-title'); removeItem(x.id); render(to); }));
         r.addEventListener('dragstart', ev => { try { ev.dataTransfer.setData('text/plain', x.id); ev.dataTransfer.effectAllowed = 'move'; } catch (e) { /* no drag data */ } });
         return r;
@@ -547,9 +614,9 @@
         const now = mondayOf(t), ahead = list.filter(w => w >= now).slice(0, 4), held = list.filter(w => !ahead.includes(w) && !its.some(x => mondayOf(x.due) === w && w < now && !isDone(x)));
         const shown = st.weeks || !held.length ? list : list.filter(w => !held.includes(w));
         for (const w of shown) {
-          const inW = its.filter(x => mondayOf(x.due) === w), min = inW.reduce((s, x) => s + x.minutes, 0), open = inW.filter(x => !isDone(x)).length;
+          const inW = its.filter(x => mondayOf(x.due) === w), min = minutesOf(inW), open = inW.filter(x => !isDone(x)).length;
           const box = h('section', { class: 'plan-week', id: 'plan-week-' + w, 'aria-label': 'Week of ' + day(w) },
-            h('header', null, h('h3', { id: 'plan-week-name-' + w, text: 'Week of ' + day(w) }), h('span', { class: 'small muted', text: inW.length + ' item' + (inW.length === 1 ? '' : 's') + ', ' + hoursText(min) + (open ? ', ' + open + ' to do' : '') }), w === mondayOf(t) ? h('span', { class: 'chip accent', text: 'This week' }) : null));
+            h('header', null, h('h3', { id: 'plan-week-name-' + w, text: 'Week of ' + day(w) }), h('span', { class: 'small muted', text: inW.length + ' item' + (inW.length === 1 ? '' : 's') + ', ' + hoursText(min) + (open ? ', ' + open + ' to do' : '') + earlierText(inW) }), w === mondayOf(t) ? h('span', { class: 'chip accent', text: 'This week' }) : null));
           box.addEventListener('dragover', ev => { ev.preventDefault(); box.classList.add('drop'); });
           box.addEventListener('dragleave', () => box.classList.remove('drop'));
           box.addEventListener('drop', ev => { ev.preventDefault(); box.classList.remove('drop'); const id = dropId(ev), it = p.items.find(x => x.id === id); if (it) { setDue(id, addDays(w, (dowOf(it.due) + 6) % 7)); render(); } });
@@ -609,14 +676,17 @@
             st.soon = true; const more = soon.slice(FIRST).map(soonRow); for (const e of more) rows.appendChild(e);
             b.remove(); const a = more[0].querySelector('a'); if (a) a.focus(); else { more[0].setAttribute('tabindex', '-1'); more[0].focus(); }
           } })) : null];
-        const addTitle = textIn('plan-add-title', '', () => {}, 'For example: Commissioning report draft to supervisor'), addDue = dateInput('plan-add-due', addDays(today(), 7), () => {}, 'Due date of your own item');
+        const addTitle = textIn('plan-add-title', '', () => {}, 'For example: Commissioning report draft to supervisor'), addDue = dateInput('plan-add-due', addDays(today(), 7), null, 'Due date of your own item');
         const addMin = ui.number({ id: 'plan-add-min', label: 'Time needed', unit: 'min', value: st.min, min: 5, max: 1200, step: 15, decimals: 0, onChange: v => { st.min = v; } });
         const add = panel('Add your own item', h('div', { class: 'plan-form' }, h('div', { class: 'grow' }, field('What', addTitle, 'plan-add-title-field')), field('Due', addDue, 'plan-add-due-field'), addMin,
           ui.button({ id: 'plan-add', label: 'Add to my plan', icon: 'plus', onClick: () => { const it = addItem(addTitle.value, addDue.value, addMin.value); if (!it) { BL.toast('Give the item a name and a due date.'); addTitle.focus(); return; } BL.toast('Added'); st.min = 60; render(null, ['plan-add-title', 'plan-add-due']); } })), { id: 'plan-addbox' });
         const seg = ui.seg({ id: 'plan-view', ariaLabel: 'View', items: [['timeline', 'Week by week'], ['month', 'Month']], value: st.view, onChange: v => { st.view = v; BL.link(route('plan')); render(); } });
         const acts = blank ? null : [seg, ui.button({ id: 'plan-add-go', label: 'Add an item', icon: 'plus', size: 'small', onClick: () => { const b = BL.$('plan-addbox'); if (b) b.scrollIntoView({ behavior: ui.reduced() ? 'auto' : 'smooth', block: 'center' }); addTitle.focus({ preventScroll: true }); } }), ui.button({ id: 'plan-replan', label: 'Re-plan from today', icon: 'reset', size: 'small', onClick: () => { const g = replan(); BL.toast(g.items.length + ' items laid out from today'); render(); } }),
           ui.button({ id: 'plan-copy', label: 'Copy the plan as text', icon: 'copy', size: 'small', onClick: () => BL.copy(planText(), 'Plan copied') })];
-        const main = panel('Your plan', [p.unplaced && p.unplaced.length ? ui.callout('warn', h('p', null, p.unplaced.length + ' item' + (p.unplaced.length === 1 ? ' does' : 's do') + ' not fit before your last target at ' + p.hours + ' hours a week. ' + (p.suggest ? 'About ' + p.suggest + ' hours a week would fit them all. ' : ''), 'They are left out, not hidden: change the hours or the dates under “Set up”.'), { id: 'plan-unplaced', title: 'Not everything fits' }) : null,
+        // targets that lay before the start when the plan was built, and are still there
+        const early = p.early.filter(x => p.targets.some(g => g.id === x.id));
+        const main = panel('Your plan', [early.length ? ui.callout('warn', early.map(x => x.text).join(' ') + (p.noExam ? ' ' + NO_EXAM : '') + ' Check the date under “Set up”, then build the plan again.', { id: 'plan-early', title: 'A target is before the start' }) : null,
+          p.unplaced && p.unplaced.length ? ui.callout('warn', h('p', null, p.unplaced.length + ' item' + (p.unplaced.length === 1 ? ' does' : 's do') + ' not fit before your last target at ' + p.hours + ' hours a week. ' + (p.suggest ? 'About ' + p.suggest + ' hours a week would fit them all. ' : arr(p.notes).indexOf(OVER) >= 0 ? OVER + ' ' : ''), 'They are left out, not hidden: change the hours or the dates under “Set up”.'), { id: 'plan-unplaced', title: 'Not everything fits' }) : null,
           st.view === 'month' ? month(p) : timeline(p)], { id: 'plan-list', actions: acts, flush: true });
         // the plan itself comes first, then what is due and the form; an empty plan has nothing due
         const due = panel('Due soon', list, { id: 'plan-soon' }); due.hidden = empty;
@@ -643,39 +713,49 @@
         const save = patch => { const q = get(); Object.assign(q, patch); put(q); };
         const KIND = [['exam', 'Written examination'], ['oral', 'Oral'], ['review', 'Progress review'], ['other', 'Other']];
         const path = ui.select({ id: 'plan-pathway', label: 'Pathway', items: BL.ROLES.map(r => [r[0], r[1]]), value: pathwayOf(p), onChange: v => { save({ pathway: v }); } });
-        const start = dateInput('plan-start', startOf(p), v => { if (validDay(v)) save({ start: v }); }, 'Start date');
+        const start = dateInput('plan-start', startOf(p), v => { save({ start: v }); tellEarly(true); }, 'Start date');
         const hours = ui.number({ id: 'plan-hours', label: 'Hours a week', value: p.hours, min: 1, max: 60, step: 0.5, unit: 'h', onChange: v => save({ hours: v }) });
         const days = ui.seg({ id: 'plan-days', label: 'Days you study', items: [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']], value: p.days, multi: true, min: 1, onChange: v => save({ days: v.map(Number) }) });
         // targets
-        const tbox = h('div', { class: 'stack', id: 'plan-targets' });
+        const tbox = h('div', { class: 'stack', id: 'plan-targets' }), ebox = h('div', { id: 'plan-target-early', hidden: true });
+        // a target that does not come after the start is named at once, not only when the plan is built
+        const tellEarly = say => {
+          const q = get(), s = startOf(q), text = earlyTargets(q.targets, s, q.passed).map(t => earlyText(t, s)).join(' ');
+          BL.clear(ebox); ebox.hidden = !text;
+          if (text) { ebox.appendChild(ui.callout('warn', text + ' Check the date.', { title: 'A target is before the start' })); if (say) ui.announce(text); }
+        };
+        tellEarly(false);
         for (const g of p.targets) {
           const set = fn => { const q = get(), x = q.targets.find(y => y.id === g.id); if (x) { fn(x); put(q); } };
           tbox.appendChild(h('div', { class: 'plan-form', id: 'plan-target-row-' + g.id },
             h('div', { class: 'grow' }, field('Target', textIn('plan-target-title-' + g.id, g.title, v => set(x => { x.title = clean(v, 100); }), 'Written examination'), 'plan-target-title-' + g.id + '-field')),
-            field('Date', dateInput('plan-target-date-' + g.id, g.date, v => { if (validDay(v)) set(x => { x.date = v; }); }, 'Target date'), 'plan-target-date-' + g.id + '-field'),
+            field('Date', dateInput('plan-target-date-' + g.id, g.date, v => { set(x => { x.date = v; }); tellEarly(true); }, 'Target date'), 'plan-target-date-' + g.id + '-field'),
             ui.select({ id: 'plan-target-kind-' + g.id, label: 'Kind', items: KIND, value: g.kind || 'exam', onChange: v => set(x => { x.kind = v; }) }),
             remove('plan-target-remove-' + g.id, clean(g.title, 60) || 'this target', () => { const to = nextOf('[id^="plan-target-remove-"]', 'plan-target-remove-' + g.id, 'plan-p2-title'), q = get(); q.targets = q.targets.filter(y => y.id !== g.id); put(q); render(to); })));
         }
-        const nt = textIn('plan-target-new-title', '', () => {}, 'For example: Written examination'), nd = dateInput('plan-target-new-date', '', () => {}, 'New target date');
+        const nt = textIn('plan-target-new-title', '', () => {}, 'For example: Written examination'), nd = dateInput('plan-target-new-date', '', null, 'New target date');
         const nk = ui.select({ id: 'plan-target-new-kind', label: 'Kind', items: KIND, value: 'exam' });
         tbox.appendChild(h('div', { class: 'plan-form' }, h('div', { class: 'grow' }, field('New target', nt, 'plan-target-new-title-field')), field('Date', nd, 'plan-target-new-date-field'), nk,
-          ui.button({ id: 'plan-target-add', label: 'Add target', icon: 'plus', onClick: () => { if (!validDay(nd.value)) { BL.toast('Choose a date for the target.'); nd.focus(); return; } const q = get(); q.targets.push({ id: 'g' + rid(), title: clean(nt.value, 100) || 'Target', date: nd.value, kind: nk.value }); put(q); render(null, ['plan-target-new-title', 'plan-target-new-date']); } })));
+          ui.button({ id: 'plan-target-add', label: 'Add target', icon: 'plus', onClick: () => { if (!typedDay(nd.value)) { BL.toast('Choose a date for the target.'); nd.focus(); return; } const q = get(), g = { id: 'g' + rid(), title: clean(nt.value, 100) || 'Target', date: nd.value, kind: nk.value }; q.targets.push(g); put(q); render(null, ['plan-target-new-title', 'plan-target-new-date']); if (g.date <= startOf(q)) ui.announce(earlyText(g, startOf(q))); } })));
+        tbox.appendChild(ebox);
         // content
         const inc = p.include, chk = (k, label) => ui.toggle({ id: 'plan-inc-' + k, label: label, value: inc[k], check: true, onChange: v => { const q = get(); q.include[k] = v; put(q); } });
+        const nOut = p.removed.length, gone = nOut ? h('div', { class: 'row', id: 'plan-removed' }, h('span', { class: 'small muted', text: nOut + (nOut === 1 ? ' item you removed is' : ' items you removed are') + ' left out.' }),
+          ui.button({ id: 'plan-removed-back', label: nOut === 1 ? 'Bring it back' : 'Bring them back', kind: 'quiet', size: 'small', onClick: () => { const q = get(); q.removed = []; put(q); render('plan-p3-title'); BL.toast((nOut === 1 ? 'It is' : 'They are') + ' in the plan again after you build it.'); } })) : null;
         const out = h('div', { class: 'stack', id: 'plan-build-out', hidden: true });
         const go = () => {
-          const g = build(), title = g.unplaced.length ? 'Built, with some items left out' : 'Plan built';
+          const g = build(), title = g.unplaced.length ? 'Built, with some items left out' : g.notes.length ? 'Plan built, with something to check' : 'Plan built';
           const say = g.items.length + ' items planned, ' + hoursText(g.placedMin) + ' of study content' + (g.notes.length ? '. ' + g.notes.join(' ') : '.') + (g.suggestHours ? ' About ' + g.suggestHours + ' hours a week would fit everything.' : '') + ' Your own items and your supervisor’s were left as they were.';
           BL.clear(out); out.hidden = false;
-          out.appendChild(ui.callout(g.unplaced.length ? 'warn' : 'good', say, { id: 'plan-build-result', title: title }));
+          out.appendChild(ui.callout(g.unplaced.length || g.notes.length ? 'warn' : 'good', say, { id: 'plan-build-result', title: title }));
           out.appendChild(h('div', { class: 'row' }, h('a', { class: 'btn', id: 'plan-see', href: '#plan', text: 'See my plan' })));
           ui.announce(title + '. ' + say);
         };
         return [panel('Your study time', h('div', { class: 'plan-form' }, path, field('Start date', start, 'plan-start-field'), hours, days), { id: 'plan-p1' }),
           panel('Target dates', h('div', { class: 'stack' }, h('p', { class: 'muted small pp-prose', text: 'Add as many as you have. Content is planned to finish about two weeks before each examination or oral, and the last two weeks are kept for revision and mock papers.' }), tbox), { id: 'plan-p2' }),
-          panel('What to include', h('div', { class: 'stack' }, chk('modules', 'Modules to read'), chk('tutorials', 'Tutorials'), chk('assignments', 'Assignments'), chk('questions', 'Question sets'), chk('review', 'Spaced review of questions you got wrong (20 minutes a week)'), chk('mock', 'Mock papers before an examination')), { id: 'plan-p3' }),
+          panel('What to include', h('div', { class: 'stack' }, chk('modules', 'Modules to read'), chk('tutorials', 'Tutorials'), chk('assignments', 'Assignments'), chk('questions', 'Question sets'), chk('review', 'Spaced review of questions you got wrong (20 minutes a week)'), chk('mock', 'Mock papers before an examination'), gone), { id: 'plan-p3' }),
           h('div', { class: 'row' }, ui.button({ id: 'plan-build', label: p.built ? 'Rebuild my plan' : 'Build my plan', kind: 'primary', icon: 'check', onClick: go }),
-            h('span', { class: 'small muted', text: 'Rebuilding replaces the dates of the items the planner made. Items you ticked, added or were sent stay.' })), out];
+            h('span', { class: 'small muted', text: 'Rebuilding replaces the dates of the items the planner made. Items you ticked, added or were sent stay. Items you removed stay out.' })), out];
       }
 
       // ---- the Reminders tab ----
@@ -724,12 +804,13 @@
         const k = st.svKind || 'module', opts = k === 'custom' ? [] : KIND_ITEMS[k]();
         const ref = k === 'custom' ? null : ui.select({ id: 'plan-sv-ref', label: 'Which', items: opts.length ? opts : [['', 'None available']], value: opts.length ? opts[0][0] : '' });
         const free = k === 'custom' ? textIn('plan-sv-text', '', () => {}, 'For example: Commissioning report draft to supervisor') : null;
-        const due = dateInput('plan-sv-due', addDays(today(), 14), () => {}, 'Due date');
+        const due = dateInput('plan-sv-due', addDays(today(), 14), null, 'Due date');
         const min = ui.number({ id: 'plan-sv-min', label: 'Time needed', unit: 'min', value: st.svMin, min: 5, max: 1200, step: 15, decimals: 0, onChange: v => { st.svMin = v; } }), big = ui.toggle({ id: 'plan-sv-big', label: 'Big item (a week’s warning)', value: false, check: true });
         const addBtn = ui.button({ id: 'plan-sv-add', label: 'Add to the set', icon: 'plus', onClick: () => {
           const title = k === 'custom' ? clean(free.value, 160) : (opts.find(o => String(o[0]) === String(ref.value)) || [0, ''])[1];
           const item = svValid({ kind: k, ref: ref ? ref.value : '', title: (k === 'module' ? 'Read: ' : k === 'tutorial' ? 'Tutorial: ' : k === 'assignment' ? 'Assignment: ' : k === 'questions' ? 'Practise questions: ' : '') + title, due: due.value, minutes: min.value, big: big.value });
-          if (!item) { BL.toast('Choose an item and a due date.'); return; }
+          if (!item || !typedDay(due.value)) { BL.toast('Choose an item and a due date.'); return; }
+          item.id = 'i' + rid();                       // for life: a file saved later finds the same item, whatever was removed before it
           const q = get(); q.sv.items.push(item); put(q); st.svMin = 60; BL.toast('Added'); render(null, ['plan-sv-text']);
         } });
         const items = sv.items.map(svValid).filter(Boolean);
@@ -740,17 +821,26 @@
           const f = exportSet(); BL.save('beamline-lab-plan-' + f.id + '.json', JSON.stringify(f, null, 2), 'application/json').then(ok => { if (ok) BL.toast('Plan file saved'); });
         } });
         if (!items.length) out.setAttribute('aria-disabled', 'true');
-        return [ui.callout('note', 'Supervisors: build a set of items with due dates and save it as a plan file to give to your trainees (by email or a shared folder). They import it on the Plan tab and it joins their own plan, marked as set by you. Do not put names or other personal details in it. Saving the file again with the same title updates what trainees already imported.', { id: 'plan-sv-help', title: 'For supervisors' }),
+        // a new set takes the place of the present one, so with something in it the button asks first and the focus goes to the safe choice
+        const ask = h('div', { id: 'plan-sv-clear-box' }), fresh = () => { upd({ id: rid(), title: '', note: '', items: [] }); render('plan-sv-clear'); };
+        const clear = ui.button({ id: 'plan-sv-clear', label: 'Start a new set', kind: 'quiet', onClick: () => {
+          const s = get().sv; if (!s.items.length && !s.title && !s.note) { fresh(); return; }
+          const no = ui.button({ id: 'plan-sv-clear-no', label: 'Keep this set', kind: 'quiet', onClick: () => { BL.clear(ask); clear.focus(); } });
+          BL.clear(ask); ask.appendChild(h('div', { class: 'callout warn stack', id: 'plan-sv-clear-ask' }, h('p', { class: 'small', text: 'Start a new set? The present one is removed from this page. Files you already saved are not changed.' }),
+            h('div', { class: 'row' }, ui.button({ id: 'plan-sv-clear-yes', label: 'Yes, start a new set', kind: 'danger', onClick: fresh }), no)));
+          no.focus();
+        } });
+        return [ui.callout('note', 'Supervisors: build a set of items with due dates and save it as a plan file to give to your trainees (by email or a shared folder). They import it on the Plan tab and it joins their own plan, marked as set by you. Do not put names or other personal details in it. Saving this set again, also under another title, updates what trainees already imported. To make a second set, press “Start a new set”.', { id: 'plan-sv-help', title: 'For supervisors' }),
           panel('The set', h('div', { class: 'stack' }, field('Title', name, 'plan-sv-name-field'), field('Note to trainees', note, 'plan-sv-note-field')), { id: 'plan-s1' }),
           panel('Add an item', h('div', { class: 'plan-form' }, kind, ref, free ? h('div', { class: 'grow' }, field('Text', free, 'plan-sv-text-field')) : null, field('Due', due, 'plan-sv-due-field'), min, big, addBtn), { id: 'plan-s2' }),
-          panel('Items in the set', h('div', { class: 'stack' }, lst, h('div', { class: 'row' }, out,
-            ui.button({ id: 'plan-sv-clear', label: 'Start a new set', kind: 'quiet', onClick: () => { upd({ id: rid(), title: '', note: '', items: [] }); render(); } }))), { id: 'plan-s3' })];
+          panel('Items in the set', h('div', { class: 'stack' }, lst, h('div', { class: 'row' }, out, clear), ask), { id: 'plan-s3' })];
       }
 
       // render(focusId, done): the tab is built again. What was typed in a box of DRAFTS is kept, except in the boxes named in done;
       // the focus stays on the same control, or goes to focusId (after a removal).
       function render(focusId, done) {
         if (!alive) return;
+        waiting = false;
         for (const id of DRAFTS) { const e = document.getElementById(id); if (e) st.draft[id] = e.value; }
         for (const id of done || []) delete st.draft[id];
         ui.keepFocus(() => {
@@ -760,11 +850,10 @@
           for (const id of DRAFTS) { const e = st.draft[id] !== undefined && document.getElementById(id); if (e) e.value = st.draft[id]; }
           refresh();
         });
-        const e = focusId && document.getElementById(focusId);
-        if (e) { if (!/^(A|BUTTON|INPUT)$/.test(e.tagName)) e.setAttribute('tabindex', '-1'); try { e.focus(); } catch (x) { /* ignore */ } }
+        if (focusId) land(focusId);
       }
       render();
-      this._off = () => { alive = false; };
+      this._off = () => { if (typing) typing('gone'); alive = false; for (const e of PRESS) document.removeEventListener(e[0], e[1], true); };
     },
     leave() { if (this._off) { this._off(); this._off = null; } },
   };
