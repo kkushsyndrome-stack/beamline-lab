@@ -2067,7 +2067,8 @@
           if (first) floor = 240;
         }
       } catch (e) { floor = 0; }
-      const pane = this.el.closest('.wb-pane'), box = pane || body;
+      // in a pane --stage-h is the height of the pane's own box, under its title
+      const pane = this.el.closest('.wb-pane'), box = (pane && this.el.closest('.wb-pane-box')) || pane || body;
       let off = 0;
       try { off = Math.max(0, this.el.getBoundingClientRect().top - box.getBoundingClientRect().top); } catch (e) { off = 0; }
       if (!(off < cap / 2)) off = 0;           // a chart under another picture: the cap is for the chart itself

@@ -480,9 +480,6 @@
   // a head with a row of topics is 53 px taller than the budget of the stage counts on: the gap under the strip goes to the picture, and on a
   // phone the picture keeps its 240 px under whatever stands over it in its pane (--pane-top, measured by the page: headWatch)
   BL.addStyle('topic-lab', '.wb.topic-lab{--wb-chrome:192px}#view[data-tier="compact"] .wb.topic-lab .wb-stage-body.has-panes{height:max(var(--stage-h),calc(240px + var(--pane-top,calc(40px*var(--ts)))))}'
-    // a chart measures its room from the top of the pane, title included, though its budget is the box under the title: its element starts
-    // above the box (cut off there, and empty), so the plot reaches the foot of the pane
-    + '.topic-lab .wb-pane-box>.chart{margin-top:calc(-72px*var(--ts));padding-top:calc(72px*var(--ts))}'
     // the arrows of a topic row that scrolls stand beside the topics, not over them
     + '.topic-lab .wb-topics:is(.is-cut,.is-cut-start) .tabs{margin-right:calc(2*var(--hit));-webkit-mask-image:none;mask-image:none}.topic-lab .wb-topics .tabs-back{left:auto;right:var(--hit)}.topic-lab .wb-topics:is(.is-cut,.is-cut-start) :is(.tabs-more,.tabs-back){display:inline-flex}.topic-lab .wb-topics.is-cut:not(.is-cut-start) .tabs-back,.topic-lab .wb-topics.is-cut-start:not(.is-cut) .tabs-more{opacity:.45}'
     // the prediction in the strip's place is as low as the strip: its answer stands beside the question

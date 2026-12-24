@@ -265,7 +265,7 @@
   function fieldBox(kind, o, id, control, extraHead, forId) {
     const lab = o.label ? h(forId ? 'label' : 'span', { class: 'ui-label', id: id + '-label', 'for': forId || null }, o.label) : null;
     const head = lab || o.help || extraHead ? h('div', { class: 'ui-field-head' }, lab, o.help ? ui.help(o.help, { label: textOf(o.label), id: id + '-help' }) : null, extraHead || null) : null;
-    return h('div', { class: 'ui-field ui-' + kind + (o.class ? ' ' + o.class : ''), id: id + '-field' }, head, control, o.hint ? h('p', { class: 'ui-hint', id: id + '-hint', text: o.hint }) : null);
+    return h('div', { class: 'ui-field ui-' + kind + (o.class ? ' ' + o.class : ''), id: o.boxId || id + '-field' }, head, control, o.hint ? h('p', { class: 'ui-hint', id: id + '-hint', text: o.hint }) : null);
   }
   // field(label, control, { id, hint, help }): any control under a label (the replacement for BL.field)
   ui.field = function (label, control, o) {
@@ -473,7 +473,8 @@
       if (j < 0) return;
       ev.preventDefault(); live[j][1].focus(); pick(live[j][0], true);
     });
-    const el = valued(o.label || o.help || o.hint ? fieldBox('segf', o, id, box) : box, () => (multi ? val.slice() : val), (v, fire) => { if (multi) { val = Array.isArray(v) ? v.slice() : []; paint(); if (fire) el.emit(val.slice()); } else pick(v, fire); });
+    // an option whose value is "field" has the id <id>-field: the box round the choice then takes <id>-box
+    const el = valued(o.label || o.help || o.hint ? fieldBox('segf', btns.some(b => b[1].id === id + '-field') ? Object.assign({}, o, { boxId: id + '-box' }) : o, id, box) : box, () => (multi ? val.slice() : val), (v, fire) => { if (multi) { val = Array.isArray(v) ? v.slice() : []; paint(); if (fire) el.emit(val.slice()); } else pick(v, fire); });
     el.group = box; el.button = v => { const b = btns.find(x => same(x[0], v)); return b ? b[1] : null; };
     paint();
     if (o.onChange) el.onChange(o.onChange);
@@ -1543,6 +1544,7 @@
         stage.setAttribute('aria-busy', 'true'); stage.setAttribute('data-run', 'on');
         const by = b.by && b.by.nodeType === 1 ? b.by : I.primary(); I.busyBy = b.stop ? null : by;
         if (I.busyBy) I.busyBy.setAttribute('aria-disabled', 'true');
+        I.busyName = b.label || 'Run';
         K.runline.hidden = false; lineSet(b); lampSet('on', b.lamp || 'Running');
         if (b.text) K.statusText.textContent = String(b.text);
         K.ready.hidden = true;
@@ -1552,7 +1554,7 @@
         const by = I.busyBy; I.busyBy = null;
         for (const x of [by, I.primary()]) if (x && x.getAttribute('aria-disabled') === 'true' && x.getAttribute('data-kit-off') !== 'true') x.removeAttribute('aria-disabled');
         K.runline.hidden = true;
-        if (b.done === false) lampSet('off', 'Ready');
+        if (b.done === false) { lampSet('off', 'Ready'); sayOnce(b.say || b.text || (b.label || I.busyName || 'Run') + ' stopped'); }
         else {
           lampSet('done', 'Done'); I.doneT = setTimeout(() => { if (!I.busy) lampSet('off', 'Ready'); }, 2000);
           W.tiles.setAttribute('data-state', 'land'); setTimeout(() => W.tiles.removeAttribute('data-state'), 1200);
@@ -2150,7 +2152,15 @@
     }
     // the tick boxes and switches of the row (ui.toggle), and how far its last tool or option reaches under the end group (px): the
     // read-outs of the row do not count, since a line of text cut at the end is no reason to put a control away
-    const ticks = () => Array.from(toolbar.querySelectorAll('.ui-togglef')).filter(t => !t.closest('.ui-menu, .calm2-moved') && !(t.parentElement && t.parentElement.closest('[hidden]')) && !t.hidden);
+    // a choice of a few words (ui.seg) that stands in the row by itself folds as a tick box does; the switch of pictures has its own list
+    const isChoice = c => (c.classList.contains('ui-seg') || c.classList.contains('ui-segf')) && c.parentNode === toolbar && !c.classList.contains('wb-pane-switch') && !c.querySelector('[role="tab"]');
+    const ticks = () => Array.from(toolbar.querySelectorAll('.ui-togglef, .ui-seg, .ui-segf')).filter(t => (t.classList.contains('ui-togglef') || isChoice(t)) && !t.closest('.ui-menu, .calm2-moved') && !(t.parentElement && t.parentElement.closest('[hidden]')) && !t.hidden);
+    // the options of a folded choice, each a line of the menu under the choice's own name
+    const choiceItems = c => {
+      const g = c.classList.contains('ui-seg') ? c : c.querySelector('.ui-seg'); if (!g) return [];
+      const lb = g.getAttribute('aria-labelledby'), le = lb && document.getElementById(lb), nm = String((le && le.textContent) || g.getAttribute('aria-label') || '').trim();
+      return Array.from(g.querySelectorAll('button')).map(x => ({ id: x.id ? x.id + '-folded' : null, label: (nm ? nm + ': ' : '') + nameOfBtn(x), check: x.getAttribute('aria-checked') === 'true' || x.getAttribute('aria-pressed') === 'true', disabled: x.disabled || undefined, onSelect: () => x.click() }));
+    };
     function cutBy() {
       const B = toolbar.getBoundingClientRect(), E = end.getClientRects().length ? end.getBoundingClientRect().left : B.right;
       let far = -Infinity;
@@ -2260,7 +2270,7 @@
       // More goes when nothing is left in it: the focus it held goes to the switch turned on in it, else to the tool that came back out of it last
       if (atMore && !kitMore.isConnected) { const back = chosen || returned, to = back ? back.input || back : primary() || stopsOf()[0]; if (to) { try { to.focus({ preventScroll: true }); } catch (e) { /* the browser puts it on the page */ } } }
       const host = moreBtn() || kitMore;
-      if (host) host.foldItems = () => Array.from(toolbar.querySelectorAll('[data-folded]')).map(b => b.classList.contains('ui-togglef') ? { id: b.input.id + '-folded', label: textOf(b.querySelector('.ui-toggle-text')), check: b.input.checked, onSelect: () => b.input.click() } : ({ id: b.id ? b.id + '-folded' : null, label: nameOfBtn(b).replace(/\s*\(.*\)\s*$/, ''), onSelect: () => b.click() }));
+      if (host) host.foldItems = () => Array.from(toolbar.querySelectorAll('[data-folded]')).flatMap(b => isChoice(b) ? choiceItems(b) : b.classList.contains('ui-togglef') ? { id: b.input.id + '-folded', label: textOf(b.querySelector('.ui-toggle-text')), check: b.input.checked, onSelect: () => b.input.click() } : ({ id: b.id ? b.id + '-folded' : null, label: nameOfBtn(b).replace(/\s*\(.*\)\s*$/, ''), onSelect: () => b.click() }));
       edgesOf();
       // a row that scrolls and opens with its primary beyond the end group (tabs or switches before it) is scrolled once so the
       // primary stands at its left edge: what goes out of sight on the left is behind the faded edge, never under the primary
@@ -4573,13 +4583,10 @@
     if (ui.tabbar && ui.tabbar.onControls !== controlsKey) ui.tabbar.onControls = controlsKey;
   }
 
-  // heading levels and group names in the page: a kit heading (group, panel, about) that would skip a level under the one
-  // before it is given the level that follows, and its sibling titles of the same kind in the same block take the same level;
+  // heading levels and group names in the page: no heading skips a level under the one it belongs to (tidyPage says how);
   // a radio group with no name takes the name of its field or block, or a heading or label right before it. An icon-only
   // button with no short name gets one (data-short: its name up to a bracket or a colon, one word if longer than two) for the
   // labels-on setting.
-  const KIT_HEAD = /(^|\s)(ui-group-title|ui-panel-title|wb-about-title|ms-title)(\s|$)/;
-  const KIT_BOX = '.wb-rail-body, .wb-panels, .ui-tabpanel, [role="tabpanel"], .wb-about, section, aside, article, main';
   // "Zoom in (Ctrl and the wheel, or +)" gives "Zoom in", "More: load my own scans" "More", "Fit to the picture" "Fit"
   const shortName = t => { const s = String(t || '').split(/\s*[(:]/)[0].replace(/[.,;\s]+$/, '').trim(), w = s.split(/\s+/); return w.length > 2 ? w[0] : s; };
   // tables: every table is named (its caption, else the heading just before it, else its columns); a
@@ -4629,7 +4636,7 @@
     parts.forEach((w, i) => { if (is[i]) frag.appendChild(h('span', { class: 'sym', text: w })); else if (w) frag.appendChild(document.createTextNode(w)); });
     el.textContent = ''; el.appendChild(frag);
   }
-  function symHead(th) { if (th.hasAttribute('data-sym')) return; symSplit(th); th.setAttribute('data-sym', ''); }
+  function symHead(th) { if (th.hasAttribute('data-sym')) return; symSplit(th); for (const s of Array.from(th.querySelectorAll('span:not(.u)'))) symSplit(s); th.setAttribute('data-sym', ''); }
   function tidyTables(root) {
     for (const t of Array.from(root.querySelectorAll('table'))) {
       if (t.closest('[data-tidy="no"]')) continue;
@@ -4701,26 +4708,24 @@
   }
   function tidyPage(root) {
     root = root || BL.$('view'); if (!root || !root.querySelectorAll) return;
-    let prev = 0;
-    const firstOf = new Map();
+    // no level is skipped: a heading stands one level under the one it belongs to (the last one before it with a lower number), or at
+    // its own level where that is higher up. The words and the look stay; only the level that is read out changes (aria-level). A level
+    // the page itself gives (aria-level without the kit's mark) is kept
+    const over = [];
     // a heading not laid out (hidden, in a closed dialog, or under display: none) is left out of the count
     const laidOut = (() => { try { return document.documentElement.getClientRects().length > 0; } catch (e) { return false; } })();
     for (const x of Array.from(root.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]'))) {
       if (x.closest('[hidden], dialog')) continue;
       if (laidOut) { let gone = false; try { gone = x.getClientRects().length === 0; } catch (e) { gone = false; } if (gone) continue; }
-      const own = /^H[1-6]$/i.test(x.tagName) ? +x.tagName[1] : (parseInt(x.getAttribute('aria-level'), 10) || 2);
-      let lv = x.hasAttribute('aria-level') ? parseInt(x.getAttribute('aria-level'), 10) || own : own;
-      const kc = KIT_HEAD.exec(x.className || '');
-      if (kc) {
-        const box = (x.parentNode && x.parentNode.closest && x.parentNode.closest(KIT_BOX)) || root, key = kc[2] + own;
-        let m = firstOf.get(box); if (!m) { m = new Map(); firstOf.set(box, m); }
-        const fresh = prev ? Math.min(own, prev + 1) : own, want = m.has(key) ? Math.min(m.get(key), fresh) : fresh;     // never a skip
-        if (!m.has(key)) m.set(key, want);
-        if (want !== own) { x.setAttribute('aria-level', String(want)); x.setAttribute('data-kit-level', '1'); }
-        else if (x.getAttribute('data-kit-level')) { x.removeAttribute('aria-level'); x.removeAttribute('data-kit-level'); }
-        lv = want;
+      const tag = /^H[1-6]$/i.test(x.tagName) ? +x.tagName[1] : 0, given = x.hasAttribute('aria-level') && !(tag && x.hasAttribute('data-kit-level'));
+      const own = given || !tag ? parseInt(x.getAttribute('aria-level'), 10) || tag || 2 : tag;
+      while (over.length && over[over.length - 1].own >= own) over.pop();
+      const top = over[over.length - 1], want = given || !tag || !top ? own : Math.min(own, top.want + 1);
+      if (!given && tag) {
+        if (want !== own) { if (x.getAttribute('aria-level') !== String(want)) x.setAttribute('aria-level', String(want)); x.setAttribute('data-kit-level', '1'); }
+        else if (x.hasAttribute('data-kit-level')) { x.removeAttribute('aria-level'); x.removeAttribute('data-kit-level'); }
       }
-      prev = lv;
+      over.push({ own: own, want: want });
     }
     for (const g of Array.from(root.querySelectorAll('[role="radiogroup"], [role="group"].ui-seg'))) {
       if (g.getAttribute('aria-label') || g.getAttribute('aria-labelledby')) continue;
