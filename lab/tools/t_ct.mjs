@@ -122,21 +122,35 @@ const rec = { n: 192, kernel: 'shepp', bhc: true };
   const d = [80, 100, 120, 140].map(k => C.ctdi(k, 8, 100, 'body'));
   ok('CTDI rises with kV, 7.5 mGy at 120 kV/100 mAs, linear in mAs', d[0] < d[1] && d[1] < d[2] && d[2] < d[3] && Math.abs(d[2] - 7.5) < 1e-6 && Math.abs(C.ctdi(120, 8, 200, 'body') - 15) < 1e-6, d.map(x => x.toFixed(1)).join(' '));
 }
-// 9. presets and page
+// 9. presets and page. LIMIT: how long one set-up may take in Node. Measured with every processor of the PC busy: 466 s for this whole
+// file, about 20 s for each of its set-ups. With less than 1 GB of memory free as well, one set-up in two runs took more than 120 s
+// (once the calibration phantom, once the thorax), so a set-up has four minutes; one that hangs still fails.
 {
+  const LIMIT = 240000;
   const ids = C.PRESETS.map(p => p.id);
   for (const id of ids) {
-    try { app.visit('ct-' + id); await app.until(() => { const v = C.state(); return v && !v.job && v.img; }, 60000); }
+    try { app.visit('ct-' + id); await app.until(() => { const v = C.state(); return v && !v.job && v.img; }, LIMIT); }
     catch (e) { ok('preset ' + id + ' opens and scans', false, String(e)); continue; }
     const v = C.state();
+    if (!v || !v.img) { ok('preset ' + id + ' opens and scans', false, 'no image after ' + LIMIT / 1000 + ' s'); continue; }
     const nanc = Array.prototype.some.call(v.img.hu, x => !isFinite(x));
     ok('preset ' + id + ' opens, scans, no NaN', !nanc && app.errors.length === 0, 'status: ' + app.text('#ct-status').slice(0, 60));
   }
+  // the stage: the open topic's chart, the image, the sinogram and the two 3D views; the image is the picture shown where there is room for one
+  const sw = i => app.$('#ct-pane-switch-' + i), pane = id => app.$('#ct-pane-' + id);
+  ok('five pictures on the stage, in the order chart, image, sinogram, volume, room', !!sw(4) && !sw(5) && !!pane('chart') && !!pane('volume') && !!pane('room'));
+  ok('the page opens on the image, and a topic with a curve shows its chart', (() => { app.visit('ct-water'); const im = app.$('#ct-image'), a = pane('chart').hidden && !im.hidden; app.click('#ct-tab-dose'); const b = !pane('chart').hidden; app.click('#ct-tab-setup'); return a && b && pane('chart').hidden && !im.hidden; })());
+  await app.until(() => { const v = C.state(); return v && !v.job && v.img; }, LIMIT);
+  ok('the line profile has its panel only while the Profile tool is chosen and the stage shows another curve', (() => { const p = app.$('#ct-profile-panel'), a = p.hidden; app.click('#ct-tool-profile'); const b = p.hidden; app.click('#ct-tab-dose'); const c = !p.hidden; app.click('#ct-tool-roi'); const d = p.hidden; app.click('#ct-tab-setup'); return a && b && c && d; })());
+  ok('the note of the water set-up stands on the Scanner topic only', (() => { const n = app.$('#ct-note').parentNode, a = !n.hidden; app.click('#ct-tab-cal'); const b = n.hidden; app.click('#ct-tab-setup'); return a && b && !n.hidden; })());
+  // a coordinate left of or below the centre carries a true minus, and one that rounds to zero carries none
+  { const st = C.state().st; app.input('#ct-roi-x', '-3'); const a = app.text('#ct-tile-mean'); ok('the region tile writes x \u22123.0 with a true minus', a.includes('x \u22123.0') && !/x -/.test(a), a.slice(0, 90)); app.input('#ct-roi-x', '0'); void st; }
   // step-through: one projection per press of Next
-  app.visit('ct-step'); await app.until(() => { const v = C.state(); return v && v.job && v.job.rj && v.job.rj.stage === 'main' && /Step through/.test(app.text('#ct-status')); }, 60000);
+  app.visit('ct-step'); await app.until(() => { const v = C.state(); return v && v.job && v.job.rj && v.job.rj.stage === 'main' && /Step through/.test(app.text('#ct-status')); }, LIMIT);
+  ok('step-through: Next projection is the one main button, and Scan is quiet', app.$('#ct-next').classList.contains('primary') && !app.$('#ct-scan').classList.contains('primary') && !app.$('#ct-next').hidden);
   const v0 = C.state().job.rj.view; app.click('#ct-next'); app.pump(3); const v1 = C.state().job.rj.view; app.click('#ct-next'); app.pump(3); const v2 = C.state().job.rj.view;
   ok('step-through advances one projection per press', v1 === v0 + 1 && v2 === v1 + 1, v0 + ' -> ' + v1 + ' -> ' + v2);
-  app.visit('ct-edphantom'); await app.until(() => { const v = C.state(); return v && !v.job && v.img; }, 60000);
+  app.visit('ct-edphantom'); await app.until(() => { const v = C.state(); return v && !v.job && v.img; }, LIMIT);
   app.click('#ct-tab-cal');
   app.click('#ct-cal-save');
   const sv = BL.store.get('ctcal', null);
@@ -144,6 +158,14 @@ const rec = { n: 192, kernel: 'shepp', bhc: true };
   const fit = C.state().fit;
   const hb = C.hu(C.state().img, -11.5, 0, 0.9).mean;
   ok('measured curve returns the cortical-bone red within 0.08', fit && Math.abs(C.redOf(fit.points, hb) - C.red('bone')) < 0.08, 'HU ' + hb.toFixed(0) + ' red ' + C.redOf(fit.points, hb).toFixed(3) + ' true ' + C.red('bone').toFixed(3));
+  // the day of the saved curve is the trainee's own day, not that of universal time (the test sets the zone itself)
+  for (const [zone, when, day] of [['Australia/Brisbane', '2026-03-04T20:30:00.000Z', '2026-03-05'], ['America/Los_Angeles', '2026-03-05T02:30:00.000Z', '2026-03-04']]) {
+    process.env.TZ = zone; const local = new Date(when);
+    ok(zone + ': the test instant falls on another day in universal time', local.toISOString().slice(0, 10) !== day && local.getDate() === Number(day.slice(8)), local.toISOString() + ' is day ' + local.getDate() + ' here');
+    BL.store.set('ctcal', Object.assign({}, sv, { when })); app.visit('ct-step'); app.visit('ct-edphantom'); await app.until(() => { const v = C.state(); return v && !v.job && v.img; }, LIMIT);
+    app.click('#ct-tab-cal'); const line = app.text('#ct-cal-saved');
+    ok(zone + ': the saved curve shows the local day', line.indexOf(day) >= 0 && line.indexOf(when.slice(0, 10)) < 0, line.slice(0, 80));
+  }
   ok('no page errors', app.errors.length === 0, JSON.stringify(app.errors).slice(0, 200));
 }
 console.log('elapsed ' + ((Date.now() - T0) / 1000).toFixed(1) + ' s; failures ' + fails);

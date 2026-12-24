@@ -551,16 +551,32 @@
   ];
   BL.addPresets('ct', PRESETS.map(p => ({ id: p.id, title: p.title })));
   BL.addSection('imaging', 'ct', 'CT simulator', 30, ['romp', 'dimp']);
-  BL.addStyle('ct', '.ct-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0}' +
-    '.ct-pane{position:relative;min-width:0;box-shadow:0 0 0 .5px var(--screen-line)}.ct-pane canvas{display:block;width:100%;touch-action:none}' +
-    '.ct-pane canvas.ct-img{cursor:crosshair}.ct-cap{position:absolute;left:9px;top:6px;font-family:var(--font-d);font-weight:600;font-size:var(--t-xs);letter-spacing:var(--ls);text-transform:none;color:var(--screen-dim);pointer-events:none}' +
-    '.ct-status{padding:6px 12px;font-size:var(--t-s);color:var(--screen-dim);border-top:1px solid var(--screen-line)}.ct-probe{font-family:var(--font-m);font-size:var(--t-xs);color:var(--screen-dim)}' +
-    '.ct-sub{margin:0 0 16px}.ct-sub>h4{margin:0 0 6px;font-family:var(--font-d);font-size:var(--t-l)}.ct-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}' +
-    '.ct-roi-tbl input{width:84px}.ct-own-drop{min-height:64px}');
+  // the page's own rules: marks over the image, the grid of the open topic, the two parts of the status line; the frame, the panes and
+  // the pictures are the kit's
+  BL.addStyle('ct', `
+.ct-topic { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: var(--sp-4); align-items: start; min-width: 0; grid-column: 1 / -1; }
+.ct-topic > .span-all { grid-column: 1 / -1; }
+.ct-topic:focus:not(:focus-visible) { outline: none; }
+.ct-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--sp-4); align-items: end; }
+.ct-line b { font: var(--w-num) 1em/1.2 var(--font-m); color: var(--screen-ink); }
+.ct-tech { margin-left: var(--sp-3); color: var(--screen-dim); }
+#view[data-tier="compact"] .ct-tech { display: none; }
+.ct-gl { position: relative; height: 100%; min-width: 0; }
+.ct-gl-host, .ct-chart { height: 100%; min-width: 0; }
+.ct-gl-tools { position: absolute; left: var(--sp-2); bottom: var(--sp-2); z-index: 2; display: flex; flex-wrap: wrap; gap: var(--sp-1); background: var(--screen); border: 1px solid var(--screen-line); border-radius: var(--r-s); }
+.ct-gl-tools:empty { display: none; }
+.ct-mark { fill: none; stroke: var(--ss3); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.img-over text.ct-mark-n { fill: var(--ss3); stroke: var(--screen); stroke-width: 3; paint-order: stroke; }
+.ct-own-drop { min-height: 64px; }
+`);
 
   const U = BL.ui;
-  const hu0 = v => (isFinite(v) ? (v < 0 ? '−' : '') + fmt.fix(Math.abs(v), Math.abs(v) < 100 ? 1 : 0) : '–');
+  const hu0 = v => (isFinite(v) ? sgn(v, Math.abs(v) < 100 ? 1 : 0) : '–');
+  // a signed number with a true minus, and no sign on a value that rounds to zero
+  const sgn = (v, d) => { const t = fmt.fix(Math.abs(v), d); return (v < 0 && +t !== 0 ? '−' : '') + t; };
   const mkTable = (head, rows, id) => U.table({ id: id, columns: head.map((t, i) => ({ label: t, num: i > 0 })), rows: rows });
+  // the calendar day of a stored time where the trainee is (the store keeps the full ISO time, whose first ten letters are the UTC day)
+  const localDay = when => { const d = new Date(when); return isFinite(d.getTime()) ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') : ''; };
   const RO = list => U.tiles(list.map(r => U.tile({ label: r[0], value: r[1], unit: r[2] || '', sub: r[3] || '', state: r[4] || '', id: r[5] || undefined })), { dense: true });
 
   // ====================================================================================================================
@@ -708,22 +724,38 @@
   const curImg = () => (V && V.src === 'own' && OWN.img ? OWN.img : V && V.img);
   const WIN = { lung: [1500, -600], soft: [400, 40], bone: [2000, 400], brain: [80, 40], narrow: [100, 0] };
 
+  // Still: motion is paused or reduced. A scan goes on (it is a computation the trainee asked for) but only its end is drawn.
+  const still = () => U.motionPaused();
+  let begins = false;      // a mission starts from its set-up as it was made, whatever the trainee did to it before
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => { if (ev && ev.type === 'start' && ev.mission && ev.mission.section === 'ct') begins = true; });
   function enter(root, arg) {
-    const saved = BL.store.get('ct', null), st = Object.assign({}, DEF, !arg && saved && typeof saved === 'object' ? saved : null);
-    V = { st: st, charts: {}, raf: 0, job: null, sino: null, key: '', img: null, play: false, once: false, series: null, noisePts: null, mtf: null, offTheme: null, still: false, src: 'sim' };
-    try { V.still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { V.still = false; }
-    if (arg || !saved) usePreset(arg || 'water', true);
-    if (V.st.tab === 'own' || arg === 'own') { V.src = OWN.img ? 'own' : 'sim'; }
+    const saved = BL.store.get('ct', null), ok = !!saved && typeof saved === 'object', st = Object.assign({}, DEF, ok ? saved : null);
+    V = { st: st, wb: null, charts: {}, folds: {}, on: false, raf: 0, job: null, sino: null, key: '', img: null, play: false, once: false, series: null, noisePts: null, mtf: null, src: 'sim', zoom: { k: 1, x: 0, y: 0, of: '' }, first: true, stamp: 0, shown: 0, every: 60, drew: false };
+    const id = arg || (ok ? null : 'water');
+    V.wb = frame(id || st.preset);
+    // a set-up is applied when it is picked or first opened; going back to it finds the values the trainee left, unless what is kept
+    // belongs to another set-up. The plain address keeps the last state of the lab.
+    const went = V.wb.setup(arg || null, () => { if (id) usePreset(id, true); });
+    if (!went && id && (begins || V.st.preset !== id)) usePreset(id, true);
+    begins = false;
+    if (V.st.tab === 'own') V.src = OWN.img ? 'own' : 'sim';
     build(root);
-    startScan();
+    // the frame and an empty image are on screen first; the two 3D views and the scan that opens the lab come after that
+    const me = V;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (V !== me) return;
+      mount3d();
+      if (BL.missions && BL.missions.active && BL.missions.active() === 'ct-tumour3d') V.panes.show(PANE.volume);
+      startScan();
+    }));
   }
   function leave() {
     if (!V) return;
     if (V.raf) cancelAnimationFrame(V.raf);
     for (const k of Object.keys(V.charts)) V.charts[k].destroy();
-    if (V.stI) V.stI.destroy(); if (V.stS) V.stS.destroy();
     if (V.vol3d) { try { V.vol3d.destroy(); } catch (e) { /* gone */ } }
     if (V.room3d) { try { V.room3d.destroy(); } catch (e) { /* gone */ } }
+    if (V.panes) { try { V.wb.panes(null); } catch (e) { /* gone */ } }
     V = null;
   }
   function usePreset(id, quiet) {
@@ -737,77 +769,123 @@
   function set(patch, what) {                                // what: 'acq' rescans, 'rec' reconstructs again, 'view' redraws
     Object.assign(V.st, patch); save();
     const fid = document.activeElement && document.activeElement.id;
-    if (what === 'view') { syncView(); V.stI.redraw(); measure(); renderTab(); } else { buildScanRail(); renderTab(); startScan(); }
+    if (what === 'view') { syncView(); measure(); showImage(); renderTab(); } else { buildScanRail(); renderTab(); startScan(); }
     renderTop();
     if (V.vol3d) V.vol3d.update();
     if (fid) { const e = BL.$(fid); if (e && e.focus && document.activeElement !== e) e.focus(); }
   }
 
-  function build(root) {
-    const st = V.st, wb = V.wb = U.workbench({ id: 'ct', eyebrow: 'Imaging and planning', title: 'CT simulator',
+  function frame(current) {
+    return U.workbench({ id: 'ct', eyebrow: 'Imaging lab', title: 'CT simulator',
       purpose: 'Scan a phantom, watch the image build from its projections, measure it, find the artefacts, and make the CT-number-to-electron-density curve that the planning system depends on. Then do the same measurements on your own phantom images.',
-      presets: { view: 'ct', current: st.preset },
+      presets: { view: 'ct', current: current }, stageTitle: 'CT scan',
       limits: 'One slice of a parallel-beam scanner turning through 360°. No scattered radiation, no detector physics beyond a little electronic noise, no helical scanning and no iterative reconstruction. The spectrum is Kramers’ law with approximate tungsten K lines; attenuation is the NIST total coefficient. CTDI values are typical, not measured. Not for clinical use.',
       about: [h('p', { text: 'Phantoms are ellipses and rectangles of real materials (attenuation from the engine’s NIST tables). Rays are traced analytically through the shapes and the detector signal is summed over a computed spectrum, so beam hardening, photon starvation and partial-volume averaging are real, not painted on. The image is made by filtered back-projection written for this program.' }),
         h('p', { text: 'What a fan beam changes: a clinical scanner uses a fan of rays from a point source. Each view then mixes directions, so the ramp filter needs a weighting for the fan angle (or the data are re-sorted into parallel rays first); opposite views interleave rather than repeat, which a quarter-detector offset uses to double the sampling; magnification makes the focal-spot size matter; and the bow-tie works along the fan angle. Hardening, starvation, rings, truncation and noise behave as they do here.' }),
         h('p', { text: 'Soft-tissue substitutes are water scaled in density, which misses the lower atomic number of real fat; coherent scattering counts as absorption. Your own images are analysed by the same functions that measure the simulated ones: CT numbers are taken as stored in the file (after the rescale slope and intercept), and pixel size is read from the file or entered by you.' })] });
-    BL.calmL2.setup(wb, { fold: true });
+  }
+  function build(root) {
+    const st = V.st, wb = V.wb;
+    BL.calmL2.setup(wb, { fold: { open: ['Phantom', 'Acquisition'] } });      // what is scanned stands open; Display and Measure fold
     root.appendChild(wb.root);
-    V.can = h('canvas', { class: 'ct-img', id: 'ct-image', role: 'img', 'aria-label': 'Reconstructed CT image' });
-    V.sin = h('canvas', { id: 'ct-sinogram', role: 'img', 'aria-label': 'Sinogram: one row for each projection' });
-    V.buf = document.createElement('canvas'); V.sbuf = document.createElement('canvas');
-    // the status line is not a live region (it changes every frame of a reconstruction); the finished state is said once through BL.calmL2.say
-    V.status = h('div', { id: 'ct-status', class: 'ct-status' }); V.tech = h('span', { class: 'ct-probe' }); V.probe = h('span', { class: 'ct-probe', id: 'ct-probe' });
+    // the status line is not a live region (it changes every frame of a reconstruction); the frame says the end once
+    V.status = h('span', { id: 'ct-status', class: 'ct-line' }); V.tech = h('span', { class: 'ct-tech' }); V.probe = h('span', { id: 'ct-probe', class: 'ct-line', hidden: true });
+    wb.status(h('span', null, V.status, V.probe, V.tech));
     V.bScan = U.button({ id: 'ct-scan', label: 'Scan', icon: 'scan', kind: 'primary', onClick: () => { V.st.seed = (V.st.seed | 0) + 1; save(); V.sino = null; startScan(); } });
+    V.cStep = U.button({ id: 'ct-stepmode', label: 'Step through', icon: 'layers', kind: 'quiet', size: 'small', pressed: !!st.stepmode, title: 'Stop after the scan and add one projection at a time', onClick: () => set({ stepmode: !V.st.stepmode }, 'rec') });
     V.bNext = U.button({ id: 'ct-next', label: 'Next projection', icon: 'step', kind: 'quiet', size: 'small', onClick: () => { V.once = true; kick(); } });
-    V.bPlay = U.button({ id: 'ct-play', label: 'Play', icon: 'play', kind: 'quiet', size: 'small', onClick: () => { V.play = !V.play; V.bPlay.setLabel(V.play ? 'Pause' : 'Play'); kick(); } });
-    V.cStep = U.toggle({ id: 'ct-stepmode', label: 'Step through', value: st.stepmode, check: true, onChange: on => set({ stepmode: on }, 'rec') });
-    V.src = V.src || 'sim';
+    V.bPlay = U.button({ id: 'ct-play', label: 'Play', icon: 'play', kind: 'quiet', size: 'small', onClick: () => { V.play = !V.play; playIcon(); kick(); } });
     V.cSrc = U.seg({ id: 'ct-src', ariaLabel: 'Image shown', size: 'small', items: [['sim', 'Simulated'], ['own', 'My phantom']], value: V.src, onChange: v => { V.src = v === 'own' && OWN.img ? 'own' : 'sim'; if (v === 'own' && !OWN.img) { BL.toast('Load a phantom image in the My phantom tab first.'); V.cSrc.value = 'sim'; } fitWorld(); renderTab(); measure(); } });
-    V.stI = U.stage(V.can, { world: { x0: -20, x1: 20, y0: -20, y1: 20 }, yUp: true, aspect: 1, minH: 260, maxH: 560, pad: { l: 8, r: 58, t: 8, b: 26 }, draw: drawImage, onPointer: onPointer, onKey: onKey });
-    V.stS = U.stage(V.sin, { world: { x0: 0, x1: 100, y0: 0, y1: 100 }, aspect: 1, minH: 260, maxH: 560, stretch: true, pad: { l: 44, r: 12, t: 8, b: 26 }, zoom: false, draw: drawSinoStage });
-    wb.toolbar.appendChild(V.bScan); wb.toolbar.appendChild(V.cStep); wb.toolbar.appendChild(V.bNext); wb.toolbar.appendChild(V.bPlay); wb.toolbar.appendChild(V.cSrc);
-    for (const b of V.stI.tools('ct')) wb.toolbar.appendChild(b);
-    wb.toolbar.appendChild(U.button({ id: 'ct-export', icon: 'download', kind: 'quiet', size: 'small', ariaLabel: 'Save the image as a PNG', onClick: () => { try { const a = document.createElement('a'); a.href = V.can.toDataURL('image/png'); a.download = 'ct-image.png'; a.click(); } catch (e) { BL.toast('The image could not be saved here.'); } } }));
-    wb.toolbar.appendChild(V.tech); wb.toolbar.appendChild(V.probe);
+    V.bNext.setAttribute('data-short', 'Next');
+    for (const b of [V.bScan, V.bNext, V.bPlay, V.cStep, V.cSrc]) wb.toolbar.appendChild(b);
+    // the pictures: the image, its sinogram, and the two 3D views (their hosts are filled after the first frame)
+    V.cTool = U.seg({ id: 'ct-tool', ariaLabel: 'Tool on the image', size: 'small', items: [['roi', 'Region'], ['wl', 'Window'], ['profile', 'Profile']], value: st.tool, onChange: t => { set({ tool: t }, 'view'); if (V.st.tab === 'setup' && wide()) showTopic(); } });
+    V.pI = U.imagePane({ id: 'ct-image', title: 'Image', label: 'Reconstructed CT image', unit: 'cm', valueUnit: 'HU', minW: 400, tools: [V.cTool], W: st.ww, L: st.wl, format: v => fmt.fix(v, 0),
+      keys: 'The arrow keys move the region or the profile line; with the Window tool, right widens the window and up gives a higher level. Plus and minus zoom; 0 shows the whole image.',
+      onPointer: onPointer, onKey: onKey, describe: S => { drawMarks(S); return sayImage(); } });
+    V.wlS = h('span'); V.pS = U.imagePane({ id: 'ct-sinogram', title: 'Sinogram', label: 'Sinogram', wl: V.wlS, minW: 400, map: 'gray', describe: saySino });
+    // each 3D view has its host and its own row of tools in one element, so nothing of the pane around it is touched
+    V.glV = h('div', { class: 'ct-gl-host' }); V.glR = h('div', { class: 'ct-gl-host' });
+    V.glVt = h('div', { class: 'ct-gl-tools', role: 'group', 'aria-label': 'Volume tools' }); V.glRt = h('div', { class: 'ct-gl-tools', role: 'group', 'aria-label': 'Room tools' });
+    V.chartBox = h('div', { class: 'ct-chart', id: 'ct-chart' });
+    // the chart of the open topic first: two-up it stands beside the image, and four-up over the volume; the page opens on the image
+    V.panes = wb.panes([{ id: 'chart', title: 'Chart', el: V.chartBox, min: 400 }, V.pI, V.pS,
+      { id: 'volume', title: 'Volume', short: '3D', el: h('div', { class: 'ct-gl', id: 'ct-3d-stage' }, V.glV, V.glVt), min: 400, caption: 'The phantom as the model defines it, not the scan. Drag to turn it.', onShow: () => { if (V && V.vol3d) V.vol3d.seen(); } },
+      { id: 'room', title: 'Room', el: h('div', { class: 'ct-gl', id: 'ct-room-stage' }, V.glR, V.glRt), min: 400, caption: 'Generic CT scanner, schematic. Sizes are typical. Drag to turn it.', onShow: () => { if (V && V.room3d) V.room3d.seen(); } }], { layouts: ['single', 'two', 'four'], layout: 'two' });
+    V.pI.short = 'Image'; V.pS.short = 'Sino';
+    // the primary action before the switch of the panes: on a phone the row is wider than the screen, and it opens on the two
+    for (const b of [V.bPlay, V.bNext, V.bScan]) wb.toolbar.insertBefore(b, wb.toolbar.firstChild);
+    V.pI.image.canvas.addEventListener('wheel', ev => { if (!ev.ctrlKey && !ev.metaKey) return; ev.preventDefault(); const p = pointAt(ev); zoomTo(V.zoom.k * (ev.deltaY < 0 ? 1.25 : 0.8), p[0], p[1]); }, { passive: false });
+    for (const b of [U.button({ id: 'ct-zoom-out', icon: 'zoom-out', kind: 'quiet', size: 'small', ariaLabel: 'Zoom out (or -)', onClick: () => zoomTo(V.zoom.k * 0.8) }),
+      U.button({ id: 'ct-zoom-in', icon: 'zoom-in', kind: 'quiet', size: 'small', ariaLabel: 'Zoom in on the region (Ctrl and the wheel, or +)', onClick: () => zoomTo(V.zoom.k * 1.25) }),
+      U.button({ id: 'ct-fit', icon: 'fit', kind: 'quiet', size: 'small', ariaLabel: 'Show the whole image (or 0)', onClick: () => zoomTo(1) }),
+      U.button({ id: 'ct-export', icon: 'download', kind: 'quiet', size: 'small', ariaLabel: 'Save the image as a PNG', onClick: savePng })]) wb.toolbar.appendChild(b);
     BL.calmL2.tidy(wb, 'ct', { ids: ['ct-export'] });
-    wb.stage.appendChild(h('div', { class: 'ct-views' }, h('div', { class: 'ct-pane' }, V.can, V.capI = h('span', { class: 'ct-cap', text: 'Image' })), h('div', { class: 'ct-pane' }, V.sin, V.capS = h('span', { class: 'ct-cap', text: 'Sinogram' }))));
-    wb.stage.appendChild(V.status);
-    V.t = { mean: U.tile({ id: 'ct-tile-mean', label: 'Region mean', unit: 'HU', help: 'The mean CT number inside the circle placed with the region tool.' }), sd: U.tile({ id: 'ct-tile-sd', label: 'Region standard deviation', unit: 'HU', help: 'Image noise: the standard deviation of the CT numbers in a uniform region.' }),
+    V.t = { mean: U.tile({ id: 'ct-tile-mean', label: 'Region mean', unit: 'HU', help: 'The mean CT number inside the circle placed with the region tool.' }), sd: U.tile({ id: 'ct-tile-sd', label: 'Standard deviation', unit: 'HU', help: 'Image noise: the standard deviation of the CT numbers in a uniform region.' }),
       area: U.tile({ id: 'ct-tile-area', label: 'Region area', unit: 'cm²' }), ctdi: U.tile({ id: 'ct-tile-ctdi', label: 'CTDIvol (typical)', unit: 'mGy' }) };
-    for (const k of Object.keys(V.t)) wb.tiles.appendChild(V.t[k]);
-    V.rs = h('div'); V.rv = h('div'); wb.rail.appendChild(V.rv); wb.rail.appendChild(V.rs);
+    wb.strip.set([V.t.mean, V.t.sd, V.t.area, V.t.ctdi], { lead: V.t.mean });
+    V.rs = h('div'); V.rv = h('div'); V.r3 = h('div'); for (const r of [V.rs, V.rv, V.r3]) wb.rail.appendChild(r);
     V.noteBox = h('div', { class: 'span-all' });
     V.profBox = h('div');
-    V.tabs = U.tabs({ id: 'ct-tab', label: 'Analysis', items: [['setup', 'Scanner'], ['quality', 'Image quality'], ['cal', 'Calibration'], ['dose', 'Dose'], ['own', 'My phantom']], value: st.tab, onChange: t => { V.st.tab = t; save(); renderTab(); } });
-    V.panel = V.tabs.panel;
+    V.panel = h('div', { class: 'ct-topic', id: 'ct-analysis', tabindex: '0' });
+    V.tabs = U.tabs({ id: 'ct-tab', label: 'Topics', items: [['setup', 'Scanner'], ['quality', 'Image quality'], ['cal', 'Calibration'], ['dose', 'Dose'], ['own', 'My phantom']], value: st.tab, panel: V.panel, onChange: t => { V.st.tab = t; save(); renderTab(); showTopic(); } });
+    wb.topics(V.tabs);
     wb.panels.appendChild(V.noteBox);
-    wb.panels.appendChild(U.panel('Line profile', V.profBox, { id: 'ct-profile-panel', span: 'all', help: 'CT numbers along a horizontal line through the image at the height set in the rail. Use the Profile tool or drag on the image.' }));
-    wb.panels.appendChild(U.panel('Analysis', [V.tabs, V.panel], { id: 'ct-analysis', span: 'all' }));
+    wb.panels.appendChild(V.panel);
+    // the line profile: on the stage where the topic has no chart of its own there, else here, while the Profile tool is chosen
+    V.profPanel = U.panel('Line profile', V.profBox, { id: 'ct-profile-panel', span: 'all', help: 'CT numbers along a horizontal line through the image at the height set under Measure. Use the Profile tool, or drag on the image.' });
+    wb.panels.appendChild(V.profPanel);
     V.charts.prof = new BL.Chart(V.profBox, { aspect: 0.36, maxH: 240, minH: 150 });
-    buildViewRail(); buildScanRail(); renderTop(); renderTab(); fitWorld();
-    V.vol3d = null; try { V.vol3d = vol3dMount(wb); } catch (e) { console.error(e); V.vol3d = null; }
-    V.room3d = null; try { V.room3d = room3dMount(wb); } catch (e) { console.error(e); V.room3d = null; }
+    V.charts.main = new BL.Chart(V.chartBox, { screen: true, fill: true, aspect: 0.62, minH: 160, maxH: 760 });
+    wb.trace({ chart: V.charts.main });
+    V.vol3d = null; V.room3d = null;
+    buildViewRail(); buildScanRail(); renderTop(); renderTab(); fitWorld(); measure();
+    if (wide()) showTopic(); else V.panes.show(PANE.image);      // one picture at a time (a phone): the image comes first
+  }
+  // the two 3D views, once the frame has been drawn: their panes, their notes under the stage and the volume's controls in the dock
+  function mount3d() {
+    try { V.vol3d = vol3dMount(V.wb); } catch (e) { console.error(e); V.vol3d = null; }
+    try { V.room3d = room3dMount(V.wb); } catch (e) { console.error(e); V.room3d = null; }
+    for (const M of [V.vol3d, V.room3d]) if (M) M.el.hidden = V.st.tab !== 'setup';
+  }
+  // the pictures of the stage, by their place in the list given to wb.panes
+  const PANE = { chart: 0, image: 1, sino: 2, volume: 3, room: 4 };
+  const wide = () => V.panes.layout() !== 'single' && V.wb.stage.clientWidth >= 800;      // two pictures side by side
+  // the chart on the stage shows the line profile where the open topic has no curve of its own
+  const profOnStage = () => V.st.tab === 'own' || (V.st.tab === 'setup' && V.st.tool === 'profile');
+  // the pictures the open topic needs: its curve beside the image, or the image beside its sinogram (or its noise map)
+  function showTopic() { V.panes.show(V.st.tab === 'own' || (V.st.tab === 'setup' && V.st.tool !== 'profile') ? PANE.image : PANE.chart); }
+  const playIcon = () => { V.bPlay.setLabel(V.play ? 'Pause' : 'Play', V.play ? 'pause' : 'play'); };
+  function savePng() {      // the image at its own matrix and in the present window, without the marks
+    const img = curImg(); if (!img) { BL.toast('There is no image to save yet.'); return; }
+    try {
+      const n = img.n, b = document.createElement('canvas'); b.width = b.height = n;
+      const c = b.getContext('2d'), id = c.createImageData(n, n), lo = V.st.wl - V.st.ww / 2, k = 255 / Math.max(1, V.st.ww);
+      for (let i = 0, o = 0; i < n * n; i++, o += 4) { const g = (img.hu[i] - lo) * k; id.data[o] = id.data[o + 1] = id.data[o + 2] = g; id.data[o + 3] = 255; }
+      c.putImageData(id, 0, 0);
+      const a = document.createElement('a'); a.href = b.toDataURL('image/png'); a.download = 'ct-image.png'; a.click();
+    } catch (e) { BL.toast('The image could not be saved here.'); }
   }
   function syncView() {
     const st = V.st, c = V.cv; if (!c) return;
     c.ww.value = st.ww; c.wl.value = st.wl; c.rx.value = st.rx; c.ry.value = st.ry; c.rr.value = st.rr; c.py.value = st.py; c.tool.value = st.tool;
+    V.pI.image.canvas.style.touchAction = st.tool === 'wl' ? 'none' : 'pan-y';
     c.win.value = Object.keys(WIN).find(k => WIN[k][0] === st.ww && WIN[k][1] === st.wl) || '';
   }
   function buildViewRail() {
     const st = V.st, c = V.cv = {}, Sv = (patch) => set(patch, 'view');
-    c.win = U.seg({ id: 'ct-win', label: 'Window preset', items: [['lung', 'Lung'], ['soft', 'Soft tissue'], ['bone', 'Bone'], ['brain', 'Brain'], ['narrow', 'Narrow']], value: Object.keys(WIN).find(k => WIN[k][0] === st.ww && WIN[k][1] === st.wl) || '', onChange: k => Sv({ ww: WIN[k][0], wl: WIN[k][1] }) });
+    c.win = U.seg({ id: 'ct-win', label: 'Window preset', size: 'small', items: [['lung', 'Lung'], ['soft', 'Soft tissue'], ['bone', 'Bone'], ['brain', 'Brain'], ['narrow', 'Narrow']], value: Object.keys(WIN).find(k => WIN[k][0] === st.ww && WIN[k][1] === st.wl) || '', onChange: k => Sv({ ww: WIN[k][0], wl: WIN[k][1] }) });
     c.ww = U.number({ id: 'ct-ww', label: 'Window width', value: st.ww, min: 10, max: 6000, step: 50, unit: 'HU', onChange: v => Sv({ ww: v }) });
     c.wl = U.number({ id: 'ct-wl', label: 'Window level', value: st.wl, min: -1000, max: 4000, step: 10, unit: 'HU', onChange: v => Sv({ wl: v }) });
-    c.tool = U.seg({ id: 'ct-tool', label: 'Tool on the image', items: [['roi', 'Region'], ['profile', 'Profile'], ['wl', 'Window']], value: st.tool, onChange: t => Sv({ tool: t }) });
+    c.tool = V.cTool; c.tool.value = st.tool;
     c.rx = U.number({ id: 'ct-roi-x', label: 'Region centre x', value: st.rx, min: -25, max: 25, step: 0.5, unit: 'cm', onChange: v => Sv({ rx: v }) });
     c.ry = U.number({ id: 'ct-roi-y', label: 'Region centre y', value: st.ry, min: -25, max: 25, step: 0.5, unit: 'cm', onChange: v => Sv({ ry: v }) });
     c.rr = U.number({ id: 'ct-roi-r', label: 'Region radius', value: st.rr, min: 0.1, max: 15, step: 0.1, unit: 'cm', onChange: v => Sv({ rr: v }) });
     c.py = U.number({ id: 'ct-prof-y', label: 'Profile height, y', value: st.py, min: -25, max: 25, step: 0.5, unit: 'cm', onChange: v => Sv({ py: v }) });
     c.lab = U.toggle({ id: 'ct-labels', label: 'Show the regions on the image', value: st.labels, check: true, onChange: v => Sv({ labels: v }) });
     BL.clear(V.rv);
-    V.rv.appendChild(U.group('Display', [c.win, c.ww, c.wl, h('p', { class: 'ui-hint', text: 'Drag on the image with the Window tool (or hold Shift while dragging): right and left change the width, up and down the level.' })], { id: 'ct-g-display' }));
-    V.rv.appendChild(U.group('Measure', [c.tool, c.rx, c.ry, c.rr, c.py, c.lab, h('p', { class: 'ui-hint', text: 'Click or drag to place the tool. With the image focused, the arrow keys move it (Shift for 1 cm).' })], { id: 'ct-g-measure' }));
+    V.rv.appendChild(U.group('Display', [c.win, c.ww, c.wl, h('p', { class: 'ui-hint', text: 'Drag on the image with the Window tool (or hold Shift while dragging): right widens the window, down gives a higher level. On the keyboard, right widens it and the up arrow gives a higher level.' })], { id: 'ct-g-display' }));
+    V.rv.appendChild(U.group('Measure', [c.rx, c.ry, c.rr, c.py, c.lab, h('p', { class: 'ui-hint', text: 'Click or drag on the image to place the region or the profile line. With the image focused, the arrow keys move it (Shift for 1 cm).' })], { id: 'ct-g-measure' }));
   }
   function buildScanRail() {
     const st = V.st, A = v => set(v, 'acq'), R = v => set(v, 'rec'), sp = spectrum(st.kvp, st.filt), d = st.sfov / st.ndet, pm = PH[st.phantom] || PH.water;
@@ -817,8 +895,8 @@
     const sel = (id, label, items, value, on, numeric) => U.select({ id: id, label: label, items: items, value: value, numeric: numeric !== false, onChange: on });
     BL.clear(V.rs);
     V.rs.appendChild(U.group('Phantom', [sel('ct-phantom', 'Phantom', Object.keys(PH).map(k => [k, PH[k].name]), st.phantom, v => A({ phantom: v, metal: 'none', motion: 0, cx: 0, cy: 0 }), false),
-      hasMetal ? U.seg({ id: 'ct-metal', label: st.phantom === 'head' ? 'Fillings (copper)' : 'Hip prostheses (iron)', items: [['none', 'None'], ['one', 'One'], ['two', st.phantom === 'head' ? 'Three' : 'Two']], value: st.metal, onChange: v => A({ metal: v }) }) : null,
-      canMove ? U.seg({ id: 'ct-motion', label: 'Motion, cycles per rotation', items: [[0, 'Still'], [0.5, '½'], [1, '1'], [2, '2']], value: st.motion, onChange: v => A({ motion: +v }) }) : null,
+      hasMetal ? U.seg({ id: 'ct-metal-kind', label: st.phantom === 'head' ? 'Fillings (copper)' : 'Hip prostheses (iron)', items: [['none', 'None'], ['one', 'One'], ['two', st.phantom === 'head' ? 'Three' : 'Two']], value: st.metal, onChange: v => A({ metal: v }) }) : null,
+      canMove ? U.seg({ id: 'ct-motion-rate', label: 'Motion, cycles per rotation', items: [[0, 'Still'], [0.5, '½'], [1, '1'], [2, '2']], value: st.motion, onChange: v => A({ motion: +v }) }) : null,
       h('p', { class: 'ui-hint', text: pm.name + '. Materials: ' + Object.keys(used).map(k => MDEF[k].name + (MDEF[k].note ? ' (' + MDEF[k].note + ')' : '')).join('; ') + '.' })], { id: 'ct-g-phantom' }));
     V.rs.appendChild(U.group('Acquisition', [U.seg({ id: 'ct-kvp', label: 'Tube potential (kV)', items: [[80, '80'], [100, '100'], [120, '120'], [140, '140']], value: st.kvp, onChange: v => A({ kvp: +v }) }),
       sel('ct-mas', 'Tube current × time (mAs)', [10, 25, 50, 100, 200, 400, 800].map(v => [v, v + ' mAs']), st.mas, v => A({ mas: v })),
@@ -827,8 +905,8 @@
       sel('ct-nproj', 'Projections per rotation', [45, 90, 180, 360, 720, 1440].map(v => [v, String(v)]), st.nproj, v => A({ nproj: v })),
       sel('ct-sfov', 'Scan field of view', [25, 30, 40, 50].map(v => [v, v + ' cm']), st.sfov, v => A({ sfov: v, fov: 0, cx: 0, cy: 0 })),
       sel('ct-filt', 'Filtration', [4, 8, 12].map(v => [v, v + ' mm Al']), st.filt, v => A({ filt: v })),
-      U.toggle({ id: 'ct-bowtie', label: 'Bow-tie filter', value: st.bowtie, onChange: v => A({ bowtie: v }) }), U.toggle({ id: 'ct-noise', label: 'Quantum noise', value: st.noise, onChange: v => A({ noise: v }) }),
-      U.toggle({ id: 'ct-ring', label: 'One element reads 5% high', value: st.ring, onChange: v => A({ ring: v }) }),
+      U.toggle({ id: 'ct-bowtie', label: 'Bow-tie filter', value: st.bowtie, onChange: v => A({ bowtie: v }) }), U.toggle({ id: 'ct-noise-on', label: 'Quantum noise', value: st.noise, onChange: v => A({ noise: v }) }),
+      U.toggle({ id: 'ct-ring-on', label: 'One element reads 5% high', value: st.ring, onChange: v => A({ ring: v }) }),
       h('p', { class: 'ui-hint', text: 'Detector pitch ' + fmt.fix(d * 10, 2) + ' mm; mean photon energy ' + fmt.fix(sp.meanE, 1) + ' keV; half-value layer ' + fmt.fix(sp.hvl, 1) + ' mm Al; about ' + fmt.sig(N0, 2) + ' photons per reading in air (typical order of magnitude).' })], { id: 'ct-g-acq' }));
     V.rs.appendChild(U.group('Reconstruction', [U.seg({ id: 'ct-kernel', label: 'Kernel', items: Object.keys(KERNELS).map(k => [k, KERNELS[k].name]), value: st.kernel, onChange: v => R({ kernel: v }) }),
       sel('ct-fov', 'Field of view', [[0, 'Whole scan field']].concat(fovs.map(v => [v, v + ' cm'])), st.fov && st.fov < st.sfov ? st.fov : 0, v => R({ fov: v })),
@@ -837,42 +915,53 @@
       U.toggle({ id: 'ct-bhc', label: 'Water beam-hardening correction', value: st.bhc, onChange: v => R({ bhc: v }) }), U.toggle({ id: 'ct-mar', label: 'Metal artefact reduction', value: st.mar, onChange: v => R({ mar: v }) }),
       h('p', { class: 'ui-hint', text: 'Pixel ' + fmt.fix(fov / st.n * 10, 2) + ' mm; detector Nyquist limit ' + fmt.fix(1 / (2 * d), 1) + ' lp/cm. ' + (KERNELS[st.kernel] || KERNELS.shepp).name + ': ' + (KERNELS[st.kernel] || KERNELS.shepp).note + '. With the water correction off the scale is set by a 20 cm water path. The metal artefact reduction replaces readings behind anything above ' + METAL_HU + ' HU.' })], { id: 'ct-g-rec', collapsible: true, open: true }));
   }
-  function renderAll() { buildViewRail(); buildScanRail(); renderTop(); renderTab(); V.stI.redraw(); if (V.vol3d) V.vol3d.update(); }
+  function renderAll() { buildViewRail(); buildScanRail(); renderTop(); renderTab(); syncView(); measure(); showImage(); if (V.vol3d) V.vol3d.update(); }
   function renderTop() {
     const st = V.st, p = PRESETS.find(x => x.id === st.preset) || PRESETS[0];
     BL.clear(V.noteBox);
     V.noteBox.appendChild(U.callout('note', h('p', { text: p.note[1] }), { title: p.note[0], id: 'ct-note' }));
-    V.cStep.value = !!st.stepmode;
+    V.cStep.setPressed(!!st.stepmode);
     V.bNext.hidden = V.bPlay.hidden = !st.stepmode;
+    // one main button: Scan, or Next projection while the trainee steps through
+    for (const [b, on] of [[V.bNext, !!st.stepmode], [V.bScan, !st.stepmode]]) { b.classList.toggle('primary', on); b.classList.toggle('quiet', !on); }
     V.tech.textContent = st.kvp + ' kV · ' + st.mas + ' mAs · ' + st.slice + ' mm · ' + (KERNELS[st.kernel] || KERNELS.shepp).name;
     if (V.wb.chips) V.wb.chips.setCurrent(st.preset);
-    V.t.ctdi.update({ value: ctdi(st.kvp, st.filt, st.mas, st.body, st.pitch), sub: (st.body === 'head' ? '16 cm head phantom' : '32 cm body phantom') + ', pitch ' + fmt.fix(st.pitch, 2) });
+    V.t.ctdi.update({ value: ctdi(st.kvp, st.filt, st.mas, st.body, st.pitch), sub: (st.body === 'head' ? '16 cm head' : '32 cm body') + ', pitch ' + fmt.fix(st.pitch, 2) });
   }
   function fitWorld() {
-    const img = curImg();
-    if (img) V.stI.setWorld({ x0: img.cx - img.fov / 2, x1: img.cx + img.fov / 2, y0: img.cy - img.fov / 2, y1: img.cy + img.fov / 2 });
-    V.capI.textContent = V.src === 'own' && OWN.img ? 'Image: my phantom' : 'Image: reconstruction'; V.capS.textContent = V.src === 'own' && OWN.img ? 'Noise map (SD, 5 × 5 pixels)' : 'Sinogram';
-    drawSinoStage0();
+    const own = V.src === 'own' && OWN.img, img = curImg(), key = img ? [img.cx, img.cy, img.fov].join() : '';
+    if (key && key !== V.zoom.of) V.zoom = { k: 1, x: 0, y: 0, of: key };
+    V.pI.setTitle(own ? 'My phantom' : 'Image'); V.pS.setTitle(own ? 'Noise map' : 'Sinogram');
+    showImage(); showSino();
   }
 
   // ---------- the scan pipeline, a few milliseconds per frame ----------
+  // A browser gives no frames to a hidden tab, so a scan rests while the page is hidden and goes on when it is seen again.
   function kick() { if (V && !V.raf) V.raf = requestAnimationFrame(tick); }
+  // the run line: the projections are the first half of a new scan, the back-projection the second
+  function busy(f, label, o) { V.on = true; V.wb.busy(true, Object.assign({ label: label, value: 100 * f, max: 100 }, o)); }
   function startScan() {
     const st = V.st, key = sinoKey(st), fresh = !V.sino || V.key !== key;
-    V.job = { stage: fresh ? 'project' : 'noise', pj: fresh ? projector(acqOf(st)) : null, rj: null, key: key };
-    V.play = false; V.once = false; V.bPlay.setLabel('Play'); V.noisePts = null; V.mtf = null; V.series = null;
-    if (fresh) { V.sino = null; V.img = null; }
+    V.job = { stage: fresh ? 'project' : 'noise', pj: fresh ? projector(acqOf(st)) : null, rj: null, key: key, from: fresh ? 0.5 : 0 };
+    V.play = false; V.once = false; playIcon(); V.noisePts = null; V.mtf = null; V.series = null; showProbe(null);
+    if (fresh) { V.sino = null; V.img = null; V.sv = null; showImage(); measure(); }
+    busy(0, fresh ? 'Scan' : 'Reconstruction');
     kick();
   }
   function tick() {
     if (!V) return;
     V.raf = 0;
-    const j = V.job, st = V.st, t0 = performance.now(), BUD = 8;
+    const j = V.job, st = V.st, t0 = performance.now(), BUD = 8, rest = still();
+    // the pictures follow about 15 times a second, or less often where drawing them is slow, so that most of the time goes to the scan
+    if (V.drew) V.every = Math.max(60, Math.min(600, 5 * (t0 - V.shown)));
+    const show = V.drew = t0 - V.shown > V.every;
+    if (show) V.shown = t0;
     let more = false;
     if (j && j.stage === 'project') {
       do { j.pj.step(1); } while (!j.pj.done && performance.now() - t0 < BUD);
       V.status.textContent = 'Acquiring: projection ' + j.pj.view + ' of ' + j.pj.nproj;
-      if (!V.still || j.pj.done) drawSino(j.pj.T, j.pj.ndet, j.pj.nproj, j.pj.view, true, -1);
+      busy(j.from * j.pj.view / j.pj.nproj, 'Scan');
+      if ((show && !rest) || j.pj.done) drawSino(j.pj.T, j.pj.ndet, j.pj.nproj, j.pj.view, true, -1);
       if (j.pj.done) { V.sino = j.pj.result(); V.key = j.key; j.stage = 'recon0'; }
       more = true;
     } else if (j && (j.stage === 'noise' || j.stage === 'recon0')) {
@@ -882,170 +971,252 @@
       more = true;
     } else if (j && j.stage === 'recon') {
       const rj = j.rj, stepping = st.stepmode && rj.stage === 'main';
-      if (stepping && !V.play && !V.once) { V.status.textContent = 'Step through: ' + rj.view + ' of ' + rj.nproj + ' projections back-projected. Press Next projection or Play.'; if (!rj.view) { V.img = rj.image(); drawNow(); } return; }
-      if (stepping && !(V.play && V.still)) { rj.step(1); V.once = false; } else do { rj.step(1); } while (!rj.done && performance.now() - t0 < BUD);
+      if (stepping && !V.play && !V.once) {      // held until the trainee adds a projection: nothing runs, so the frame says Ready
+        V.on = false; V.wb.busy(false, { done: false });
+        V.status.textContent = 'Step through: ' + rj.view + ' of ' + rj.nproj + ' projections back-projected. Press Next projection or Play.';
+        if (!rj.view) { V.img = rj.image(); drawNow(); BL.calmL2.say(V.status.textContent); }
+        V.first = false;
+        return;
+      }
+      if (stepping && !(V.play && rest)) { rj.step(1); V.once = false; } else do { rj.step(1); } while (!rj.done && performance.now() - t0 < BUD);
       V.status.textContent = rj.stage === 'find' ? 'Looking for metal: ' + rj.view + ' of ' + rj.nproj : 'Reconstructing: ' + rj.view + ' of ' + rj.nproj + ' projections';
-      if (rj.done) { V.img = rj.image(); V.job = null; V.play = false; V.bPlay.setLabel('Play'); finish(); }
-      else { if ((!V.still || stepping) && rj.stage === 'main') { V.img = rj.image(); drawNow(); if (stepping) drawSino(V.sino.p, V.sino.ndet, V.sino.nproj, V.sino.nproj, false, rj.view - 1); } more = !stepping || V.play; if (stepping && !V.play) V.status.textContent = 'Step through: ' + rj.view + ' of ' + rj.nproj + ' projections back-projected.'; }
+      if (!stepping || V.play) busy(j.from + (1 - j.from) * rj.view / rj.nproj, 'Reconstruction', stepping ? { stop: true } : null);
+      if (rj.done) { V.img = rj.image(); V.job = null; V.play = false; playIcon(); finish(); }
+      else { if (((show && !rest) || (stepping && !V.play)) && rj.stage === 'main') { V.img = rj.image(); drawNow(); if (stepping) drawSino(V.sino.p, V.sino.ndet, V.sino.nproj, V.sino.nproj, false, rj.view - 1); } more = !stepping || V.play; if (stepping && !V.play) V.status.textContent = 'Step through: ' + rj.view + ' of ' + rj.nproj + ' projections back-projected.'; }
     } else if (V.series) {
       more = seriesStep();
     }
     if (more) kick();
   }
-  function drawNow() { if (!V) return; if (V.src !== 'own') { const im = V.img; if (im && V.stI) { const w = V.stI.world(); if (Math.abs(w.x1 - w.x0 - im.fov) > 1e-6 || Math.abs((w.x0 + w.x1) / 2 - im.cx) > 1e-6 || Math.abs((w.y0 + w.y1) / 2 - im.cy) > 1e-6) fitWorld(); } } V.stI.redraw(); }
+  function drawNow() { if (!V) return; const im = V.img; if (V.src !== 'own' && im && V.zoom.of !== [im.cx, im.cy, im.fov].join()) fitWorld(); else showImage(); }
   function finish() {
-    const s = V.sino;
-    V.status.textContent = 'Done: ' + s.nproj + ' projections × ' + s.ndet + ' elements, ' + V.img.n + ' × ' + V.img.n + ' image' + (s.starved > 0.001 ? ' · ' + fmt.pct(s.starved, 1) + ' of readings starved of photons' : '') + (V.img.mar ? (V.img.metal ? ' · metal replaced in the sinogram' : ' · no metal found') : '');
-    BL.calmL2.say(V.status.textContent);
+    const s = V.sino, b = t => h('b', { text: t }), first = V.first;
+    V.first = false;
+    BL.clear(V.status);
+    for (const x of [b(String(s.nproj)), ' projections × ', b(String(s.ndet)), ' elements, ', b(V.img.n + ' × ' + V.img.n), ' image' + (s.starved > 0.001 ? ' · ' + fmt.pct(s.starved, 1) + ' of readings starved of photons' : '') + (V.img.mar ? (V.img.metal ? ' · metal replaced in the sinogram' : ' · no metal found') : '')]) V.status.appendChild(typeof x === 'string' ? document.createTextNode(x) : x);
     drawSino(s.p, s.ndet, s.nproj, s.nproj, false, -1);
-    fitWorld(); drawNow(); measure(); renderTab();
+    fitWorld(); measure(); renderTab();
+    // said once, by the frame. The scan that opens the lab is not the trainee's own run: it does not take the focus to the read-outs
+    // and is not kept as the last run
+    const roi = V.roi || {}, say = 'Scan done: ' + V.status.textContent + '. Region mean ' + hu0(roi.mean) + ' HU, standard deviation ' + (isFinite(roi.sd) ? fmt.fix(roi.sd, 1) : '–') + ' HU.';
+    if (!first && V.on) V.wb.busy(false, { done: true, say: say }); else { V.wb.busy(false, { done: false }); BL.calmL2.say(say); }
+    V.on = false;
     if (V.after === 'noise') { V.after = null; startSeries(); }
   }
-  // sinogram: values go to an offscreen canvas, the stage draws it with its axes
+  // sinogram: the line integrals of the rows measured so far, as an image of values (a transmission is turned into its logarithm once)
   function drawSino(a, ndet, nproj, rows, isT, mark) {
-    const can = V.sbuf;
-    if (can.width !== ndet || can.height !== nproj) { can.width = ndet; can.height = nproj; V.sid = null; }
-    const c = can.getContext('2d');
-    if (!V.sid) V.sid = c.createImageData(ndet, nproj);
-    const d = V.sid.data;
-    let mx = 1e-6;
-    const N = rows * ndet, val = isT ? i => -Math.log(a[i] > 1e-12 ? a[i] : 1e-12) : i => a[i];
-    for (let i = 0; i < N; i += 7) { const v = val(i); if (v > mx) mx = v; }
-    mx = Math.min(mx, 12);
-    for (let i = 0, o = 0; i < ndet * nproj; i++, o += 4) { const g = i < N ? 255 * val(i) / mx : 0; d[o] = d[o + 1] = d[o + 2] = g; d[o + 3] = 255; }
-    c.putImageData(V.sid, 0, 0);
-    V.smeta = { ndet: ndet, nproj: nproj, mark: mark, max: mx };
-    drawSinoStage0();
+    const N = ndet * nproj, to = rows * ndet;
+    if (!V.sv || V.sv.length !== N || V.svOf !== a) { V.sv = new Float32Array(N); V.svN = 0; V.svOf = a; }
+    const v = V.sv;
+    if (isT) for (let i = V.svN; i < to; i++) v[i] = -Math.log(a[i] > 1e-12 ? a[i] : 1e-12); else v.set(a.length > N ? a.subarray(0, N) : a);
+    V.svN = to;
+    let mx = 1e-6; for (let i = 0; i < to; i += 7) if (v[i] > mx) mx = v[i];
+    V.smeta = { ndet: ndet, nproj: nproj, rows: rows, mark: mark, max: Math.min(mx, 12) };
+    showSino();
   }
-  function drawSinoStage0() { if (!V || !V.stS) return; const m = V.src === 'own' && OWN.img ? { ndet: OWN.img.n, nproj: OWN.img.n } : V.smeta; if (m) V.stS.setWorld({ x0: 0, x1: m.ndet, y0: 0, y1: m.nproj }); else V.stS.redraw(); }
-  function drawSinoStage(c, S) {
-    const own = V.src === 'own' && OWN.img, m = V.smeta;
+  function showSino() {
+    if (!V || !V.pS) return;
+    const m = V.smeta, own = V.src === 'own' && OWN.img;
+    BL.clear(V.wlS);
     if (own) {
       if (!OWN.noise) OWN.noise = noiseMap(OWN.img);
-      const n = OWN.img.n, b = V.nbuf || (V.nbuf = document.createElement('canvas'));
-      if (b.width !== n) { b.width = n; b.height = n; }
-      const bc = b.getContext('2d'), id = bc.createImageData(n, n), map = U.colormap('hot'), lut = map.lut, top = 40;
-      for (let i = 0; i < n * n; i++) { const q = Math.round(255 * Math.min(1, OWN.noise[i] / top)); id.data[4 * i] = lut[3 * q]; id.data[4 * i + 1] = lut[3 * q + 1]; id.data[4 * i + 2] = lut[3 * q + 2]; id.data[4 * i + 3] = 255; }
-      bc.putImageData(id, 0, 0);
-      const a = S.toScreen(0, 0), z = S.toScreen(n, n), side = Math.min(z[0] - a[0], z[1] - a[1]);
-      c.drawImage(b, a[0], a[1], side, side);
-      S.text('Local noise 0 to ' + top + ' HU', a[0] + 6, z[1] + 16, { size: 11, color: BL.css('--screen-dim'), halo: false });
+      const n = OWN.img.n, dx = OWN.img.dx;
+      V.wlS.appendChild(document.createTextNode('Standard deviation in 5 × 5 pixels'));
+      V.pS.set({ image: { v: OWN.noise, nx: n, ny: n, dx: dx, dy: dx, stamp: ++V.stamp }, plot: null, map: 'hot', unit: 'cm', valueUnit: 'HU', min: 0, max: 40, roi: null, format: v => fmt.fix(v, 0) });
       return;
     }
-    if (!m) { S.text('Scan to see the sinogram', S.w / 2, S.h / 2, { align: 'center', color: BL.css('--screen-dim') }); return; }
-    const a = S.toScreen(0, 0), z = S.toScreen(m.ndet, m.nproj);
-    c.imageSmoothingEnabled = false; c.drawImage(V.sbuf, a[0], a[1], z[0] - a[0], z[1] - a[1]);
-    if (m.mark >= 0) { c.fillStyle = BL.css('--lamp'); const y = S.toScreen(0, m.mark)[1]; c.fillRect(a[0], y, z[0] - a[0], 2); }
-    const col = BL.css('--screen-dim');
-    S.text('detector element', (a[0] + z[0]) / 2, z[1] + 17, { size: 11, align: 'center', color: col, halo: false });
-    S.text('0°', a[0] - 6, a[1] + 8, { size: 11, align: 'right', color: col, halo: false }); S.text('360°', a[0] - 6, z[1], { size: 11, align: 'right', color: col, halo: false });
-    S.text('angle', a[0] - 6, (a[1] + z[1]) / 2, { size: 11, align: 'right', color: col, halo: false });
-    S.text('0', a[0], z[1] + 5, { size: 11, align: 'center', baseline: 'top', color: col, halo: false }); S.text(String(m.ndet), z[0], z[1] + 5, { size: 11, align: 'center', baseline: 'top', color: col, halo: false });
+    const nd = m ? m.ndet : V.st.ndet, np = m ? m.nproj : V.st.nproj;
+    V.wlS.appendChild(h('b', { text: np + ' × ' + nd })); V.wlS.appendChild(document.createTextNode('  line integral, −ln(I/I₀)'));
+    V.pS.set({ image: { v: V.sv || new Float32Array(nd * np), nx: nd, ny: np, dx: 1, dy: 1, x0: 0.5, y0: 0.5, stamp: ++V.stamp }, map: 'gray', min: 0, max: m ? m.max : 1, valueUnit: '', format: v => fmt.fix(v, 1),
+      plot: { x: { label: 'Detector element', ticks: [[0, '0'], [0.5, String(nd / 2)], [1, String(nd)]] }, y: { label: 'Gantry angle', ticks: [[0, '0°'], [0.5, '180°'], [1, '360°']] } },
+      roi: m && m.mark >= 0 ? [{ x: nd / 2, y: m.mark + 0.5, w: nd, h: Math.max(1, np / 200) }] : null });
+  }
+  function saySino() {
+    const m = V && V.smeta;
+    if (V && V.src === 'own' && OWN.img) return 'Noise map of your image: the standard deviation of the CT numbers in 5 by 5 pixels, from 0 to 40 HU.';
+    if (!m) return 'Sinogram. No projections yet.';
+    return 'Sinogram: detector element across, gantry angle down from 0 to 360 degrees; ' + m.rows + ' of ' + m.nproj + ' projections of ' + m.ndet + ' elements. Bright is a large line integral, up to ' + fmt.fix(m.max, 1) + '.' + (m.mark >= 0 ? ' Projection ' + (m.mark + 1) + ' is marked.' : '');
   }
 
-  // ---------- the image stage ----------
-  function drawImage(c, S) {
-    const st = V.st, img = curImg(), own = V.src === 'own' && OWN.img;
-    if (!img) { S.text(V.job ? 'Scanning…' : 'No image yet', S.w / 2, S.h / 2, { align: 'center', color: BL.css('--screen-dim') }); return; }
-    const n = img.n;
-    if (V.buf.width !== n || V.buf.height !== n) { V.buf.width = n; V.buf.height = n; V.bid = null; }
-    const bc = V.buf.getContext('2d');
-    if (!V.bid) V.bid = bc.createImageData(n, n);
-    const d = V.bid.data, lo = st.wl - st.ww / 2, k = 255 / Math.max(1, st.ww), a = img.hu;
-    for (let i = 0, o = 0; i < n * n; i++, o += 4) { const g = (a[i] - lo) * k; d[o] = d[o + 1] = d[o + 2] = g; d[o + 3] = 255; }
-    bc.putImageData(V.bid, 0, 0);
-    const p0 = S.toScreen(img.cx - img.fov / 2, img.cy + img.fov / 2), p1 = S.toScreen(img.cx + img.fov / 2, img.cy - img.fov / 2);
-    c.save(); c.imageSmoothingEnabled = n > (p1[0] - p0[0]) / 3; c.drawImage(V.buf, p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]); c.restore();
-    const ph = V.sino && V.sino.phantom, dim = BL.css('--screen-dim');
-    c.lineWidth = 1.5;
-    if (!own && st.labels && ph && ph.inserts && (st.tab === 'quality' || st.tab === 'cal')) {
-      c.strokeStyle = BL.css('--ss3'); c.setLineDash([3, 3]);
-      ph.inserts.forEach((q, i) => { const p = S.toScreen(q.x, q.y), r = S.len(0.6 * q.r); c.beginPath(); c.arc(p[0], p[1], r, 0, 6.2832); c.stroke(); S.text(String(i + 1), p[0], p[1] - S.len(q.r) - 4, { size: 11, align: 'center', color: BL.css('--ss3') }); });
-      c.setLineDash([]);
-    }
-    if (own && st.labels) OWN.rois.forEach((q, i) => { const p = S.toScreen(q.x, q.y); c.strokeStyle = BL.css('--ss3'); c.setLineDash([3, 3]); c.beginPath(); c.arc(p[0], p[1], Math.max(2, S.len(q.r)), 0, 6.2832); c.stroke(); c.setLineDash([]); S.text(String(i + 1), p[0], p[1] - S.len(q.r) - 4, { size: 11, align: 'center', color: BL.css('--ss3') }); });
-    c.strokeStyle = BL.css('--lamp');
-    if (st.tool === 'profile') { const y = S.toScreen(0, st.py)[1]; c.beginPath(); c.moveTo(p0[0], y); c.lineTo(p1[0], y); c.stroke(); }
-    else { const p = S.toScreen(st.rx, st.ry); c.beginPath(); c.arc(p[0], p[1], Math.max(2, S.len(st.rr)), 0, 6.2832); c.stroke(); }
-    S.scaleBar({ x: 14, y: S.h - 12 });
-    S.colorBar(U.colormap('gray'), { x: S.w - 44, y: 26, w: 12, h: Math.max(80, S.h - 80), min: lo, max: lo + st.ww, ticks: [lo, st.wl, lo + st.ww].map(v => Math.round(v)), label: 'HU' });
-    S.text('W ' + Math.round(st.ww) + '  L ' + Math.round(st.wl), p0[0] + 8, p0[1] + 16, { size: 12, mono: true });
-    c.fillStyle = dim;
+  // ---------- the image ----------
+  // The pane draws an image of values with its rows running down the screen, so the page's y (up) is given to it with its sign turned.
+  // Zooming shows a smaller square of whole pixels, so an enlarged image is still the image and not a blur of it.
+  function windowOf(img) {
+    const n = img.n, m = Math.max(16, Math.min(n, Math.round(n / V.zoom.k))), dx = img.dx, lim = a => Math.max(0, Math.min(n - m, a));
+    const i0 = lim(Math.round((V.zoom.x - img.cx) / dx + n / 2 - m / 2)), j0 = lim(Math.round(n / 2 - (V.zoom.y - img.cy) / dx - m / 2));
+    let v = img.hu;
+    if (m < n) { v = new Float32Array(m * m); for (let j = 0; j < m; j++) v.set(img.hu.subarray((j0 + j) * n + i0, (j0 + j) * n + i0 + m), j * m); }
+    return { v: v, nx: m, ny: m, dx: dx, dy: dx, x0: img.cx + (i0 + 0.5 - n / 2) * dx, y0: -(img.cy + (n / 2 - 0.5 - j0) * dx) };
   }
-  function placeAt(p, ev) {
+  function showImage() {
+    if (!V || !V.pI) return;
+    const st = V.st, img = curImg();
+    let im;
+    if (img) im = V.win = windowOf(img);
+    else { const r = recOf(st), n = 64; V.win = null; im = { v: V.blank || (V.blank = new Float32Array(n * n).fill(-1e4)), nx: n, ny: n, dx: r.fov / n, dy: r.fov / n, x0: r.cx - r.fov / 2 + r.fov / n / 2, y0: -r.cy - r.fov / 2 + r.fov / n / 2 }; }
+    im.stamp = ++V.stamp;
+    const w = im.nx * im.dx, roi = st.tool === 'profile' ? { x: im.x0 - im.dx / 2 + w / 2, y: -st.py, w: w, h: im.dx * 0.3 } : { x: st.rx, y: -st.ry, r: st.rr };
+    V.pI.set({ image: im, W: st.ww, L: st.wl, roi: [roi] });
+  }
+  function zoomTo(k, x, y) {
+    if (!curImg()) return;
+    k = Math.max(1, Math.min(8, k)); if (k < 1.05) k = 1;
+    V.zoom = { k: k, x: x === undefined ? V.st.rx : x, y: y === undefined ? (V.st.tool === 'profile' ? V.st.py : V.st.ry) : y, of: V.zoom.of };
+    showImage();
+  }
+  // a mark moved out of an enlarged image brings the image with it
+  function follow() {
+    const w = V.win, st = V.st; if (!w || V.zoom.k === 1) return;
+    const x = st.tool === 'profile' ? V.zoom.x : st.rx, y = st.tool === 'profile' ? st.py : st.ry, L = w.nx * w.dx, x0 = w.x0 - w.dx / 2, y1 = -(w.y0 - w.dy / 2);
+    if (st.tool === 'profile' ? y > y1 || y < y1 - L : x < x0 || x > x0 + L || y > y1 || y < y1 - L) { V.zoom.x = x; V.zoom.y = y; }
+  }
+  // the numbered inserts (Image quality and Calibration) and the regions of your own table, over the image
+  function drawMarks(S) {
+    if (!V || !V.win || !V.st.labels) return;
+    const st = V.st, own = V.src === 'own' && OWN.img, ph = V.sino && V.sino.phantom, w = V.win;
+    const list = own ? OWN.rois.map(q => [q.x, q.y, q.r, q.r]) : ph && ph.inserts && (st.tab === 'quality' || st.tab === 'cal') ? ph.inserts.map(q => [q.x, q.y, 0.6 * q.r, q.r]) : [];
+    if (!list.length) return;
+    let a0, a1; try { a0 = S.toScreen(w.x0 - w.dx / 2, w.y0 - w.dy / 2); a1 = S.toScreen(w.x0 + (w.nx - 0.5) * w.dx, w.y0 + (w.ny - 0.5) * w.dy); } catch (e) { return; }      // no size yet
+    const per = (a1[0] - a0[0]) / (w.nx * w.dx);      // screen pixels a centimetre
+    const put = (tag, a, t) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); if (t) e.textContent = t; S.over.appendChild(e); };
+    list.forEach((q, i) => {
+      const p = S.toScreen(q[0], -q[1]);
+      if (p[0] < a0[0] || p[0] > a1[0] || p[1] < a0[1] || p[1] > a1[1]) return;
+      put('circle', { class: 'ct-mark', cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: Math.max(2, q[2] * per).toFixed(1) });
+      put('text', { class: 'ct-mark-n', x: p[0].toFixed(1), y: Math.max(a0[1] + U.px(12), p[1] - q[3] * per - 4).toFixed(1), 'text-anchor': 'middle' }, String(i + 1));
+    });
+  }
+  function sayImage() {
+    const st = V && V.st, img = V && curImg(); if (!st) return '';
+    if (!img) return V.job ? 'Reconstructed CT image. Scanning: no image yet.' : 'Reconstructed CT image. No image yet.';
+    const own = V.src === 'own' && OWN.img, r = V.roi || {};
+    return (own ? 'Your phantom image, ' : (PH[st.phantom] || PH.water).name + ', ') + img.n + ' by ' + img.n + ' pixels, shown from ' + hu0(st.wl - st.ww / 2) + ' to ' + hu0(st.wl + st.ww / 2) + ' HU' + (V.zoom.k > 1 ? ', zoomed in ' + fmt.fix(V.zoom.k, 1) + ' times' : '') + '. '
+      + (st.tool === 'profile' ? 'Profile line at y ' + sgn(st.py, 1) + ' cm.' : 'Region of ' + fmt.fix(st.rr, 1) + ' cm radius at x ' + sgn(st.rx, 1) + ', y ' + sgn(st.ry, 1) + ' cm' + (isFinite(r.mean) ? ': mean ' + hu0(r.mean) + ' HU.' : '.'));
+  }
+  // where a pointer event is on the image, in the page's own centimetres (y up)
+  function pointAt(ev) { const S = V.pI.image, b = S.host.getBoundingClientRect(), p = S.toWorld(ev.clientX - b.left, ev.clientY - b.top); return [p[0], -p[1]]; }
+  function placeAt(p) {
     const st = V.st;
-    if (st.tool === 'roi') { st.rx = +p[0].toFixed(2); st.ry = +p[1].toFixed(2); } else st.py = +p[1].toFixed(2);
-    syncView(); V.stI.redraw(); measure();
+    if (st.tool === 'profile') st.py = +p[1].toFixed(2); else { st.rx = +p[0].toFixed(2); st.ry = +p[1].toFixed(2); }
+    syncView(); measure(); showImage();
   }
   let drag = null;
-  function onPointer(kind, p, ev, px) {
-    const st = V.st, img = curImg();
+  function onPointer(kind, q, ev) {
+    if (!V) return false;
+    const st = V.st, img = curImg(), p = [q[0], -q[1]];
     if (kind === 'down') {
       if (!img) return false;
-      if (st.tool === 'wl' || ev.shiftKey) { drag = { x: px[0], y: px[1], ww: st.ww, wl: st.wl, wl_mode: true }; return true; }
-      drag = { tool: true }; placeAt(p, ev); return true;
+      if (st.tool === 'wl' || ev.shiftKey) { drag = { x: ev.clientX, y: ev.clientY, ww: st.ww, wl: st.wl, wl_mode: true }; return true; }
+      // a finger may be scrolling the page: its tap places the mark when it lifts
+      if (ev.pointerType === 'touch') { drag = { tap: true, x: ev.clientX, y: ev.clientY, p: p }; return true; }
+      drag = { tool: true }; placeAt(p); return true;
     }
     if (kind === 'move' && drag) {
-      if (drag.wl_mode) { const k = Math.max(1, drag.ww / 200); st.ww = Math.max(10, Math.round(drag.ww + (px[0] - drag.x) * k * 2)); st.wl = Math.round(drag.wl + (px[1] - drag.y) * k * 2); syncView(); V.stI.redraw(); if (V.vol3d) V.vol3d.update(); return true; }
-      placeAt(p, ev); return true;
+      if (drag.wl_mode) { const k = Math.max(1, drag.ww / 200); st.ww = Math.max(10, Math.round(drag.ww + (ev.clientX - drag.x) * k * 2)); st.wl = Math.round(drag.wl + (ev.clientY - drag.y) * k * 2); syncView(); showImage(); if (V.vol3d) V.vol3d.update(); return true; }
+      if (!drag.tap) placeAt(p);
+      return true;
     }
-    if (kind === 'up' && drag) { drag = null; save(); renderTab(); return true; }
-    if (kind === 'hover' || kind === 'move') { if (img) { const s = hu(img, p[0], p[1], 0); V.probe.textContent = 'x ' + fmt.fix(p[0], 1) + ' cm, y ' + fmt.fix(p[1], 1) + ' cm: ' + hu0(s.mean) + ' HU'; } }
+    if (kind === 'up' && drag) {
+      const d = drag; drag = null;
+      if (d.tap) { if (ev.type !== 'pointerup' || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 10) return true; placeAt(d.p); }
+      save(); measure(); renderTab(); return true;
+    }
+    if (kind === 'leave') { showProbe(null); return false; }
+    if (kind === 'hover' && img) { const s = hu(img, p[0], p[1], 0); showProbe(isFinite(s.mean) ? 'x ' + sgn(p[0], 1) + ' cm, y ' + sgn(p[1], 1) + ' cm: ' + hu0(s.mean) + ' HU' : null); }
     return false;
   }
+  // the reading under the pointer stands in the status line while the pointer is on the image and nothing runs
+  function showProbe(t) { const on = !!t && !V.job; V.probe.textContent = on ? t : ''; V.probe.hidden = !on; V.status.hidden = on; }
   function onKey(ev) {
+    if (!V || ev.ctrlKey || ev.metaKey || ev.altKey) return false;
+    if (ev.key === '+' || ev.key === '=') { zoomTo(V.zoom.k * 1.25); return true; }
+    if (ev.key === '-') { zoomTo(V.zoom.k * 0.8); return true; }
+    if (ev.key === '0') { zoomTo(1); return true; }
     const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[ev.key]; if (!k) return false;
     const st = V.st, stp = ev.shiftKey ? 1 : 0.2;
-    if (st.tool === 'roi') { st.rx = +(st.rx + k[0] * stp).toFixed(2); st.ry = +(st.ry + k[1] * stp).toFixed(2); } else st.py = +(st.py + k[1] * stp).toFixed(2);
-    save(); syncView(); V.stI.redraw(); measure(); return true;
+    if (st.tool === 'wl') { const q = (ev.shiftKey ? 5 : 1) * Math.max(1, Math.round(st.ww / 50)); st.ww = Math.max(10, st.ww + k[0] * q); st.wl += k[1] * q; if (V.vol3d) V.vol3d.update(); }
+    else if (st.tool === 'roi') { st.rx = +(st.rx + k[0] * stp).toFixed(2); st.ry = +(st.ry + k[1] * stp).toFixed(2); } else st.py = +(st.py + k[1] * stp).toFixed(2);
+    save(); syncView(); follow(); measure(); showImage(); return true;
   }
 
   // ---------- region of interest and profile ----------
+  // what the region sits on, in the model's own words: the last shape painted over its centre (the phantom at rest)
+  function whereIs(st) {
+    const at = Math.hypot(st.rx, st.ry) < 0.05 ? 'at the centre' : 'at x ' + sgn(st.rx, 1) + ', y ' + sgn(st.ry, 1) + ' cm';
+    if (V.src === 'own' && OWN.img) return at.charAt(0).toUpperCase() + at.slice(1);
+    let m = 'air';
+    for (const q of phantom(st.phantom, st).shapes) { const r = (q.rot || 0) * Math.PI / 180, x = st.rx - q.x, y = st.ry - q.y, u = (x * Math.cos(r) + y * Math.sin(r)) / q.a, w = (y * Math.cos(r) - x * Math.sin(r)) / q.b; if (q.t === 0 ? u * u + w * w <= 1 : Math.abs(u) <= 1 && Math.abs(w) <= 1) m = q.m; }
+    return MDEF[m].name + ', ' + at;
+  }
   function measure() {
     if (!V || !V.t) return;
     const st = V.st, img = curImg();
     const s = img ? hu(img, st.rx, st.ry, st.rr) : { mean: NaN, sd: NaN, n: 0 };
     V.roi = s;
-    V.t.mean.update({ value: isFinite(s.mean) ? hu0(s.mean) : null }); V.t.sd.update({ value: isFinite(s.sd) ? fmt.fix(s.sd, 1) : null, sub: s.n ? fmt.int(s.n) + ' pixels' : '' }); V.t.area.update({ value: img ? fmt.sig(s.n * img.dx * img.dx, 3) : null });
-    const y = st.tool === 'profile' ? st.py : st.ry, pts = img ? profile(img, y) : [];
-    V.charts.prof.set({ x: { label: 'Position across the image (cm)', name: 'x', unit: 'cm' }, y: { label: 'CT number (HU)', unit: 'HU', min: Math.min(st.wl - st.ww / 2, -50), max: st.wl + st.ww / 2 },
-      series: [{ name: 'Profile at y = ' + fmt.fix(y, 1) + ' cm', color: '--s1', pts: pts.map(p => [p[0], Math.max(st.wl - st.ww / 2, Math.min(st.wl + st.ww / 2, p[1]))]) }], legendAlways: true, label: 'CT number along a horizontal line', empty: 'Scan to see a profile.' });
+    V.t.mean.update({ value: isFinite(s.mean) ? hu0(s.mean) : null, sub: whereIs(st) }); V.t.sd.update({ value: isFinite(s.sd) ? fmt.fix(s.sd, 1) : null, sub: s.n ? fmt.int(s.n) + ' pixels' : 'in the region' }); V.t.area.update({ value: img ? fmt.sig(s.n * img.dx * img.dx, 3) : null, sub: 'circle, radius ' + fmt.fix(st.rr, 1) + ' cm' });
+    profiles();
+  }
+  // the line profile, where it is in sight: on the stage, and in its panel while the Profile tool is chosen and the stage shows a topic's curve
+  function profiles() {
+    const st = V.st, on = profOnStage(), below = st.tool === 'profile' && !on;
+    V.profPanel.hidden = !below;
+    if (on) V.charts.main.set(profileOf('--ss1'));
+    if (below) V.charts.prof.set(profileOf('--s1'));
+  }
+  function profileOf(color) {
+    const st = V.st, img = curImg(), y = st.tool === 'profile' ? st.py : st.ry, pts = img ? profile(img, y) : [], lo = st.wl - st.ww / 2, hi = st.wl + st.ww / 2;
+    return { x: { label: 'Position across the image (cm)', name: 'x', unit: 'cm' }, y: { label: 'CT number (HU)', unit: 'HU', min: Math.min(lo, -50), max: hi },
+      series: [{ name: 'Profile at y = ' + sgn(y, 1) + ' cm', color: color, pts: pts.map(p => [p[0], Math.max(lo, Math.min(hi, p[1]))]) }], legendAlways: true, label: 'CT number along a horizontal line', empty: 'Scan to see a profile.' };
   }
 
   // ---------- the tabs ----------
   function renderTab() {
     if (!V) return;
     const st = V.st, box = V.panel;
-    for (const k of Object.keys(V.charts)) if (k !== 'prof') { V.charts[k].destroy(); delete V.charts[k]; }
+    for (const k of Object.keys(V.charts)) if (k !== 'prof' && k !== 'main') { V.charts[k].destroy(); delete V.charts[k]; }
     V.tabs.value = st.tab;
     BL.clear(box);
+    V.cSrc.hidden = !(OWN.img || st.tab === 'own');      // the choice of image is there once there are two to choose from
     ({ setup: tabSetup, quality: tabQuality, cal: tabCal, dose: tabDose, own: tabOwn }[st.tab] || tabSetup)(box);
-    V.stI.redraw();
+    profiles();
+    // the set-up's own note leads the Scanner topic and follows the topic the set-up opens on; elsewhere it is not about what is shown
+    const p = PRESETS.find(x => x.id === st.preset) || PRESETS[0], scan = st.tab === 'setup', own = (p.set.tab || 'setup') === st.tab;
+    V.noteBox.hidden = !scan && !own;
+    for (const M of [V.vol3d, V.room3d]) if (M) M.el.hidden = !scan;      // the words and the lists of the two 3D views: under Scanner, so that a topic's page is its own
+    V.wb.panels.insertBefore(V.noteBox, scan ? V.panel : V.profPanel);
+    showImage();
   }
   const chart = (key, box, opts) => (V.charts[key] = new BL.Chart(box, opts || { aspect: 0.6, maxH: 300, minH: 190 }));
-  const sub = (title, kids, id) => h('div', { class: 'ct-sub', id: id || null }, title ? h('h4', { text: title }) : null, kids);
+  // one part of the open topic: a panel of its own; o.span 'all' gives it the whole width
+  const sub = (title, kids, o) => U.panel(title, kids, Object.assign({ id: 'ct-p-' + U.safeId(title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)) }, o));
+  const WIDE = { span: 'all' };
+  // detail that is there on request: a table of a chart's values, the words about a view
+  // (opened, it stays open when the topic is drawn again)
+  const fold = (title, kids, id) => { const d = U.group(title, kids, { id: id, collapsible: true, open: !!V.folds[id] }), me = V; d.addEventListener('toggle', () => { me.folds[id] = d.open; }); return d; };
   const note = t => h('p', { class: 'small dim', text: t });
 
   function tabSetup(box) {
     const st = V.st, sp = spectrum(st.kvp, st.filt);
-    box.appendChild(RO([['Mean photon energy', fmt.fix(sp.meanE, 1), 'keV'], ['Half-value layer', fmt.fix(sp.hvl, 1), 'mm Al'], ['K lines, share of photons', fmt.fix(100 * sp.kshare, 1), '%']]));
-    const sb = h('div'); box.appendChild(sub('Spectrum before and after 30 cm of water', [sb, note('Kramers’ law with approximate tungsten K lines near 59 and 67 keV, after the aluminium filter. A thinner slice or a finer detector collects fewer photons per reading, so more noise. The scanner controls are in the rail on the left.')]));
+    box.appendChild(sub('Spectrum before and after 30 cm of water', [RO([['Mean photon energy', fmt.fix(sp.meanE, 1), 'keV'], ['Half-value layer', fmt.fix(sp.hvl, 1), 'mm Al'], ['K lines, share of photons', fmt.fix(100 * sp.kshare, 1), '%']]), h('div', { class: 'row' }, U.button({ id: 'ct-spec-show', label: 'Show the spectrum on the stage', icon: 'chart', kind: 'quiet', size: 'small', onClick: () => { if (V.st.tool === 'profile') set({ tool: 'roi' }, 'view'); V.panes.show(PANE.chart); } })), note('Kramers’ law with approximate tungsten K lines near 59 and 67 keV, after the aluminium filter. A thinner slice or a finer detector collects fewer photons per reading, so more noise. The scanner controls are under Set up.')], WIDE));
     const mu = matTable(sp.E), W = MIDX.water * sp.E.length, bins = (L) => { const o = []; let mx = 0; const v = []; for (let i = 0; i < sp.NB; i++) { v.push(sp.n[i] * Math.exp(-mu[W + i] * L) / sp.binW); } for (let i = sp.NB; i < sp.keV.length; i++) { const b = Math.min(sp.NB - 1, Math.floor((sp.keV[i] - 10) / sp.binW)); v[b] += sp.n[i] * Math.exp(-mu[W + i] * L) / sp.binW; } for (const x of v) if (x > mx) mx = x; for (let i = 0; i < sp.NB; i++) o.push([10 + (i + 0.5) * sp.binW, v[i] / mx]); return o; };
-    chart('spec', sb, { aspect: 0.5, maxH: 260, minH: 170 }).set({ x: { label: 'Photon energy (keV)', name: 'energy', unit: 'keV', min: 0, max: 140 }, y: { label: 'Photons per keV, each scaled to its peak', min: 0 },
-      series: [{ name: 'Leaving the filter', color: '--s1', type: 'step', pts: bins(0) }, { name: 'Behind 30 cm of water', color: '--s2', type: 'step', dash: [5, 3], pts: bins(30) }], legendAlways: true, label: 'X-ray spectrum before and after 30 cm of water' });
+    if (!profOnStage()) V.charts.main.set({ x: { label: 'Photon energy (keV)', name: 'energy', unit: 'keV', min: 0, max: 140 }, y: { label: 'Photons per keV, each scaled to its peak', min: 0 },
+      series: [{ name: 'Leaving the filter', color: '--ss1', type: 'step', pts: bins(0) }, { name: 'Behind 30 cm of water', color: '--ss4', type: 'step', dash: [5, 3], pts: bins(30) }], legendAlways: true, label: 'X-ray spectrum before and after 30 cm of water' });
   }
 
   function startSeries() {
     if (!V.sino || !V.img || V.job) return;
     const st = V.st, dx = V.img.dx, n = 96;
     V.series = { list: [25, 50, 100, 200, 400, 800], i: 0, out: [], rec: { n: n, fov: n * dx, cx: st.rx, cy: st.ry, kernel: st.kernel, bhc: st.bhc, mar: false }, r: Math.min(st.rr, 0.42 * n * dx) };
+    const by = BL.$('ct-noise-run'); V.hadNoise = !!by && document.activeElement === by;
     V.status.textContent = 'Measuring noise against mAs…';
+    V.wb.busy(true, { label: 'Noise measurement', value: 0, max: V.series.list.length, by: by || undefined });
     kick();
   }
   function seriesStep() {
     const q = V.series, st = V.st;
     if (q.i < q.list.length) {
       const mas = q.list[q.i++];
+      V.wb.busy(true, { value: q.i, max: q.list.length });
       applyNoise(V.sino, { mas: mas, noise: true, seed: 100 + q.i });
       q.out.push([mas, hu(reconstruct(V.sino, q.rec), st.rx, st.ry, q.r).sd]);
       return true;
@@ -1053,31 +1224,34 @@
     applyNoise(V.sino, acqOf(st));                           // put the scan back as it was
     V.noisePts = q.out; V.series = null;
     V.status.textContent = 'Noise measured at ' + q.out.length + ' settings.';
+    V.wb.busy(false, { done: false }); BL.calmL2.say(V.status.textContent);      // its result stands in the topic, not in the strip
     renderTab();
+    if (V.hadNoise) { const b = BL.$('ct-noise-run'); if (b) b.focus(); }
     return false;
   }
   function tabQuality(box) {
     const st = V.st, img = V.img, ph = V.sino && V.sino.phantom;
-    const nb = h('div'), pts = V.noisePts, outs = h('div');
+    // one of the two curves stands on the stage: the MTF where the phantom has a wire, else the noise
+    const wired = !!(ph && ph.wire && V.sino && !V.job), nb = wired ? h('div') : null, pts = V.noisePts, outs = h('div'), c1 = wired ? '--s1' : '--ss1', c2 = wired ? '--s2' : '--ss4';
     box.appendChild(sub('Noise against mAs', [h('div', { class: 'row' }, U.button({ id: 'ct-noise-run', label: 'Measure in the region of interest', icon: 'chart', onClick: startSeries })), nb, outs,
       note('The same projections are given fresh quantum noise at six mAs settings and the region of interest is reconstructed each time. Put the region in something uniform. Photon statistics predict a slope of −0.5 on these logarithmic axes.')]));
     const series = [];
     if (pts) {
       const lf = line(pts.map(p => [Math.log(p[0]), Math.log(p[1])])), ref = pts[pts.length - 1];
-      series.push({ name: 'Measured', color: '--s1', pts: pts, width: 2.4, markers: true });
-      series.push({ name: '1 / √mAs through the last point', color: '--s2', dash: [5, 3], pts: pts.map(p => [p[0], ref[1] * Math.sqrt(ref[0] / p[0])]) });
+      series.push({ name: 'Measured', color: c1, pts: pts, width: 2.4, markers: true });
+      series.push({ name: '1 / √mAs through the last point', color: c2, dash: [5, 3], pts: pts.map(p => [p[0], ref[1] * Math.sqrt(ref[0] / p[0])]) });
       outs.appendChild(RO([['Fitted slope', fmt.fix(lf.b, 2), '', 'photon statistics: −0.50'], ['SD at ' + pts[0][0] + ' mAs', fmt.fix(pts[0][1], 1), 'HU'], ['SD at ' + ref[0] + ' mAs', fmt.fix(ref[1], 1), 'HU']]));
     }
-    chart('noise', nb).set({ x: { label: 'Tube current × time (mAs)', name: 'mAs', unit: 'mAs', log: true, min: 20, max: 1000 }, y: { label: 'Standard deviation (HU)', unit: 'HU', log: true, decades: 2 }, series: series, legendAlways: true, label: 'Noise against mAs', empty: 'Press Measure to fill this in.' });
-    const mb = h('div'), mo = h('div'), wc = sub('Wire response and MTF', [mb, mo]);
+    (wired ? chart('noise', nb) : V.charts.main).set({ x: { label: 'Tube current × time (mAs)', name: 'mAs', unit: 'mAs', log: true, min: 20, max: 1000 }, y: { label: 'Standard deviation (HU)', unit: 'HU', log: true, decades: 2 }, series: series, legendAlways: true, label: 'Noise against mAs', empty: wired ? 'Press Measure to fill this in.' : 'Press “Measure in the region of interest” under the pictures.' });
+    const mb = wired ? null : h('div', { class: 'stack' }), mo = h('div'), wn = h('div'), wc = sub('Wire response and MTF', [mb, mo, wn]);
     box.appendChild(wc);
-    if (ph && ph.wire && V.sino && !V.job) {
+    if (wired) {
       if (!V.mtf) V.mtf = wire(V.sino, recOf(st), ph.wire.x, ph.wire.y, ph.wire.dia);
       const m = V.mtf;
-      chart('mtf', mb).set({ x: { label: 'Spatial frequency (line pairs per cm)', name: 'frequency', unit: 'lp/cm', min: 0, max: Math.min(20, 1.6 * m.nyq) }, y: { label: 'MTF', min: 0, max: 1.6 }, series: [{ name: 'MTF from the wire', color: '--s1', pts: m.mtf }],
+      V.charts.main.set({ x: { label: 'Spatial frequency (lp/cm)', name: 'frequency', unit: 'lp/cm', min: 0, max: Math.min(20, 1.6 * m.nyq) }, y: { label: 'MTF', min: 0, max: 1.6 }, series: [{ name: 'MTF from the wire', color: '--ss1', pts: m.mtf }],
         marks: [{ x: m.nyq, label: 'detector Nyquist' }, { x: m.f50, label: '50%' }, { x: m.f10, label: '10%' }], label: 'Modulation transfer function from the wire' });
       mo.appendChild(RO([['MTF 50%', fmt.fix(m.f50, 1), 'lp/cm'], ['MTF 10%', fmt.fix(m.f10, 1), 'lp/cm'], ['Line spread, FWHM', fmt.fix(m.fwhm, 2), 'mm'], ['Peak above water', hu0(m.peak), 'HU']]));
-      wc.appendChild(note('A 2.6 cm patch around the 0.3 mm wire is reconstructed on 0.2 mm pixels with the current kernel; the rows are summed into a line spread function and its Fourier transform, corrected for the size of the wire, is the MTF. Noise lifts the tail: use a high mAs or switch the noise off.'));
+      wn.appendChild(note('A 2.6 cm patch around the 0.3 mm wire is reconstructed on 0.2 mm pixels with the current kernel; the rows are summed into a line spread function and its Fourier transform, corrected for the size of the wire, is the MTF. Noise lifts the tail: use a high mAs or switch the noise off.'));
     } else {
       mb.appendChild(h('p', { class: 'small muted', text: V.job ? 'Scanning…' : 'This needs the wire in the resolution phantom.' }));
       if (!V.job) mb.appendChild(U.button({ id: 'ct-mtf-load', label: 'Load the resolution phantom', onClick: () => usePreset('resolution') }));
@@ -1085,12 +1259,12 @@
     const rows = [];
     if (img && ph && ph.inserts && !V.job) ph.inserts.forEach((q, i) => { const s = hu(img, q.x, q.y, 0.6 * q.r), e = expectedHU(q.m, st.kvp, st.filt, 20); rows.push([(i + 1) + '  ' + q.name, fmt.fix(red(q.m), 3), hu0(e), hu0(s.mean), isFinite(s.sd) ? fmt.fix(s.sd, 1) : '–', hu0(s.mean - e)]); });
     box.appendChild(sub('CT numbers of the inserts', [rows.length ? mkTable(['Region', 'Rel. electron density', 'Nominal HU', 'Measured HU', 'SD (HU)', 'Difference (HU)'], rows, 'ct-inserts') : h('p', { class: 'small muted', text: 'Scan a phantom to fill this in.' }),
-      note('Nominal: a thin sample of the material behind 20 cm of water in this beam, as a water-corrected scanner reads it. The measured value also depends on where the insert sits and how big the phantom is, because the beam that reaches it has been hardened differently. Relative electron densities are typical values for these stand-in materials.')]));
+      note('Nominal: a thin sample of the material behind 20 cm of water in this beam, as a water-corrected scanner reads it. The measured value also depends on where the insert sits and how big the phantom is, because the beam that reaches it has been hardened differently. Relative electron densities are typical values for these stand-in materials.')], WIDE));
   }
 
   function tabCal(box) {
     const st = V.st, img = V.img, ph = V.sino && V.sino.phantom, isEd = !!(ph && ph.ed && img && !V.job);
-    const b1 = h('div'), outs = h('div'), saved = BL.store.get('ctcal', null);
+    const outs = h('div'), saved = BL.store.get('ctcal', null);
     let fit = null, rows = [], pts = [];
     if (isEd) {
       ph.inserts.forEach((q, i) => { const s = hu(img, q.x, q.y, 0.6 * q.r); pts.push([s.mean, red(q.m)]); rows.push([(i + 1) + '  ' + q.name, fmt.fix(red(q.m), 3), hu0(s.mean), isFinite(s.sd) ? fmt.fix(s.sd, 1) : '–']); });
@@ -1098,26 +1272,26 @@
     }
     V.fit = fit;
     box.appendChild(sub('CT number to relative electron density', [
-      isEd ? null : h('div', { class: 'row' }, h('p', { class: 'small muted grow', text: V.job ? 'Scanning…' : 'The curve is built from a scan of the electron-density phantom.' }), V.job ? null : U.button({ id: 'ct-cal-scan', label: 'Scan the electron-density phantom', kind: 'primary', onClick: () => { const kv = V.st.kvp; usePreset('edphantom', true); V.st.kvp = kv; V.st.tab = 'cal'; save(); renderAll(); startScan(); } })),
-      b1, outs, rows.length ? mkTable(['Insert', 'Rel. electron density (typical)', 'Measured HU', 'SD (HU)'], rows, 'ct-cal-table') : null,
-      h('div', { class: 'row' }, U.button({ id: 'ct-cal-save', label: 'Save for the planning system', kind: 'primary', disabled: !fit, onClick: () => {
+      isEd ? null : h('div', { class: 'row' }, h('p', { class: 'small muted grow', text: V.job ? 'Scanning…' : 'The curve is built from a scan of the electron-density phantom.' }), V.job ? null : U.button({ id: 'ct-cal-scan', label: 'Scan the electron-density phantom', onClick: () => { const kv = V.st.kvp; usePreset('edphantom', true); V.st.kvp = kv; V.st.tab = 'cal'; save(); renderAll(); startScan(); } })),
+      outs, rows.length ? fold('The ' + rows.length + ' inserts', [mkTable(['Insert', 'Rel. electron density (typical)', 'Measured HU', 'SD (HU)'], rows, 'ct-cal-table')], 'ct-cal-rows') : null,
+      h('div', { class: 'row' }, U.button({ id: 'ct-cal-save', label: 'Save for the planning system', disabled: !fit, onClick: () => {
         if (!V.fit) return;
         BL.store.set('ctcal', { points: V.fit.points.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10000) / 10000]), kvp: V.st.kvp, when: new Date().toISOString(), measured: pts.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10000) / 10000]) });
         BL.toast('Calibration curve saved: ' + V.st.kvp + ' kV'); renderTab();
-      } }), h('span', { class: 'small muted', id: 'ct-cal-saved', text: saved && saved.points ? 'Saved: ' + saved.kvp + ' kV, ' + saved.points.length + ' points, ' + String(saved.when).slice(0, 10) + (saved.source ? ' (' + saved.source + ')' : '') + '.' : 'Nothing saved yet.' })),
-      note('The usual two-segment line: one straight line fitted through air, the lungs and the soft tissues, another through the bone-like inserts, joined where they cross. The curve belongs to one tube potential and one scanner; a planning system needs one for every tube potential in clinical use.')]));
+      } }), h('span', { class: 'small muted', id: 'ct-cal-saved', text: saved && saved.points ? 'Saved: ' + saved.kvp + ' kV, ' + saved.points.length + ' points, ' + localDay(saved.when) + (saved.source ? ' (' + saved.source + ')' : '') + '.' : 'Nothing saved yet.' })),
+      fold('How the curve is made', [note('The usual two-segment line: one straight line fitted through air, the lungs and the soft tissues, another through the bone-like inserts, joined where they cross. The curve belongs to one tube potential and one scanner; a planning system needs one for every tube potential in clinical use.')], 'ct-cal-how')]));
     const series = [];
     if (fit) {
-      series.push({ name: 'Inserts, measured at ' + st.kvp + ' kV', color: '--s1', pts: pts.slice().sort((a, b) => a[0] - b[0]), width: 1.2, markers: true });
-      series.push({ name: 'Two-segment fit', color: '--s2', dash: [6, 3], pts: fit.points, width: 2.4 });
+      series.push({ name: 'Inserts, measured at ' + st.kvp + ' kV', color: '--ss1', pts: pts.slice().sort((a, b) => a[0] - b[0]), width: 1.2, markers: true });
+      series.push({ name: 'Two-segment fit', color: '--ss4', dash: [6, 3], pts: fit.points, width: 2.4 });
       outs.appendChild(RO([['Lower slope', fmt.fix(1000 * fit.lower.b, 3), 'per 1000 HU'], ['Bone slope', fmt.fix(1000 * fit.upper.b, 3), 'per 1000 HU'], ['Segments join at', hu0(fit.knee), 'HU'], ['Largest misfit', fmt.fix(fit.resid, 3)]]));
     }
-    chart('cal', b1).set({ x: { label: 'CT number (HU)', name: 'CT number', unit: 'HU', min: -1100 }, y: { label: 'Relative electron density', min: 0 }, series: series, legendAlways: true, label: 'Relative electron density against CT number', empty: 'Scan the electron-density phantom to fill this in.' });
+    V.charts.main.set({ x: { label: 'CT number (HU)', name: 'CT number', unit: 'HU', min: -1100 }, y: { label: 'Relative electron density', min: 0 }, series: series, legendAlways: true, label: 'Relative electron density against CT number', empty: 'Scan the electron-density phantom to fill this in.' });
     const b2 = h('div'), cols = ['--s1', '--s2', '--s3', '--s4'], KV = [80, 100, 120, 140];
     box.appendChild(sub('How the bone end moves with tube potential', [b2,
-      mkTable(['Tube potential', 'Cortical bone (HU)', 'Trabecular bone-like (HU)', 'Lung, inhale (HU)'], KV.map(kv => [kv + ' kV', hu0(expectedHU('bone', kv, st.filt, 20)), hu0(expectedHU('trab', kv, st.filt, 20)), hu0(expectedHU('lungin', kv, st.filt, 20))]), 'ct-kv-table'),
-      note('Nominal CT numbers from the spectrum model (thin samples behind 20 cm of water). Calcium and phosphorus absorb by the photoelectric effect, which falls steeply with energy, so bone reads much higher at 80 kV than at 140 kV. Lung and soft tissue attenuate almost entirely by Compton scattering, like water, and stay put.')]));
-    chart('kv', b2).set({ x: { label: 'CT number (HU)', name: 'CT number', unit: 'HU', min: -1100 }, y: { label: 'Relative electron density', min: 0 },
+      fold('The values, and why they move', [mkTable(['Tube potential', 'Cortical bone (HU)', 'Trabecular bone-like (HU)', 'Lung, inhale (HU)'], KV.map(kv => [kv + ' kV', hu0(expectedHU('bone', kv, st.filt, 20)), hu0(expectedHU('trab', kv, st.filt, 20)), hu0(expectedHU('lungin', kv, st.filt, 20))]), 'ct-kv-table'),
+        note('Nominal CT numbers from the spectrum model (thin samples behind 20 cm of water). Calcium and phosphorus absorb by the photoelectric effect, which falls steeply with energy, so bone reads much higher at 80 kV than at 140 kV. Lung and soft tissue attenuate almost entirely by Compton scattering, like water, and stay put.')], 'ct-kv-rows')]));
+    chart('kv', b2, { aspect: 0.45, maxH: 180, minH: 160 }).set({ x: { label: 'CT number (HU)', name: 'CT number', unit: 'HU', min: -1100 }, y: { label: 'Relative electron density', min: 0 },
       series: KV.map((kv, i) => ({ name: kv + ' kV', color: cols[i], dash: i % 2 ? [5, 3] : null, pts: predictedCurve(kv, st.filt).points })), legendAlways: true, label: 'Calibration curves at four tube potentials' });
     const T = { bone: 'Cortical bone', dense: 'Dense bone-like', trab: 'Trabecular bone-like', lungin: 'Lung, inhale', lungex: 'Lung, exhale' };
     const curve = predictedCurve(st.sbCal, st.filt).points, huT = expectedHU(st.sbT, st.sbScan, st.filt, 20) + st.sbOff, L = Math.min(20, st.sbL);
@@ -1128,21 +1302,21 @@
       U.select({ id: 'ct-sb-t', label: '20 cm of water containing', items: Object.keys(T).map(k => [k, T[k]]), value: st.sbT, onChange: v => S({ sbT: v }) }),
       U.number({ id: 'ct-sb-l', label: 'Thickness of it', value: st.sbL, min: 0, max: 20, step: 0.5, unit: 'cm', onChange: v => S({ sbL: v }) }), U.number({ id: 'ct-sb-off', label: 'Offset of all CT numbers', value: st.sbOff, min: -200, max: 200, step: 5, unit: 'HU', onChange: v => S({ sbOff: v }) }),
       U.seg({ id: 'ct-sb-scan', label: 'Patient scanned at (kV)', items: KV.map(k => [k, String(k)]), value: st.sbScan, onChange: v => S({ sbScan: +v }) }), U.seg({ id: 'ct-sb-cal', label: 'Curve made at (kV)', items: KV.map(k => [k, String(k)]), value: st.sbCal, onChange: v => S({ sbCal: +v }) })),
-      h('div', { id: 'ct-sb-out' }, RO([['CT number of the tissue', hu0(huT), 'HU'], ['Density the curve gives', fmt.fix(redOf(curve, huT), 3)], ['True density', fmt.fix(red(st.sbT), 3)], ['True radiological path', fmt.fix(tru, 2), 'cm'], ['Path the plan uses', fmt.fix(est, 2), 'cm'], ['Error', (err >= 0 ? '+' : '−') + fmt.fix(Math.abs(err) * 10, 1), 'mm']])),
+      h('div', { id: 'ct-sb-out' }, RO([['CT number of the tissue', hu0(huT), 'HU'], ['Density the curve gives', fmt.fix(redOf(curve, huT), 3)], ['True density', fmt.fix(red(st.sbT), 3)], ['True radiological path', fmt.fix(tru, 2), 'cm'], ['Path the plan uses', fmt.fix(est, 2), 'cm'], ['Error', (Math.abs(err) < 0.005 ? '' : err > 0 ? '+' : '−') + fmt.fix(Math.abs(err) * 10, 1), 'mm']])),
       U.callout(Math.abs(err) > 0.2 ? 'warn' : 'note', h('p', { text: 'The plan uses a radiological path that is ' + fmt.fix(Math.abs(100 * err / tru), 1) + '% too ' + (err >= 0 ? 'long' : 'short') + '. ' + doseLine })),
-      note('Radiological path = sum of thickness × relative electron density. Nominal CT numbers and the two-segment curves from the spectrum model are used here, so the answer is immediate. Try bone scanned at 80 kV with a 120 kV curve, then lung: only tissues with a higher atomic number than water are sensitive to the tube potential.')]));
+      fold('How it is worked out', [note('Radiological path = sum of thickness × relative electron density. Nominal CT numbers and the two-segment curves from the spectrum model are used here, so the answer is immediate. Try bone scanned at 80 kV with a 120 kV curve, then lung: only tissues with a higher atomic number than water are sensitive to the tube potential.')], 'ct-sb-how')], WIDE));
   }
 
   function tabDose(box) {
-    const st = V.st, c = ctdi(st.kvp, st.filt, st.mas, st.body, st.pitch), b = h('div'), s = V.roi && isFinite(V.roi.sd) && V.img && st.noise && V.src !== 'own' ? V.roi.sd : NaN, S = v => set(v, 'view'), KV = [80, 100, 120, 140];
+    const st = V.st, c = ctdi(st.kvp, st.filt, st.mas, st.body, st.pitch), s = V.roi && isFinite(V.roi.sd) && V.img && st.noise && V.src !== 'own' ? V.roi.sd : NaN, S = v => set(v, 'view'), KV = [80, 100, 120, 140];
     box.appendChild(sub('Dose indices (typical values)', [h('div', { class: 'ct-two' }, U.seg({ id: 'ct-body', label: 'Phantom for CTDI', items: [['head', 'Head, 16 cm'], ['body', 'Body, 32 cm']], value: st.body, onChange: v => S({ body: v }) }), U.number({ id: 'ct-len', label: 'Scan length', value: st.len, min: 1, max: 200, step: 1, unit: 'cm', onChange: v => S({ len: v }) }), U.number({ id: 'ct-pitch', label: 'Pitch (helical)', value: st.pitch, min: 0.5, max: 2, step: 0.05, unit: '', onChange: v => S({ pitch: v }) })),
       RO([['CTDIvol', fmt.sig(c, 3), 'mGy', 'pitch ' + fmt.fix(st.pitch, 2)], ['DLP', fmt.sig(c * st.len, 3), 'mGy·cm'], ['Noise in your region', isFinite(s) ? fmt.fix(s, 1) : '–', 'HU'], ['Air kerma per mAs against 120 kV', fmt.fix(spectrum(st.kvp, st.filt).kerma / spectrum(120, 8).kerma, 2)]]),
       mkTable(['Tube potential', 'CTDIvol at ' + st.mas + ' mAs (mGy)', 'Relative'], KV.map(kv => [kv + ' kV', fmt.sig(ctdi(kv, st.filt, st.mas, st.body, st.pitch), 3), fmt.fix(ctdi(kv, st.filt, 100, st.body, st.pitch) / ctdi(120, st.filt, 100, st.body, st.pitch), 2)]), 'ct-ctdi-table'),
       note('Typical and approximate: ' + CTDI100.head + ' mGy per 100 mAs in the 16 cm head phantom and ' + CTDI100.body + ' mGy per 100 mAs in the 32 cm body phantom at 120 kV, pitch 1: this is the anchor of the dose scale, typical of a modern multi-slice scanner and not any product’s value. The X-ray imaging lab’s CT dosimetry tab is scaled to the same two numbers. mAs is per rotation; CTDIvol = CTDIw ÷ pitch, so the pitch above divides the value (pitch 1.5 gives two thirds). The values scale in proportion to mAs, and with tube potential and filtration as this model’s air kerma per mAs does. Real scanners differ, some by a factor of two: use the value the scanner reports and check it against a measurement. DLP = CTDIvol × scan length.')]));
     const pts = [];
     if (isFinite(s)) for (const m of [10, 25, 50, 100, 200, 400, 800]) pts.push([ctdi(st.kvp, st.filt, m, st.body, st.pitch), s * Math.sqrt(st.mas / m)]);
-    box.appendChild(sub('The trade: noise against dose', [b, note('Anchored to the standard deviation in your region of interest in the current image, and continued as one over the square root of the dose. Halving the noise costs four times the dose; a thinner slice, or a sharper kernel, costs noise too. For a diagnostic examination the question is whether the noise hides the lowest-contrast thing you must see; for a planning CT, CT numbers that are right and an outline that is complete matter more than low noise.')]));
-    chart('dose', b).set({ x: { label: 'CTDIvol (mGy)', name: 'CTDIvol', unit: 'mGy', min: 0 }, y: { label: 'Standard deviation (HU)', unit: 'HU', min: 0 }, series: [{ name: 'Noise, 1 / √dose', color: '--s1', pts: pts }], marks: isFinite(s) ? [{ x: c, label: st.mas + ' mAs' }] : [], label: 'Noise against dose', empty: 'Scan with quantum noise on and put the region of interest in something uniform.' });
+    box.appendChild(sub('The trade: noise against dose', [note('Anchored to the standard deviation in your region of interest in the current image, and continued as one over the square root of the dose. Halving the noise costs four times the dose; a thinner slice, or a sharper kernel, costs noise too. For a diagnostic examination the question is whether the noise hides the lowest-contrast thing you must see; for a planning CT, CT numbers that are right and an outline that is complete matter more than low noise.')]));
+    V.charts.main.set({ x: { label: 'CTDIvol (mGy)', name: 'CTDIvol', unit: 'mGy', min: 0 }, y: { label: 'Standard deviation (HU)', unit: 'HU', min: 0 }, series: [{ name: 'Noise, 1 / √dose', color: '--ss1', pts: pts }], marks: isFinite(s) ? [{ x: c, label: st.mas + ' mAs' }] : [], label: 'Noise against dose', empty: 'Scan with quantum noise on and put the region of interest in something uniform.' });
   }
 
   // ---------- my phantom ----------
@@ -1159,7 +1333,7 @@
   function clearOwn() { OWN.slices = []; OWN.img = null; OWN.noise = null; OWN.rois = []; OWN.idx = 0; OWN.last = {}; OWN.sample = null; OWN.centre = null; try { BL.importer.forget('ct'); } catch (e) { /* none kept */ } if (V) { V.src = 'sim'; if (V.cSrc) V.cSrc.value = 'sim'; fitWorld(); measure(); } }
   function tabOwn(box) {
     const imp = BL.importer, img = OWN.img, st = V.st;
-    box.appendChild(U.callout('note', h('p', { text: 'Load images of a CT phantom (a single DICOM slice, or several slices one after another; TIFF and PNG also work), then measure them with the same tools as the simulated scan. Use phantom or QA images only. A sample phantom is built in for trying the tools.' }), { title: 'Your own CT phantom' }));
+    box.appendChild(h('div', { class: 'span-all' }, U.callout('note', h('p', { text: 'Load images of a CT phantom (a single DICOM slice, or several slices one after another; TIFF and PNG also work), then measure them with the same tools as the simulated scan. Use phantom or QA images only. A sample phantom is built in for trying the tools.' }), { title: 'Your own CT phantom' })));
     const drop = h('div', { class: 'ct-own-drop', id: 'ct-own-drop' });
     imp.dropZone(drop, { accept: ['image'], multiple: true, hint: 'Drop phantom images here, or press Enter to choose files', onData: r => {
       if (r.privacy && r.privacy.identifiers) BL.toast(imp.IDENTIFIER_NOTICE);
@@ -1177,15 +1351,15 @@
     const tbl = h('div', { id: 'ct-own-rois' });
     const redrawRois = () => { BL.clear(tbl); tbl.appendChild(roiTable()); };
     function roiTable() {
-      const rows = OWN.rois.map((q, i) => { const s = hu(img, q.x, q.y, q.r); q.mean = s.mean; q.sd = s.sd; return [h('span', { text: (i + 1) + '  ' + q.label }), fmt.fix(q.x, 1) + ', ' + fmt.fix(q.y, 1) + ', r ' + fmt.fix(q.r, 1), hu0(s.mean), isFinite(s.sd) ? fmt.fix(s.sd, 1) : '–',
+      const rows = OWN.rois.map((q, i) => { const s = hu(img, q.x, q.y, q.r); q.mean = s.mean; q.sd = s.sd; return [h('span', { text: (i + 1) + '  ' + q.label }), sgn(q.x, 1) + ', ' + sgn(q.y, 1) + ', r ' + fmt.fix(q.r, 1), hu0(s.mean), isFinite(s.sd) ? fmt.fix(s.sd, 1) : '–',
         U.number({ id: 'ct-own-red-' + i, value: q.red === undefined ? null : q.red, empty: true, min: 0, max: 5, step: 0.01, decimals: 3, width: '84px', ariaLabel: 'Nominal relative electron density of region ' + (i + 1), onChange: v => { q.red = v; renderTab(); } }),
-        U.button({ id: 'ct-own-del-' + i, icon: 'close', kind: 'quiet', size: 'small', ariaLabel: 'Remove region ' + (i + 1), onClick: () => { OWN.rois.splice(i, 1); renderTab(); V.stI.redraw(); } })]; });
+        U.button({ id: 'ct-own-del-' + i, icon: 'close', kind: 'quiet', size: 'small', ariaLabel: 'Remove region ' + (i + 1), onClick: () => { OWN.rois.splice(i, 1); renderTab(); showImage(); } })]; });
       return U.table({ id: 'ct-own-roi-table', columns: [{ label: 'Region' }, { label: 'x, y, radius (cm)' }, { label: 'Mean (HU)', num: true }, { label: 'SD (HU)', num: true }, { label: 'Nominal rel. electron density' }, { label: '' }], rows: rows, empty: 'No regions yet. Place the region tool on an insert and press Add.' });
     }
     redrawRois();
-    box.appendChild(sub('2. Regions of interest: CT numbers and noise', [h('p', { class: 'small', text: 'Place the region marker on the image (Region tool, or the numbers in the rail), then add it to the table. Enter each insert’s nominal relative electron density from the phantom’s documentation to use it for the calibration below.' }),
-      h('div', { class: 'row' }, U.button({ id: 'ct-own-addroi', label: 'Add the region at the marker', icon: 'plus', kind: 'primary', onClick: () => { OWN.rois.push({ label: 'Region', x: st.rx, y: st.ry, r: st.rr }); renderTab(); V.stI.redraw(); } }),
-        U.button({ id: 'ct-own-clearroi', label: 'Remove all regions', kind: 'quiet', onClick: () => { OWN.rois = []; renderTab(); V.stI.redraw(); } })), tbl]));
+    box.appendChild(sub('2. Regions of interest: CT numbers and noise', [h('p', { class: 'small', text: 'Place the region marker on the image (Region tool, or the numbers under Measure), then add it to the table. Enter each insert’s nominal relative electron density from the phantom’s documentation to use it for the calibration below.' }),
+      h('div', { class: 'row' }, U.button({ id: 'ct-own-addroi', label: 'Add the region at the marker', icon: 'plus', kind: 'primary', onClick: () => { OWN.rois.push({ label: 'Region', x: st.rx, y: st.ry, r: st.rr }); renderTab(); showImage(); } }),
+        U.button({ id: 'ct-own-clearroi', label: 'Remove all regions', kind: 'quiet', onClick: () => { OWN.rois = []; renderTab(); showImage(); } })), tbl]));
     // 3. uniformity
     const un = last.unif;
     const uOut = h('div', { id: 'ct-own-unif-out' });
@@ -1206,7 +1380,7 @@
       OWN.kind === 'wire' ? U.number({ id: 'ct-own-dia', label: 'Wire diameter (0 if unknown)', value: OWN.dia, min: 0, max: 3, step: 0.05, unit: 'mm', onChange: v => { OWN.dia = v; } }) : null),
       h('div', { class: 'row' }, U.button({ id: 'ct-own-mtf', label: 'Measure MTF at the marker', kind: 'primary', icon: 'chart', onClick: () => { const r = ownMtf(img, { kind: OWN.kind, x: st.rx, y: st.ry, half: OWN.half, dia: OWN.dia }); OWN.last.mtf = r; OWN.last.mtfFail = !r; renderTab(); } })), mOut, mCh,
       note('Wire: the patch around the marker is background-subtracted, the rows and columns are summed to line spread functions, and the magnitude of their Fourier transforms, divided by the transform of the wire’s own width, is the MTF. Edge: the edge is located in every row, each pixel is placed by its distance from the fitted line (a slightly slanted edge samples more finely than the pixel), and the oversampled edge response is differentiated. The image is already sampled on its pixel grid and carries its reconstruction kernel: this is the MTF of the image you loaded, not of the detector alone. There is no universal tolerance; compare with your own acceptance value.')]));
-    if (mt) chart('own-mtf', mCh).set({ x: { label: 'Spatial frequency (line pairs per cm)', name: 'frequency', unit: 'lp/cm', min: 0, max: mt.mtf[mt.mtf.length - 1][0] }, y: { label: 'MTF', min: 0, max: 1.2 },
+    if (mt) chart('own-mtf', mCh).set({ x: { label: 'Spatial frequency (lp/cm)', name: 'frequency', unit: 'lp/cm', min: 0, max: mt.mtf[mt.mtf.length - 1][0] }, y: { label: 'MTF', min: 0, max: 1.2 },
       series: [{ name: 'Your image (' + mt.kind + ')', color: '--s1', pts: mt.mtf }].concat(OWN.sample ? [{ name: 'True MTF of the sample', color: '--s2', dash: [5, 3], pts: mt.mtf.map(p => [p[0], Math.exp(-2 * Math.PI * Math.PI * Math.pow(OWN.sample.sigmaMm / 10, 2) * p[0] * p[0])]) }] : []),
       marks: [{ x: mt.f50, label: '50%' }], legendAlways: true, label: 'MTF measured on your image' });
     // 5. calibration
@@ -1214,7 +1388,7 @@
     box.appendChild(sub('5. CT number to electron density from your phantom', [h('div', { class: 'ct-two' },
       U.number({ id: 'ct-own-kvp', label: 'Tube potential used', value: OWN.kvp, min: 60, max: 200, step: 10, unit: 'kV', onChange: v => { OWN.kvp = v; } })),
       cal ? [RO([['Lower slope', fmt.fix(1000 * cal.fit.lower.b, 3), 'per 1000 HU'], ['Bone slope', fmt.fix(1000 * cal.fit.upper.b, 3), 'per 1000 HU'], ['Segments join at', hu0(cal.fit.knee), 'HU'], ['Largest misfit', fmt.fix(cal.fit.resid, 3), '', cal.fit.resid < 0.06 ? 'within 0.06 (typical)' : 'check the entries', cal.fit.resid < 0.06 ? 'good' : 'warn', 'ct-own-cal-misfit']]), cb] : h('p', { class: 'small muted', text: 'Add at least three regions with a nominal relative electron density to fit the curve.' }),
-      h('div', { class: 'row' }, U.button({ id: 'ct-own-cal-save', label: 'Save for the planning system', kind: 'primary', disabled: !cal, onClick: () => {
+      h('div', { class: 'row' }, U.button({ id: 'ct-own-cal-save', label: 'Save for the planning system', disabled: !cal, onClick: () => {
         if (!cal) return;
         BL.store.set('ctcal', { points: cal.fit.points.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10000) / 10000]), kvp: OWN.kvp, when: new Date().toISOString(), measured: cal.pts.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10000) / 10000]), source: 'own phantom' });
         BL.toast('Calibration curve saved from your phantom: ' + OWN.kvp + ' kV'); renderTab();
@@ -1276,18 +1450,22 @@
   };
   // the thorax tumour: a 3 cm sphere of muscle-like tissue in the right lung (the model's own shape)
   const TUMOUR = { x: -7.5, y: 1, z: 0, r: 1.5 };
+  // a 3D view: its tools stand over its lower left corner, and the list of what is in the scene (made next to the view, under the
+  // view's id) stands with its note under the stage
+  function furnish(v, id, bar, tools, host) { for (const t of tools) bar.appendChild(t); const d = BL.$(id + '-objects'); if (d) host.appendChild(d); }
+  // a label is measured once, at its first drawing: one drawn while its pane was hidden is given its words again when it is seen
+  const remeasure = list => { for (const L of list) if (L) { const t = L.el.textContent; L.set(' '); L.set(t); } };
   function vol3dMount(wb) {
     const st = V.st, S = Object.assign({ mode: 'composite', clip: 'transverse', pos: 0, slab: true }, BL.store.get('ct3d', null) || {});
     const save3 = () => BL.store.set('ct3d', S);
-    const bar = h('div', { class: 'wb-toolbar ct3d-bar', role: 'toolbar', 'aria-label': '3D volume tools' }), box = h('div', { class: 'ct3d-stage screen', id: 'ct-3d-stage' }, bar);
-    const ctl = h('div', { class: 'ct3d-ctl', id: 'ct-3d-ctl' }), foot = h('div', { class: 'wb-stage-foot', id: 'ct-3d-foot' });
-    const panel = U.panel('The phantom in 3D', [box, ctl, h('p', { class: 'small dim', id: 'ct-3d-note', text: 'The volume is the phantom as the model defines it, at the CT numbers this scanner gives each material: it is not reconstructed from projections, so it has no noise or artefacts. Shapes run the length of the volume unless the model makes them spheres or rods that end; the scanned slice is marked in amber. The window and level in the rail are the transfer function: below the window is clear, above it opaque; in between, brightness follows the window and opacity rises with its square, so the bottom of the window stays nearly clear. The air round the phantom is left out of the volume, so that a wide window does not fill the box with haze.' })], { id: 'ct-3d', span: 'all', help: 'Maximum intensity projection shows the highest CT number along each ray. Compositing builds up colour and opacity front to back, so the window decides what you see through and what you see.' });
-    V.noteBox.parentNode.insertBefore(panel, V.noteBox.nextSibling);
-    const v = BL.gl && BL.gl.view(box, { id: 'ct-3d-view', aspect: 0.56, minH: 260, maxH: 520, radius: 30, dprMax: 1.5, camera: { target: [0, 0, 0], dist: 78, yaw: 38, pitch: 22, fov: 36, minDist: 20, maxDist: 300 }, label: 'The CT phantom in 3D', vignette: 0.3 });
-    box.appendChild(foot);
+    const box = V.glV, ctl = h('div', { class: 'stack', id: 'ct-3d-ctl' }), foot = h('p', { class: 'small', id: 'ct-3d-foot' }), list = h('div', { id: 'ct-3d-list' });
+    V.r3.appendChild(U.group('Phantom in 3D', [ctl], { id: 'ct-g-3d', collapsible: true, open: false }));
+    const panel = U.panel('The phantom in 3D', [foot, fold('About this view', [h('p', { class: 'small dim', id: 'ct-3d-note', text: 'The volume is the phantom as the model defines it, at the CT numbers this scanner gives each material: it is not reconstructed from projections, so it has no noise or artefacts. Shapes run the length of the volume unless the model makes them spheres or rods that end; the scanned slice is marked in amber. The window and level under Display are the transfer function: below the window is clear, above it opaque; in between, brightness follows the window and opacity rises with its square, so the bottom of the window stays nearly clear. The air round the phantom is left out of the volume, so that a wide window does not fill the box with haze.' })], 'ct-3d-about'), list], { id: 'ct-3d', help: 'Maximum intensity projection shows the highest CT number along each ray. Compositing builds up colour and opacity front to back, so the window decides what you see through and what you see.' });
+    wb.panels.appendChild(panel);
+    const v = BL.gl && BL.gl.view(box, { id: 'ct-3d-view', fill: true, hint: false, aspect: 0.56, minH: 160, maxH: 760, radius: 30, dprMax: 1.5, camera: { target: [0, 0, 0], dist: 78, yaw: 38, pitch: 22, fov: 36, minDist: 20, maxDist: 300 }, label: 'The CT phantom in 3D', vignette: 0.3 });
     const M = { v: v, el: panel, key: '', used: { mip: S.mode === 'mip' } };
-    if (!v) { box.insertBefore(BL.gl ? BL.gl.note('This browser does not offer WebGL 2, so there is no 3D view; the image above is the scan.', { id: 'ct-3d-nogl' }) : h('p', { text: '3D view not available.' }), foot); bar.hidden = true; }
-    else { access(); for (const b of v.tools('ct-3d', 'ct-phantom-3d.png')) bar.appendChild(b); }
+    if (!v) box.appendChild(BL.gl ? BL.gl.note('This browser does not offer WebGL 2, so there is no 3D view; the image is the scan.', { id: 'ct-3d-nogl' }) : h('p', { text: '3D view not available.' }));
+    else { access(); furnish(v, 'ct-3d-view', V.glVt, v.tools('ct-3d', 'ct-phantom-3d.png'), list); }
     // scene access: the scan field and the scanned slice can be picked (they are lines); the volume is ray-marched, there are no
     // triangles to hit, so it is listed (with its rendering and window) but not picked. Nothing animates: Save stays a picture.
     function access() {
@@ -1307,8 +1485,8 @@
     }
     function buildCtl() {
       BL.clear(ctl);
-      ctl.appendChild(U.seg({ id: 'ct-3d-mode', label: 'Rendering', size: 'small', items: [['composite', 'Composite'], ['mip', 'Maximum intensity']], value: S.mode, onChange: m => { S.mode = m; if (m === 'mip') M.used.mip = true; save3(); apply(); } }));
-      ctl.appendChild(U.seg({ id: 'ct-3d-clip', label: 'Cut away', size: 'small', items: [['none', 'Nothing'], ['transverse', 'Transverse'], ['coronal', 'Coronal'], ['sagittal', 'Sagittal']], value: S.clip, onChange: c => { S.clip = c; S.pos = 0; save3(); buildCtl(); apply(); } }));
+      ctl.appendChild(U.seg({ id: 'ct-3d-mode', label: 'Rendering', items: [['composite', 'Composite'], ['mip', 'Maximum intensity']], value: S.mode, onChange: m => { S.mode = m; if (m === 'mip') M.used.mip = true; save3(); apply(); } }));
+      ctl.appendChild(U.seg({ id: 'ct-3d-clip', label: 'Cut away', items: [['none', 'Nothing'], ['transverse', 'Transverse'], ['coronal', 'Coronal'], ['sagittal', 'Sagittal']], value: S.clip, onChange: c => { S.clip = c; S.pos = 0; save3(); buildCtl(); apply(); } }));
       if (S.clip !== 'none') ctl.appendChild(U.slider({ id: 'ct-3d-pos', label: S.clip === 'transverse' ? 'Cut along the couch' : S.clip === 'coronal' ? 'Cut front to back' : 'Cut left to right', min: S.clip === 'transverse' ? -VOL.len / 2 : -V.st.sfov / 2, max: S.clip === 'transverse' ? VOL.len / 2 : V.st.sfov / 2, step: 0.25, value: S.pos, unit: 'cm', onChange: x => { S.pos = x; save3(); apply(); } }));
       ctl.appendChild(U.toggle({ id: 'ct-3d-slab', label: 'Mark the scanned slice', value: S.slab, onChange: x => { S.slab = x; save3(); apply(); } }));
     }
@@ -1340,7 +1518,7 @@
         v.setLabel('The ' + (PH[s.phantom] || PH.water).name.toLowerCase() + ' in 3D, ' + (S.mode === 'mip' ? 'maximum intensity projection' : 'composite rendering') + ', window ' + Math.round(s.ww) + ' HU at ' + Math.round(s.wl) + ' HU' + (clip ? ', cut ' + S.clip : '') + '.');
       }
       const hu = M.vol.hu, names = Object.keys(hu).sort((a, b) => hu[a] - hu[b]);
-      foot.textContent = 'Window ' + Math.round(lo) + ' to ' + Math.round(hi) + ' HU. ' + names.filter(k => k !== 'air').map(k => MDEF[k].name + ' ' + Math.round(hu[k]) + ' HU: ' + (tfOf(hu[k], s) <= 0 ? 'clear' : tfOf(hu[k], s) >= 1 ? 'opaque' : Math.round(100 * tfOf(hu[k], s)) + '%')).join(' · ');
+      foot.textContent = 'Window ' + sgn(lo, 0) + ' to ' + sgn(hi, 0) + ' HU. ' + names.filter(k => k !== 'air').map(k => MDEF[k].name + ' ' + sgn(hu[k], 0) + ' HU: ' + (tfOf(hu[k], s) <= 0 ? 'clear' : tfOf(hu[k], s) >= 1 ? 'opaque' : Math.round(100 * tfOf(hu[k], s)) + '%')).join(' · ');
       mission();
       if (v) v.updateObjects();                   // an open list keeps up with the window, the rendering and the cut (cheap while it is closed)
     }
@@ -1364,9 +1542,8 @@
         Mi.complete(id, { stars: soft ? (M.used.mip ? 3 : 2) : 1, value: Math.round(s.ww), unit: 'HU', note: 'Window width with the tumour in view' });
       } else Mi.progress(id, ((cleared ? 1 : 0) + (through ? 1 : 0) + (cleared && tum > 0.1 ? 1 : 0)) / 3, comp ? (cleared ? (through ? 'Raise the level until the tumour shows' : 'Now cut through the tumour') : 'The lung still blocks the view: raise the bottom of the window above it') : 'Switch the rendering to composite');
     }
-    M.update = apply;
+    M.update = apply; M.seen = () => remeasure([M.lab, M.labA, M.labF]);
     M.destroy = () => { if (v) v.destroy(); };
-    BL.addStyle('ct3d', '.ct3d-stage{position:relative;min-width:0}.ct3d-bar{min-height:44px}.ct3d-ctl{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;margin-top:12px}.ct3d-ctl>.ui-slider{flex:1 1 220px}');
     apply();
     return M;
   }
@@ -1398,19 +1575,16 @@
   };
   function room3dMount(wb) {
     const G = BL.gl, st = V.st, m = G && G.m4, g = G && G.geo, D2R = Math.PI / 180, R = ROOM;
-    const bar = h('div', { class: 'wb-toolbar ctroom-bar', role: 'toolbar', 'aria-label': 'Scanner room tools' }), box = h('div', { class: 'ctroom-stage screen', id: 'ct-room-stage' }, bar);
-    const foot = h('div', { class: 'wb-stage-foot', id: 'ct-room-foot' }, h('span', { text: 'Generic CT scanner, schematic: not any manufacturer’s machine. Sizes are typical, in centimetres.' }));
-    const panel = U.panel('The scanner room in 3D', [box, h('p', { class: 'small dim', id: 'ct-room-note', text: 'A generic scanner drawn for this page. The front half of the gantry is drawn clear, as in a cut-away, so that the turning tube and detector show; the amber disc is the scanned slice, drawn four times thicker than its thickness in the rail so that it can be seen, and the glowing wedge is the fan of x-rays, drawn as light. The scan model on this page traces parallel rays; the fan is the geometry of a clinical scanner. While the page acquires its projections the tube turns once round the bore, and it stays still if motion is reduced. The phantom is drawn as a long elliptic cylinder of the outline the page uses; the model scans one slice of it.' })], { id: 'ct-room', span: 'all', help: 'The room shows where the parts of a CT scanner are and which of them the page’s numbers describe: the slice thickness, the scan field of view and the phantom. Nothing here changes the scan.' });
-    const anchor = V.vol3d && V.vol3d.el && V.vol3d.el.parentNode ? V.vol3d.el : V.noteBox;
-    anchor.parentNode.insertBefore(panel, anchor.nextSibling);
-    const v = G && G.view(box, { id: 'ct-room-view', aspect: 0.6, minH: 280, maxH: 560, radius: 330, dprMax: 1.5,
+    const box = V.glR, list = h('div', { id: 'ct-room-list' });
+    const foot = h('p', { class: 'small', id: 'ct-room-foot' }, h('span', { text: 'Generic CT scanner, schematic: not any manufacturer’s machine. Sizes are typical, in centimetres.' }));
+    const panel = U.panel('The scanner room in 3D', [foot, fold('About this view', [h('p', { class: 'small dim', id: 'ct-room-note', text: 'A generic scanner drawn for this page. The front half of the gantry is drawn clear, as in a cut-away, so that the turning tube and detector show; the amber disc is the scanned slice, drawn four times thicker than its thickness under Acquisition so that it can be seen, and the glowing wedge is the fan of x-rays, drawn as light. The scan model on this page traces parallel rays; the fan is the geometry of a clinical scanner. While the page acquires its projections the tube turns once round the bore, and it stays still if motion is reduced. The phantom is drawn as a long elliptic cylinder of the outline the page uses; the model scans one slice of it.' })], 'ct-room-about'), list], { id: 'ct-room', help: 'The room shows where the parts of a CT scanner are and which of them the page’s numbers describe: the slice thickness, the scan field of view and the phantom. Nothing here changes the scan.' });
+    wb.panels.appendChild(panel);
+    const v = G && G.view(box, { id: 'ct-room-view', fill: true, hint: false, aspect: 0.6, minH: 160, maxH: 760, radius: 330, dprMax: 1.5,
       camera: { target: [0, -10, 20], dist: 392, yaw: 48, pitch: 15, fov: 34, minDist: 50, maxDist: 900, minPitch: -5, maxPitch: 89 },
       shadows: { center: [0, -40, 20], radius: 240, dir: [0.18, 1, 0.32] }, fog: [470, 1250, 0.5], label: 'The CT scanner room in 3D', vignette: 0.3 });
-    box.appendChild(foot);
     const M = { v: v, el: panel, angle: R.rest, mode: 'rest', view: 0, nproj: 0, N: {}, L: {}, key: '', gkey: '', a: 0, b: 0 };
-    BL.addStyle('ctroom', '.ctroom-stage{position:relative;min-width:0}.ctroom-bar{min-height:44px}');
-    if (!v) { box.insertBefore(BL.gl ? BL.gl.note('This browser does not offer WebGL 2, so there is no 3D room; the image above is the scan.', { id: 'ct-room-nogl' }) : h('p', { text: '3D room not available.' }), foot); bar.hidden = true; }
-    const N = M.N, L = M.L, reduced = () => (U.reduced ? U.reduced() : !!V.still);
+    if (!v) box.appendChild(BL.gl ? BL.gl.note('This browser does not offer WebGL 2, so there is no 3D room; the image is the scan.', { id: 'ct-room-nogl' }) : h('p', { text: '3D room not available.' }));
+    const N = M.N, L = M.L, reduced = still;
     const ctx = () => { const s = V.st, j = V.job && V.job.pj; return { phantom: PH[s.phantom] ? PH[s.phantom].name : s.phantom, a: M.a, b: M.b, slice: s.slice, sfov: s.sfov, kvp: s.kvp, angle: M.angle, mode: M.mode, view: M.mode === 'done' ? M.nproj : M.view, nproj: M.nproj || (j ? j.nproj : 0) }; };
     const rotPart = k => k === 'tube' || k === 'coll' || k === 'det' || k === 'fan';
     const PK = { gantry: { id: 'gantry', name: 'Gantry' }, tube: { id: 'tube', name: 'X-ray tube' }, detector: { id: 'detector', name: 'Detector' }, couch: { id: 'couch', name: 'Couch' }, phantom: { id: 'phantom', name: 'Phantom' },
@@ -1545,14 +1719,15 @@
       v.presets(['front', 'side', 'top', { id: 'bore', label: 'Down the bore', sub: 'Along the couch, through the gantry', title: 'Look along the couch, through the bore, at the scan plane', camera: () => ({ target: [0, 0, 0], dist: 150, yaw: 4, pitch: 5 }) }]);
       v.clipSource({ seconds: 9, fps: 30, file: 'ct-scanner-room', title: 'Record a turn round the room as a video and save it' });
       v.enableObjects({ units: 'cm', axes: 'Positions are in centimetres from the isocentre, the centre of the scanned slice: x to the right and y up as seen from the foot of the couch (the axial image’s own axes), z along the couch, positive towards its foot and away from the gantry. The lasers are an effect on surfaces, so they are listed and not clicked.' });
-      for (const b of v.tools('ct-room', 'ct-scanner-room.png')) bar.appendChild(b);
+      furnish(v, 'ct-room-view', V.glRt, v.tools('ct-room', 'ct-scanner-room.png'), list);
     }
     // the page's other 3D view updates this one (the phantom, the scan field, the slice thickness), and a press on Scan starts a turn
     const vm = V.vol3d;
     if (vm && !vm.roomChained) { vm.roomChained = true; const u = vm.update; vm.update = function () { const r = u.apply(this, arguments); try { M.update(); } catch (e) { console.error(e); } return r; }; }
-    if (V.bScan) V.bScan.addEventListener('click', () => { M.t = setTimeout(() => { try { M.update(); } catch (e) { console.error(e); } }, 0); });
-    M.update = update; M.turn = turn;
-    M.destroy = () => { clearTimeout(M.t); clearTimeout(M.t0); if (M.stop) { M.stop(); M.stop = null; } if (v) v.destroy(); };
+    const onScan = () => { M.t = setTimeout(() => { try { M.update(); } catch (e) { console.error(e); } }, 0); }, scanBtn = V.bScan;
+    if (scanBtn) scanBtn.addEventListener('click', onScan);
+    M.update = update; M.turn = turn; M.seen = () => remeasure(Object.keys(L).map(k => L[k]));
+    M.destroy = () => { if (scanBtn) scanBtn.removeEventListener('click', onScan); clearTimeout(M.t); clearTimeout(M.t0); if (M.stop) { M.stop(); M.stop = null; } if (v) v.destroy(); };
     M.t0 = setTimeout(() => { try { M.update(); } catch (e) { console.error(e); } }, 0);      // the first scan starts after the page is built
     update();
     if (v) v.reset(false);

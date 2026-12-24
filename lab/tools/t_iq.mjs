@@ -183,10 +183,10 @@ const text = id => app.text('#' + id + '-value'), num = id => parseFloat(text(id
   ok(BL.sections('imaging', true).some(s => s.id === 'iq' && s.roles.indexOf('dimp') >= 0 && s.roles.indexOf('romp') >= 0), 'section registered in the imaging group for the dimp and romp pathways');
   for (const p of iq.ui.presets) {
     const root = app.visit('iq-' + p.id); app.pump(3);
-    ok(!!app.$('#iq-' + p.tab) && app.$$('.ui-tile').length >= 3 && app.errors.length === 0 && app.consoleErrors.length === 0, 'preset iq-' + p.id + ' opens its tab (' + p.tab + ') with tiles and no errors');
+    ok(!!app.$('#iq-tab-' + p.tab) && app.$$('.ui-tile').length >= 3 && app.errors.length === 0 && app.consoleErrors.length === 0, 'preset iq-' + p.id + ' opens its tab (' + p.tab + ') with tiles and no errors');
   }
   app.visit('iq-edge'); ok(!!app.$('#iq-tabs') && app.$$('#iq-tabs button').length === 6, 'the page has six tabs');
-  app.click('#iq-tabs-nps'); ok(!!app.$('#iq-nps') && !app.$('#iq-mtf'), 'a tab click shows that tab'); app.click('#iq-tabs-disp'); ok(!!app.$('#iq-disp'), 'display tab'); app.click('#iq-tabs-mtf');
+  app.click('#iq-tabs-nps'); ok(!!app.$('#iq-tab-nps') && !app.$('#iq-tab-mtf'), 'a tab click shows that tab'); app.click('#iq-tabs-disp'); ok(!!app.$('#iq-tab-disp'), 'display tab'); app.click('#iq-tabs-mtf');
   // controls change results
   app.visit('iq-edge'); const a0 = num('iq-mtf-t50'); app.input('#iq-mtf-sigma', '0.1'); const a1 = num('iq-mtf-t50'); ok(a1 < 0.8 * a0, 'a wider blur lowers the MTF50 on the page', a0 + ' -> ' + a1);
   near(a1 / iq.trueFrac({ pitch: 0.15, fill: 1, sigma: 0.1 }, 0.5, 3), 1, 0.03, 'and the page agrees with the model\'s true MTF50');
@@ -196,8 +196,8 @@ const text = id => app.text('#' + id + '-value'), num = id => parseFloat(text(id
   near(num('iq-nps-int') / (parseFloat(app.text('#iq-nps-q-value'))), 1, 0.02, 'the NPS-integral tile equals the pixel variance (= the mean for Poisson noise)');
   app.click('#iq-nps-mode-ct'); ok(!!app.$('#iq-nps-kernel') && !app.$('#iq-nps-K'), 'CT mode shows kernel controls and hides the air kerma'); app.click('#iq-nps-kernel-smooth'); const cs = num('iq-nps-sd'); app.click('#iq-nps-kernel-sharp'); ok(num('iq-nps-sd') > 2.5 * cs, 'sharp kernel noise is much larger than smooth on the page');
   app.visit('iq-dqe'); near(num('iq-dqe-q') / iq.fluence({ kvp: 70, al: 21 }).q, 1, 0.01, 'the DQE page shows the fluence of the model'); app.input('#iq-dqe-K', '10'); near(num('iq-dqe-qk') / (num('iq-dqe-q') * 10), 1, 0.01, 'q K follows the dose');
-  app.visit('iq-cd'); const r0 = num('iq-cd-rose'); app.input('#iq-cd-K', '10'); near(num('iq-cd-rose') / r0, 2, 0.02, 'four times the dose doubles the Rose SNR on the page'); app.click('#iq-cd-cho'); ok(isFinite(num('iq-cd-chot')), 'Run observers fills the channelised Hotelling tile');
-  app.fire('#iq-cd-stage', 'pointerdown', { clientX: 10, clientY: 10 });
+  app.visit('iq-cd'); const r0 = num('iq-cd-rose'); app.input('#iq-cd-K', '10'); near(num('iq-cd-rose') / r0, 2, 0.02, 'four times the dose doubles the Rose SNR on the page'); app.click('#iq-cd-cho'); app.pump(5); ok(isFinite(num('iq-cd-chot')), 'Run observers fills the channelised Hotelling tile');
+  app.fire('#iq-cd-cv', 'pointerdown', { clientX: 10, clientY: 10 });
   // two-image test: all right when the truth is read from the page, all wrong when not
   app.visit('iq-human'); app.click('#iq-h-start'); const hum = () => iq.ui.live().hum;
   ok(hum() && hum().on && !app.$('#iq-h-a').disabled, 'the two-image test starts and enables its buttons');
@@ -213,7 +213,7 @@ const text = id => app.text('#' + id + '-value'), num = id => parseFloat(text(id
   app.input('#iq-roc-prev', '50'); const p50 = num('iq-roc-ppv'); app.input('#iq-roc-prev', '2'); ok(num('iq-roc-ppv') < p50 / 3, 'a low prevalence lowers the PPV', p50 + ' -> ' + num('iq-roc-ppv'));
   app.visit('iq-disp'); const jd = num('iq-disp-jnd'); app.input('#iq-disp-lux', '400'); ok(num('iq-disp-jnd') < jd && num('iq-disp-ratio') < 400, 'room light lowers the visible steps on the page');
   app.click('#iq-disp-lut'); ok(!!app.$('#iq-disp-stepp'), 'the linearised table can be switched on');
-  app.visit('iq'); ok(!!app.$('#iq-mtf'), 'the bare route opens the first tab');
+  app.visit('iq'); ok(!!app.$('#iq-tab-mtf'), 'the bare route opens the first tab');
   app.visit('home'); ok(true, 'leaving the page leaves no error'); ok(app.errors.length === 0 && app.consoleErrors.length === 0, 'no errors or console errors from the page', JSON.stringify(app.consoleErrors.slice(0, 2)));
 }
 
@@ -245,7 +245,7 @@ const text = id => app.text('#' + id + '-value'), num = id => parseFloat(text(id
   chk('iqmtf', 0, 0, 1 / (2 * 0.15)); app.visit('iq-edge'); chk('iqmtf', 1, 0, num('iq-mtf-t50'));
   app.visit('iq-edge'); app.input('#iq-mtf-sigma', '0'); chk('iqmtf', 2, 0, 2 / Math.PI); near(parseFloat(diagRow('MTF at Nyquist')), 0.637, 0.01, 'the page measures 0.64 at Nyquist with the blur at zero, as the step text says');
   app.visit('iq-edge0'); chk('iqmtf', 3, 0, parseFloat(diagRow('Empty bins'))); chk('iqmtf', 3, 1, num('iq-mtf-t50'));
-  app.visit('iq-edgeos'); chk('iqmtf', 4, 0, -parseFloat(app.text('#iq-mtf-t50-sub').match(/\(([-+0-9.]+)%\)/)[1]));
+  app.visit('iq-edgeos'); chk('iqmtf', 4, 0, -parseFloat(app.text('#iq-mtf-t50-sub').match(/\(([\u2212+0-9.]+)%\)/)[1].replace('\u2212', '-')));
   app.visit('iq-edgenoise'); app.click('#iq-mtf-window-hann'); chk('iqmtf', 5, 0, num('iq-mtf-t50'));
   // iqnps
   app.visit('iq-white'); chk('iqnps', 0, 0, parseFloat(app.text('#iq-nps-q-value'))); chk('iqnps', 0, 1, num('iq-nps-sd'));
@@ -261,11 +261,21 @@ const text = id => app.text('#' + id + '-value'), num = id => parseFloat(text(id
   // iqobs
   app.visit('iq-cd'); chk('iqobs', 0, 0, num('iq-cd-rose')); { const nz = iq.detNoise({ pitch: 0.125, K: 2.5 }); chk('iqobs', 0, 1, 100 * iq.roseThreshold(5, 2, nz)); }
   app.input('#iq-cd-d', '2'); app.input('#iq-cd-C', '1'); chk('iqobs', 1, 0, num('iq-cd-npw')); near(num('iq-cd-pc'), 99.6, 0.5, 'two-alternative percent correct for d-prime 3.75 is 99.6%');
-  app.visit('iq-cnr'); chk('iqobs', 2, 0, num('iq-cd-pw')); near(num('iq-cd-cnr'), 0.27, 0.02, 'pixel CNR 0.27 as the step says'); near(num('iq-cd-npw'), 2.51, 0.1, 'NPW d-prime 2.51 as the step says'); app.click('#iq-cd-cho'); const dch = num('iq-cd-chot'); ok(dch > 0.5 * num('iq-cd-npw') && dch < num('iq-cd-pw') + 0.4, 'the channelised observer is in the range of the other two', dch);
+  app.visit('iq-cnr'); chk('iqobs', 2, 0, num('iq-cd-pw')); near(num('iq-cd-cnr'), 0.27, 0.02, 'pixel CNR 0.27 as the step says'); near(num('iq-cd-npw'), 2.51, 0.1, 'NPW d-prime 2.51 as the step says'); app.click('#iq-cd-cho'); app.pump(5); const dch = num('iq-cd-chot'); ok(dch > 0.5 * num('iq-cd-npw') && dch < num('iq-cd-pw') + 0.4, 'the channelised observer is in the range of the other two', dch);
   app.visit('iq-human'); chk('iqobs', 3, 0, num('iq-cd-pc'));
   app.visit('iq-roc'); chk('iqobs', 4, 0, num('iq-roc-auc')); { const sub = app.text('#iq-roc-cmp'); const m = sub.match(/other observer.*?AUC ([0-9.]+)/s) || sub.match(/non-prewhitening has AUC ([0-9.]+)/); ok(!!m && Math.abs(parseFloat(m[1]) - 0.90) < 0.03, 'the other observer\'s AUC printed on the page is about 0.90, as the step says', m && m[1]); }
   app.visit('iq-rocbias'); const sensStrict = num('iq-roc-sens'), aucStrict = num('iq-roc-auc'); chk('iqobs', 5, 0, sensStrict); app.input('#iq-roc-bias', '0'); near(num('iq-roc-sens'), 34.7, 5, 'at shift 0 the sensitivity is about 35%, as the answer text says'); chk('iqobs', 5, 1, num('iq-roc-auc') - aucStrict);
   const rowsAsks = tuts.reduce((a, t) => a + t.steps.reduce((b, s) => b + [].concat(s.ask || []).filter(q => q.ans !== undefined).length, 0), 0); ok(rowsAsks >= 20, 'at least twenty numeric questions are checked against the page', rowsAsks);
+}
+
+// ------------------------------------------------------------------ 4. the frame: each topic has an address, and the reading study is on the stage
+{
+  let at = ''; const link = BL.link; BL.link = (r, n) => { at = r; return link(r, n); };      // Node has no address line: the call is what is read
+  app.visit('iq-mtf'); for (const t of ['nps', 'dqe', 'cd', 'roc', 'disp', 'mtf']) { app.click('#iq-tabs-' + t); ok(at === 'iq-' + t, 'the topic ' + t + ' writes its address', at); }
+  BL.link = link;
+  app.visit('iq-rocread'); const st = app.$('.wb-stage'), go = app.$('#iq-r-start');
+  ok(!!go && st.contains(go) && go.classList.contains('primary') && st.contains(app.$('#iq-r-cv')), 'the reading study stands on the stage: its image, and Start as the main button');
+  ok(!app.$('#iq-mtf-diag'), 'and nothing of another topic is left on the page');
 }
 
 console.log('\n' + (n - bad) + ' of ' + n + ' checks passed in ' + ((Date.now() - T0) / 1000).toFixed(1) + ' s');

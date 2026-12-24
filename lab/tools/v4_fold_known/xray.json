@@ -1,10 +1,4 @@
 {
   "section": "xray",
-  "known": [
-    {
-      "route": "xray",
-      "size": "1440x900",
-      "reason": "the section puts its tabs between the head and the stage (not in wb.topics) and keeps its own canvas height, so the first strip row ends below the window; the section sweep moves the tabs to wb.topics"
-    }
-  ]
+  "known": []
 }

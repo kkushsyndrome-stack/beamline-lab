@@ -696,10 +696,15 @@
   });
   BL.addStyle('iq', `
 .iq-cv { display: block; width: 100%; }
-.iq-tabs { margin: 0 0 var(--sp-4, 16px); }
-.iq-tabs .tabs { margin: 0; }
-.iq-human { display: flex; flex-direction: column; gap: 10px; }
-.iq-rate { display: flex; flex-wrap: wrap; gap: 8px; }
+.iq-human { display: flex; flex-direction: column; gap: var(--sp-3); }
+.iq-human p { margin: 0; }
+.iq-rate { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.iq-full { min-height: var(--stage-h); }
+.iq-chart { height: 100%; min-width: 0; padding: var(--sp-1) var(--sp-1) 0; }
+.iq-read { display: flex; flex-direction: column; gap: var(--sp-2); height: 100%; padding: var(--sp-1) var(--sp-3) var(--sp-3); }
+.iq-read p { flex: none; margin: 0; color: var(--screen-ink); }
+.iq-read .iq-rate { flex: none; }
+.iq-pic { flex: 1 1 0; min-width: 0; min-height: 240px; overflow: hidden; }
 `);
 
   // ---- missions, predictions and the "try this" line (wave 3). Every call into the mission framework is guarded.
@@ -751,10 +756,10 @@
   ];
   if (BL.addMission) for (const m of MISSIONS) { try { BL.addMission(m); } catch (e) { /* the framework reports duplicates */ } }
   const TRY = {
-    mtf: 'press New noise, then switch the window on the LSF from None to Hann and watch the measured MTF settle back onto the true curve.',
+    mtf: 'take new noise a few times, then switch the window on the LSF from None to Hann and watch the measured MTF settle back onto the true curve.',
     nps: 'drag the air kerma down by a factor of four and watch the relative noise double; the dashed line is the true noise power spectrum of the model.',
     dqe: 'lower the air kerma to 0.25 µGy and see electronic noise pull the DQE down, most of all at high frequency.',
-    cd: 'click a cell of the phantom picture to set the disc size and contrast, then press Run observers to see which cells they can find.',
+    cd: 'click a cell of the phantom picture to set the disc size and contrast, then run the observers to see how well they find that disc.',
     roc: 'move the decision criterion and watch the operating point slide along one curve: the area under the curve does not change.',
     disp: 'switch on the linearised table and watch the steps in the dark end of the wedge even out.',
   };
@@ -763,19 +768,26 @@
     let p = null;
     try { p = BL.ui.predict({ id: o.id, prompt: o.prompt, unit: o.unit, tolerance: o.tolerance, relative: o.relative !== false, format: o.format || (v => fmt.fix(v, 2)), actual: o.actual }); } catch (e) { p = null; }
     if (!p || !p.el) return null;
-    const note = h('p', { class: 'small muted', id: o.id + '-note', 'aria-live': 'polite' });
+    const note = h('p', { class: 'small muted', id: o.id + '-note' });      // said through the announcer, not a live region
     const btn = BL.ui.button({ id: o.id + '-check', label: 'Check my prediction', kind: 'quiet', size: 'small', onClick: () => {
       const a = o.actual(); try { p.reveal(a); } catch (e) { /* ignore */ }
-      note.textContent = o.explain(a);
+      note.textContent = o.explain(a); BL.ui.announce(note.textContent);
     } });
     return BL.ui.group(o.title || 'Predict first', [p.el, btn, note], { id: o.id + '-group' });
   }
 
   // ---- small helpers
+  // S holds every setting of the lab. It outlives the page, so that going back to a set-up finds what the trainee left; a set-up that is
+  // opened, a topic of the address and a mission that starts begin afresh.
   let ui = null, S = null;
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => { if (ev && ev.type === 'start' && ev.mission && ev.mission.section === 'iq') S = null; });
   const sig = (x, n) => (isFinite(x) ? fmt.sig(x, n || 3) : '–');
   const pc = (x, d) => (isFinite(x) ? fmt.fix(100 * x, d === undefined ? 1 : d) : '–');
-  const COL = ['--s1', '--s2', '--s3', '--s4'];
+  // a value or a difference with the sign as it is printed: a true minus, and no sign on what rounds to nought
+  const signed = (x, d, plus) => { const t = fmt.fix(Math.abs(x), d); return (parseFloat(t) === 0 ? '' : x < 0 ? '\u2212' : plus ? '+' : '') + t; };
+  const NEW_ICON = (BL.ui.ICONS || []).indexOf('repeat') >= 0 ? 'repeat' : 'play';      // new noise: once more, not a reset
+  const main = (b, short) => { b.setAttribute('data-short', short); return b; };      // the short name a phone's bar can write under the button
+  const COL = ['--s1', '--s2', '--s3', '--s4'], LIT = ['--ss1', '--ss4', '--ss3', '--ss2'];      // on paper; on the dark stage (its orange, near the lamp's amber, last)
   function mkChart(box, o) { const c = new BL.Chart(box, o); ui.dead.push({ destroy: () => c.destroy() }); return c; }
   function schedule() { if (!ui || ui.raf) return; ui.raf = requestAnimationFrame(() => { ui.raf = 0; if (ui && ui.update) ui.update(); }); }
   function slider(id, label, obj, key, min, max, step, unit, o) {
@@ -790,12 +802,27 @@
     st.image(g, BL.ui.colormap('gray'), { min: lo, max: hi, smooth: false });
   }
   function mkStage(wb, id, label, o) {
-    const cv = h('canvas', { class: 'iq-cv', id: id, role: 'img', 'aria-label': label });
+    const cv = h('canvas', { class: 'iq-cv', id: id });
     wb.stage.appendChild(cv);
-    const st = BL.ui.stage(cv, Object.assign({ aspect: 0.5, minH: 220, maxH: 520 }, o));
-    ui.dead.push(st); return st;
+    const said = { text: label }, st = BL.ui.stage(cv, Object.assign({ aspect: 0.5, minH: 240, maxH: 760, label: label, describe: () => said.text }, o));
+    st.iqSaid = said; ui.dead.push(st); return st;
   }
-  function relabel(st, text) { st.canvas.setAttribute('aria-label', text); }
+  function relabel(st, text) { st.iqSaid.text = text; st.redraw(); }      // what the picture shows now, read with it
+  // an image as a pane of the stage (BL.ui.imagePane): said is what it shows now; over(S), when given, draws on it after each drawing
+  function mkImage(o) {
+    const said = { text: o.label }, P = BL.ui.imagePane(Object.assign({ minW: 320, unit: 'mm' }, o, { describe: S => { if (o.over && S.G) o.over(S); return said.text; } }));
+    P.short = o.short; P.say = t => { said.text = t; };
+    return P;
+  }
+  // a line on an image from a to b (in the image's own unit): the accent on a dark edge
+  function overLine(S, a, b) {
+    const p = S.toScreen(a[0], a[1]), q = S.toScreen(b[0], b[1]), d = 'M' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + 'L' + q[0].toFixed(1) + ' ' + q[1].toFixed(1);
+    for (const css of ['fill:none;stroke:var(--screen);stroke-width:4;stroke-opacity:.55', 'fill:none;stroke:var(--screen-accent);stroke-width:2;stroke-dasharray:6 4']) { const e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', d); e.setAttribute('style', css); S.over.appendChild(e); }
+  }
+  // the panes of a topic; they go with the topic
+  function mkPanes(wb, list, o) { const p = wb.panes(list, o || { layouts: ['two'] }), b = wb.toolbar.querySelector('.btn.primary'); if (b) wb.toolbar.insertBefore(b, wb.toolbar.firstChild);      // the main button before the switch: on a phone the row is wider than the screen
+    ui.dead.push({ destroy: () => wb.panes(null) }); return p; }
+  const LIT_CHART = { screen: true, fill: true, aspect: 0.62, minH: 200, maxH: 760 };
   function ownButtons(key, accept, title, help, sample, onData, wb, onClear) {
     const imp = BL.importer;
     const open = BL.ui.button({ id: 'iq-own-' + key, label: 'Use my image', icon: 'image', kind: 'quiet', size: 'small', onClick: () => imp.open({ accept: ['image'], title: title, help: help, sample: sample, onData: r => { imp.remember('iq-' + key, r, r && r.keep ? true : undefined); onData(r); } }) });
@@ -819,17 +846,16 @@
   BL.views.iq = {
     enter(root, arg) {
       ui = { root: root, dead: [], raf: 0, update: null, wb: null, tab: null };
-      S = freshState();
-      const pre = PRESETS.find(p => p.id === arg);
-      if (pre) { S.tab = pre.tab; Object.assign(S[pre.tab], pre.cfg); S.preset = pre.id; }
-      else if (TABS.some(t => t[0] === arg)) S.tab = arg;
-      for (const k of ['mtf', 'nps', 'cd']) S.own[k] = BL.importer ? BL.importer.recall('iq-' + k) : null;
-      S.seedHuman = 1 + Math.floor(Math.random() * 900000);
-      const wrap = h('div', { class: 'wrap stack' });
-      ui.tabs = BL.ui.tabs({ id: 'iq-tabs', label: 'Image quality topics', items: TABS, value: S.tab, onChange: t => { S.tab = t; S.preset = null; show(); } });
-      ui.holder = h('div', { id: 'iq-holder' });
-      ui.tabsBox = h('div', { class: 'iq-tabs' }, ui.tabs); wrap.appendChild(ui.holder); root.appendChild(wrap);
-      show();
+      const pre = PRESETS.find(p => p.id === arg), topic = TABS.some(t => t[0] === arg) ? arg : null, had = S;
+      const begin = () => {
+        S = freshState();
+        if (pre) { S.tab = pre.tab; Object.assign(S[pre.tab], pre.cfg); S.preset = pre.id; } else if (topic) S.tab = topic;
+        S.from = pre ? pre.id : topic || '';
+        S.seedHuman = 1 + Math.floor(Math.random() * 900000);
+      };
+      const from = pre ? pre.id : topic || '', keep = had && had.from === from ? had : null;
+      if (!keep) begin(); else if (pre) { S.tab = pre.tab; S.preset = pre.id; } else if (topic) S.tab = topic;
+      show({ arg: arg || null, begin: keep ? begin : null });
     },
     leave() { if (!ui) return; clearTab(); ui = null; },
   };
@@ -840,19 +866,25 @@
     ui.dead = []; ui.update = null; ui.hum = null;
   }
   function rebuildTab() { show(); }
-  function show() {
-    clearTab(); BL.clear(ui.holder); ui.tab = S.tab;
+  // One frame for each topic, with the same head and the same row of topics. o is the set-up of the address and what starts it
+  // afresh (only when the page opens). A topic is built afresh, so the focus goes back to the control it was on.
+  function show(o) {
+    const at = document.activeElement && ui.root.contains(document.activeElement) ? document.activeElement.id : '';
+    clearTab(); BL.clear(ui.root); ui.tab = S.tab;
     const b = { mtf: tabMTF, nps: tabNPS, dqe: tabDQE, cd: tabCD, roc: tabROC, disp: tabDisp }[S.tab];
-    const tabPre = PRESETS.filter(p => p.tab === S.tab).map(p => ({ id: p.id, title: p.title }));
-    const T = TITLES[S.tab], wb = BL.ui.workbench({ id: 'iq-' + S.tab, eyebrow: 'Image quality lab', title: T[0], purpose: T[1], presets: { view: 'iq', items: tabPre, current: S.preset }, limits: T[2], about: T[3](), aboutOpen: false, stage: S.tab === 'dqe' || S.tab === 'roc' ? 'surface' : 'screen' });
-    BL.calmL2.setup(wb, { fold: { open: ['The true detector'] }, announce: true }); ui.holder.appendChild(wb.root); ui.wb = wb;
-    // the page head first, then the tabs
-    const bodyEl = Array.from(wb.root.children).find(c => String(c.className || '').split(' ').indexOf('wb-body') >= 0);
-    if (ui.tabsBox && bodyEl) wb.root.insertBefore(ui.tabsBox, bodyEl);
+    const setUps = PRESETS.map(p => ({ id: p.id, title: p.title, group: TABS.find(t => t[0] === p.tab)[1] }));      // every set-up of the lab, by topic
+    const T = TITLES[S.tab], wb = BL.ui.workbench({ id: 'iq-tab-' + S.tab, section: 'iq', eyebrow: 'Imaging lab', title: 'Image quality lab', stageTitle: T[0], purpose: T[1], presets: { view: 'iq', items: setUps, current: S.preset }, limits: T[2], about: T[3](), aboutOpen: false });
+    if (o) wb.setup(o.arg, () => { if (o.begin) o.begin(); });
+    for (const k of ['mtf', 'nps', 'cd']) S.own[k] = BL.importer ? BL.importer.recall('iq-' + k) : null;
+    BL.calmL2.setup(wb, { fold: { open: ['The true detector'] }, announce: true }); ui.root.appendChild(wb.root); ui.wb = wb;
+    // a topic has an address of its own: iq-nps. Four of them are also the name of the topic's first set-up, which is current while the
+    // topic still stands as that set-up has it
+    ui.tabs = BL.ui.tabs({ id: 'iq-tabs', label: 'Topics', items: TABS, value: S.tab, hash: t => 'iq-' + t, onChange: t => { const p = PRESETS.find(q => q.id === t && Object.keys(q.cfg).every(k => S[t][k] === q.cfg[k])); S.tab = t; S.from = t; S.preset = p ? p.id : null; show(); } });
+    wb.topics(ui.tabs);
     b(wb);
     if (TRY[S.tab]) BL.calmL2.hint(wb, 'iq-try', TRY[S.tab]);
     if (ui.update) ui.update();
-    try { ui.tabs.value = S.tab; } catch (e) { /* tab control is already in step */ }
+    if (at) { const e = BL.$(at) || BL.$('iq-tabs-' + S.tab); if (e && e.focus) e.focus({ preventScroll: true }); }
   }
   const P = t => h('p', { html: t });
   const TITLES = {
@@ -869,7 +901,7 @@
         P('<b>Why detrend.</b> Shading (a bowl-shaped gain error) is far larger than the noise at low frequency; if it is not removed it dominates the first bins. Gain stripes (fixed pattern) sit on the frequency axes: excluding the axis lines, as the usual standards do, hides them. Tick "show the axis lines" to see them. An un-tapered ROI also leaks power from low to high frequency when the NPS is steep (CT with smooth kernels); the Hann taper trades that against a loss of effective samples.'),
         P('<b>CT.</b> For filtered back-projection the NPS is roughly the ramp times the square of the kernel window: smooth kernels move the peak to lower frequency and cut the noise, sharp kernels do the reverse at the same dose. The noise level here is a typical figure for a standard kernel at 200 mAs, not a scanner\'s.')],
     ],
-    dqe: ['Detective quantum efficiency', 'Combine the measured MTF and NNPS with the incident photon fluence to get DQE(f) = MTF(f)&sup2; / (q K NNPS(f)), and see how it depends on dose.',
+    dqe: ['Detective quantum efficiency', 'Combine the measured MTF and NNPS with the incident photon fluence to get DQE(f) = MTF(f)² / (q K NNPS(f)), and see how it depends on dose.',
       'The photon fluence per air kerma q comes from this program\'s tungsten-anode tube model (the one used for kilovoltage therapy), with its inherent filtration and anode angle as inputs. It is not a measured diagnostic spectrum and not the standard\'s tabulated value: compare the number with the one your standard gives for the same beam quality. Noise aliasing is not modelled, so the synthetic DQE is an upper reference.',
       () => [P('<b>The chain.</b> For the synthetic detector, with the same T<sub>s</sub> and T<sub>n</sub> as the Noise page, DQE<sub>true</sub>(f) = &eta; T<sub>s</sub>&sup2; / (T<sub>n</sub>&sup2; + e&sup2;/N). If the noise is blurred as much as the signal (&alpha; = 1) and e = 0 the DQE is flat and equal to &eta;: a blur after the quanta are absorbed costs nothing. If the quantum noise is white (&alpha; = 0), DQE falls with MTF&sup2;. Electronic noise lowers DQE most where the signal is weakest (high frequency and low dose).'),
         P('<b>The fluence.</b> The photons per mm&sup2; per &micro;Gy of air kerma are 6.2415&times;10<sup>4</sup> divided by the spectrum average of E &middot; (&mu;<sub>en</sub>/&rho;)<sub>air</sub> (E in keV, coefficient in cm&sup2;/g). The beam is built from the tube model with the inherent and added aluminium, and the first half-value layer is computed from the same spectrum. The "RQA5-like" set-up is 70 kV with 21 mm of added aluminium, the quality that the IEC standard names for general radiography; check the standard for its own fluence value.'),
@@ -915,23 +947,28 @@
     wb.rail.appendChild(group1); wb.rail.appendChild(group2); wb.rail.appendChild(group3);
     const ownRoi = h('div', { id: 'iq-mtf-ownroi' });
     wb.rail.appendChild(ownRoi); wb.rail.appendChild(privacyGroup());
-    const newBtn = BL.ui.button({ id: 'iq-mtf-new', label: 'New noise', icon: 'reset', kind: 'primary', size: 'small', onClick: () => { c.seed++; schedule(); } });
-    wb.toolbar.appendChild(newBtn);
-    const st = mkStage(wb, 'iq-mtf-stage', 'Test image', { aspect: 0.62, world: { x0: -0.5, x1: 127.5, y0: -0.5, y1: 127.5 }, pad: 6, zoom: true, draw: (ctx, s) => drawMTF(ctx, s) });
-    wb.toolbar.appendChild(h('span', { class: 'grow' })); for (const b of st.tools('iq-mtf')) wb.toolbar.appendChild(b);
+    wb.toolbar.appendChild(main(BL.ui.button({ id: 'iq-mtf-new', label: 'New noise', icon: NEW_ICON, kind: 'primary', onClick: () => { c.seed++; schedule(); } }), 'New noise'));
+    // the image, with the line the analysis found in it, beside the MTF measured from it
+    const size = h('span', { id: 'iq-mtf-size' });
+    const pic = mkImage({ id: 'iq-mtf-cv', title: 'Test image', short: 'Image', label: 'Test image', wl: size, format: v => fmt.fix(v, 2), over: S2 => {
+      const m = ui.mtf, r = m && m.res; if (!r || r.error || !r.line) return;
+      const p = m.img.pitch, x0 = r.line.a * p, x1 = (r.line.a + r.line.s * (r.ny - 1)) * p, e = (r.ny - 1) * p;
+      overLine(S2, r.flipped ? [0, x0] : [x0, 0], r.flipped ? [e, x1] : [x1, e]);
+    } });
     const ob = ownButtons('mtf', ['image'], 'Edge or slit image for the MTF', 'A radiograph of a sharp edge (a thick metal edge, slightly tilted) or of a slit. Give a region with the edge in it, free of other structures. The pixel size must be in the file or typed here. Phantom or QA images only.', () => sampleEdge(), r => { S.own.mtf = r; show(); }, wb, () => { S.own.mtf = null; show(); });
     const t50 = BL.ui.tile({ id: 'iq-mtf-t50', label: 'MTF50', unit: 'cycles/mm', help: 'The spatial frequency at which the MTF falls to 0.5 (cycles/mm is the same as line pairs/mm).' });
     const t10 = BL.ui.tile({ id: 'iq-mtf-t10', label: 'MTF10', unit: 'cycles/mm' });
     const tan = BL.ui.tile({ id: 'iq-mtf-tangle', label: 'Edge angle found', unit: '°' });
-    const ter = BL.ui.tile({ id: 'iq-mtf-terr', label: own() ? 'Fit of pixel and blur model' : 'Error up to Nyquist', unit: own() ? '(rms)' : '(rms MTF)' });
-    for (const t of [t50, t10, tan, ter]) wb.tiles.appendChild(t);
-    const chBox = h('div'), lsBox = h('div'), diag = BL.ui.table({ id: 'iq-mtf-diag', columns: [{ key: 'k', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }, { key: 'n', label: 'Meaning' }], rows: [] });
+    const ter = BL.ui.tile({ id: 'iq-mtf-terr', label: own() ? 'Fit of the blur model' : 'Error up to Nyquist', unit: own() ? '(rms)' : '(rms MTF)' });
+    wb.strip.set([t50, t10, tan, ter], { lead: t50 });
+    const chBox = h('div'), lsBox = h('div'), diag = BL.ui.table({ id: 'iq-mtf-diag', caption: 'What the analysis found in the image', columns: [{ key: 'k', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }, { key: 'n', label: 'Meaning' }], rows: [] });
     const assum = h('div', { id: 'iq-mtf-assume' });
-    wb.panels.appendChild(BL.ui.panel('MTF', chBox, { id: 'iq-mtf-chart', span: 'all' }));
+    mkPanes(wb, [pic, { id: 'chart', title: 'MTF', short: 'MTF', el: h('div', { class: 'iq-chart', id: 'iq-mtf-chart' }, chBox) }]);
     wb.panels.appendChild(BL.ui.panel('Edge and line spread functions', lsBox, { id: 'iq-mtf-ls' }));
     wb.panels.appendChild(BL.ui.panel('What the analysis found', diag, { id: 'iq-mtf-diagp' }));
     wb.panels.appendChild(BL.ui.panel(own() ? 'Your image: assumptions and checks' : 'Assumptions', assum, { id: 'iq-mtf-ass', span: 'all' }));
-    const ch = mkChart(chBox, { aspect: 0.5, maxH: 340, minH: 230 }), ls = mkChart(lsBox, { aspect: 0.6, maxH: 300, minH: 200 });
+    const ch = mkChart(chBox, LIT_CHART), ls = mkChart(lsBox, { aspect: 0.6, maxH: 300, minH: 200 });
+    wb.trace({ chart: ch });
     ui.mtf = { img: null, res: null };
     // own-data region controls
     if (own()) {
@@ -943,19 +980,6 @@
       bits.push(BL.ui.number({ id: 'iq-mtf-ry', label: 'Region centre y (0 = middle)', value: c.ry, min: -nrm, max: nrm, step: 8, unit: 'px', decimals: 0, onChange: v => { c.ry = v; schedule(); } }));
       ownRoi.appendChild(BL.ui.group('Your region of the image', bits));
       group2.hidden = true;
-    }
-    function drawMTF(ctx, s) {
-      const m = ui.mtf; if (!m.img) return;
-      const im = m.img, [lo, hi] = m.win || [0, 1];
-      drawGray(s, im, lo, hi, 0, 0, 1);
-      const r = m.res;
-      if (r && !r.error && r.line) {
-        ctx.save(); ctx.strokeStyle = BL.css('--lamp') || '#e8a33c'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.beginPath();
-        const x0 = r.line.a, x1 = r.line.a + r.line.s * (r.ny - 1);
-        const A = r.flipped ? s.toScreen(0, x0) : s.toScreen(x0, 0), B = r.flipped ? s.toScreen(r.ny - 1, x1) : s.toScreen(x1, r.ny - 1);
-        ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); ctx.restore();
-      }
-      s.text(im.nx + ' x ' + im.ny + ' px, ' + fmt.sig(im.nx * im.pitch, 3) + ' mm across', 8, s.h - 8, { size: 12, color: BL.css('--screen-ink'), halo: true });
     }
     ui.update = function () {
       const m = ui.mtf, sys = { pitch: c.pitch, fill: c.fill, sigma: c.sigma }, kind = c.kind;
@@ -973,18 +997,20 @@
       }
       const res = iq.lineMTF(img, opts);
       m.img = img; m.res = res; m.win = percentiles(img.data, 0.005, 0.995);
-      if (m.wd !== img.nx + 'x' + img.ny) { m.wd = img.nx + 'x' + img.ny; st.setWorld({ x0: -0.5, x1: img.nx - 0.5, y0: -0.5, y1: img.ny - 0.5 }); }
-      if (res.error) { relabel(st, 'No result: ' + res.error); BL.clear(assum); assum.appendChild(BL.ui.callout('warn', res.error)); for (const t of [t50, t10, tan, ter]) t.update({ value: null, sub: '' }); ch.set({ x: { label: 'Spatial frequency', unit: 'cycles/mm' }, y: { label: 'MTF' }, series: [], empty: res.error }); return; }
-      const series = [{ name: 'Measured', color: COL[0], pts: res.f.map((f, i) => [f, res.mtf[i]]), width: 2 }];
+      // the image from black to white, and how large it is, in the band over it
+      BL.clear(size); size.appendChild(h('b', { text: img.nx + ' × ' + img.ny })); size.appendChild(document.createTextNode(' px, ' + fmt.sig(img.nx * img.pitch, 3) + ' mm across'));
+      pic.say(res.error ? 'No result: ' + res.error : 'Test image with the fitted ' + (kind === 'edge' ? 'edge' : 'line') + ' as a dashed line. Edge angle found ' + sig(res.angle, 3) + ' degrees.');
+      pic.set({ image: { v: img.data, nx: img.nx, ny: img.ny, dx: img.pitch, dy: img.pitch, x0: 0, y0: 0 }, W: Math.max(1e-9, m.win[1] - m.win[0]), L: (m.win[0] + m.win[1]) / 2 });
+      if (res.error) { BL.clear(assum); assum.appendChild(BL.ui.callout('warn', res.error)); for (const t of [t50, t10, tan, ter]) t.update({ value: null, sub: '' }); ch.set({ x: { label: 'Spatial frequency', unit: 'cycles/mm' }, y: { label: 'MTF' }, series: [], empty: res.error }); return; }
+      const series = [{ name: 'Measured', color: LIT[0], pts: res.f.map((f, i) => [f, res.mtf[i]]), width: 2 }];
       let fit = null, err = null, tr = null;
-      if (truth) { tr = iq.trueCurve(truth, res.f[res.f.length - 1], 120, res.angle); series.push({ name: 'True MTF of the model', color: COL[1], dash: [6, 4], pts: tr.f.map((f, i) => [f, tr.mtf[i]]), width: 1.5 }); err = iq.mtfError(res, truth); }
-      else { fit = iq.fitSystem(res, img.pitch); const f2 = [], m2 = []; for (let i = 0; i <= 120; i++) { const f = res.f[res.f.length - 1] * i / 120; f2.push(f); m2.push(Math.exp(-2 * PI2 * fit.sigma * fit.sigma * f * f) * iq.sinc(fit.aperture * f)); } series.push({ name: 'Gaussian blur and pixel aperture, fitted', color: COL[1], dash: [6, 4], pts: f2.map((f, i) => [f, m2[i]]), width: 1.5 }); }
+      if (truth) { tr = iq.trueCurve(truth, res.f[res.f.length - 1], 120, res.angle); series.push({ name: 'True MTF of the model', color: LIT[1], dash: [6, 4], pts: tr.f.map((f, i) => [f, tr.mtf[i]]), width: 1.5 }); err = iq.mtfError(res, truth); }
+      else { fit = iq.fitSystem(res, img.pitch); const f2 = [], m2 = []; for (let i = 0; i <= 120; i++) { const f = res.f[res.f.length - 1] * i / 120; f2.push(f); m2.push(Math.exp(-2 * PI2 * fit.sigma * fit.sigma * f * f) * iq.sinc(fit.aperture * f)); } series.push({ name: 'Blur and aperture, fitted', color: LIT[1], dash: [6, 4], pts: f2.map((f, i) => [f, m2[i]]), width: 1.5 }); }
       const spec = { x: { label: 'Spatial frequency', name: 'f', unit: 'cycles/mm', min: 0, max: res.f[res.f.length - 1] }, y: { label: 'Modulation transfer function', min: 0, max: 1.1 }, series: series, marks: [{ x: res.fN, label: 'Nyquist' }], legendAlways: true,
         label: 'MTF measured from the ' + (kind === 'edge' ? 'edge' : kind) + ' image' + (truth ? ' with the true curve' : '') };
-      if (truth) spec.diff = { label: 'Measured minus true', name: 'difference', unit: '', series: [{ name: 'Error', color: COL[0], pts: res.f.map((f, i) => [f, res.mtf[i] - iq.trueMTF(truth, f, res.angle)]) }], min: -0.1, max: 0.1 };
+      if (truth) spec.diff = { label: 'Measured minus true', name: 'difference', unit: '', series: [{ name: 'Error', color: LIT[0], pts: res.f.map((f, i) => [f, res.mtf[i] - iq.trueMTF(truth, f, res.angle)]) }], min: -0.1, max: 0.1 };
       ch.set(spec);
       ls.set({ x: { label: 'Distance across the edge', unit: 'mm' }, y: { label: 'Relative response' }, series: [{ name: opts.kind === 'edge' ? 'ESF (oversampled)' : 'Profile', color: COL[0], pts: res.esf.map(p => [p[0], (p[1] - res.esf[0][1]) / ((res.esf[res.esf.length - 1][1] - res.esf[0][1]) || 1)]), width: 1.5 }, { name: 'LSF (windowed span, scaled to its peak)', color: COL[1], pts: res.lsf, width: 1.5 }], legendAlways: true, label: 'Edge spread function and line spread function' });
-      relabel(st, 'Test image with the fitted ' + (kind === 'edge' ? 'edge' : 'line') + ' as a dashed line. Edge angle found ' + sig(res.angle, 3) + ' degrees.');
       t50.update({ value: res.mtf50, sub: truth ? 'true ' + sig(iq.trueFrac(truth, 0.5, res.angle), 3) + ' (' + pcErr(res.mtf50, iq.trueFrac(truth, 0.5, res.angle)) + ')' : 'cycles/mm' });
       t10.update({ value: res.mtf10, sub: truth ? 'true ' + sig(iq.trueFrac(truth, 0.1, res.angle), 3) : '' });
       tan.update({ value: res.angle, sub: truth ? 'set ' + sig(c.angle, 3) + '°' : (res.angle < 1 ? 'too square for oversampling' : '') });
@@ -1026,7 +1052,7 @@
     ob.sync();
   }
   const PI2 = Math.PI * Math.PI;
-  const pcErr = (a, b) => (isFinite(a) && isFinite(b) && b ? (a >= b ? '+' : '') + fmt.fix(100 * (a - b) / b, 1) + '%' : '–');
+  const pcErr = (a, b) => (isFinite(a) && isFinite(b) && b ? signed(100 * (a - b) / b, 1, true) + '%' : '–');
   function sampleEdge() {
     const sys = { pitch: 0.1, fill: 1, sigma: 0.045 }, im = iq.lineImage(sys, { kind: 'edge', angle: 3.3, noise: 0.004, seed: 77, nx: 160, ny: 160 });
     return { kind: 'image', name: 'Synthetic edge (sample)', width: im.nx, height: im.ny, data: im.data, spacing: [0.1, 0.1], meta: { synthetic: true, trueSigmaMm: 0.045 }, fromSample: true };
@@ -1066,26 +1092,23 @@
     if (pgN) wb.rail.appendChild(pgN);
     const own0 = own(); if (own0) wb.rail.appendChild(BL.ui.group('Your image', [BL.ui.number({ id: 'iq-nps-offset', label: 'Dark offset to subtract', value: c.offset, step: 1, decimals: 2, onChange: v => { c.offset = v; schedule(); } }), BL.ui.number({ id: 'iq-nps-pix', label: 'Pixel size if the file has none', value: S.mtf.pix, min: 0.005, max: 5, step: 0.005, unit: 'mm', decimals: 3, onChange: v => { S.mtf.pix = v; schedule(); } })]));
     wb.rail.appendChild(privacyGroup());
-    wb.toolbar.appendChild(BL.ui.button({ id: 'iq-nps-new', label: 'New noise', icon: 'reset', kind: 'primary', size: 'small', onClick: () => { c.seed++; schedule(); } }));
+    wb.toolbar.appendChild(main(BL.ui.button({ id: 'iq-nps-new', label: 'New noise', icon: NEW_ICON, kind: 'primary', onClick: () => { c.seed++; schedule(); } }), 'New noise'));
     const ob = ownButtons('nps', ['image'], 'Flat-field image for the NPS', 'An image of a uniform exposure with no object, corrected for dark offset and gain if your system does it (say which). Use a raw-linear image, not a processed one. The whole image (the central 1024 x 1024 pixels if it is larger) is tiled into ROIs. Phantom or QA images only.', () => sampleFlat(), r => { S.own.nps = r; show(); }, wb, () => { S.own.nps = null; show(); });
-    const st = mkStage(wb, 'iq-nps-canvas', 'Flat field and its 2D noise power spectrum', { aspect: 0.5, world: { x0: -4, x1: 520, y0: -4, y1: 256 }, pad: 6, zoom: true, draw: (ctx, s) => {
-      const m = ui.nps; if (!m || !m.img) return;
-      const im = m.img, [lo, hi] = m.win; drawGray(s, im, lo, hi, 0, 0, 1);
-      if (m.res && !m.res.error) { const n = m.res.n, nps2 = { nx: n, ny: n, data: m.log }, sc = 256 / n; drawGray(s, nps2, m.logLo, m.logHi, 264, 0, sc); s.text('2D NPS (log scale), centre = zero frequency', 266, 14, { size: 12, color: BL.css('--screen-ink'), halo: true }); }
-      s.text('Flat field' + (m.own ? ' (yours)' : ''), 8, 14, { size: 12, color: BL.css('--screen-ink'), halo: true });
-    } });
-    wb.toolbar.appendChild(h('span', { class: 'grow' })); for (const b of st.tools('iq-nps')) wb.toolbar.appendChild(b);
+    // the flat field, the spectrum measured from it and, one press away, the same spectrum in two dimensions
+    const flat = mkImage({ id: 'iq-nps', title: 'Flat field', short: 'Flat field', label: 'Flat field image', valueUnit: isCT ? 'HU' : '' });
+    const two = mkImage({ id: 'iq-nps2', title: '2D spectrum, log scale', short: '2D', label: 'Noise power spectrum in two dimensions', unit: 'cycles/mm', valueUnit: 'log₁₀', wl: false });
     const tSd = BL.ui.tile({ id: 'iq-nps-sd', label: isCT ? 'Noise standard deviation' : 'Relative noise', unit: isCT ? 'HU' : '%' });
     const tInt = BL.ui.tile({ id: 'iq-nps-int', label: 'Variance from the NPS integral', unit: '', help: 'The integral of the NPS over the frequency plane must equal the variance of the pixel values (after detrending). If it does not, the normalisation is wrong.' });
     const tN = BL.ui.tile({ id: 'iq-nps-n', label: isCT ? 'Peak of the NPS' : 'NNPS at 1 cycle/mm', unit: isCT ? 'cycles/mm' : 'mm²' });
     const tQ = BL.ui.tile({ id: 'iq-nps-q', label: isCT ? 'ROIs averaged' : 'Quantum limit', unit: '' });
-    for (const t of [tSd, tInt, tN, tQ]) wb.tiles.appendChild(t);
-    const chBox = h('div'), doseBox = h('div'), tab = BL.ui.table({ id: 'iq-nps-tab', columns: [{ key: 'k', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }, { key: 'n', label: 'Note' }], rows: [] }), warn = h('div', { id: 'iq-nps-warn' });
-    wb.panels.appendChild(BL.ui.panel('Noise power spectrum', chBox, { id: 'iq-nps-chart', span: 'all' }));
+    wb.strip.set([tInt, tSd, tN, tQ], { lead: tInt });
+    const chBox = h('div'), doseBox = h('div'), tab = BL.ui.table({ id: 'iq-nps-tab', caption: 'The numbers behind the noise power spectrum', columns: [{ key: 'k', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }, { key: 'n', label: 'Note' }], rows: [] }), warn = h('div', { id: 'iq-nps-warn' });
+    mkPanes(wb, [flat, { id: 'chart', title: 'Noise power spectrum', short: 'NPS', el: h('div', { class: 'iq-chart', id: 'iq-nps-chart' }, chBox) }, two], { layouts: ['single', 'two', 'four'], layout: 'two' });
     if (c.showDose && !isCT && !own0) wb.panels.appendChild(BL.ui.panel('Noise against dose', doseBox, { id: 'iq-nps-dosep' }));
     wb.panels.appendChild(BL.ui.panel('Numbers', tab, { id: 'iq-nps-tabp' }));
     wb.panels.appendChild(BL.ui.panel('Checks', warn, { id: 'iq-nps-checks', span: 'all' }));
-    const ch = mkChart(chBox, { aspect: 0.48, maxH: 360, minH: 240 }), dch = mkChart(doseBox, { aspect: 0.7, maxH: 300, minH: 200 });
+    const ch = mkChart(chBox, LIT_CHART), dch = mkChart(doseBox, { aspect: 0.7, maxH: 300, minH: 200 });
+    wb.trace({ chart: ch });
     ui.nps = {};
     ui.update = function () {
       const m = ui.nps, o = own();
@@ -1100,14 +1123,18 @@
       const n = nps.n, lg = new Float32Array(n * n); let lmx = -Infinity, lmn = Infinity;
       for (let ky = 0; ky < n; ky++) for (let kx = 0; kx < n; kx++) { const v = Math.log10(Math.max(1e-30, nps.P[ky * n + kx])); const j = (ky + n / 2) % n, i = (kx + n / 2) % n; lg[j * n + i] = v; lmx = Math.max(lmx, v); }
       m.log = lg; m.logHi = lmx; m.logLo = lmx - 3.5;
+      flat.say('A flat field' + (o ? ' (your image)' : '') + ' of ' + img.nx + ' by ' + img.ny + ' pixels: mean ' + sig(mu, 5) + ', standard deviation ' + sig(Math.sqrt(nps.variance), 4) + (isCT ? ' HU.' : '.'));
+      flat.set({ image: { v: img.data, nx: img.nx, ny: img.ny, dx: nps.pitch, dy: nps.pitch }, W: Math.max(1e-9, lim[1] - lim[0]), L: (lim[0] + lim[1]) / 2 });
+      two.say('The noise power spectrum in two dimensions on a logarithmic scale, with zero frequency at the centre.');
+      two.set({ image: { v: lg, nx: n, ny: n, dx: nps.df, dy: nps.df, x0: -n / 2 * nps.df, y0: -n / 2 * nps.df }, min: m.logLo, max: m.logHi });
       const nn = nps.nnps;
       const fN = 1 / (2 * nps.pitch), series = [];
       const useP = (arr, scale) => arr.map((v, i) => [nps.f[i], v * scale]);
       const unit = isCT ? 'HU² mm²' : o ? 'value² mm²' : 'counts² mm²';
-      series.push({ name: 'Radial average', color: COL[0], pts: useP(nps.radial, 1), width: 2, band: nps.radial.map((v, i) => [nps.f[i], v * (1 - nps.rel[i]), v * (1 + nps.rel[i])]) });
-      series.push({ name: c.axes ? 'Along the u axis line' : 'Along u (lines 1 to 3 from the axis)', color: COL[2], pts: useP(nps.u, 1), width: 1.2 });
-      series.push({ name: c.axes ? 'Along the v axis line' : 'Along v', color: COL[3], pts: useP(nps.v, 1), width: 1.2, dash: [3, 3] });
-      if (cfg) { const tr = iq.npsSummary(iq.npsTrue2D(cfg, nps.n), nps.n, nps.pitch, { axes: c.axes }); series.push({ name: 'True NPS of the model (radial)', color: COL[1], dash: [6, 4], pts: tr.f.map((f, i) => [f, tr.radial[i]]), width: 1.5 }); }
+      series.push({ name: 'Radial average', color: LIT[0], pts: useP(nps.radial, 1), width: 2, band: nps.radial.map((v, i) => [nps.f[i], v * (1 - nps.rel[i]), v * (1 + nps.rel[i])]) });
+      series.push({ name: c.axes ? 'On the u axis' : 'Along u', color: LIT[2], pts: useP(nps.u, 1), width: 1.2 });
+      series.push({ name: c.axes ? 'On the v axis' : 'Along v', color: LIT[3], pts: useP(nps.v, 1), width: 1.2, dash: [3, 3] });
+      if (cfg) { const tr = iq.npsSummary(iq.npsTrue2D(cfg, nps.n), nps.n, nps.pitch, { axes: c.axes }); series.push({ name: 'True, radial', color: LIT[1], dash: [6, 4], pts: tr.f.map((f, i) => [f, tr.radial[i]]), width: 1.5 }); }
       ch.set({ x: { label: 'Spatial frequency', name: 'f', unit: 'cycles/mm', min: 0, max: fN }, y: { label: 'Noise power spectrum (' + unit + ')', min: 0 }, series: series, legendAlways: true, label: 'Noise power spectrum, radial average with its uncertainty band and the two axis slices' });
       // tiles
       const sdv = Math.sqrt(nps.variance);
@@ -1128,7 +1155,7 @@
       tInt.update({ value: nps.integral, sub: 'pixel variance ' + sig(nps.variance, 4), state: Math.abs(nps.integral / nps.variance - 1) < 0.01 ? 'good' : 'bad' });
       if (isCT) { let k = 0; for (let i = 1; i < nps.radial.length; i++) if (nps.radial[i] > nps.radial[k]) k = i; tN.update({ value: nps.f[k], sub: 'Nyquist ' + sig(fN, 3) }); tQ.update({ value: nps.M, sub: 'regions of ' + nps.n + ' x ' + nps.n }); }
       else { const nv = iq.interp(nps.f, nn, 1); tN.update({ value: nv, sub: 'NNPS = NPS / mean²' }); tQ.update(cfg ? { value: iq.quanta(cfg), unit: 'quanta/pixel', sub: 'mean ' + sig(mu, 5) } : { value: mu, unit: '(mean)', sub: 'sd ' + sig(sdv, 4) }); }
-      tab.setRows([{ k: 'Mean value', v: sig(mu, 5), n: 'of the whole image' }, { k: 'ROIs', v: nps.M, n: nps.n + ' x ' + nps.n + ' pixels, spacing ' + sig(nps.df, 3) + ' cycles/mm' }, { k: 'Frequency step', v: sig(nps.df, 3), n: 'cycles/mm: 1 / (ROI size x pixel pitch)' }, { k: 'Variance (pixels)', v: sig(nps.variance, 5), n: 'after removing the ' + ['mean', 'plane', 'quadratic surface'][c.detrend] }, { k: 'NPS integral', v: sig(nps.integral, 5), n: 'sum of NPS du dv' }, { k: 'Relative error of one radial bin', v: sig(100 * nps.rel[Math.floor(nps.rel.length / 2)], 2) + '%', n: 'one standard error, independent ROIs, a mid-range bin' }]);
+      tab.setRows([{ k: 'Mean value', v: sig(mu, 5), n: 'of the whole image' }, { k: 'ROIs', v: nps.M, n: nps.n + ' x ' + nps.n + ' pixels, spacing ' + sig(nps.df, 3) + ' cycles/mm' }, { k: 'Frequency step', v: sig(nps.df, 3), n: 'cycles/mm: 1 / (ROI size x pixel pitch)' }, { k: 'Lines along u and v', v: c.axes ? 'the axes' : '1 to 3', n: c.axes ? 'the axis lines themselves' : 'lines from the axis, averaged' }, { k: 'Variance (pixels)', v: sig(nps.variance, 5), n: 'after removing the ' + ['mean', 'plane', 'quadratic surface'][c.detrend] }, { k: 'NPS integral', v: sig(nps.integral, 5), n: 'sum of NPS du dv' }, { k: 'Relative error of one radial bin', v: sig(100 * nps.rel[Math.floor(nps.rel.length / 2)], 2) + '%', n: 'one standard error, independent ROIs, a mid-range bin' }]);
       if (c.mode === 'xray' && !c.corrected && !o) warn.appendChild(BL.ui.callout('warn', 'The flat field is not corrected: shading and gain stripes are in the image. With only the mean removed they swamp the low-frequency bins; remove a quadratic surface, and leave the axis lines out so the stripes do not enter the radial and axis averages. Tick "Include the axis lines" to see the stripe power.', { title: 'Fixed pattern present' }));
       if (o) {
         const im0 = ownImg(o, S.mtf.pix);
@@ -1138,7 +1165,6 @@
         warn.appendChild(h('div', { class: 'row' }, BL.ui.badge('Your image: ' + im0.name, 'accent'), ob.clear));
         warn.appendChild(BL.ui.callout('note', 'Compare the shape with the model: white noise is flat, a blurred detector falls with frequency, and a spike on an axis is a stripe or line pattern.', { title: 'What to look for' }));
       }
-      relabel(st, 'A flat field image on the left and its two-dimensional noise power spectrum on the right.');
       // dose series
       if (c.showDose && dch && cfg && !isCT) {
         const doses = [0.1, 0.25, 0.6, 1.5, 4, 10, 25, 60], meas = [], lim1 = [], real = [];
@@ -1162,17 +1188,18 @@
       slider('iq-dqe-sigma', 'Signal blur, sd', c, 'sigma', 0, 0.3, 0.005, 'mm', { ui: { decimals: 3 } }),
       slider('iq-dqe-pitch', 'Pixel pitch', c, 'pitch', 0.05, 0.3, 0.01, 'mm', { ui: { decimals: 2 } }),
       slider('iq-dqe-elec', 'Electronic noise (quanta, rms)', c, 'elec', 0, 60, 1, '', { ui: { decimals: 0 } })]));
-    wb.toolbar.appendChild(BL.ui.button({ id: 'iq-dqe-new', label: 'New noise', icon: 'reset', kind: 'quiet', size: 'small', onClick: () => { c.seed++; schedule(); } }));
-    const tq = BL.ui.tile({ id: 'iq-dqe-q', label: 'Photons per air kerma, q', unit: 'photons/(mm² µGy)', help: 'Computed from this program\'s tube model, not a measured spectrum.' });
-    const tqk = BL.ui.tile({ id: 'iq-dqe-qk', label: 'Fluence at the detector, q K', unit: 'photons/mm²' });
+    wb.toolbar.appendChild(main(BL.ui.button({ id: 'iq-dqe-new', label: 'New noise', icon: NEW_ICON, kind: 'primary', onClick: () => { c.seed++; schedule(); } }), 'New noise'));
+    const tq = BL.ui.tile({ id: 'iq-dqe-q', label: 'Photons per kerma, q', unit: '/(mm² µGy)' });
+    const tqk = BL.ui.tile({ id: 'iq-dqe-qk', label: 'Fluence, q K', unit: 'photons/mm²' });
     const t1 = BL.ui.tile({ id: 'iq-dqe-d1', label: 'DQE at 1 cycle/mm', unit: '' }), t2 = BL.ui.tile({ id: 'iq-dqe-d2', label: 'DQE at 2 cycles/mm', unit: '' });
-    for (const t of [tq, tqk, t1, t2]) wb.tiles.appendChild(t);
-    const chBox = h('div'), doseBox = h('div'), tab = BL.ui.table({ id: 'iq-dqe-tab', columns: [{ key: 'k', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }, { key: 'n', label: 'Note' }], rows: [] });
+    wb.strip.set([t1, t2, tq, tqk], { lead: t1 });
+    const chBox = h('div', { class: 'iq-full' }), doseBox = h('div'), tab = BL.ui.table({ id: 'iq-dqe-tab', caption: 'The beam and the numbers behind the DQE', columns: [{ key: 'k', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }, { key: 'n', label: 'Note' }], rows: [] });
     wb.stage.appendChild(chBox);
     wb.panels.appendChild(BL.ui.panel('DQE against dose', doseBox, { id: 'iq-dqe-dose' }));
     wb.panels.appendChild(BL.ui.panel('The beam and the numbers', tab, { id: 'iq-dqe-tabp' }));
     wb.panels.appendChild(BL.ui.panel('Reading it', h('div', { class: 'prose' }, [h('p', { text: 'The measured points have a one-standard-error band from the number of ROIs and frequency samples: they scatter about the line by roughly that much. At low dose the electronic noise term e²/N grows and the DQE falls at every frequency, most at high frequency where the signal is weakest. With noise blurred like the signal (alpha 1) and no electronic noise the DQE is flat, equal to the quantum efficiency.' })]), { id: 'iq-dqe-read' }));
-    const ch = mkChart(chBox, { aspect: 0.42, maxH: 380, minH: 240, screen: false }), dch = mkChart(doseBox, { aspect: 0.7, maxH: 300, minH: 200 });
+    const ch = mkChart(chBox, { screen: true, fill: true, aspect: 0.6, minH: 200, maxH: 760 }), dch = mkChart(doseBox, { aspect: 0.7, maxH: 300, minH: 200 });
+    wb.trace({ chart: ch });
     ui.dqe = { key: '', mtf: null };
     ui.update = function () {
       const m = ui.dqe, fl = iq.fluence({ kvp: c.kvp, al: c.al }), qK = fl.q * c.K;
@@ -1182,11 +1209,11 @@
       const img = iq.flatField(cfg, { n: 256, seed: c.seed }), nps = iq.nps(img, { roi: 64, step: 32, detrend: 2 });
       const dq = iq.dqe(m.mtf, nps, qK, 'u');
       const trN = iq.npsSummary(iq.npsTrue2D(cfg, 64), 64, c.pitch, {}).u, N = iq.quanta(cfg), trueD = nps.f.map((f, i) => { const t = iq.trueMTF(sys, f, 0); return [f, t * t / (qK * trN[i] / (N * N))]; });
-      ch.set({ x: { label: 'Spatial frequency', unit: 'cycles/mm', min: 0, max: 1 / (2 * c.pitch) }, y: { label: 'DQE', min: 0, max: 1 }, series: [{ name: 'Measured: MTF² / (q K NNPS)', color: COL[0], pts: dq.f.map((f, i) => [f, dq.dqe[i]]), markers: true, width: 1.5, band: dq.f.map((f, i) => [f, dq.dqe[i] * (1 - Math.min(0.9, nps.rel[i] * 2)), dq.dqe[i] * (1 + nps.rel[i] * 2)]) }, { name: 'True value of the model', color: COL[1], dash: [6, 4], pts: trueD, width: 1.5 }], legendAlways: true, label: 'DQE against spatial frequency, measured and true' });
+      ch.set({ x: { label: 'Spatial frequency', unit: 'cycles/mm', min: 0, max: 1 / (2 * c.pitch) }, y: { label: 'DQE', min: 0, max: 1 }, series: [{ name: 'Measured: MTF² / (q K NNPS)', color: LIT[0], pts: dq.f.map((f, i) => [f, dq.dqe[i]]), markers: true, width: 1.5, band: dq.f.map((f, i) => [f, dq.dqe[i] * (1 - Math.min(0.9, nps.rel[i] * 2)), dq.dqe[i] * (1 + nps.rel[i] * 2)]) }, { name: 'True value of the model', color: LIT[1], dash: [6, 4], pts: trueD, width: 1.5 }], legendAlways: true, label: 'DQE against spatial frequency, measured and true' });
       const at = (f0) => { let s = 0, k = 0; for (let i = 0; i < dq.f.length; i++) if (Math.abs(dq.f[i] - f0) <= 1.5 * nps.df) { s += dq.dqe[i]; k++; } return k ? s / k : NaN; };
       const atT = f0 => { let s = 0, k = 0; for (let i = 0; i < trueD.length; i++) if (Math.abs(trueD[i][0] - f0) <= 1.5 * nps.df) { s += trueD[i][1]; k++; } return k ? s / k : NaN; };
-      tq.update({ value: fl.q, sub: isFinite(fl.hvl1) ? 'mean ' + sig(fl.meanE, 3) + ' keV, HVL ' + sig(fl.hvl1, 3) + ' mm Al' : '', format: x => fmt.sig(x, 4) });
-      tqk.update({ value: qK });
+      tq.update({ value: fl.q, sub: isFinite(fl.hvl1) ? 'tube model, HVL ' + sig(fl.hvl1, 3) + ' mm Al' : '', format: x => fmt.sig(x, 4) });
+      tqk.update({ value: qK, sub: 'at an air kerma of ' + sig(c.K, 3) + ' µGy' });
       t1.update({ value: at(1), sub: 'true ' + sig(atT(1), 3) + ', average of three bins' }); t2.update({ value: at(2), sub: 'true ' + sig(atT(2), 3) });
       // DQE against dose (true curves; measured at the chosen dose is in the main plot)
       const ser = [], doses = [c.K / 10, c.K, c.K * 10];
@@ -1222,30 +1249,41 @@
       h('p', { class: 'ui-hint', text: 'Click the image to place the region of the mode chosen above, or type its position here. A value of -1 means the region is not placed yet.' })]) : null;
     if (ownGroup) wb.rail.appendChild(ownGroup);
     wb.rail.appendChild(privacyGroup());
-    wb.toolbar.appendChild(BL.ui.button({ id: 'iq-cd-new', label: 'New noise', icon: 'reset', kind: 'quiet', size: 'small', onClick: () => { c.seed++; schedule(); } }));
-    const cho = BL.ui.button({ id: 'iq-cd-cho', label: 'Run observers', icon: 'play', kind: 'primary', size: 'small', onClick: () => { ui.cd.obs = null; runObs(); } });
-    wb.toolbar.appendChild(cho);
+    wb.toolbar.appendChild(BL.ui.button({ id: 'iq-cd-new', label: 'New noise', icon: NEW_ICON, kind: 'quiet', size: 'small', onClick: () => { c.seed++; schedule(); } }));
+    const cho = BL.ui.button({ id: 'iq-cd-cho', label: 'Run observers', icon: 'play', kind: 'primary', onClick: () => { ui.cd.obs = null; wb.run('Observers', () => { runObs(); const o = ui.cd.obs; wb.busy(false, { say: 'Observers done. The non-prewhitening observer is right in ' + sig(100 * o.npw, 3) + ' per cent of the pairs, the channelised observer in ' + sig(100 * o.cho, 3) + ' per cent.' }); return true; }); } });
+    wb.toolbar.insertBefore(main(cho, 'Observers'), wb.toolbar.firstChild);
     const ob = ownButtons('cd', ['image'], 'Contrast-detail or uniformity image', 'An image with an object and a flat background (a contrast-detail or low-contrast phantom) or a uniform exposure. Click the image to put the object and background regions. Phantom or QA images only.', () => { const nz = nzOf(S.cd), im = iq.cdImage(nz, { seed: 31 }); return { kind: 'image', name: 'Synthetic contrast-detail phantom (sample)', width: im.nx, height: im.ny, data: im.data, spacing: [0.125, 0.125], meta: { synthetic: true }, fromSample: true }; }, r => { S.own.cd = r; c.sx = c.sy = c.bx = c.by = -1; show(); }, wb, () => { S.own.cd = null; show(); });
-    const st = mkStage(wb, 'iq-cd-stage', 'Contrast-detail phantom', { aspect: 0.9, minH: 280, maxH: 640, world: { x0: -64, x1: 512, y0: -30, y1: 512 }, pad: 4, zoom: true,
+    // the cell that is analysed, taken from the picture or from the arrow keys on it
+    const pick = (col, row) => { c.d = iq.CD.diam[col]; c.C = 100 * iq.CD.contrast[7 - row]; ui.cd.obs = null; sD.set(c.d, false); sC.set(c.C, false); schedule(); };
+    const cellNow = () => ({ col: iq.CD.diam.reduce((b, v, i) => (Math.abs(v - c.d) < Math.abs(iq.CD.diam[b] - c.d) ? i : b), 0), row: 7 - iq.CD.contrast.reduce((b, v, i) => (Math.abs(Math.log(100 * v / c.C)) < Math.abs(Math.log(100 * iq.CD.contrast[b] / c.C)) ? i : b), 0) });
+    const st = mkStage(wb, 'iq-cd-cv', 'Contrast-detail phantom', { aspect: 0.9, world: { x0: 0, x1: 512, y0: 0, y1: 512 }, zoom: true,
+      // room for the two scales in the size of lettering chosen: the phantom takes what is left
+      pad: { get l() { return own() ? 4 : BL.ui.px(58); }, get t() { return own() ? 4 : BL.ui.px(34); }, r: 6, b: 6 },
+      keys: own() ? '' : 'The arrow keys choose the disc to analyse.',
+      onKey: ev => {
+        const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+        if (!k || own() || ev.ctrlKey || ev.altKey || ev.metaKey) return false;
+        const q = cellNow(); pick(Math.max(0, Math.min(7, q.col + k[0])), Math.max(0, Math.min(7, q.row + k[1]))); return true;
+      },
       draw: (ctx, s) => drawCD(ctx, s),
       onPointer: (kind, w) => {
         if (kind !== 'down') return false; const m = ui.cd; if (!m.img) return false;
         if (own()) { const px = w[0] * 1, py = w[1] * 1; if (c.mode === 'sig') { c.sx = px; c.sy = py; } else { c.bx = px; c.by = py; } for (const k of ['sx', 'sy', 'bx', 'by']) { const f = posFld[k]; if (f && f.set) { try { f.set(Math.round(c[k]), false); } catch (e) { /* the field is gone */ } } } schedule(); return true; }
         const col = Math.floor(w[0] / iq.CD.cell), row = Math.floor(w[1] / iq.CD.cell);
         if (col < 0 || col >= 8 || row < 0 || row >= 8) return false;
-        c.d = iq.CD.diam[col]; c.C = 100 * iq.CD.contrast[7 - row]; m.obs = null;
-        sD.set(c.d, false); sC.set(c.C, false); schedule(); return true;
+        pick(col, row); return true;
       } });
-    wb.toolbar.appendChild(h('span', { class: 'grow' })); for (const b of st.tools('iq-cd')) wb.toolbar.appendChild(b);
+    for (const b of st.tools('iq-cd')) wb.toolbar.appendChild(b);
     const tcnr = BL.ui.tile({ id: 'iq-cd-cnr', label: 'Pixel CNR', unit: '', help: 'Contrast divided by the noise standard deviation of one pixel. It ignores the size of the object and the noise correlation.' });
-    const trose = BL.ui.tile({ id: 'iq-cd-rose', label: 'Rose SNR', unit: '', help: 'C times the square root of the quanta detected in the object: an ideal observer with white noise.' });
-    const tnpw = BL.ui.tile({ id: 'iq-cd-npw', label: 'd′ NPW', unit: '' }), tpw = BL.ui.tile({ id: 'iq-cd-pw', label: 'd′ prewhitening (ideal)', unit: '' }), tcho = BL.ui.tile({ id: 'iq-cd-chot', label: 'd′ channelised Hotelling', unit: '' }), tpc = BL.ui.tile({ id: 'iq-cd-pc', label: 'Two-image test: percent correct (NPW)', unit: '%' });
-    for (const t of [tcnr, trose, tnpw, tpw, tcho, tpc]) wb.tiles.appendChild(t);
-    const thrBox = h('div'), humBox = h('div', { class: 'iq-human', id: 'iq-human' }), ownBox = h('div', { id: 'iq-cd-own' });
+    const trose = BL.ui.tile({ id: 'iq-cd-rose', label: 'Rose SNR', unit: '', help: 'Contrast times the square root of the quanta detected in the object: an ideal observer with white noise.' });
+    const tnpw = BL.ui.tile({ id: 'iq-cd-npw', label: 'd′ NPW', unit: '' }), tpw = BL.ui.tile({ id: 'iq-cd-pw', label: 'd′ PW', unit: '' }), tcho = BL.ui.tile({ id: 'iq-cd-chot', label: 'd′ Hotelling', unit: '' }), tpc = BL.ui.tile({ id: 'iq-cd-pc', label: 'Two-image test: percent correct (NPW)', unit: '%', help: 'The observers read 200 + 200 fresh images. The channelised Hotelling observer (CHO) is trained on 100 pairs, and its d′ comes from its AUC. The prewhitening d′ is the most any observer can do.' });
+    wb.strip.set([trose, tcnr, tnpw, tpw, tcho, tpc], { lead: trose });
+    const thrBox = h('div'), humBox = h('div', { class: 'iq-human', id: 'iq-human-box' }), ownBox = h('div', { id: 'iq-cd-own' });
     wb.panels.appendChild(BL.ui.panel('Threshold contrast against diameter', thrBox, { id: 'iq-cd-thr' }));
     wb.panels.appendChild(BL.ui.panel('Take the two-image test', humBox, { id: 'iq-cd-hum' }));
     if (own()) wb.panels.appendChild(BL.ui.panel('Your regions', ownBox, { id: 'iq-cd-ownp', span: 'all' }));
     const tc = mkChart(thrBox, { aspect: 0.7, maxH: 320, minH: 220 });
+    wb.trace({ chart: tc });
     ui.cd = { img: null, obs: null, nz: null, hum: null };
     buildHuman(humBox);
     function runObs() {
@@ -1266,11 +1304,14 @@
       ctx.save(); ctx.strokeStyle = BL.css('--screen-line'); ctx.lineWidth = 1;
       for (let i = 0; i <= 8; i++) { const a = s.toScreen(i * cl, 0), b = s.toScreen(i * cl, 8 * cl), a2 = s.toScreen(0, i * cl), b2 = s.toScreen(8 * cl, i * cl); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.moveTo(a2[0], a2[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke(); }
       ctx.restore();
+      // the scales: contrast down the left, diameter along the top (each value while there is room for it)
+      const lt = { size: 12, color: BL.css('--screen-ink'), halo: false, mono: true }, wide = s.textWidth('0.75', lt) + 4 < s.len(cl), tall = BL.ui.px(13) < s.len(cl);
       for (let k = 0; k < 8; k++) {
-        const p = s.toScreen(k * cl + cl / 2, -4); s.text(fmt.sig(iq.CD.diam[k], 2), p[0], p[1], { size: 11, align: 'center', color: BL.css('--screen-ink'), halo: false, mono: true });
-        const q = s.toScreen(-4, k * cl + cl / 2); s.text(fmt.sig(100 * iq.CD.contrast[7 - k], 2) + '%', q[0], q[1], { size: 11, align: 'right', baseline: 'middle', color: BL.css('--screen-ink'), halo: false, mono: true });
+        const p = s.toScreen(k * cl + cl / 2, 0); p[1] -= 5; if (wide || k % 2 === 0) s.text(fmt.sig(iq.CD.diam[k], 2), p[0], p[1], Object.assign({ align: 'center' }, lt));
+        const q = s.toScreen(0, k * cl + cl / 2); q[0] -= 6; if (tall || k % 2 === 0) s.text(fmt.sig(100 * iq.CD.contrast[7 - k], 2) + '%', q[0], q[1], Object.assign({ align: 'right', baseline: 'middle' }, lt));
       }
-      const t1 = s.toScreen(256, -22); s.text('Diameter (mm)', t1[0], t1[1], { size: 11, align: 'center', color: BL.css('--screen-dim'), halo: false });
+      const t1 = s.toScreen(256, 0); s.text('Diameter (mm)', t1[0], t1[1] - 5 - BL.ui.px(16), { size: 12, align: 'center', color: BL.css('--screen-dim'), halo: false });
+      const t2 = s.toScreen(0, 0); s.text('Contrast', t2[0] - 6, t2[1] - 5, { size: 12, align: 'right', color: BL.css('--screen-dim'), halo: false });
       if (c.show && m.dper) for (let col = 0; col < 8; col++) for (let row = 0; row < 8; row++) {
         const dd = m.dper[col] * iq.CD.contrast[7 - row], p = s.toScreen(col * cl + 7, row * cl + 7), seen = dd >= c.crit;
         ctx.save(); ctx.strokeStyle = BL.css(seen ? '--ss3' : '--ss2'); ctx.lineWidth = 1.5; ctx.beginPath();
@@ -1278,7 +1319,7 @@
         ctx.stroke(); ctx.restore();
       }
       const ci = iq.CD.diam.indexOf(c.d), ri = iq.CD.contrast.findIndex(v => Math.abs(100 * v - c.C) / c.C < 0.02);
-      if (ci >= 0 && ri >= 0) { const a = s.toScreen(ci * cl, (7 - ri) * cl), b = s.toScreen((ci + 1) * cl, (8 - ri) * cl); ctx.save(); ctx.strokeStyle = BL.css('--lamp') || '#e8a33c'; ctx.lineWidth = 2; ctx.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); ctx.restore(); }
+      if (ci >= 0 && ri >= 0) { const a = s.toScreen(ci * cl, (7 - ri) * cl), b = s.toScreen((ci + 1) * cl, (8 - ri) * cl); ctx.save(); ctx.strokeStyle = BL.css('--screen-accent'); ctx.lineWidth = 2; ctx.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); ctx.restore(); }
     }
     ui.update = function () {
       const m = ui.cd, nz = nzOf(c); m.nz = nz;
@@ -1291,23 +1332,23 @@
         if (c.sx >= 0 && c.bx >= 0) {
           const s1 = iq.roiStats(im, c.sx, c.sy, c.rad), s2 = iq.roiStats(im, c.bx, c.by, c.rad), cn = iq.cnr(s1, s2), u = iq.uniformity(im, c.rad);
           tcnr.update({ value: cn, sub: 'object ' + sig(s1.mean, 4) + ' vs background ' + sig(s2.mean, 4) }); trose.update({ value: null }); tnpw.update({ value: null }); tpw.update({ value: null }); tcho.update({ value: null }); tpc.update({ value: null });
-          ownBox.appendChild(BL.ui.table({ id: 'iq-cd-ownt', columns: [{ key: 'k', label: 'Region' }, { key: 'm', label: 'Mean', num: true }, { key: 's', label: 'Standard deviation', num: true }, { key: 'n', label: 'Pixels', num: true }], rows: [{ k: 'Object', m: sig(s1.mean, 5), s: sig(s1.sd, 4), n: s1.n }, { k: 'Background', m: sig(s2.mean, 5), s: sig(s2.sd, 4), n: s2.n }] }));
+          ownBox.appendChild(BL.ui.table({ id: 'iq-cd-ownt', caption: 'The two regions on your image', columns: [{ key: 'k', label: 'Region' }, { key: 'm', label: 'Mean', num: true }, { key: 's', label: 'Standard deviation', num: true }, { key: 'n', label: 'Pixels', num: true }], rows: [{ k: 'Object', m: sig(s1.mean, 5), s: sig(s1.sd, 4), n: s1.n }, { k: 'Background', m: sig(s2.mean, 5), s: sig(s2.sd, 4), n: s2.n }] }));
           ownBox.appendChild(h('p', { class: 'prose', text: 'CNR = |object − background| / sd of the background = ' + sig(cn, 4) + '. Contrast = (object − background) / background = ' + sig(100 * (s1.mean - s2.mean) / s2.mean, 3) + '%. A CNR near the Rose threshold of about 5 is the edge of visibility for an ideal observer; the noise here is taken as white. If it is correlated, the visibility of large objects is worse than the CNR suggests.' }));
-          ownBox.appendChild(BL.ui.table({ id: 'iq-cd-unif', columns: [{ key: 'k', label: 'Uniformity ROI' }, { key: 'm', label: 'Mean', num: true }, { key: 'd', label: 'From the centre', num: true }], rows: u.rois.map((r, i) => ({ k: ['Centre', 'Upper left', 'Upper right', 'Lower left', 'Lower right'][i], m: sig(r.mean, 5), d: i ? sig(100 * (r.mean - u.centre) / u.centre, 3) + '%' : '' })) }));
+          ownBox.appendChild(BL.ui.table({ id: 'iq-cd-unif', caption: 'Uniformity of your image', columns: [{ key: 'k', label: 'Uniformity ROI' }, { key: 'm', label: 'Mean', num: true }, { key: 'd', label: 'From the centre', num: true }], rows: u.rois.map((r, i) => ({ k: ['Centre', 'Upper left', 'Upper right', 'Lower left', 'Lower right'][i], m: sig(r.mean, 5), d: i ? sig(100 * (r.mean - u.centre) / u.centre, 3) + '%' : '' })) }));
           ownBox.appendChild(h('p', { class: 'prose', text: 'Largest departure of the four outer ROIs from the centre: ' + sig(100 * u.maxDev, 3) + '%. Assumes a flat exposure over the whole image; compare it with the tolerance in your own acceptance procedure.' }));
         } else { for (const t of [tcnr, trose, tnpw, tpw, tcho, tpc]) t.update({ value: null }); ownBox.appendChild(h('p', { class: 'prose', text: 'Click on the image to place the object region, then switch to Background and click again. Pixel size ' + sig(im.pitch, 3) + ' mm' + (im0.hasSpacing ? '' : ' (assumed, the file has none)') + '. Values are taken as linear.' })); }
         ownBox.appendChild(h('div', { class: 'row' }, BL.ui.badge('Your image: ' + im0.name, 'accent'), ob.clear));
         tc.set({ x: { label: 'Diameter' }, y: {}, series: [], empty: 'The threshold curve is for the model phantom.' });
         return;
       }
-      if (m.wd !== 'cd') { m.wd = 'cd'; st.setWorld({ x0: -64, x1: 512, y0: -30, y1: 512 }); }
+      if (m.wd !== 'cd') { m.wd = 'cd'; st.setWorld({ x0: 0, x1: 512, y0: 0, y1: 512 }); }
       if (!m.img || m.img.nx !== 512 || m.sig !== [c.K, c.corr, c.elec, c.sigma, c.seed].join()) { m.img = iq.cdImage(nz, { seed: c.seed }); m.sig = [c.K, c.corr, c.elec, c.sigma, c.seed].join(); m.obs = null; }
       // d' for every diameter at unit contrast (d' is proportional to contrast)
       m.dper = iq.CD.diam.map(d => iq.detect(d, 1, nz, 64).npw);
-      relabel(st, 'Contrast-detail phantom: eight diameters by eight contrasts of discs in noise.');
+      relabel(st, 'Contrast-detail phantom: eight diameters by eight contrasts of discs in noise. The disc analysed is ' + sig(c.d, 3) + ' mm across at a contrast of ' + sig(c.C, 3) + ' per cent.');
       tcnr.update({ value: det.cnr, sub: 'pixel noise ' + sig(100 * nz.sd0, 3) + '%' }); trose.update({ value: det.rose, sub: 'Rose threshold about 5', state: det.rose >= 5 ? 'good' : 'warn', stateLabel: det.rose >= 5 ? 'Above' : 'Below' });
-      tnpw.update({ value: det.npw }); tpw.update({ value: det.pw, sub: 'the most any observer can do' });
-      tcho.update(m.obs ? { value: m.obs.dcho, sub: 'from the AUC on 200 + 200 fresh images; trained on 100 pairs' } : { value: null, sub: 'press Run observers' });
+      tnpw.update({ value: det.npw, sub: 'matches the disc' }); tpw.update({ value: det.pw, sub: 'prewhitening, ideal' });
+      tcho.update(m.obs ? { value: m.obs.dcho, sub: 'channelised, simulated' } : { value: null, sub: 'press Run observers' });
       tpc.update({ value: 100 * iq.pc2afc(det.npw), sub: m.obs ? 'simulated NPW ' + sig(100 * m.obs.npw, 3) + '%, CHO ' + sig(100 * m.obs.cho, 3) + '%' : 'predicted by Φ(d′/√2)' });
       // threshold curves
       const rose = [], npw = [], pw = [], ds = []; for (let i = 0; i < 24; i++) ds.push(0.5 * Math.pow(12, i / 23));
@@ -1321,13 +1362,14 @@
   // ---- the human two-image test (2AFC): two noisy ROIs, click the one with the disc
   function buildHuman(box) {
     const c = S.cd, hum = ui.hum = ui.cd.hum = { n: 20, i: 0, right: 0, side: 0, on: false, R: null, imgs: null, results: [] };
-    const cvb = h('canvas', { class: 'iq-cv', id: 'iq-h-cv', role: 'img', 'aria-label': 'Two noisy images; one contains a disc' });
+    const cvb = h('canvas', { class: 'iq-cv', id: 'iq-h-cv' });
     const info = h('p', { id: 'iq-h-info', class: 'prose', text: 'Two images are shown with the same noise; one has a disc in the middle. Choose the one you think has it. Twenty trials. Use the current dose, noise, diameter and contrast.' }), res = h('div', { id: 'iq-h-res', class: 'prose' });
-    const start = BL.ui.button({ id: 'iq-h-start', label: 'Start the test', icon: 'play', kind: 'primary', size: 'small', onClick: () => startH() });
+    const start = BL.ui.button({ id: 'iq-h-start', label: 'Start the test', icon: 'play', size: 'small', onClick: () => startH() });
+    const ask = on => { for (const b of [bA, bB]) if (on) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true'); };      // an answer button keeps the focus when the test ends
     const bA = BL.ui.button({ id: 'iq-h-a', label: 'Left image', size: 'small', onClick: () => answerH(0) }), bB = BL.ui.button({ id: 'iq-h-b', label: 'Right image', size: 'small', onClick: () => answerH(1) });
-    bA.disabled = bB.disabled = true;
+    ask(false);
     box.appendChild(info); box.appendChild(cvb); box.appendChild(h('div', { class: 'iq-rate' }, bA, bB, start)); box.appendChild(res);
-    const st = BL.ui.stage(cvb, { aspect: 0.5, minH: 140, maxH: 260, world: { x0: -2, x1: 142, y0: -2, y1: 66 }, pad: 4, zoom: false, draw: (ctx, s) => {
+    const st = BL.ui.stage(cvb, { label: 'Two noisy images; one contains a disc', aspect: 0.5, minH: 140, maxH: 260, world: { x0: -2, x1: 142, y0: -2, y1: 66 }, pad: 4, zoom: false, draw: (ctx, s) => {
       if (!hum.imgs) { s.text('Press Start the test', s.w / 2, s.h / 2, { size: 14, align: 'center', color: BL.css('--screen-dim'), halo: false }); return; }
       const sd = hum.sd, lo = 1 - 4 * sd, hi = 1 + 4 * sd;
       drawGray(s, { nx: 64, ny: 64, data: hum.imgs[0] }, lo, hi, 0, 0, 1); drawGray(s, { nx: 64, ny: 64, data: hum.imgs[1] }, lo, hi, 76, 0, 1);
@@ -1340,7 +1382,7 @@
       for (let k = 0; k < n * n; k++) sgn[k] += so.s[k];
       hum.imgs = [Float32Array.from(a, v => 1 + v), Float32Array.from(b, v => 1 + v)]; hum.sd = nz.sd0; st.redraw();
     }
-    function startH() { hum.R = iq.rng(S.seedHuman + (hum.runs = (hum.runs || 0) + 1)); hum.i = 0; hum.right = 0; hum.on = true; hum.results = []; bA.disabled = bB.disabled = false; res.textContent = ''; trial(); info.textContent = 'Trial 1 of ' + hum.n + '. Which image has the disc?'; }
+    function startH() { hum.R = iq.rng(S.seedHuman + (hum.runs = (hum.runs || 0) + 1)); hum.i = 0; hum.right = 0; hum.on = true; hum.results = []; ask(true); res.textContent = ''; trial(); info.textContent = 'Trial 1 of ' + hum.n + '. Which image has the disc?'; }
     function answerH(side) {
       if (!hum.on) return;
       const ok = side === hum.side; if (ok) hum.right++; hum.i++;
@@ -1348,12 +1390,13 @@
       trial(); info.textContent = 'Trial ' + (hum.i + 1) + ' of ' + hum.n + '. ' + hum.right + ' right so far.';
     }
     function finishH() {
-      hum.on = false; bA.disabled = bB.disabled = true; hum.imgs = null; st.redraw();
+      hum.on = false; ask(false); hum.imgs = null; st.redraw();
       const p = hum.right / hum.n, se = Math.sqrt(Math.max(p * (1 - p), 0.02) / hum.n), det = iq.detect(c.d, c.C / 100, ui.cd.nz || nzOf(c), 64), pn = iq.pc2afc(det.npw), pw = iq.pc2afc(det.pw), dh = Math.SQRT2 * iq.PhiInv(Math.min(0.995, Math.max(0.005, p)));
       hum.last = { p: p, se: se, npw: pn, pw: pw, dprime: dh };
       if (hum.n >= 20 && p >= 0.8) mdone('iq-two-image', { stars: p >= 1 ? 3 : p >= 0.9 ? 2 : 1, value: Math.round(100 * p), unit: '% correct', note: 'Disc ' + c.d + ' mm, contrast ' + c.C + ' %, air kerma ' + c.K + ' µGy' });
       info.textContent = 'Finished: ' + hum.right + ' of ' + hum.n + ' right.';
       BL.clear(res); res.appendChild(h('p', { html: 'Your result: <b>' + fmt.fix(100 * p, 0) + '%</b> correct &plusmn; ' + fmt.fix(100 * se, 0) + '% (one standard error of ' + hum.n + ' trials). Equivalent d&prime; = ' + sig(dh, 3) + '. The non-prewhitening model predicts ' + fmt.fix(100 * pn, 0) + '% and the ideal observer ' + fmt.fix(100 * pw, 0) + '%. With 20 trials the standard error is about 10 percentage points near 80%, so only a large gap means anything.' }));
+      BL.ui.announce('Test finished. ' + res.textContent);
     }
     hum.start = startH; hum.answer = answerH; hum.truth = () => hum.side;
   }
@@ -1374,16 +1417,22 @@
       slider('iq-roc-n', 'Images per class', c, 'n', 20, 600, 10, '', { ui: { decimals: 0 } }), slider('iq-roc-bias', 'Criterion shift (strict > 0, lax < 0)', c, 'bias', -2, 2, 0.1, 'sd', { ui: { decimals: 1 }, help: 'Moves all four rating criteria together. It moves the operating point along the ROC curve and leaves the curve and the AUC unchanged.' })]));
     else wb.rail.appendChild(BL.ui.group('Your reading', [BL.ui.stepper({ id: 'iq-roc-ns', label: 'Images per class', value: c.nStudy, min: 5, max: 40, step: 1, onChange: v => { c.nStudy = v; } })]));
     wb.rail.appendChild(BL.ui.group('Single threshold', [slider('iq-roc-prev', 'Prevalence of the signal', c, 'prev', 1, 90, 1, '%', { ui: { decimals: 0 }, help: 'Changes the predictive value and the accuracy at one threshold; it does not change the ROC curve.' })]));
-    wb.toolbar.appendChild(BL.ui.button({ id: 'iq-roc-new', label: 'New images', icon: 'reset', kind: 'quiet', size: 'small', onClick: () => { c.seed++; ui.roc.study = null; schedule(); } }));
-    const tA = BL.ui.tile({ id: 'iq-roc-auc', label: 'AUC (empirical)', unit: '' }), tB = BL.ui.tile({ id: 'iq-roc-bn', label: 'AUC (binormal fit)', unit: '' }), tD = BL.ui.tile({ id: 'iq-roc-dp', label: 'Detectability index d′ from AUC', unit: '', help: 'd′ = √2 Φ⁻¹(AUC): the separation of two equal-width Gaussians that gives this AUC.' });
-    const tS = BL.ui.tile({ id: 'iq-roc-sens', label: 'Sensitivity at the middle criterion', unit: '%' }), tP = BL.ui.tile({ id: 'iq-roc-spec', label: 'Specificity', unit: '%' }), tV = BL.ui.tile({ id: 'iq-roc-ppv', label: 'Positive predictive value', unit: '%' });
-    for (const t of [tA, tB, tD, tS, tP, tV]) wb.tiles.appendChild(t);
-    const rocBox = h('div'), tab = BL.ui.table({ id: 'iq-roc-tab', columns: [{ key: 'k', label: 'Rating' }, { key: 'p', label: 'Signal present', num: true }, { key: 'a', label: 'Signal absent', num: true }], rows: [] }), cmp = h('div', { id: 'iq-roc-cmp', class: 'prose' }), study = h('div', { id: 'iq-roc-study', class: 'iq-human' });
-    wb.stage.appendChild(rocBox);
-    if (hum) wb.panels.appendChild(BL.ui.panel('Read the images', study, { id: 'iq-roc-read', span: 'all' }));
+    // with the model as the reader, new images are the run of the page; when you read, Start is
+    const fresh = BL.ui.button({ id: 'iq-roc-new', label: 'New images', icon: NEW_ICON, kind: hum ? 'quiet' : 'primary', size: hum ? 'small' : undefined, onClick: () => { c.seed++; if (hum) ui.roc.study.clear(); schedule(); } });
+    const go = hum ? main(BL.ui.button({ id: 'iq-r-start', label: 'Start', icon: 'play', kind: 'primary', onClick: () => ui.roc.study.start() }), 'Start') : null;
+    if (go) wb.toolbar.appendChild(go); else main(fresh, 'Images');
+    wb.toolbar.appendChild(fresh);
+    const tA = BL.ui.tile({ id: 'iq-roc-auc', label: 'AUC (empirical)', unit: '' }), tB = BL.ui.tile({ id: 'iq-roc-bn', label: 'AUC (binormal fit)', unit: '' }), tD = BL.ui.tile({ id: 'iq-roc-dp', label: 'd′ from AUC', unit: '', help: 'd′ = √2 Φ⁻¹(AUC): the separation of two equal-width Gaussians that gives this AUC.' });
+    const tS = BL.ui.tile({ id: 'iq-roc-sens', label: 'Sensitivity', unit: '%' }), tP = BL.ui.tile({ id: 'iq-roc-spec', label: 'Specificity', unit: '%' }), tV = BL.ui.tile({ id: 'iq-roc-ppv', label: 'Positive predictive value', unit: '%' });
+    wb.strip.set([tA, tB, tD, tS, tP, tV], { lead: tA });
+    const rocBox = h('div'), tab = BL.ui.table({ id: 'iq-roc-tab', caption: 'How many images got each rating', columns: [{ key: 'k', label: 'Rating' }, { key: 'p', label: 'Signal present', num: true }, { key: 'a', label: 'Signal absent', num: true }], rows: [] }), cmp = h('div', { id: 'iq-roc-cmp', class: 'prose' }), study = h('div', { id: 'iq-roc-study', class: 'iq-read' });
+    // you read on the stage, beside the curve your ratings give
+    const PN = hum ? mkPanes(wb, [{ id: 'read', title: 'Read the images', short: 'Images', el: study }, { id: 'curve', title: 'ROC curve', short: 'ROC', el: h('div', { class: 'iq-chart' }, rocBox) }]) : null;
+    if (!hum) { rocBox.className = 'iq-full'; wb.stage.appendChild(rocBox); }
     wb.panels.appendChild(BL.ui.panel('Rating counts', tab, { id: 'iq-roc-tabp' }));
     wb.panels.appendChild(BL.ui.panel('What to take from it', cmp, { id: 'iq-roc-cmpp' }));
-    const ch = mkChart(rocBox, { aspect: 0.62, maxH: 460, minH: 280 });
+    const ch = mkChart(rocBox, { screen: true, fill: true, aspect: 0.62, minH: 200, maxH: 760 });
+    wb.trace({ chart: ch });
     ui.roc = { study: null, last: null };
     if (hum) buildStudy(study);
     function present(pos, neg, label, extra) {
@@ -1392,17 +1441,17 @@
     }
     function rocStatsWith(pos, neg, thr, label, extra) {
       const r = rocStats(pos, neg, thr); ui.roc.last = r; r.thr = thr;
-      const ser = [{ name: label, color: COL[0], pts: r.emp.map(p => [p[0], p[1]]), width: 2, type: 'line' }];
-      if (r.fit) ser.push({ name: 'Binormal fit (ML)', color: COL[1], pts: r.fit.curve(60), dash: [6, 4], width: 1.8 });
-      ser.push({ name: 'Rating criteria', color: COL[2], pts: r.rr.pts.slice(1, -1), markers: 'circle', width: 0.001 });
-      const mid = r.rr.pts[2] || [0, 0]; ser.push({ name: 'Middle criterion (rating 3 or more is positive)', color: COL[3], pts: [mid], markers: 'diamond', width: 0.001 });
-      ser.push({ name: 'Chance', color: '--ink-3', pts: [[0, 0], [1, 1]], dash: [2, 3], width: 1 });
-      ch.set({ x: { label: 'False positive fraction (1 − specificity)', min: 0, max: 1 }, y: { label: 'True positive fraction (sensitivity)', min: 0, max: 1 }, series: ser, legendAlways: true, label: 'ROC curve with AUC ' + sig(r.auc, 3) });
+      const ser = [{ name: label, color: LIT[0], pts: r.emp.map(p => [p[0], p[1]]), width: 2, type: 'line' }];
+      if (r.fit) ser.push({ name: 'Binormal fit', color: LIT[1], pts: r.fit.curve(60), dash: [6, 4], width: 1.8 });
+      ser.push({ name: 'Rating criteria', color: LIT[2], pts: r.rr.pts.slice(1, -1), markers: 'circle', width: 0.001 });
+      const mid = r.rr.pts[2] || [0, 0]; ser.push({ name: 'Middle criterion', color: LIT[3], pts: [mid], markers: 'diamond', width: 0.001 });
+      ser.push({ name: 'Chance', color: '--screen-dim', pts: [[0, 0], [1, 1]], dash: [2, 3], width: 1 });
+      ch.set({ x: { label: 'False positive fraction (1 − specificity)', min: 0, max: 1 }, y: { label: 'True positive fraction (sensitivity)', min: 0, max: 1 }, series: ser, legendAlways: true, label: 'ROC curve of the observer (' + label + ') on ' + c.n + ' and ' + c.n + ' images, with AUC ' + sig(r.auc, 3) + '. The middle criterion takes a rating of 3 or more as positive' });
       tA.update({ value: r.auc, sub: '± ' + sig(r.se, 2) + ' (Hanley and McNeil); bootstrap ± ' + sig(r.boot.sd, 2) });
       tB.update({ value: r.fit ? r.fit.auc : null, sub: r.fit ? 'a ' + sig(r.fit.a, 3) + ', b ' + sig(r.fit.b, 3) : '' });
-      tD.update({ value: Math.SQRT2 * iq.PhiInv(Math.min(0.999, Math.max(0.001, r.auc))) });
+      tD.update({ value: Math.SQRT2 * iq.PhiInv(Math.min(0.999, Math.max(0.001, r.auc))), sub: 'from the empirical area' });
       const op = iq.operating(mid[1], mid[0], c.prev / 100);
-      tS.update({ value: 100 * op.sens }); tP.update({ value: 100 * op.spec }); tV.update({ value: 100 * op.ppv, sub: 'prevalence ' + c.prev + '%, accuracy ' + sig(100 * op.acc, 3) + '%' });
+      tS.update({ value: 100 * op.sens, sub: 'rating 3 or more' }); tP.update({ value: 100 * op.spec, sub: 'rating 3 or more' }); tV.update({ value: 100 * op.ppv, sub: 'prevalence ' + c.prev + '%, accuracy ' + sig(100 * op.acc, 3) + '%' });
       tab.setRows(RATE_WORDS.map((w, k) => ({ k: w, p: r.cp[k], a: r.cn[k] })));
       BL.clear(cmp);
       cmp.appendChild(h('p', { html: 'The ROC curve joins every operating point the observer could choose: the area under it is <b>' + sig(r.auc, 3) + '</b> (the 95% range from the bootstrap is ' + sig(r.boot.lo, 3) + ' to ' + sig(r.boot.hi, 3) + '). One threshold gives one point: sensitivity ' + sig(100 * op.sens, 3) + '%, specificity ' + sig(100 * op.spec, 3) + '%. Move the criterion and the point slides along the same curve; change the prevalence and PPV moves but the curve does not.' }));
@@ -1415,73 +1464,88 @@
       if (m.key !== key) { m.o1 = iq.observer(c.d, C, nz, { observer: 'cho', nTrain: 100, nTest: c.n, seed: c.seed }); m.o2 = iq.observer(c.d, C, nz, { observer: 'npw', nTest: c.n, seed: c.seed + 1 }); m.key = key; m.det = iq.detect(c.d, C, nz, 64); }
       const o = c.observer === 'cho' ? m.o1 : m.o2, other = c.observer === 'cho' ? m.o2 : m.o1;
       const ex = h('p', { html: 'The same images scored by the other observer: <b>' + (c.observer === 'cho' ? 'non-prewhitening' : 'channelised Hotelling') + '</b> has AUC ' + sig(other.auc, 3) + '. The model predicts AUC = &Phi;(d&prime;/&radic;2) = ' + sig(iq.pc2afc(m.det.npw), 3) + ' for the non-prewhitening observer and ' + sig(iq.pc2afc(m.det.pw), 3) + ' for the ideal one.' });
-      present(o.pos, o.neg, (c.observer === 'cho' ? 'Channelised Hotelling' : 'Non-prewhitening') + ' observer, ' + c.n + ' + ' + c.n + ' images', ex);
+      present(o.pos, o.neg, c.observer === 'cho' ? 'Channelised Hotelling' : 'Non-prewhitening', ex);
     };
     function buildStudy(box) {
-      const cv = h('canvas', { class: 'iq-cv', id: 'iq-r-cv', role: 'img', 'aria-label': 'One noisy image, with or without a disc in the middle' }), info = h('p', { id: 'iq-r-info', class: 'prose', text: 'Press Start. You will see one image at a time; the disc, if present, is at the centre. Rate how sure you are that it is there.' });
-      const btns = RATE_WORDS.map((w, k) => BL.ui.button({ id: 'iq-r-' + (k + 1), label: w, size: 'small', onClick: () => rate(k + 1) })); btns.forEach(b => { b.disabled = true; });
-      const go = BL.ui.button({ id: 'iq-r-start', label: 'Start', icon: 'play', kind: 'primary', size: 'small', onClick: () => start() });
-      box.appendChild(info); box.appendChild(cv); box.appendChild(h('div', { class: 'iq-rate' }, btns)); box.appendChild(h('div', { class: 'iq-rate' }, go));
+      const START = 'Press Start. You will see one image at a time; the disc, if present, is at the centre. Rate how sure you are that it is there.';
+      const cv = h('canvas', { class: 'iq-cv', id: 'iq-r-cv' }), pic = h('div', { class: 'iq-pic' }, cv), info = h('p', { id: 'iq-r-info', class: 'small', text: START });
+      const btns = RATE_WORDS.map((w, k) => BL.ui.button({ id: 'iq-r-' + (k + 1), label: w, size: 'small', onClick: () => rate(k + 1) })), ask = on => { for (const b of btns) if (on) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true'); };
+      ask(false);
+      box.appendChild(info); box.appendChild(pic); box.appendChild(h('div', { class: 'iq-rate', role: 'group', 'aria-label': 'Your rating' }, btns));
       const R = ui.roc, g = { items: [], i: 0, ratings: [], on: false };
       R.study = g;
-      const st = BL.ui.stage(cv, { aspect: 0.5, minH: 160, maxH: 280, world: { x0: 0, x1: 64, y0: 0, y1: 64 }, pad: 4, zoom: false, draw: (ctx, s) => { if (!g.on) { s.text('Press Start', s.w / 2, s.h / 2, { size: 14, align: 'center', color: BL.css('--screen-dim'), halo: false }); return; } const it = g.items[g.i], sd = g.sd; drawGray(s, { nx: 64, ny: 64, data: it.img }, 1 - 4 * sd, 1 + 4 * sd, 0, 0, 1); } });
+      const st = BL.ui.stage(cv, { label: 'One noisy image, with or without a disc in the middle', height: () => Math.max(240, pic.clientHeight || 0), minH: 160, maxH: 760, keys: 'The keys 1 to 5 rate the image.', onKey: ev => { const k = +ev.key; if (!g.on || !(k >= 1 && k <= 5) || ev.ctrlKey || ev.altKey || ev.metaKey) return false; rate(k); return true; },
+        describe: () => (g.on ? 'Image ' + (g.i + 1) + ' of ' + g.items.length + ', waiting for your rating.' : g.result ? 'All the images are rated.' : 'No image yet: press Start.'), world: { x0: 0, x1: 64, y0: 0, y1: 64 }, pad: 4, zoom: false, draw: (ctx, s) => { if (!g.on) { s.text('Press Start', s.w / 2, s.h / 2, { size: 14, align: 'center', color: BL.css('--screen-dim'), halo: false }); return; } const it = g.items[g.i], sd = g.sd; drawGray(s, { nx: 64, ny: 64, data: it.img }, 1 - 4 * sd, 1 + 4 * sd, 0, 0, 1); } });
       ui.dead.push(st);
+      const noCurve = () => ch.set({ x: { label: 'False positive fraction (1 − specificity)', min: 0, max: 1 }, y: { label: 'True positive fraction (sensitivity)', min: 0, max: 1 }, series: [], empty: 'The curve appears after the last image.', label: 'Your ROC curve, not measured yet' });
+      noCurve();
+      // New images: the reading so far is dropped, and the page waits for Start as it did at first
+      g.clear = () => { g.items = []; g.i = 0; g.ratings = []; g.on = false; g.result = null; ask(false); info.textContent = START; BL.clear(cmp); tab.setRows([]); noCurve(); st.redraw(); PN.show(0); };
       function start() {
         const nz = iq.detNoise({ pitch: 0.125, eta: 0.7, q: 30000, K: c.K, corr: c.corr, sigma: 0.04, fill: 1, elec: 0.3 }), n = 64, gn = iq.gains(n, nz), so = iq.signal(n, c.d, c.C / 100, nz, gn), Rg = iq.rng(S.seedHuman + 100 + (g.runs = (g.runs || 0) + 1));
         const tr = iq.observer(c.d, c.C / 100, nz, { observer: 'cho', nTrain: 100, nTest: 4, seed: 21 });
         const items = []; for (let k = 0; k < 2 * c.nStudy; k++) items.push({ present: k % 2 === 0 });
         for (let k = items.length - 1; k > 0; k--) { const j = Math.floor(Rg.u() * (k + 1)); const t = items[k]; items[k] = items[j]; items[j] = t; }
         for (const it of items) { const x = iq.noiseImage(n, nz, Rg, gn); if (it.present) for (let k = 0; k < n * n; k++) x[k] += so.s[k]; it.img = Float32Array.from(x, v => 1 + v); it.cho = dotv(tr.w, tr.U.map(u => dotv(u, x))); it.npw = dotv(x, so.s); }
-        g.items = items; g.i = 0; g.ratings = []; g.on = true; g.sd = nz.sd0; btns.forEach(b => { b.disabled = false; }); info.textContent = 'Image 1 of ' + items.length + '. How sure are you that the disc is present?'; st.redraw();
+        g.items = items; g.i = 0; g.ratings = []; g.on = true; g.sd = nz.sd0; g.result = null; ask(true); PN.show(0); info.textContent = 'Image 1 of ' + items.length + '. How sure are you that the disc is present?'; st.redraw();
       }
       function rate(k) {
         if (!g.on) return; g.ratings.push(k); g.i++;
-        if (g.i >= g.items.length) { g.on = false; btns.forEach(b => { b.disabled = true; }); info.textContent = 'Done: ' + g.items.length + ' images rated.'; st.redraw(); finish(); return; }
+        if (g.i >= g.items.length) { g.on = false; ask(false); info.textContent = 'Done: ' + g.items.length + ' images rated.'; st.redraw(); finish(); return; }
         info.textContent = 'Image ' + (g.i + 1) + ' of ' + g.items.length + '.'; st.redraw();
       }
       function finish() {
         const pos = [], neg = [], cpos = [], cneg = [];
         g.items.forEach((it, i) => { (it.present ? pos : neg).push(g.ratings[i]); (it.present ? cpos : cneg).push(it.cho); });
         const cp = iq.counts(pos, 5), cn = iq.counts(neg, 5), rr = iq.rocFromRatings(cp, cn), fit = iq.binormalFit(cp, cn), A = rr.auc, se = iq.hanleyMcNeil(A, pos.length, neg.length), Ac = iq.auc(cpos, cneg), emp = iq.rocPoints(cpos, cneg);
-        const ser = [{ name: 'Your ratings (empirical)', color: COL[0], pts: rr.pts, markers: 'circle', width: 2 }]; if (fit) ser.push({ name: 'Binormal fit to your ratings', color: COL[1], dash: [6, 4], pts: fit.curve(60), width: 1.8 });
-        ser.push({ name: 'Model observer on the same images', color: COL[2], pts: emp, width: 1.5 }); ser.push({ name: 'Chance', color: '--ink-3', pts: [[0, 0], [1, 1]], dash: [2, 3], width: 1 });
-        ch.set({ x: { label: 'False positive fraction (1 − specificity)', min: 0, max: 1 }, y: { label: 'True positive fraction (sensitivity)', min: 0, max: 1 }, series: ser, legendAlways: true, label: 'Your ROC curve' });
-        tA.update({ value: A, sub: '± ' + sig(se, 2) + ' (Hanley and McNeil, ' + pos.length + ' + ' + neg.length + ' images)' }); tB.update({ value: fit ? fit.auc : null, sub: fit ? 'a ' + sig(fit.a, 3) + ', b ' + sig(fit.b, 3) : '' }); tD.update({ value: Math.SQRT2 * iq.PhiInv(Math.min(0.999, Math.max(0.001, A))) });
-        const mid = rr.pts[2] || [0, 0], op = iq.operating(mid[1], mid[0], c.prev / 100); tS.update({ value: 100 * op.sens }); tP.update({ value: 100 * op.spec }); tV.update({ value: 100 * op.ppv, sub: 'prevalence ' + c.prev + '%' });
+        const ser = [{ name: 'Your ratings', color: LIT[0], pts: rr.pts, markers: 'circle', width: 2 }]; if (fit) ser.push({ name: 'Binormal fit', color: LIT[1], dash: [6, 4], pts: fit.curve(60), width: 1.8 });
+        ser.push({ name: 'Model observer', color: LIT[2], pts: emp, width: 1.5 }); ser.push({ name: 'Chance', color: '--screen-dim', pts: [[0, 0], [1, 1]], dash: [2, 3], width: 1 });
+        ch.set({ x: { label: 'False positive fraction (1 − specificity)', min: 0, max: 1 }, y: { label: 'True positive fraction (sensitivity)', min: 0, max: 1 }, series: ser, legendAlways: true, label: 'Your ROC curve, with the model observer on the same images' });
+        tA.update({ value: A, sub: '± ' + sig(se, 2) + ' (Hanley and McNeil, ' + pos.length + ' + ' + neg.length + ' images)' }); tB.update({ value: fit ? fit.auc : null, sub: fit ? 'a ' + sig(fit.a, 3) + ', b ' + sig(fit.b, 3) : '' }); tD.update({ value: Math.SQRT2 * iq.PhiInv(Math.min(0.999, Math.max(0.001, A))), sub: 'from your area' });
+        const mid = rr.pts[2] || [0, 0], op = iq.operating(mid[1], mid[0], c.prev / 100); tS.update({ value: 100 * op.sens, sub: 'rating 3 or more' }); tP.update({ value: 100 * op.spec, sub: 'rating 3 or more' }); tV.update({ value: 100 * op.ppv, sub: 'prevalence ' + c.prev + '%' });
         tab.setRows(RATE_WORDS.map((w, k) => ({ k: w, p: cp[k], a: cn[k] })));
         BL.clear(cmp); cmp.appendChild(h('p', { html: 'Your AUC is <b>' + sig(A, 3) + ' &plusmn; ' + sig(se, 2) + '</b>; the channelised Hotelling observer scored on the same ' + g.items.length + ' images gets ' + sig(Ac, 3) + '. With so few images the standard error is large: two readers, or two sessions, can differ by that much without any real difference in skill. A reader who always says "unsure" would give a single point on the chance line: ratings in five categories are what give the curve its shape.' }));
         g.result = { auc: A, se: se, aucModel: Ac, cp: cp, cn: cn };
+        PN.show(1);      // on a phone the curve takes the place of the last image; side by side nothing moves
+        BL.ui.announce('All ' + g.items.length + ' images rated. Your area under the curve is ' + sig(A, 3) + '; the model observer gets ' + sig(Ac, 3) + '.');
         if (A >= 0.75) mdone('iq-roc-reader', { stars: A >= Ac - 1e-9 ? 3 : A >= 0.9 ? 2 : 1, value: +A.toFixed(3), unit: 'area under the curve', note: 'The model observer scored ' + fmt.fix(Ac, 3) + ' on the same images' });
       }
       g.start = start; g.rate = rate;
       return g;
     }
-    function updateStudy() { /* the study updates itself as you rate; nothing to recompute when sliders move */ const g = ui.roc.study; if (g && !g.result && !g.on) { tA.update({ value: null, sub: 'rate the images to get a curve' }); } }
+    function updateStudy() { /* the study updates itself as you rate; nothing to recompute when sliders move */ const g = ui.roc.study; if (g && !g.result && !g.on) { tA.update({ value: null, sub: 'rate the images to get a curve' }); for (const t of [tB, tD, tS, tP, tV]) t.update({ value: null, sub: 'after the last image' }); } }
   }
   const dotv = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 
   // =================================================================== tab 6: display
   function tabDisp(wb) {
-    const c = S.disp;
+    const c = S.disp, lutT = toggle('iq-disp-lut', 'Perceptually linearised table (illustrative model)', c, 'lut');
     wb.rail.appendChild(BL.ui.group('The display', [
       slider('iq-disp-Lmax', 'Maximum luminance', c, 'Lmax', 100, 1000, 10, 'cd/m²', { ui: { decimals: 0 } }), slider('iq-disp-Lmin', 'Minimum luminance (black)', c, 'Lmin', 0.05, 5, null, 'cd/m²', { log: true, decimals: 2 }),
-      slider('iq-disp-gamma', 'Gamma of the luminance curve', c, 'gamma', 1, 3, 0.1, '', { ui: { decimals: 1 } }), toggle('iq-disp-lut', 'Perceptually linearised table (illustrative model)', c, 'lut')]));
+      slider('iq-disp-gamma', 'Gamma of the luminance curve', c, 'gamma', 1, 3, 0.1, '', { ui: { decimals: 1 } }), lutT]));
+    // the same switch as in the dock, where the hand is
+    const tryB = BL.ui.button({ id: 'iq-disp-try', label: c.lut ? 'Back to the gamma curve' : 'Linearise the display', icon: 'layers', kind: 'primary', onClick: () => { lutT.set(!c.lut, true); } });
+    wb.toolbar.appendChild(main(tryB, c.lut ? 'Gamma' : 'Linearise'));
     wb.rail.appendChild(BL.ui.group('The room', [slider('iq-disp-lux', 'Illuminance on the screen', c, 'lux', 0, 500, 5, 'lux', { ui: { decimals: 0 } }), slider('iq-disp-rho', 'Diffuse reflection coefficient', c, 'rho', 0.005, 0.1, null, '', { log: true, decimals: 3, help: 'The reflected luminance is the illuminance times this coefficient divided by π (cd/m² per lux). A matt flat screen is a few thousandths to a few hundredths.' })]));
-    const st = mkStage(wb, 'iq-disp-canvas', 'Test pattern: a 16-step wedge, a ramp and 5% squares in black and white', { aspect: 0.62, world: { x0: -2, x1: 162, y0: -2, y1: 102 }, pad: 6, zoom: false, draw: (ctx, s) => {
-      const rect = (x, y, w, hh, p) => { const a = s.toScreen(x, y), b = s.toScreen(x + w, y + hh); ctx.fillStyle = 'rgb(' + p + ',' + p + ',' + p + ')'; ctx.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); };
-      for (let i = 0; i < 16; i++) { const p = Math.round(255 * i / 15); rect(i * 10, 0, 10, 24, p); const q = s.toScreen(i * 10 + 5, 26); s.text(String(p), q[0], q[1], { size: 11, align: 'center', baseline: 'top', mono: true, color: BL.css('--screen-ink'), halo: false }); }
-      for (let x = 0; x < 160; x++) rect(x, 36, 1.02, 14, Math.floor(255 * x / 159));
+    const st = mkStage(wb, 'iq-disp-canvas', 'Test pattern: a 16-step wedge, a ramp and 5% squares in black and white', { aspect: 0.66, world: { x0: 0, x1: 160, y0: 0, y1: 100 }, pad: { l: 8, r: 8, t: 8, get b() { return BL.ui.px(26); } }, zoom: false, draw: (ctx, s) => {
+      // every edge on a whole screen pixel, so that no two greys mix at a seam
+      const px = v => Math.round(v * (s.dpr || 1)) / (s.dpr || 1), rect = (x, y, w, hh, p) => { const a = s.toScreen(x, y).map(px), b = s.toScreen(x + w, y + hh).map(px); if (b[0] <= a[0]) return; ctx.fillStyle = 'rgb(' + p + ',' + p + ',' + p + ')'; ctx.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); };
+      const lt = { size: 12, align: 'center', mono: true, color: BL.css('--screen-ink'), halo: false }, need = s.textWidth('255', lt) + 5, every = [1, 3, 5].find(q => q * s.len(10) >= need) || 5;      // every level is labelled where there is room
+      for (let i = 0; i < 16; i++) { const p = Math.round(255 * i / 15); rect(i * 10, 0, 10, 24, p); const q = s.toScreen(i * 10 + 5, 26); if (i % every === 0) s.text(String(p), q[0], q[1], Object.assign({ baseline: 'top' }, lt)); }
+      for (let p = 0; p < 256; p++) rect(p * 0.625, 36, 0.625, 14, p);      // the ramp: every grey level once
       rect(0, 56, 80, 44, 0); rect(80, 56, 80, 44, 255); rect(30, 68, 20, 20, 13); rect(110, 68, 20, 20, 242);
-      const a = s.toScreen(40, 54); s.text('13 on 0 (5%)', a[0], a[1], { size: 11, align: 'center', baseline: 'bottom', mono: true, color: BL.css('--screen-ink'), halo: false }); const b = s.toScreen(120, 54); s.text('242 on 255', b[0], b[1], { size: 11, align: 'center', baseline: 'bottom', mono: true, color: BL.css('--screen-ink'), halo: false });
+      const a = s.toScreen(40, 100), b = s.toScreen(120, 100); s.text('13 on 0 (5%)', a[0], a[1] + 6, Object.assign({ baseline: 'top' }, lt)); s.text('242 on 255', b[0], b[1] + 6, Object.assign({ baseline: 'top' }, lt));
     } });
-    const tmin = BL.ui.tile({ id: 'iq-disp-lmin', label: 'Black level incl. room light', unit: 'cd/m²' }), tmax = BL.ui.tile({ id: 'iq-disp-lmax', label: 'White level incl. room light', unit: 'cd/m²' }), tr = BL.ui.tile({ id: 'iq-disp-ratio', label: 'Contrast ratio', unit: ': 1' }), tj = BL.ui.tile({ id: 'iq-disp-jnd', label: 'Visible steps (illustrative model)', unit: 'JND', help: 'The number of just-noticeable differences between black and white in the illustrative threshold model. Compare set-ups with each other; the absolute number is not a standard value.' });
-    for (const t of [tmin, tmax, tr, tj]) wb.tiles.appendChild(t);
+    const tmin = BL.ui.tile({ id: 'iq-disp-lmin', label: 'Black level', unit: 'cd/m²' }), tmax = BL.ui.tile({ id: 'iq-disp-lmax', label: 'White level', unit: 'cd/m²' }), tr = BL.ui.tile({ id: 'iq-disp-ratio', label: 'Contrast ratio', unit: ': 1' }), tj = BL.ui.tile({ id: 'iq-disp-jnd', label: 'Visible steps', unit: 'JND', help: 'The number of just-noticeable differences between black and white in the illustrative threshold model. Compare set-ups with each other; the absolute number is not a standard value.' });
+    wb.strip.set([tr, tmin, tmax, tj], { lead: tr });
     const lBox = h('div'), sBox = h('div'); wb.panels.appendChild(BL.ui.panel('Luminance against driving level', lBox, { id: 'iq-disp-lum' })); wb.panels.appendChild(BL.ui.panel('Step contrast against driving level', sBox, { id: 'iq-disp-stepp' }));
     wb.panels.appendChild(BL.ui.panel('Your screen', h('div', { class: 'prose' }, [h('p', { text: 'The pattern uses your screen\'s own grey values: it is not calibrated, so what you see depends on its brightness, contrast, viewing angle and the room. The test is to see all 16 steps apart, the ramp without bands or steps, and the 13 on black and 242 on white squares. For a clinical display use a photometer and the procedure of your standard (the AAPM TG-18 report is the usual starting point).' })]), { id: 'iq-disp-your', span: 'all' }));
     const lc = mkChart(lBox, { aspect: 0.7, maxH: 300, minH: 200 }), sc = mkChart(sBox, { aspect: 0.7, maxH: 300, minH: 200 });
+    wb.trace({ chart: lc });
     ui.update = function () {
+      tryB.setLabel(c.lut ? 'Back to the gamma curve' : 'Linearise the display'); main(tryB, c.lut ? 'Gamma' : 'Linearise');
       const d = { Lmax: c.Lmax, Lmin: c.Lmin, La: c.lux * c.rho / Math.PI, gamma: c.gamma }, a = iq.displayCurve(d, c.lut), b = iq.displayCurve(d, !c.lut), nm = x => (x ? 'Linearised table' : 'Gamma ' + sig(c.gamma, 2) + ' curve');
-      tmin.update({ value: a.lum[0] }); tmax.update({ value: a.lum[255] }); tr.update({ value: a.ratio, format: x => fmt.sig(x, 3) }); tj.update({ value: a.jnds, sub: fmt.sig(a.jnds / 255, 2) + ' per level on average' });
+      tmin.update({ value: a.lum[0], sub: 'with the room light' }); tmax.update({ value: a.lum[255], sub: 'with the room light' }); tr.update({ value: a.ratio, format: x => fmt.sig(x, 3), sub: 'white over black' }); tj.update({ value: a.jnds, sub: 'illustrative, ' + fmt.sig(a.jnds / 255, 2) + ' a level' });
       lc.set({ x: { label: 'Driving level', min: 0, max: 255 }, y: { label: 'Luminance', unit: 'cd/m²', log: true }, series: [{ name: nm(c.lut), color: COL[0], pts: a.lum.map((v, p) => [p, v]), width: 2 }, { name: nm(!c.lut), color: COL[1], dash: [6, 4], pts: b.lum.map((v, p) => [p, v]), width: 1.5 }], legendAlways: true, label: 'Luminance against driving level, with the room light included' });
       sc.set({ x: { label: 'Driving level', min: 0, max: 255 }, y: { label: 'Step contrast / visibility threshold', min: 0 }, series: [{ name: nm(c.lut), color: COL[0], pts: a.step, width: 2 }, { name: nm(!c.lut), color: COL[1], dash: [6, 4], pts: b.step, width: 1.5 }, { name: 'One threshold', color: '--ink-3', pts: [[1, 1], [255, 1]], dash: [2, 3], width: 1 }], legendAlways: true, label: 'Step contrast between neighbouring levels in units of the illustrative visibility threshold' });
       relabel(st, 'Test pattern with a 16-step wedge, a ramp, and 5 per cent squares on black and white.');

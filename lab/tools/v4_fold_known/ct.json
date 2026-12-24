@@ -1,10 +1,4 @@
 {
   "section": "ct",
-  "known": [
-    {
-      "route": "ct",
-      "size": "375x812",
-      "reason": "with the toolbar at the top bar the lead read-out ends at 935 px, below the 812 px window: the stage body is taller than the room; the ct sweep puts its views in wb.panes"
-    }
-  ]
+  "known": []
 }
