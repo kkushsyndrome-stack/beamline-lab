@@ -75,7 +75,7 @@ const root = (css.match(/:root\s*\{([^{}]*)\}/) || [])[1] || '';
 const TOKENS = [['xs', 12], ['s', 13], ['m', 14], ['l', 16], ['read', 17], ['xl', 20], ['2xl', 26], ['3xl', 34], ['4xl', 44], ['num', 28]];
 ok('--ts is declared with the tokens (src/styles/00-tokens.css) and is 1', /(^|[;\s])--ts:\s*1;/.test(root));
 const tokBad = TOKENS.filter(([k, px]) => !new RegExp('--t-' + k + ':\\s*calc\\(' + px + 'px \\* var\\(--ts\\)\\);').test(root));
-ok('the ten type tokens are calc(Npx * var(--ts)) with ' + TOKENS.map(t => t[1]).join(' ') + ' px (SPEC section 2)', !tokBad.length, tokBad.map(t => '--t-' + t[0]).join(', '));
+ok('the ten type tokens are calc(Npx * var(--ts)) with ' + TOKENS.map(t => t[1]).join(' ') + ' px', !tokBad.length, tokBad.map(t => '--t-' + t[0]).join(', '));
 for (const [v, s] of [['110', '1.1'], ['125', '1.25'], ['150', '1.5']])
   ok('html[data-text="' + v + '"] sets --ts to ' + s, new RegExp('html\\[data-text="' + v + '"\\]\\s*\\{\\s*--ts:\\s*' + s.replace('.', '\\.') + ';?\\s*\\}').test(css));
 const srcFiles = ['src/page.html', ...styles().map(f => 'src/' + f), ...['', 'mods', 'content'].flatMap(d => readdirSync(join(SRC, d)).filter(f => f.endsWith('.js')).sort().map(f => 'src/' + (d ? d + '/' : '') + f))];

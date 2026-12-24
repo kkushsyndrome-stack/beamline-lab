@@ -1,4 +1,4 @@
-// The kit contracts of v4 (package b0-kit): the protected markup, the key registry and the layers, the simulator page
+// The kit contracts of v4: the protected markup, the key registry and the layers, the simulator page
 // (wb.primary, wb.busy, wb.setup, wb.trace, html data-page, the bl:workbench event), the toolbar rule around the bench, tabs and
 // their panels, number boxes out of range, the sheet, ui.reading's names, ui.px, the tiers and no live region of the kit's own.
 //   node tools/t_v4_kit.mjs            (about 40 s; the real-browser part is skipped with a note when there is no Edge or Chrome)
@@ -233,7 +233,7 @@ const app = boot({ mods: 'all', content: 'all', quiet: true });
 const BL = app.BL, U = BL.ui, doc = app.document, h = BL.h;
 ok(app.errors.length === 0, 'the program loads', app.errors.map(e => e.file + ': ' + (e.error && e.error.message)).join('; '));
 
-// the stage contract: bench.js and labs.js are the stage team's files, as last merged (line ends aside): no other package edits them.
+// the stage contract: bench.js and labs.js are pinned as they stand (line ends aside).
 // A new stage merge pins its own files here.
 const sha = f => createHash('sha256').update(readFileSync(join(src, f), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 ok(sha('bench.js') === 'c15d42ebc5491b31b1b8e98ed967347cc20194fa5c1b12614bb79001beb7a0c7' && sha('labs.js') === '0bbb6439fc4cd6d417295774dbe19d6c22b15e438746a4584224989aea8d9467', 'bench.js and labs.js are byte for byte the stage files last merged');
@@ -419,7 +419,7 @@ ok(['expand', 'collapse', 'pin', 'pinned', 'trace', 'controls', 'results', 'side
   offS(); offA(); U.palette.setPreview(null);
   U.palette.open('zebra'); app.pump(2); ok(!U.palette.state.shown.some(r => /zebra|quokka/.test(r.title)), 'and the rows go with their remove()'); U.palette.close();
 }
-// ui.tabs: hash hands over to BL.link when it exists (N1)
+// ui.tabs: hash hands over to BL.link when it exists
 {
   const had = BL.link, got = []; BL.link = r => { got.push(r); };
   const T = U.tabs({ id: 'kt-tabs', items: [['a', 'A'], ['b', 'B']], value: 'a', panel: false, hash: v => 'tank-' + v });

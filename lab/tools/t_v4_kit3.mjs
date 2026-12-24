@@ -1,19 +1,26 @@
-// The kit's third pass (package b2-kit2), in a real browser, one block for each need of the kit contract:
-//   svg      N12  ui.stage.svg: the cap, 240 px at compact, letterboxed, lettering at its size, role, name, Tab stop, one Enter-free path
-//   gl       N13  the 3D views measure as ui.stage does: under --stage-h on tps-3d and mrphys-spins, 240 px at compact, the drawing
+// The kit in a real browser, part three: one block for each of its parts:
+//   svg      ui.stage.svg: the cap, 240 px at compact, letterboxed, lettering at its size, role, name, Tab stop, one Enter-free path
+//   gl       the 3D views measure as ui.stage does: under --stage-h on tps-3d and mrphys-spins, 240 px at compact, the drawing
 //                 buffer in the canvas's own ratio, fill: true takes the budget, supported() as before
-//   choice   N22  ui.choice: rows of 48 px, aria-checked and "Chosen", arrows, Enter to Check, the marks in words, aria-disabled
-//   arrive   N27  ui.arrive says a sentence once; ui.keepFocus finds the same id again in a rebuilt list of three inputs
-//   ids      N31  a stepper's <id>-field exists once (hpdose and iq hold no id twice)
-//   tick     N32  a tick box: a 20 px box, a row of 24 px or more at 1440, 36 px on a phone; the library's filters
-//   chain    N35  ui.chain: open slots hold no value until Check, the body as tall as the chain, no sideways scroll at 320 px and
+//   choice   ui.choice: rows of 48 px, aria-checked and "Chosen", arrows, Enter to Check, the marks in words, aria-disabled
+//   arrive   ui.arrive says a sentence once; ui.keepFocus finds the same id again in a rebuilt list of three inputs
+//   ids      a stepper's <id>-field exists once (hpdose and iq hold no id twice)
+//   tick     a tick box: a 20 px box, a row of 24 px or more at 1440, 36 px on a phone; the library's filters
+//   chain    ui.chain: open slots hold no value until Check, the body as tall as the chain, no sideways scroll at 320 px and
 //                 150 %; a page with no run has four tabs and no Run in the phone bar
-//   image    N36  ui.imagePane: a whole-number scale, the bars off the image, the tools on their own row, area averaging below 1x
-//   stage         the stage team's faults: the floor of --stage-h at 150 % text, the fold at 1024 x 768 (bench, beams), ui.foldBar, both
+//   image    ui.imagePane: a whole-number scale, the bars off the image, the tools on their own row, area averaging below 1x
+//   stage         the floor of --stage-h at 150 % text, the fold at 1024 x 768 (bench, beams), ui.foldBar, both
 //                 messages of a run and a mission heard, the full window's focus
 //   trace         the Trace: new data gives new numbers, small values never read as 0, no listener left behind, wb.trace(null)
 //   after         the topic row's arrows beside the topics, one pane on a phone as tall as its content, units in a record, wb.changed()
-//   reading  N19  ui.reading: spine, progress, meta;   predict N26  the lock waits for a number;   roving N30  one Tab stop
+//   reading  ui.reading: spine, progress, meta;   predict  the lock waits for a number;   roving  one Tab stop
+//   head     on a phone the title, the tile and the buttons share one row (375 and 320 px, 100 and 150 % text)
+//   units    ui.joinUnits and the pass over the page's words
+//   leave    a dialog, a sheet and the controls sheet keep data-state="exit" until their exit has ended
+//   once     the mission message through BL.toast, no listener left behind, panes.show and wb.run
+//   said     the status line under a phone sheet;   reload  a value a page kept over a reload is the trainee's, not the set-up's
+//   refs     every reference, every id and no nested control, with the menus closed and each open
+//   cover    nothing with the focus lies under the controls sheet; 320 x 256;   still  reduced motion and Pause motion;   esc  Escape and the focus;   forced  forced colours
 //   node tools/t_v4_kit3.mjs [--page <file or URL>] [--only svg,gl,...]   (about 3 min)
 // Expected output: one line per failed check and a few notes, then "ok: all N checks" (exit 0) or "FAILED: k of N checks" (exit 1).
 import { existsSync } from 'node:fs';
@@ -57,7 +64,7 @@ const CLEAR = "(() => { const b = BL.ui.workbenchNow().wb.stage; for (const c of
 const CAP = "(() => { const b = BL.ui.workbenchNow().wb.stage, p = document.createElement('div'); p.style.cssText = 'position:absolute;visibility:hidden;width:1px;height:var(--stage-h)'; b.appendChild(p); const v = p.offsetHeight; p.remove(); return v; })()";
 const IDS = "(() => { const m = {}; for (const e of document.querySelectorAll('[id]')) m[e.id] = (m[e.id] || 0) + 1; return Object.keys(m).filter(k => m[k] > 1); })()";
 
-// ------------------------------------------------------------------ N12
+// ------------------------------------------------------------------ ui.stage.svg
 if (want('svg')) {
   const MAKE = `(() => { const N = 'http://www.w3.org/2000/svg', v = document.createElementNS(N, 'svg'); v.setAttribute('viewBox', '0 0 400 200'); v.setAttribute('aria-describedby', 'k3-help');
     const r = document.createElementNS(N, 'rect'); for (const [k, x] of [['width', 400], ['height', 200], ['fill', 'none'], ['stroke', 'currentColor']]) r.setAttribute(k, x); v.appendChild(r);
@@ -81,7 +88,7 @@ if (want('svg')) {
     if (size === '1440x900') { await s.eval("document.documentElement.setAttribute('data-text', '150'); BL.ui.stageBudget && BL.ui.stageBudget()"); await s.wait(500); const q = await J(s, READ), c2 = await J(s, CAP); ok(Math.abs(q.size - q.px) < 0.05 && q.px > r.px && q.h <= c2 + 1, L + ' svg: re-measured after the text size changed', q); }
   });
 }
-// ------------------------------------------------------------------ N13
+// ------------------------------------------------------------------ the 3D views
 if (want('gl')) {
   const GL = `(() => { const v = BL.gl.views.find(x => x.canvas && x.canvas.isConnected && x.canvas.clientWidth) || {}, c = v.canvas; if (!c) return null; return { cw: c.clientWidth, ch: c.clientHeight, w: c.width, h: c.height, dpr: devicePixelRatio, cap: BL.ui.stage.cap(c), body: !!c.closest('.wb-stage-body') }; })()`;
   for (const [size, route] of [['1440x900', 'tps-3d'], ['375x812', 'mrphys-spins'], ['1440x900', 'mrphys-spins'], ['375x812', 'machines-room']]) await at(size, 0, async (s, L) => {
@@ -100,7 +107,7 @@ if (want('gl')) {
     }
   });
 }
-// ------------------------------------------------------------------ N22
+// ------------------------------------------------------------------ ui.choice
 if (want('choice')) {
   const MAKE = `(where => { const ui = BL.ui, h = BL.h, box = h('div', { id: 'k3-q', style: where ? 'width:296px' : 'max-width:760px' }), check = ui.button({ id: 'k3-check', label: 'Check' });
     window.PICK = []; const c = window.CH = ui.choice({ id: 'k3', label: 'Which one?', options: [['a', 'Compton'], ['b', 'The photoelectric effect, whose cross-section falls steeply with the energy of the photon and rises with the atomic number'], ['c', h('b', { text: 'Pairs' })], ['d', 'Rayleigh']].map(o => ({ id: o[0], body: o[1] })), check: () => check, onPick: v => window.PICK.push(v) });
@@ -131,7 +138,7 @@ if (want('choice')) {
     await s.eval("window.CH.mark('b', 'b')"); ok((await J(s, READ))[1].say === 'Your answer, correct', 'choice in ' + L + ': a right answer says so');
   });
 }
-// ------------------------------------------------------------------ N27, N30
+// ------------------------------------------------------------------ ui.arrive and ui.keepFocus
 if (want('arrive') || want('roving')) await at('1440x900', 0, async s => {
   await go(s, 'about');
   await s.eval("(() => { const v = document.getElementById('view'), h = BL.h; v.insertBefore(h('div', { id: 'k3-box' }, h('h2', { id: 'k3-h', text: 'Question 2' }), h('div', { id: 'k3-list' })), v.firstChild); window.SAID = []; const a = BL.ui.announce; BL.ui.announce = function (t) { window.SAID.push(String(t)); return a.apply(this, arguments); }; return true; })()");
@@ -151,7 +158,7 @@ if (want('arrive') || want('roving')) await at('1440x900', 0, async s => {
   await press(s, 'End'); await press(s, 'Enter'); await press(s, 'Home'); ok(await s.eval("document.activeElement.id === 'k3-r1' && ACT.join() === 'k3-r4'"), 'roving: Home and End go to the ends, Enter acts', await J(s, 'ACT'));
   await s.eval("document.getElementById('k3-r1').remove()"); await s.wait(60); ok((await tabs()).filter(t => t === 0).length === 1, 'roving: still one Tab stop after a part went');
 });
-// ------------------------------------------------------------------ N31
+// ------------------------------------------------------------------ the ids of a stepper
 if (want('ids')) await at('1440x900', 0, async s => {
   for (const r of ['hpdose', 'iq', 'iq-ctiq', 'iq-geom']) {
     await go(s, r); const d = await J(s, IDS), st = d.filter(i => /-(field|input|dec|inc|less|more)$/.test(i)); ok(!st.length, r + ': no id twice from a stepper or a number box', st);
@@ -161,14 +168,14 @@ if (want('ids')) await at('1440x900', 0, async s => {
   const f = await J(s, "(() => { const p = BL.ui.stepper({ id: 'k3-st', label: 'Fractions', value: 5, min: 1, max: 9, onChange() {} }); document.getElementById('view').appendChild(p.el || p); return { f: document.querySelectorAll('#k3-st-field').length, all: document.querySelectorAll('[id^=k3-st]').length }; })()");
   ok(f.f === 1, 'a stepper: its -field id exists once', f);
 });
-// ------------------------------------------------------------------ N32
+// ------------------------------------------------------------------ tick boxes
 if (want('tick')) for (const size of ['1440x900', '375x812']) await at(size, 0, async (s, L) => {
   await go(s, 'library', 2000); const least = size === '375x812' ? 36 : 24;
   const r = await J(s, "Array.from(document.querySelectorAll('#view .ui-toggle.tick')).filter(e => e.getClientRects().length).map(e => { const b = e.getBoundingClientRect(), i = e.querySelector('input').getBoundingClientRect(), at = document.elementFromPoint(b.right - 3, b.top + b.height / 2); return { id: e.querySelector('input').id, w: b.width, h: b.height, iw: i.width, ih: i.height, hit: innerHeight < b.bottom || e.contains(at) }; })");
   ok(r.length >= 1, L + ' library: its tick boxes are the kit\'s', r);
   ok(r.every(x => x.h >= least && x.w >= least && x.iw === 20 && x.ih === 20 && x.hit), L + ' library: a 20 px box in a row of ' + least + ' px or more, the row its target', r);
 });
-// ------------------------------------------------------------------ N35
+// ------------------------------------------------------------------ ui.chain
 const CHAIN = `(() => { ${'' /* values of a formula, not of the program */} const c = window.C = BL.ui.chain({ id: 'k3-chain', label: 'The chain of factors', rows: [{ title: 'Dose rate', factors: ['A', 'B', 'C', 'D', 'E'].map((k, i) => ({ id: k, name: 'Factor ' + k + ', by name', value: (1 + i / 10).toFixed(3), unit: i ? '' : 'Gy/min', source: 'Where ' + k + ' comes from' })), result: { id: 'r', name: 'Dose rate', unit: 'Gy/min', source: 'Step 1' } , unknown: 'r' },
     { title: 'Time', factors: [{ id: 'p', name: 'Prescription', value: '5', unit: 'Gy' }, { id: 'r2', op: '\u00f7', name: 'Dose rate', value: '2.000', unit: 'Gy/min' }], result: { id: 't', name: 'Beam-on time', unit: 's', source: 'Your answer' }, unknown: 't' }],
     onCheck: a => { window.GOT = a; return { r: { value: '3.31', source: 'Worked' } }; } }); BL.ui.workbenchNow().wb.stage.appendChild(c.el); return true; })()`;
@@ -206,7 +213,7 @@ if (want('chain')) for (const [size, text] of [['1440x900', 0], ['375x812', 0], 
     }
   }
 });
-// ------------------------------------------------------------------ N36
+// ------------------------------------------------------------------ ui.imagePane
 if (want('image')) {
   const MAKE = (w, h, o) => `(() => { const n = ${o.n || 384}, v = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) v[j * n + i] = (i + j) % 2 ? 100 : -100;
     const b = BL.h('div', { id: 'k3-host', style: 'position:relative;width:${w}px;height:${h}px;overflow:hidden' }), T = (k, t) => BL.ui.button({ id: 'k3-t' + k, label: t, kind: 'quiet', size: 'small' });
@@ -242,7 +249,7 @@ if (want('image')) for (const [size, min, max, o, want3] of [['375x812', -1000, 
   const r = await J(s, `(async () => { const v = Float32Array.from({ length: 4096 }, (_, i) => i - 2048), o = ${JSON.stringify(o)}, mk = i => BL.ui.imagePane(Object.assign({ id: 'k3-w' + i, title: 'Image ' + i, image: { v, nx: 64, dx: 0.1 }, min: ${min}, max: ${max} }, o)); BL.ui.workbenchNow().wb.panes([mk(1), mk(2)]); await new Promise(f => setTimeout(f, 400)); const b = document.getElementById('k3-w1').closest('.wb-stage-body'); return { layout: b.dataset.layout, w: b.clientWidth, seen: [1, 2].map(i => Math.round(document.getElementById('k3-w' + i).getBoundingClientRect().width)) }; })()`);
   ok(r.layout === want3 && r.seen.filter(w => w > 0).length === (want3 === 'two' ? 2 : 1), L + ': two image panes from ' + min + ' to ' + max + (o.minW ? ' with minW ' + o.minW : '') + ' stand ' + want3, r);
 });
-// ------------------------------------------------------------------ the stage team's faults
+// ------------------------------------------------------------------ the stage budget, the bars and the messages
 if (want('stage')) {
   await at('1440x900', 150, async s => { for (const r of ['bench-pdd', 'linac']) { await go(s, r); const q = await J(s, "({ cap: BL.ui.stage.cap(BL.ui.workbenchNow().wb.stage), px: BL.ui.px(1) })"); ok(q.cap >= 240 * q.px - 1, r + ' at 150 % text: the stage budget keeps 240 px times the text size', q); } });
   await at('1024x768', 0, async s => {
@@ -325,7 +332,7 @@ if (want('trace')) await at('1440x900', 0, async s => {
   for (let i = 0; i < 3; i++) { await go(s, 'linac', 900); await s.eval("(() => { const w = BL.ui.workbenchNow().wb, c = new BL.Chart(w.stage, { aspect: 0.5 }); c.set(SPEC(1, true)); w.trace({ chart: c }); return true; })()"); await s.wait(200); }
   await go(s, 'about'); const end = await J(s, 'LIS'); ok(end.d === 0 && end.w === 0, 'trace: no listener is left on the document or the window after three visits', end);
 });
-// ------------------------------------------------------------------ N19, N26
+// ------------------------------------------------------------------ ui.reading and the prediction
 if (want('reading')) await at('1440x900', 0, async s => {
   await go(s, 'about');
   await s.eval("(() => { window.WENT = []; const f = BL.ui.reading({ id: 'k3-rd', eyebrow: 'Guide', title: 'A lesson', meta: ['Set 1', '10 min'], spine: { label: 'Steps', items: [{ id: 'k3-s1', label: 'Read', state: 'done', onSelect: () => WENT.push(1) }, { id: 'k3-s2', label: 'Measure', current: true }, { id: 'k3-s3', label: 'Judge', state: 'due' }] }, progress: { value: 1, max: 3, text: '1 of 3 steps' } }); window.RF = f; const v = document.getElementById('view'); BL.clear(v); v.appendChild(f.root); window.PN = Array.from(f.progress.querySelectorAll('*')); return true; })()"); await s.wait(300);
@@ -391,5 +398,261 @@ if (want('after')) {
     ok(!c.mark && c.hash === a.hash, L + ' wb.changed(): Reset set-up takes the mark away', c);
   });
 }
+// ------------------------------------------------------------------ the head on a phone is one row
+const HEAD = `(() => { const r = document.querySelector('.wb-title-row'), t = r && r.querySelector('h1'); if (!t) return null; const R = e => e.getBoundingClientRect(), a = R(r), b = R(t), fs = parseFloat(getComputedStyle(t).fontSize);
+  const kids = Array.from(r.children).filter(c => c !== t && c.getClientRects().length).map(c => ({ n: c.classList.contains('wb-glyph') ? 'tile' : c.classList.contains('wb-head-actions') && c.querySelector(':scope > :not(button, a, .btn)') ? 'words' : c.className.split(' ')[0], l: R(c).left, r: R(c).right, t: R(c).top - a.top, h: R(c).height }));
+  return { tile: !!r.querySelector('.wb-glyph'), long: r.classList.contains('is-long'), w: a.width, h: a.height, right: a.right, lines: Math.round((b.height - 4) / (1.15 * fs)), title: { l: b.left, r: b.right, t: b.top - a.top, h: b.height }, fs, kids, cut: t.scrollWidth - t.clientWidth, page: document.documentElement.scrollWidth - innerWidth, tail: r.classList.contains('is-tail'), sub: (() => { const e = document.querySelector('.wb-purpose-row > .wb-subtitle'); return e ? { w: R(e).width, row: R(e.parentElement).width, lines: Math.round(e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight)) } : null; })(), field: !!r.querySelector('.wb-head-actions .ui-field') }; })()`;
+if (want('head')) for (const size of ['375x812', '320x640']) await at(size, 0, async (s, L) => {
+  // with the older injected title rule (panels.js) and without it: the head is the same
+  const DROP = "(() => { let n = 0; for (const st of document.querySelectorAll('style')) { const t = st.textContent, k = t.replace(/\\.calm2 \\.wb-title\\{[^}]*\\}\\.calm2 \\.wb-title-row\\{[^}]*\\}/g, () => { n++; return ''; }); if (k !== t) st.textContent = k; } return n; })()";
+  const IDS2 = ['tank', 'linac', 'machines', 'geom', 'tps', 'ct', 'hpfield', 'small'], seen = {};
+  for (const pass of [0, 1]) {
+    if (pass) await s.eval(DROP);
+    for (const text of ['', '150']) {
+      await s.eval("document.documentElement." + (text ? "setAttribute('data-text', '150')" : "removeAttribute('data-text')"));
+      for (const id of IDS2) {
+        await go(s, id, 900); await J(s, 'new Promise(r => { let n = 6; const f = () => { if (n--) requestAnimationFrame(f); else r(1); }; f(); })'); const q = await J(s, HEAD), w = id + ' ' + L + (text ? ' at 150 %' : '') + (pass ? ', the injected rule gone' : '');
+        if (!q || q.field) { note(w + ': no head of this form'); continue; }
+        if (q.sub) ok(q.sub.w > q.sub.row - 2 && q.sub.lines <= 2, w + ' head: the scene\'s name has a line of its own', q.sub);
+        if (q.tail) { const k = q.kids[0]; ok(k.t + k.h <= q.title.h + 26 && k.r <= q.right + 1 && q.cut <= 1 && q.page <= 0, w + ' head: the switcher stands at the end of the title\'s last line', q); continue; }
+        if (q.long) {
+          const low = q.kids.filter(k => k.n !== 'words');
+          ok(low.length > (q.tile ? 1 : 0) && low.every(k => Math.abs(k.t - low[0].t) < 8 && k.t >= q.title.h - 6 && k.r <= q.right + 1) && q.title.r - q.title.l > q.w - 2, w + ' head: a long title has the whole width, and the tile and the buttons share the row below it', q);
+          ok(q.cut <= 1 && q.page <= 0, w + ' head: the title is whole', q); const key = id + text; if (pass) ok(Math.abs(seen[key] - q.h) <= 1, w + ' head: the same height as with it', [seen[key], q.h]); else seen[key] = q.h; continue;
+        }
+        ok(q.lines <= 3, w + ' head: beside the buttons a title has three lines at the most', q);
+        ok(q.kids.every(k => (k.n === 'words' ? k.t >= Math.min(30, q.title.h) - 4 : k.t < 8) && k.r <= q.right + 1), w + ' head: every button stands in the title\'s row, at its top (words of the page\'s own on a line below)', q);
+        ok(q.kids.every(k => k.n === 'words' ? true : k.n === 'tile' ? k.r <= q.title.l + 1 : k.l >= q.title.r - 1), w + ' head: the title and the buttons do not touch', q);
+        ok(q.cut <= 1 && q.page <= 0 && q.title.r - q.title.l > 40, w + ' head: the title is whole', q);
+        ok(q.lines === 1 || !q.kids.some(k => k.n === 'tile'), w + ' head: a title of more than one line has the tile\'s room', q);
+        const key = id + text; if (pass) ok(Math.abs(seen[key] - q.h) <= 1, w + ' head: the same height as with it', [seen[key], q.h]); else seen[key] = q.h;
+      }
+    }
+  }
+});
+// ------------------------------------------------------------------ a number stays with its unit
+if (want('units')) await at('1440x900', 0, async s => {
+  const q = await J(s, "['6 MV, 10 \\u00d7 10 cm (100 cm)', '1 of 7 set-ups', '4 x 5 cm', '50 % at 3 \\u00b0C', '2 Things in 4 hours'].map(t => { const j = BL.ui.joinUnits(t); return [j.replace(/\\u00a0/g, '~'), BL.ui.joinUnits(j) === j, j.replace(/\\u00a0/g, ' ') === t]; })");
+  ok(q.map(x => x[0]).join('|') === '6~MV, 10~\u00d7~10~cm (100~cm)|1 of 7 set-ups|4~x~5~cm|50~% at 3~\u00b0C|2 Things in 4 hours' && q.every(x => x[1] && x[2]), 'units: a no-break space between a number and its unit and at a multiplication sign, once', q);
+  for (const id of ['tank', 'linac', 'tps', 'hpdose']) {
+    const pid = await s.eval('BL.PRESETS["' + id + '"][0].id'), was = await s.eval('JSON.stringify(BL.PRESETS["' + id + '"])');
+    await go(s, id + '-' + pid, 1800);
+    const r = await J(s, `(() => { const bad = []; for (const e of document.querySelectorAll('#view .wb-title, #view .wb-purpose, #view .setup-open .nm, #view .ui-hint, #view .ui-hintline-text, #view .wb-statusline .txt, #view .ui-notice, #view .ui-tile-sub')) for (const m of (e.querySelector('*') ? (() => { const c = e.cloneNode(true), a = e.querySelectorAll('*'), b = c.querySelectorAll('*'); a.forEach((x, i) => { if (getComputedStyle(x).whiteSpace === 'nowrap') b[i].textContent = ' '; }); return c.textContent; })() : e.textContent).matchAll(/\\d (?:cm|mm|MV|MeV|keV|kV|Gy|MU|%|\\u00d7)(?![A-Za-z])/g)) bad.push(m[0]); return bad; })()`);
+    ok(!r.length, 'units: ' + id + ' parts no number from its unit in its head, hints, notes and status line', r);
+    ok(await s.eval('JSON.stringify(BL.PRESETS["' + id + '"])') === was, 'units: ' + id + ' keeps its stored names');
+    const m = await J(s, "new Promise(r => { let k = 0; const o = new MutationObserver(a => { k += a.length; }); BL.ui.tidyPage(); o.observe(document.getElementById('view'), { childList: true, characterData: true, subtree: true }); BL.ui.tidyPage(); setTimeout(() => { o.disconnect(); r(k); }, 200); })");
+    ok(m <= 2, 'units: ' + id + ': a second pass writes nothing', m);
+  }
+});
+if (want('units')) await at('375x812', 0, async (s, L) => {
+  const SPLIT = `(() => { const U = /(\\d)(\\s)(?=(?:cm|mm|nm|MV|MeV|keV|kV|mGy|cGy|Gy|MU|mAs|mA|MHz|kHz|Hz|ms|mL|lp\\/mm|%|\\u00b0C|\\u00d7)(?![A-Za-z]))/g, bad = [], w = document.createTreeWalker(document.getElementById('view'), NodeFilter.SHOW_TEXT); let n = 0;
+    for (let t; (t = w.nextNode());) { const p = t.parentElement; if (!p || p.closest('svg, select, textarea, script, style, [hidden], .sr, .visually-hidden') || !p.getClientRects().length) continue;
+      for (const m of t.nodeValue.matchAll(U)) { const y = i => { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1); const b = r.getBoundingClientRect(); return b.height ? b.top : null; }, a = y(m.index), b = y(m.index + 2); n++; if (a !== null && b !== null && Math.abs(a - b) > 6) bad.push(p.localName + '.' + String(p.className).slice(0, 30) + ': ' + t.nodeValue.slice(Math.max(0, m.index - 12), m.index + 12)); } }
+    return { n, bad: Array.from(new Set(bad)) }; })()`;
+  for (const id of ['tank', 'linac', 'tps', 'geom', 'xray', 'ct', 'small', 'hpdose', 'mrphys', 'dosimetry', 'mlc', 'shielding']) { await go(s, id, 1800); const q = await J(s, SPLIT); ok(!q.bad.length, 'units: ' + id + ' at ' + L + ': each of ' + q.n + ' numbers is on the line of its unit', q.bad.slice(0, 8)); }
+});
+// ------------------------------------------------------------------ the look of the shared parts
+if (want('look')) {
+  await at('1440x900', 0, async s => {
+    await go(s, 'xray', 1800);
+    const H = "(() => { const e = document.querySelector('.wb-hint-slot .ui-hintline, .wb-statusline .ui-hintline'), u = BL.ui.workbenchNow().wb.under; return { in: e ? ['wb-hint-slot', 'wb-statusline'].find(k => e.parentElement.classList.contains(k)) || '' : '', n: document.querySelectorAll('.wb-hint-slot .ui-hintline, .wb-statusline .ui-hintline').length, seen: !!e && e.getClientRects().length > 0, txt: document.querySelector('.wb-statusline .txt').textContent }; })()";
+    const a = await J(s, H); ok(a.n === 1 && a.seen && (a.txt ? a.in === 'wb-hint-slot' : a.in === 'wb-statusline'), 'look: with an empty status line the hint stands in it', a);
+    await s.eval("BL.ui.workbenchNow().wb.status('Ready.')"); const b = await J(s, H); ok(b.n === 1 && b.in === 'wb-hint-slot', 'look: with words of the lab the hint goes under the stage, one copy only', b);
+    await s.eval("BL.ui.workbenchNow().wb.status('')"); ok((await J(s, H)).in === 'wb-hint-slot', 'look: it stays there');
+    await go(s, 'tank', 1600); const nm = "(() => { const e = document.querySelector('.setup-open'); return [e.querySelector('.nm').textContent, e.getAttribute('aria-label')]; })()";
+    const c = await J(s, nm); ok(/^Set-ups \(\d+\)$/.test(c[0]), 'look: opened from the menu the switcher says how many set-ups there are', c);
+    const id = await s.eval("BL.PRESETS.tank[1].id"); await go(s, 'tank-' + id, 1500); const d = await J(s, nm); ok(!/^Set-ups/.test(d[0]) && /^Set-up: /.test(d[1]), 'look: with a set-up in the address it names it', d);
+    const S = await J(s, "(() => { const box = document.createElement('div'); document.getElementById('view').appendChild(box); return ['Depth of dose (cm)', 'Dmax', 'A thing in mGy', 'Pressure', 'Dose per pulse mGy/pulse', 'FWHM in mm', 'Time 5 min'].map(t => { const x = BL.ui.tile({ id: 'k3-t' + Math.random().toString(36).slice(2), label: t, value: '1' }); box.appendChild(x.el || x); const l = (x.el || x).querySelector('.ui-tile-label > span'); return [Array.from(l.querySelectorAll('.sym')).map(e => e.textContent).join(), l.textContent === t]; }); })()");
+    ok(S.map(x => x[0]).join('|') === '(cm)|Dmax|mGy||mGy/pulse|mm|min' && S.every(x => x[1]), 'look: a symbol or a unit in a read-out\'s name keeps its case', S);
+    const R = await J(s, "(() => { const by = {}; for (const t of document.querySelectorAll('.wb-tiles > .ui-tile')) { const n = t.querySelector('.ui-tile-num'); if (!n || !n.getClientRects().length) continue; const k = Math.round(t.offsetTop / 4); (by[k] = by[k] || []).push(Math.round(n.getBoundingClientRect().bottom)); } return Object.values(by); })()");
+    ok(R.every(r => Math.max(...r) - Math.min(...r) <= 3), 'look: the values of one row stand on one line', R);
+    await s.eval("(() => { const w = BL.ui.workbenchNow().wb; for (const e of Array.from(w.stage.children)) e.remove(); window.PN3 = w.panes(['a', 'b', 'c'].map(k => ({ id: 'l' + k, title: 'A long name of the picture ' + k, short: k === 'a' ? 'Short a' : undefined, el: BL.h('p', { text: k }) })), { layouts: ['single'], layout: 'single' }); const tb = w.toolbar; for (let i = 0; i < 6; i++) tb.insertBefore(BL.h('span', { class: 'k3-pad', style: 'flex:none;width:90px' }), tb.firstChild); return true; })()"); await s.wait(700);
+    const P = "(() => { const sw = document.querySelector('.wb-pane-switch'), p = document.querySelector('.wb-pane-pick'), sel = p && p.querySelector('select'); return { sw: sw.getClientRects().length > 0, pick: !!p && p.getClientRects().length > 0, name: sel && (sel.getAttribute('aria-label') || (sel.labels[0] || {}).textContent), items: sel ? Array.from(sel.options).map(o => o.textContent) : [], v: sel && sel.value, shown: Array.from(document.querySelectorAll('.wb-pane')).filter(e => e.getClientRects().length).map(e => e.id), title: Array.from(sw.querySelectorAll('button')).map(b => b.title) }; })()";
+    const p = await J(s, P); ok(p.sw !== p.pick && p.items[0] === 'Short a' && p.name === 'Picture', 'look: the switch of pictures or the list "Picture" shows, never both', p);
+    if (p.pick) { await s.eval("(() => { const e = document.querySelector('.wb-pane-pick select'); e.value = '2'; e.dispatchEvent(new Event('change', { bubbles: true })); return true; })()"); await s.wait(400); const g = await J(s, P); ok(/lc$/.test(g.shown[0] || '') && g.v === '2', 'look: the list changes the picture', g); } else note('the switch of pictures fits here');
+    await s.eval("for (const e of document.querySelectorAll('.k3-pad')) e.remove(); BL.ui.stageBudget && BL.ui.stageBudget(); 1"); await s.wait(700);
+    const ck = await J(s, "(() => { const c = BL.h('input', { type: 'checkbox', class: 'ui-check' }); document.getElementById('view').appendChild(c); const g = () => { const q = getComputedStyle(c); return [q.appearance, q.backgroundColor, getComputedStyle(c, '::before').visibility]; }; const a = g(); c.checked = true; return [a, g()]; })()");
+    ok(ck[0][0] === 'none' && ck[0][2] === 'hidden' && ck[1][2] === 'visible' && ck[0][1] !== ck[1][1], 'look: a tick box is drawn by the kit in both states', ck);
+  });
+  await at('375x812', 0, async s => {
+    const over = [];
+    for (const id of ['tank', 'linac', 'mlc', 'machines', 'small', 'tps', 'uncert', 'mu']) { await go(s, id, 1500); for (let i = 0; i < 20 && !(await s.eval('!!BL.ui.workbenchNow()')); i++) await s.wait(400); if (!(await s.eval('!!BL.ui.workbenchNow()'))) { note(id + ': no workbench'); continue; } const q = await J(s, "(() => { const t = BL.ui.workbenchNow().wb.toolbar, end = t.querySelector('.wb-toolbar-end').getBoundingClientRect().left, on = Array.from(t.querySelectorAll('.wb-pane-switch, .wb-pane-pick')).filter(e => e.getClientRects().length), r = on[0] && on[0].getBoundingClientRect(); return { n: on.length, w: r ? Math.round(r.width) : null, cut: r ? Math.round(r.right - end) : 0 }; })()"); if (q.n > 1 || (q.n && (q.w < 90 || q.cut > 0))) over.push([id, q]); }
+    ok(!over.length, 'look: on a phone the switch of pictures or its list stands whole in the toolbar', over);
+  });
+}
+// ------------------------------------------------------------------ a layer on its way out
+if (want('leave')) {
+  const RULE = "(() => { const s = document.createElement('style'); s.id = 'k3-exit'; s.textContent = 'dialog.ui-modal[open][data-state=\"exit\"]{animation:layer-from-bottom 400ms linear reverse both}.wb-rail.is-sheet[data-state=\"exit\"]{animation:layer-from-bottom 400ms linear reverse both}'; document.head.appendChild(s); return true; })()";
+  const OPEN = "(() => { const v = document.getElementById('view'), b = document.getElementById('k3-op') || v.insertBefore(BL.h('button', { id: 'k3-op', type: 'button', text: 'Open' }), v.firstChild); b.focus(); window.SHUT = 0; window.MD = window.MD || BL.ui.modal({ id: 'k3-md', title: 'A dialog', body: BL.h('p', { text: 'Words' }), onClose: () => { SHUT++; } }); MD.open(); return true; })()";
+  const D = "(() => { const d = document.getElementById('k3-md'); return { in: !!d, st: d && d.getAttribute('data-state'), inert: !!d && d.hasAttribute('inert'), op: d ? +getComputedStyle(d).opacity : null, open: MD.isOpen, focus: document.activeElement.id, shut: SHUT, n: document.querySelectorAll('#k3-md').length }; })()";
+  await at('1440x900', 0, async s => {
+    await go(s, 'about'); await s.eval(OPEN); await s.wait(400);
+    const a = await J(s, "(() => { MD.close(); return " + D + "; })()");
+    if (a.in) note('dialogs have an exit of their own'); else ok(!a.open && a.focus === 'k3-op' && a.shut === 1, 'leave: with no exit in the style sheet a dialog goes at once', a);
+    await s.wait(500); await s.eval(RULE); await s.eval(OPEN); await s.wait(400);
+    const b = await J(s, "(() => { MD.close(); return " + D + "; })()");
+    ok(b.in && b.st === 'exit' && b.inert && !b.open && b.focus === 'k3-op' && b.shut === 1, 'leave: a dialog keeps data-state="exit" while its exit runs; it is closed, the focus is back', b);
+    await s.wait(600); const c = await J(s, D); ok(!c.in, 'leave: then it is gone', c);
+    await s.eval(OPEN); await s.wait(400);
+    const op = await J(s, "new Promise(r => { const o = []; MD.close(); BL.ui.announce('After the dialog'); const t0 = performance.now(), box = document.getElementById('k3-md').getBoundingClientRect(), f = () => { const e = document.getElementById('k3-md'); o.push(e ? +(+getComputedStyle(e).opacity).toFixed(2) : -1); if (document.getElementById('announcer').textContent === 'After the dialog' && e) o.said = true; if (performance.now() - t0 < 700) requestAnimationFrame(f); else r({ o, said: !!o.said, mid: Math.abs(box.left + box.right - innerWidth) < 24 && box.width > 100 && box.top > 0 && box.bottom < innerHeight }); }; f(); })");
+    ok(op.o.some(v => v > 0.1 && v < 0.95) && op.o[op.o.length - 1] === -1 && op.mid, 'leave: it fades where it stood', op);
+    ok(op.said, 'leave: the page speaks again while it fades', op.said);
+    await s.eval(OPEN); await s.wait(300); await s.eval('MD.close(); setTimeout(() => MD.open(), 60)'); await s.wait(900); const e = await J(s, D);
+    ok(e.in && e.open && e.n === 1 && !e.inert && e.st !== 'exit' && e.op === 1, 'leave: opened again during its exit it is a dialog as before', e); await s.eval('MD.close()'); await s.wait(600);
+    await s.eval("document.documentElement.setAttribute('data-motion', 'reduce')"); await s.eval(OPEN); await s.wait(200);
+    ok(!(await J(s, "(() => { MD.close(); return " + D + "; })()")).in, 'leave: with reduced motion it goes at once'); await s.eval("document.documentElement.setAttribute('data-motion', 'system')");
+    // a sheet's exit names the entrance's animation reversed: it is seen to leave
+    await s.eval("(() => { const v = document.getElementById('view'), b = v.insertBefore(BL.ui.button({ id: 'k3-mb', label: 'Sheet' }), v.firstChild); window.SH = BL.ui.sheet({ id: 'k3-sh', title: 'A sheet', body: BL.h('p', { text: 'Words' }) }); SH.open(b); return true; })()"); await s.wait(500);
+    let sh = []; for (let i = 0; i < 4 && sh.length < 8; i++) { if (i) { await s.eval("SH.open(document.getElementById('k3-mb')), true"); await s.wait(700); } sh = await J(s, "new Promise(r => { const o = []; SH.close(); const t0 = performance.now(), f = () => { const e = document.getElementById('k3-sh'); o.push(e.hidden ? -1 : +(+getComputedStyle(e).opacity).toFixed(2)); if (performance.now() - t0 < 500) requestAnimationFrame(f); else r(o); }; f(); })"); }
+    ok(sh.some(v => v > 0.05 && v < 0.98) && sh[sh.length - 1] === -1, 'leave: a sheet fades out, then it is hidden', sh);
+  });
+  await at('375x812', 0, async s => {
+    const C = "(() => { const r = document.getElementById('linac-rail'), d = document.documentElement; return { sheet: r.classList.contains('is-sheet'), st: r.getAttribute('data-state'), open: BL.ui.controlsSheet.isOpen(), html: d.getAttribute('data-sheet'), focus: document.activeElement.id, inert: r.hasAttribute('inert') }; })()";
+    const KEY = "document.getElementById('tab-controls').click()", SHUT = "document.getElementById('linac-sheet-close').click()";
+    await go(s, 'linac'); await s.eval(KEY); await s.wait(700); const o = await J(s, C); ok(o.sheet && o.open && o.html === 'controls', 'leave: the controls sheet is open', o);
+    await s.eval(SHUT); await s.wait(500); const a = await J(s, C);
+    ok(!a.sheet && !a.open && a.st === null && a.html === null && a.focus === 'tab-controls' && !a.inert, 'leave: closed, the dock is back in the page and the focus on the key', a);
+    await s.eval(RULE); await s.eval(KEY); await s.wait(700); const b = await J(s, '(() => { ' + SHUT + '; return ' + C + '; })()');
+    ok(b.sheet && b.st === 'exit' && !b.open && b.focus === 'tab-controls', 'leave: the controls sheet keeps data-state="exit" while its exit runs', b);
+    await s.wait(700); const e = await J(s, C); ok(!e.sheet && e.st === null && e.html === null && !e.inert, 'leave: then the dock is back in the page', e);
+    await s.eval(KEY); await s.wait(700); await s.eval(SHUT + '; setTimeout(() => ' + KEY + ', 60)'); await s.wait(900); const c = await J(s, C);
+    ok(c.sheet && c.open && c.st === 'enter' && c.html === 'controls' && !c.inert, 'leave: opened again during its exit it is the sheet as before', c);
+    await s.eval(SHUT + "; setTimeout(() => BL.ui.display.open(), 60)"); await s.wait(1100); const x = await J(s, C); ok(!x.sheet && x.st === null && x.html === 'display' && !x.inert, 'leave: another sheet that opens during its exit keeps its own mark', x); await s.eval('BL.ui.display.close()'); await s.wait(400);
+  });
+}
+// ------------------------------------------------------------------ the mission message, the page's listeners, the panes' switch
+if (want('once')) await at('1440x900', 0, async s => {
+  await go(s, 'about');
+  await s.eval("(() => { window.HEARD = []; const r = document.getElementById('announcer'); new MutationObserver(() => { const t = r.textContent.trim(); if (t) HEARD.push(t); }).observe(r, { childList: true, characterData: true, subtree: true }); window.TS = BL.ui.missionToast({ mission: BL.missions.list('tank')[0], stars: 2, first: true }); return true; })()"); await s.wait(900);
+  const q = await J(s, "({ heard: HEARD.filter(t => /Mission complete/.test(t)).length, ms: TS.classList.contains('ms-toast'), stars: !!TS.querySelector('.ui-stars'), link: (TS.querySelector('a') || {}).hash, x: !!TS.querySelector('.toast-x'), n: document.querySelectorAll('#toasts .toast').length, inside: TS.getBoundingClientRect().left >= 0 && TS.getBoundingClientRect().right <= innerWidth })");
+  ok(q.heard === 1 && q.ms && q.stars && q.link === '#missions' && q.x && q.n === 1 && q.inside, 'once: the mission message goes through BL.toast, with its stars and its link, said once', q);
+  await s.eval("BL.toast('Could not read file A'); BL.toast('Could not read file B'); BL.ui.missionToast({ mission: BL.missions.list('tank')[1], stars: 1 })"); await s.wait(400);
+  const t = await J(s, "[document.querySelectorAll('#toasts .toast').length, BL.toastQueued()]"); ok(t[0] === 2 && t[1] >= 1, 'once: two messages show at a time and a mission message waits its turn', t);
+  if (await s.eval("Array.from(document.scripts).some(e => /typeof opt\.onShow/.test(e.textContent))")) { for (let i = 0; i < 2; i++) { await s.eval("document.querySelector('#toasts .toast .toast-x').click()"); await s.wait(700); } ok(await s.eval("document.querySelectorAll('#toasts .ms-toast .ui-stars').length === 1 && document.querySelectorAll('#toasts .ms-toast .toast-ic').length === 0"), 'once: when its turn comes it has its stars'); } else note('BL.toast has no onShow here: a waiting mission message comes without its stars');
+  // the mission strip's subscription goes with its page
+  await s.eval("(() => { const M = BL.missions, on = M.on; window.SUBS = 0; M.on = f => { const off = on(f); let live = true; SUBS++; return () => { if (live) { live = false; SUBS--; } off(); }; }; return true; })()");
+  const c = []; for (let i = 0; i < 6; i++) { await go(s, i % 2 ? 'linac' : 'tank', 700); c.push(await s.eval('SUBS')); }
+  ok(c[5] <= c[1], 'once: the count of mission listeners does not grow from visit to visit', c);
+  await s.eval("(() => { const w = BL.ui.workbenchNow().wb; for (const e of Array.from(w.stage.children)) e.remove(); window.PN2 = w.panes([{ id: 'a', title: 'First', el: BL.h('p', { text: 'A' }) }, { id: 'b', title: 'Second', el: BL.h('p', { text: 'B' }) }], { layouts: ['single'], layout: 'single' }); PN2.show(1); return true; })()"); await s.wait(400);
+  const p = await J(s, "({ v: document.getElementById('linac-pane-switch').value, on: Array.from(document.querySelectorAll('#linac-pane-switch button')).map(b => b.getAttribute('aria-checked') || b.getAttribute('aria-pressed')), a: document.getElementById('linac-pane-a').hidden, b: document.getElementById('linac-pane-b').hidden })");
+  ok(p.v === '1' && p.on.join() === 'false,true' && p.a && !p.b, 'once: panes.show moves the switch with the picture', p);
+  ok(await s.eval("BL.ui.workbenchNow().wb.run('Test', () => true) === true"), 'once: wb.run says that the run has started');
+});
+// ------------------------------------------------------------------ what a phone sheet hides is said
+if (want('said')) await at('375x812', 0, async s => {
+  await go(s, 'linac');
+  await s.eval("(() => { window.HEARD = []; const r = document.getElementById('announcer'); new MutationObserver(() => { const t = r.textContent.trim(); if (t) HEARD.push(t); }).observe(r, { childList: true, characterData: true, subtree: true }); return true; })()");
+  for (const [k, open, shut] of [['controls', "document.getElementById('tab-controls').click()", 'BL.ui.controlsSheet.close({ focus: true })'], ['display', 'BL.ui.display.open()', 'BL.ui.display.close()']]) {
+    await s.eval(open); await s.wait(700); await s.eval("HEARD.length = 0; BL.ui.workbenchNow().wb.status('The " + k + " sentence')"); await s.wait(500);
+    const q = await J(s, "({ sheet: document.documentElement.getAttribute('data-sheet'), txt: document.querySelector('.wb-statusline .txt').getClientRects().length, lim: document.querySelector('.wb-statusline .lim').getClientRects().length, heard: HEARD })");
+    ok(q.sheet === k && !q.txt && q.lim && q.heard.filter(t => t === 'The ' + k + ' sentence').length === 1, 'said: under the ' + k + ' sheet the status line keeps the lamp and the limit, and its sentence is said once', q);
+    await s.eval(shut); await s.wait(500);
+  }
+  await s.eval("document.getElementById('tab-controls').click()"); await s.wait(700); await s.eval("HEARD.length = 0; BL.ui.workbenchNow().wb.status('Scan done: maximum at 1.5 cm')"); await s.wait(1300);
+  const one = await J(s, 'HEARD'); ok(one.filter(t => /1\.5\s?cm/.test(t)).length === 1, 'said: a sentence with a number and its unit is said once', one); await s.eval('BL.ui.controlsSheet.close({ focus: true })'); await s.wait(500);
+  await s.eval("HEARD.length = 0; BL.ui.workbenchNow().wb.status('In sight')"); await s.wait(400); ok(await s.eval("HEARD.indexOf('In sight') < 0 && document.querySelector('.wb-statusline .txt').getClientRects().length > 0"), 'said: with no sheet it is read on the page');
+});
+// ------------------------------------------------------------------ a value kept over a reload is not the set-up's
+if (want('reload')) await at('1440x900', 0, async s => {
+  const P = "(() => { const e = document.getElementById('accel-prf'); return { v: e ? +(e.value && e.value.value !== undefined ? e.value.value : e.value) : null, mark: Array.from(document.querySelectorAll('.setup-changed')).some(e => e.getClientRects().length), reset: !!document.querySelector('#accel-setup-reset:not([hidden])') }; })()";
+  const again = async () => { await s.eval('BL.store.flush(); setTimeout(() => location.reload(), 20); true'); await s.wait(1500); await s.waitFor("!!(window.BL && BL.ui && BL.ui.workbenchNow && BL.ui.workbenchNow() && document.querySelector('.wb-title'))", 60000); await s.wait(1500); };
+  await go(s, 'accel-pulses', 2000); const a = await J(s, P);
+  await s.eval("document.getElementById('accel-prf-range').focus()"); for (let i = 0; i < 4; i++) await press(s, 'ArrowRight'); await s.wait(500); const b = await J(s, P);
+  ok(a.v === 250 && !a.mark && b.v !== 250 && b.mark && b.reset, 'reload: the trainee changes the PRF: the set-up is changed', [a, b]);
+  await again(); const c = await J(s, P); ok(c.v === b.v && c.mark && c.reset, 'reload: the kept PRF is still the trainee\'s change', c);
+  await s.eval("document.getElementById('accel-setup-reset').click()"); await s.wait(2200); const d = await J(s, P); ok(d.v === 250 && !d.mark, 'reload: Reset set-up returns to the set-up\'s PRF', d);
+  // Reset from the keyboard: the focus comes back to the switcher, and one sentence says it is done
+  const EAR = "(() => { window.HEARD = []; new MutationObserver(() => { const t = document.getElementById('announcer').textContent.trim(); if (t) HEARD.push(t); }).observe(document.getElementById('announcer'), { childList: true, characterData: true, subtree: true }); return true; })()", ACT = "(document.activeElement.id || document.activeElement.localName)";
+  await s.eval("document.getElementById('accel-prf-range').focus()"); for (let i = 0; i < 4; i++) await press(s, 'ArrowRight'); await s.wait(500); await s.eval(EAR); await s.eval("document.querySelector('.setup-open').click()"); await s.wait(400); await s.eval("document.getElementById('accel-setup-reset').focus()"); await press(s, 'Enter'); await s.wait(2500);
+  const k = await J(s, '({ at: ' + ACT + ', sw: BL.ui.workbenchNow().wb.chips.button.id, said: HEARD.filter(t => /Set-up restored/.test(t)).length, heard: HEARD })'), kv = await J(s, P); ok(kv.v === 250 && !kv.mark && k.at === k.sw && k.said === 1, 'reload: Reset set-up by the keyboard leaves the focus on the set-up switcher and says it once', [k, kv]);
+  await again(); const e = await J(s, P); ok(e.v === 250 && !e.mark, 'reload: a set-up put back is not changed by a reload', e);
+  const M = "Array.from(document.querySelectorAll('.setup-changed')).some(e => e.getClientRects().length)", wrong = [];
+  for (const r of ['tank', 'linac', 'tps', 'machines', 'mlc', 'ct', 'geom', 'hpdose']) { const pid = await s.eval('(BL.PRESETS["' + r + '"] || [{}])[0].id || ""'); if (!pid) continue; await go(s, r + '-' + pid, 1800); await again(); if (await s.eval(M)) wrong.push(r + '-' + pid); }
+  ok(!wrong.length, 'reload: an untouched set-up is not marked as changed after a reload (8 set-ups)', wrong);
+  await s.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: false }); await go(s, 'accel-pulses', 2000); await s.eval("document.getElementById('tab-controls').click()"); await s.wait(900);
+  await s.eval("document.getElementById('accel-prf-range').focus()"); for (let i = 0; i < 4; i++) await press(s, 'ArrowRight'); await s.wait(500); const has = await s.eval("!!document.getElementById('accel-sheet-reset')?.getClientRects().length"); await s.eval(EAR);
+  if (has) { await s.eval("document.getElementById('accel-sheet-reset').focus()"); await press(s, 'Enter'); await s.wait(2500); const z = await J(s, '({ at: ' + ACT + ', open: BL.ui.controlsSheet.isOpen(), said: HEARD.filter(t => /Set-up restored/.test(t)).length, inside: !!document.activeElement.closest(".wb-rail") })'); ok(z.said === 1 && (z.open ? z.inside : !/^h1$/.test(z.at)), 'reload: from the controls sheet the focus stays in the sheet', z); } else note('no Reset in the controls sheet at 375');
+});
+// ------------------------------------------------------------------ names that point somewhere, one id each, no control in a control
+if (want('refs')) await at('1440x900', 0, async s => {
+  const Q = `(() => { const miss = []; for (const a of ['aria-controls', 'aria-describedby', 'aria-labelledby', 'aria-activedescendant', 'aria-details']) for (const e of document.querySelectorAll('[' + a + ']')) for (const id of e.getAttribute(a).split(/\\s+/)) if (id && !document.getElementById(id)) miss.push((e.id || e.className) + ' ' + a + ' ' + id);
+    const m = {}; for (const e of document.querySelectorAll('[id]')) m[e.id] = (m[e.id] || 0) + 1; const C = 'button, a[href], input, select, textarea, summary, [role=button], [role=menuitem], [role=tab], [role=radio], [role=switch]';
+    const nest = Array.from(document.querySelectorAll(C)).filter(e => e.parentElement && e.parentElement.closest(C)).map(e => (e.id || e.className) + ' in ' + (e.parentElement.closest(C).id || e.parentElement.closest(C).className));
+    return { miss, dup: Object.keys(m).filter(k => m[k] > 1), nest }; })()`;
+  const sound = q => !q.miss.length && !q.dup.length && !q.nest.length;
+  for (const id of ['tank', 'linac', 'tps', 'mrphys', 'bench', 'questions', 'ct']) {
+    await go(s, id, 2000); const a = await J(s, Q); ok(sound(a), 'refs: ' + id + ', every menu closed: every reference points at an element, one id each, no control in a control', a);
+    const ids = await J(s, "Array.from(document.querySelectorAll('.top [aria-haspopup=\"menu\"], #view .wb [aria-haspopup=\"menu\"], #view .wb .setup-open, #view .wb .wb-trace')).filter(e => e.getClientRects().length && e.id && !e.disabled && e.getAttribute('aria-disabled') !== 'true').map(e => e.id)");
+    for (const b of ids) {
+      await s.eval("document.getElementById('" + b + "').click()"); await s.wait(350); const q = await J(s, Q);
+      ok(sound(q), 'refs: ' + id + ', ' + b + ' open: the same', q);
+      await press(s, 'Escape'); await s.wait(300);
+    }
+    if (!ids.length) note(id + ': no menu button'); const z = await J(s, Q); ok(sound(z), 'refs: ' + id + ', closed again (' + ids.length + ' opened): the same', z);
+  }
+});
+// ------------------------------------------------------------------ the controls sheet covers nothing that has the focus; 320 x 256
+if (want('cover')) {
+  const HID = `(() => { const a = document.activeElement; if (!a || a === document.body) return { id: '', body: true }; const r = a.getBoundingClientRect(); if (!r.width) return { id: a.id, none: true }; let seen = 0;
+    for (const [x, y] of [[.5, .5], [.1, .5], [.9, .5], [.5, .1], [.5, .9]]) { const e = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width * x)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height * y))); if (e && (a.contains(e) || e.contains(a) || (e.closest('label') && e.closest('label').contains(a)))) seen++; }
+    return { id: a.id || a.className, seen, top: Math.round(r.top), bottom: Math.round(r.bottom) }; })()`;
+  await at('375x812', 0, async s => {
+    for (const id of ['tank', 'linac']) {
+      await go(s, id, 1800); await s.eval("document.getElementById('tab-controls').focus(); document.getElementById('tab-controls').click()"); await s.wait(800); const cov = []; let k = 0; const first = await s.eval('BL.ui.controlsSheet.isOpen()');
+      for (; k < 45; k++) { await press(s, 'Tab'); await s.wait(120); const q = await J(s, HID); if (q.body) break; if (!q.seen && !q.none) cov.push(q); }
+      ok(first && !cov.length, 'cover: with the controls sheet open on ' + id + ', none of ' + k + ' stops of Tab is covered', cov);
+      await s.eval('BL.ui.controlsSheet.close({ focus: true })'); await s.wait(400);
+    }
+  });
+  await at('320x256', 0, async s => {
+    await go(s, 'tank', 1800);
+    const PIN = `(() => { const out = [], at = () => Array.from(document.querySelectorAll('#view *, #tabbar, .top, .phonebar')).filter(e => { const p = getComputedStyle(e).position; if (p !== 'fixed' && p !== 'sticky') return false; const r = e.getBoundingClientRect(); return r.width > 40 && r.height > 8 && r.bottom > 0 && r.top < innerHeight; }).map(e => [e, e.getBoundingClientRect().top]);
+      const box = document.documentElement.getAttribute('data-focus') === 'stage' ? document.querySelector('.wb.lab-focused') : document.scrollingElement; box.scrollTop = 200; const a = at(); box.scrollTop = 420; const b = new Map(at()); for (const [e, t] of a) if (e !== box && b.has(e) && Math.abs(b.get(e) - t) < 1) out.push(e.id || e.className); const max = box.scrollHeight - box.clientHeight; box.scrollTop = 0; return { out, max }; })()`;
+    const a = await J(s, PIN); ok(!a.out.length, 'cover: at 320 x 256 nothing stays pinned over the page as it scrolls', a);
+    await s.eval("document.getElementById('tank-expand').click()"); await s.wait(700); const b = await J(s, PIN);
+    ok(!b.out.length && b.max > 40, 'cover: at 320 x 256 the full window scrolls and pins nothing', b);
+  });
+}
+// ------------------------------------------------------------------ still: reduced motion and Pause motion
+if (want('still')) await at('1440x900', 0, async s => {
+  const COUNT = "new Promise(r => { let k = 0; const q = window.requestAnimationFrame; window.requestAnimationFrame = f => { k++; return q.call(window, f); }; setTimeout(() => { window.requestAnimationFrame = q; r({ frames: k, anim: document.getAnimations().filter(a => a.playState === 'running').map(a => (a.animationName || a.transitionProperty || '') + ' ' + ((a.effect && a.effect.target && (a.effect.target.id || a.effect.target.className)) || '')).slice(0, 5) }); }, 1200); })";
+  const STEP = ["document.getElementById('tank-expand').click()", "document.getElementById('tank-expand').click()", "BL.ui.workbenchNow().wb.busy(true, { label: 'Run' })", "BL.ui.workbenchNow().wb.busy(false, { say: 'Done.' })", "document.querySelector('#view .setup-open').click()", "document.querySelector('#view .setup-open').click()", "(window.M9 = BL.ui.modal({ id: 'k3-m9', title: 'A dialog', body: 'Words' })).open()", 'M9.close()'];
+  for (const [name, on, off] of [['reduced motion', "document.documentElement.setAttribute('data-motion', 'reduce')", "document.documentElement.setAttribute('data-motion', 'system')"], ['Pause motion', 'BL.ui.setMotionPaused(true)', 'BL.ui.setMotionPaused(false)']]) {
+    await go(s, 'about'); await s.eval(on); await go(s, 'tank', 2500); const a = await J(s, COUNT);
+    ok(a.frames <= 3 && !a.anim.length, 'still: with ' + name + ' an open lab asks for no frames and plays nothing', a);
+    const moved = [];
+    for (const e of STEP) { await s.eval('void (' + e + ')'); await s.wait(30); const q = await J(s, "document.getAnimations().filter(a => a.playState === 'running' && a.effect.getComputedTiming().duration > 20).map(a => (a.animationName || a.transitionProperty) + ' ' + (a.effect.target.id || a.effect.target.className))"); if (q.length) moved.push([e.slice(0, 40), q.slice(0, 3)]); await s.wait(250); }
+    ok(!moved.length, 'still: with ' + name + ' no part of the frame moves (full window, run, set-ups, dialog)', moved); await s.eval(off);
+  }
+});
+// ------------------------------------------------------------------ Escape shuts one layer a press and the focus goes back to its opener
+if (want('esc')) await at('1440x900', 0, async s => {
+  await go(s, 'tank', 2000); const W = "(() => { const c = document.querySelector('#tank-chart').blChart; return { menu: c.M.isOpen(), trace: !!(BL.trace.now() || {}).open, full: document.documentElement.getAttribute('data-focus') === 'stage', at: document.activeElement === c.menuBtn ? 'menu' : document.activeElement.id || document.activeElement.className }; })()";
+  await s.eval("document.getElementById('tank-run').click()"); await s.wait(9000);
+  await s.eval("document.getElementById('tank-expand').focus(); document.getElementById('tank-expand').click()"); await s.wait(500);
+  await s.eval("BL.ui.workbenchNow().wb.trace({ chart: document.querySelector('#tank-chart').blChart }), true"); await s.wait(300);
+  const tr = await s.eval("(() => { const b = Array.from(document.querySelectorAll('.wb .wb-trace')).find(e => e.getClientRects().length); if (!b) return ''; b.focus(); b.click(); return b.id || b.className; })()"); await s.wait(500);
+  await s.eval("(() => { const b = document.querySelector('#tank-chart').blChart.menuBtn; b.focus(); b.click(); return true; })()"); await s.wait(400);
+  const a = await J(s, W); await press(s, 'Escape'); await s.wait(300); const b = await J(s, W); await press(s, 'Escape'); await s.wait(300); const c = await J(s, W); await press(s, 'Escape'); await s.wait(300); const d = await J(s, W);
+  ok(a.menu && a.trace && a.full && !b.menu && b.trace && b.full && !c.trace && c.full && !d.full, 'esc: the menu, the trace and the full window shut in that order, one a press', [a, b, c, d]);
+  ok(tr && b.at === 'menu' && c.at === tr, 'esc: the menu and the trace give the focus back to what opened them', [b.at, c.at, tr]);
+  ok(d.at === tr && await s.eval("document.activeElement.getClientRects().length > 0"), 'esc: the full window leaves it on the tool it stands on, still in view', d.at);
+  await s.eval("document.getElementById('tank-expand').focus(); document.getElementById('tank-expand').click()"); await s.wait(400); await press(s, 'Escape'); await s.wait(300); ok((await J(s, W)).at === 'tank-expand', 'esc: opened from its button and left at once, it gives the focus back to the button');
+});
+// ------------------------------------------------------------------ forced colours: an edge and a focus ring on every control of an open lab
+if (want('forced')) await at('1440x900', 0, async s => {
+  await s.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+  for (const id of ['tank', 'linac', 'tps']) {
+    await go(s, id, 1800);
+    const q = await J(s, `(() => { const edge = [], ring = []; const line = c => [c.borderTopWidth, c.borderBottomWidth, c.borderLeftWidth].some((w, i) => parseFloat(w) >= 1 && [c.borderTopStyle, c.borderBottomStyle, c.borderLeftStyle][i] !== 'none') || (c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 1);
+      const all = Array.from(document.querySelectorAll('#view .wb button, #view .wb input, #view .wb select, #view .wb summary')).filter(e => e.getClientRects().length && !e.disabled);
+      for (const e of all) { const has = [e, e.parentElement, e.closest('.ui-field')].filter(Boolean).some(x => line(getComputedStyle(x)) || line(getComputedStyle(x, '::before')) || line(getComputedStyle(x, '::after'))); if (!has && !e.matches('input[type=range], input[type=checkbox], input[type=radio]') && !getComputedStyle(e).textDecorationLine.includes('underline')) edge.push(e.id || e.className);
+        try { e.focus({ focusVisible: true, preventScroll: true }); } catch (x) { continue; } if (document.activeElement !== e) continue; const near = [e, e.parentElement, e.parentElement && e.parentElement.parentElement].filter(Boolean); if (!near.some(x => { const c = getComputedStyle(x); return c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2; })) ring.push(e.id || e.className); }
+      return { n: all.length, edge: edge.slice(0, 12), ring: ring.slice(0, 12) }; })()`);
+    ok(q.n > 5 && !q.edge.length, 'forced: on ' + id + ' each of ' + q.n + ' controls has an edge', q.edge); ok(!q.ring.length, 'forced: on ' + id + ' each has a focus ring that is an outline', q.ring);
+  }
+  const rl = await J(s, "(() => { BL.ui.workbenchNow().wb.busy(true, { label: 'Run' }); const b = document.querySelector('.wb-runline-bar'), c = getComputedStyle(b), v = getComputedStyle(b.closest('.wb')).backgroundColor, d = document.createElement('i'); d.style.cssText = 'forced-color-adjust:none;color:Highlight'; document.body.appendChild(d); const hi = getComputedStyle(d).color; d.remove(); const r = { adj: c.forcedColorAdjust, bg: c.backgroundColor, img: c.backgroundImage, hi, page: v, h: b.getBoundingClientRect().height }; BL.ui.workbenchNow().wb.busy(false); return r; })()");
+  ok(rl.adj === 'none' && (rl.bg === rl.hi || rl.img.includes(rl.hi)) && rl.h >= 1, 'forced: the run line keeps a colour that is seen', rl);
+});
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: all ' + n + ' checks');
 process.exit(bad ? 1 : 0);

@@ -21,8 +21,27 @@ html[data-page="simulator"] { scrollbar-gutter: stable; }
 .wb-title { flex: 0 1 auto; min-width: 0; font: var(--w-head) var(--t-3xl)/var(--lh-head) var(--font-b); letter-spacing: var(--ls-head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: var(--sp-0); margin-block: calc(-1 * var(--sp-0)); }
 /* the focus ring lies inside the title's box, clear of the small line over it; the box grows around the words, which stay where they are */
 .wb-title:focus-visible { outline-offset: calc(-1 * (var(--focus-w) + var(--sp-0))); padding: var(--sp-0) var(--sp-2) calc(var(--sp-0) + var(--sp-1)); margin: calc(-1 * var(--sp-0)) calc(-1 * var(--sp-2)) calc(-1 * (var(--sp-0) + var(--sp-1))); }
-/* at compact and with larger text the title wraps (never cut); the switcher then takes its own line below it */
+/* at compact and with larger text the title wraps (never cut) */
 #view[data-tier="compact"] .wb-title, html[data-text] .wb-title { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; text-wrap: balance; }
+/* a phone: tile, title, switcher and the head's buttons share one row. A title too long for it wraps in the room it has and the
+   buttons stay at its right, level with its first line, so no row holds only a button. The tile, which repeats the glyph of the
+   menu, is the first to give up its room (.is-tight, set by ui.js when the title would wrap). When a word would
+   still break, or the title would stand higher so, it takes the whole width, and the tile and the buttons share the row below
+   it (.is-long). A head that carries a field or a line of words (.wb-head-actions with more than buttons) keeps the wrapping row, and those stand on
+   a line of their own */
+#view[data-tier="compact"] .wb-title-row:not(.is-long, :has(.wb-head-actions > :not(button, a, .btn))) { flex-wrap: nowrap; align-items: flex-start; gap: var(--sp-1) var(--sp-3); }
+#view[data-tier="compact"] .wb-title-row:not(.is-long):has(> .wb-head-actions > :not(button, a, .btn, .ui-field)) { align-items: flex-start; }
+#view[data-tier="compact"] .wb-title-row > .wb-title { flex: 0 1 auto; align-self: center; font-size: calc(22px * var(--ts)); line-height: var(--lh-head); }
+#view[data-tier="compact"] .wb-title-row > :is(.ui-chips.setup, .wb-learn, .wb-head-actions) { flex: none; }
+#view[data-tier="compact"] .wb-title-row:has(.wb-head-actions > :not(button, a, .btn)) > .wb-head-actions { flex: 0 1 auto; margin-left: 0; }
+#view[data-tier="compact"] .wb-title-row:not(.is-long):has(> .wb-head-actions > :not(button, a, .btn, .ui-field)) > .wb-title { flex: 1 1 0; min-width: min(8em, 40%); }
+#view[data-tier="compact"] .wb-title-row.is-tight:not(.is-long) > .wb-glyph { display: none; }
+#view[data-tier="compact"] .wb-title-row.is-long > .wb-title { flex: 1 0 100%; }
+#view[data-tier="compact"] .wb-title-row.is-long > :not(.wb-title) { order: 1; }
+/* a head without a tile: the switcher and the book stand at the end of the title's last line (.is-tail, set where it fits) */
+#view[data-tier="compact"] .wb-title-row.is-tail { row-gap: 0; }
+#view[data-tier="compact"] .wb-title-row.is-tail > .wb-title { text-wrap: wrap; margin-block: 0; padding-block: 0; }
+#view[data-tier="compact"] .wb-title-row.is-tail > :not(.wb-title) { margin-top: calc(4px - var(--title-line, 0px)); }
 .wb-learn:empty { display: none; }
 .wb-learn { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .wb-head-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); min-width: 0; max-width: 100%; }
@@ -34,6 +53,12 @@ html[data-page="simulator"] { scrollbar-gutter: stable; }
 .wb-purpose:not(.is-clamped) { white-space: normal; max-width: 80ch; }
 /* the button keeps the purpose's line height (the head stays 84 px); its 24 px target comes from 82-touch.css's ::after */
 .wb-more { position: relative; flex: none; display: inline-flex; align-items: center; gap: var(--sp-0); padding: 0 var(--sp-0); border: 0; border-radius: var(--r-xs); background: none; color: var(--accent); font: var(--w-body) var(--t-s)/var(--lh) var(--font-b); white-space: nowrap; cursor: pointer; }
+/* the scene's name on a phone: a line of its own over the purpose (beside it, it was squeezed to a letter a line) */
+#view[data-tier="compact"] .wb-purpose-row.has-subtitle { flex-wrap: wrap; }
+#view[data-tier="compact"] .wb-purpose-row > .wb-subtitle { flex: 1 0 100%; }
+#view[data-tier="compact"] .wb-purpose-row.has-subtitle > .wb-purpose.is-clamped { flex: 1 1 0; min-width: 0; }      /* "Show more" stays beside it */
+/* a page without a stage has the room for two lines of its purpose on a phone; what is longer still ends in "Show more" */
+#view[data-tier="compact"] .pg-frame .wb-purpose.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
 /* 24 px tall to the pointer without growing the purpose line */
 .wb-more { min-height: var(--sp-5); margin-block: calc(-1 * var(--sp-0)); }
 .wb-more:hover { color: var(--accent-2); text-decoration: underline; text-underline-offset: var(--sp-0); }
@@ -160,7 +185,7 @@ html[data-page="simulator"] { scrollbar-gutter: stable; }
 .wb-rail-toggle:hover { color: var(--accent); }
 .wb-rail-chev { color: var(--ink-3); }
 .wb-rail.is-collapsed .wb-rail-chev { transform: rotate(-90deg); }
-/* the dock gives room to a 3 px focus ring and its 2 px gap at both edges (review item Q): no sideways scroll, nothing cut */
+/* the dock gives room to a 3 px focus ring and its 2 px gap at both edges: no sideways scroll, nothing cut */
 .wb-rail-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-inline: var(--sp-2); padding-top: var(--sp-3); scrollbar-width: thin; }
 .wb-notice-slot { flex: none; padding: var(--sp-2) var(--sp-4) var(--sp-3); border-top: 1px solid var(--line); }
 .wb-notice-slot[hidden] { display: none; }
@@ -195,6 +220,11 @@ html[data-page="simulator"] { scrollbar-gutter: stable; }
 /* a choice keeps one row: where it is wider than the room for tools it slides with them */
 .wb-toolbar .seg { flex: none; flex-wrap: nowrap; max-width: none; }
 .wb-toolbar .seg button { white-space: nowrap; }
+/* the list that stands for the switch of pictures where their names do not fit the row */
+.wb-toolbar .wb-pane-switch.is-listed, .wb-toolbar .wb-pane-switch:not(.is-listed) ~ .wb-pane-pick, .wb-toolbar .wb-pane-switch[hidden] ~ .wb-pane-pick { display: none; }
+.wb-toolbar .wb-pane-pick { flex: 0 1 auto; min-width: calc(104px * var(--ts)); }
+.wb-toolbar .wb-pane-layout[hidden] { display: none; }
+.wb-toolbar .wb-pane-pick select { width: auto; max-width: min(calc(200px * var(--ts)), 56vw); min-height: var(--sp-6); padding-block: 0; }
 .wb-toolbar .sep { flex: 1 1 auto; min-width: var(--sp-2); }
 .wb-toolbar .vr { width: 1px; align-self: stretch; margin: var(--sp-1); background: var(--screen-line); }
 .wb-stage.surface .wb-toolbar .vr { background: var(--line); }
@@ -241,7 +271,7 @@ html[data-tabbar="on"] .wb-toolbar .btn.primary .btn-label { position: absolute;
 /* a run of unknown length: the whole line, quieter (a sweep, if any, is 94-motion.css's) */
 .wb-runline.is-open .wb-runline-bar { transform: none; opacity: .6; }
 /* forced colours: the bar keeps a colour of its own (the browser would paint it in the page's background; the sweep: 94-motion.css) */
-@media (forced-colors: active) { .wb-runline-bar { forced-color-adjust: none; background: Highlight; } }
+@media (forced-colors: active) { .wb-runline { --lamp: Highlight; } .wb-runline-bar { forced-color-adjust: none; background: Highlight; } .wb-runline.is-open .wb-runline-bar { opacity: 1; } }
 /* the stage body is as tall as its content: every picture in it is capped by --stage-h (ui.stage, BL.Chart); panes fill it */
 .wb-stage-body { position: relative; min-width: 0; }
 .wb-stage.surface .wb-stage-body { padding: var(--sp-3); }
@@ -263,7 +293,13 @@ html[data-tabbar="on"] .wb-toolbar .btn.primary .btn-label { position: absolute;
 .wb-stage:has(.wb-toolbar .lamp) .wb-lamp, .wb-stage:has(.wb-stage-foot .lamp) .wb-lamp { display: none; }
 #view[data-tier="compact"] .wb-statusline .txt, #view[data-tier="medium"] .wb-statusline .txt { order: 3; flex-basis: 100%; }
 #view[data-tier="compact"] .wb-statusline .txt:empty { display: none; }
-html[data-sheet="open"] #view[data-tier="compact"] .wb-statusline .txt { display: none; }
+/* the hint stands here until the lab has words of its own (ui.js) */
+.wb-statusline > .ui-hintline { flex: 1 1 24ch; min-width: 0; max-width: none; align-items: center; font-size: inherit; line-height: var(--lh-head); color: var(--screen-ink); }
+.wb-statusline > .ui-hintline .ui-hintline-icon { margin-top: 0; color: var(--screen-dim); }
+.wb-stage.surface .wb-statusline > .ui-hintline, .wb-stage.surface .wb-statusline > .ui-hintline .ui-hintline-icon { color: var(--ink-2); }
+.wb-statusline > .ui-hintline[hidden], .wb-statusline.has-hint > .txt { display: none; }
+#view:is([data-tier="compact"], [data-tier="medium"]) .wb-statusline > .ui-hintline { order: 3; flex-basis: 100%; }
+html:is([data-sheet="controls"], [data-sheet="display"]):not([data-sheet-side="left"]) #view[data-tier="compact"] .wb-statusline > .ui-hintline { display: none; }
 .wb-lamp { font-size: var(--t-xs); }
 .wb-lamp[data-lamp="on"] { color: var(--lamp); }
 .wb-lamp[data-lamp="on"] i { background: var(--lamp); box-shadow: none; outline: 1px solid var(--lamp); outline-offset: var(--sp-0); }
@@ -282,11 +318,16 @@ html[data-sheet="open"] #view[data-tier="compact"] .wb-statusline .txt { display
 .wb-tiles > .ui-tile { flex: 1 1 148px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-content: start; row-gap: var(--sp-0); min-width: 0; min-height: var(--strip-h); margin: -1px 0 0 -1px; padding: var(--sp-2) var(--sp-4); background: transparent; border: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); border-radius: 0; box-shadow: none; }
 .wb-tiles > .ui-tile.lead, .wb-tiles:not(:has(> .ui-tile.lead)) > .ui-tile:first-child { flex: 2 1 312px; }
 .wb-tiles .ui-tile-label { min-height: var(--sp-5); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls); text-transform: none; color: var(--ink-2); }
+/* the name wraps beside its help sign and its chip, which stay on the first line; the numbers of a row stand on one line (ui.js) */
+.wb-tiles .ui-tile-label > span:first-child { flex: 1 1 0; min-width: min(100%, 5.5em); hyphens: auto; }
+.wb-tiles .ui-tile-value { align-content: flex-end; }
 .wb-tiles .ui-tile-num { font-size: var(--t-xl); padding-block: 2px; margin-block: -2px; }
 .wb-tiles .ui-tile.is-long .ui-tile-num { font-size: var(--t-l); }
 .wb-tiles .ui-tile.is-xlong .ui-tile-num { font-size: var(--t-m); }
 .wb-tiles > .ui-tile.lead .ui-tile-num, .wb-tiles:not(:has(> .ui-tile.lead)) > .ui-tile:first-child .ui-tile-num { font-size: var(--t-num); }
 .wb-tiles > .ui-tile.lead.is-long .ui-tile-num, .wb-tiles:not(:has(> .ui-tile.lead)) > .ui-tile.is-long:first-child .ui-tile-num { font-size: var(--t-xl); }
+/* on a phone a leading value of more than thirteen characters (8.09 × 1.62 × 1.62) stands on one line */
+#view[data-tier="compact"] .wb-tiles > .ui-tile.is-xlong:is(.lead, :first-child) .ui-tile-num { font-size: var(--t-xl); }
 .wb-tiles .ui-tile-unit { font-size: var(--t-s); }
 .wb-tiles .ui-tile-sub { align-self: end; color: var(--ink-2); }
 .wb-tiles > .ui-tile[data-state]::before { left: 0; }

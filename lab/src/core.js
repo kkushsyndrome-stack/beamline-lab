@@ -221,6 +221,7 @@
   BL.toastKind = kindOf;
   function toastIcon(kind) {
     if (kind === 'problem') {
+      try { const w = BL.ui.icon('warning', { size: 18 }); if (w) { w.classList.add('toast-ic'); return w; } } catch (e) { /* the drawing below stands in */ }
       const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
       for (const [k, v] of [['viewBox', '0 0 24 24'], ['width', '18'], ['height', '18'], ['class', 'ui-icon toast-ic'], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '1.8'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], ['aria-hidden', 'true'], ['focusable', 'false']]) svg.setAttribute(k, v);
       for (const [tag, at] of [['path', { d: 'M12 4 21 20H3z' }], ['path', { d: 'M12 10v4' }], ['path', { d: 'M12 17.2v.01' }]]) { const e = document.createElementNS(NS, tag); for (const k of Object.keys(at)) e.setAttribute(k, at[k]); svg.appendChild(e); }
@@ -283,6 +284,7 @@
     t.setAttribute('data-stays', stays ? '1' : '0');
     t.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !ev.defaultPrevented) { ev.preventDefault(); ev.stopPropagation(); toastGone(t); } });
     box.appendChild(t);
+    if (typeof opt.onShow === 'function') { try { opt.onShow(t); } catch (e) { console.error(e); } }      // it is on screen now, at once or after its wait
     if (!stays) {
       const ms = opt.ms > 0 ? opt.ms : 2600;
       const arm = () => { clearTimeout(t._timer); t._timer = setTimeout(() => { if (t.matches && (t.matches(':hover') || t.contains(document.activeElement))) arm(); else toastGone(t); }, ms); };

@@ -43,7 +43,16 @@
 .ui-switch:checked { background: var(--accent); }
 .ui-switch:checked::after { transform: translateX(16px); }
 .ui-switch:disabled { opacity: .45; cursor: default; }
-.ui-check { accent-color: var(--accent); width: 16px; height: 16px; flex: none; margin: 0; }
+/* a tick box: an empty field with an edge, filled with the accent when ticked (the browser's own grey box looked switched off) */
+.ui-check { -webkit-appearance: none; appearance: none; position: relative; width: 16px; height: 16px; flex: none; margin: 0; border: 1px solid var(--line-ctl); border-radius: var(--r-xs); background: var(--bg); color: var(--on-accent); cursor: pointer; }
+.ui-check::before { content: ""; position: absolute; left: 50%; top: 45%; width: 30%; height: 62%; border: solid currentColor; border-width: 0 2px 2px 0; transform: translate(-50%, -50%) rotate(45deg); visibility: hidden; }
+.ui-check:checked, .ui-check:indeterminate { background: var(--accent); border-color: var(--accent); }
+.ui-check:is(:checked, :indeterminate)::before { visibility: visible; }
+.ui-check:indeterminate::before { top: 50%; width: 56%; height: 0; border-width: 0 0 2px; transform: translate(-50%, -50%); }
+.ui-check:disabled { opacity: .45; cursor: default; }
+.screen .ui-check { border-color: var(--screen-ctl); background: var(--screen); color: var(--screen-on-accent); }
+.screen .ui-check:checked, .screen .ui-check:indeterminate { background: var(--screen-accent); border-color: var(--screen-accent); }
+@media (forced-colors: active) { .ui-check { -webkit-appearance: auto; appearance: auto; } .ui-check::before { content: none; } }
 .screen .ui-toggle { color: var(--screen-ink); } .screen .ui-switch { background: #33405a; } .screen .ui-switch:checked { background: var(--lamp); }
 /* preset chips: one line of set-ups plus "More set-ups (n)" (ui.js hides what does not fit); a "Set-ups (n)" button on phones */
 .ui-chips { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -197,6 +206,7 @@ details.ui-group:not([open]) { gap: 0; }
 .ui-tile-label { font-size: var(--t-s); }
 :is(.card, .panel, .wb-rail, .ui-disc-body) .ui-tiles.dense .ui-tile, .wb-rail .ui-tile { background: var(--surface-2); border: 0; border-radius: var(--r-s); }
 .ui-tiles.dense { gap: 8px; margin-left: 0; clip-path: none; border-top: 0; }
+.ui-tiles.dense > .ui-tile { border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); }      /* outside a card each has a whole frame */
 .wb-rail .ui-tiles { gap: 8px; margin-left: 0; clip-path: none; border-top: 0; }
 .ui-hintline { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--ink-2); font-size: var(--t-s); line-height: var(--lh); max-width: 72ch; }
 .ui-hintline-icon { flex: none; margin-top: 3px; color: var(--ink-3); }
@@ -208,7 +218,7 @@ details.ui-group:not([open]) { gap: 0; }
 .screen .ui-notice { background: transparent; border: 0; color: var(--screen-dim); }
 .screen .ui-notice-more { color: var(--screen-ink); }
 
-/* ================================================================ the controls sheet (ui.controlsSheet; look book 03-workbench)
+/* ================================================================ the controls sheet (ui.controlsSheet)
    The dock itself becomes the sheet: a left sheet of 320 px at the medium tier, a bottom sheet over the bottom bar at the compact
    tier, --sheet-h tall (set on html by the kit: half the window, 85 % with Taller, 44 px folded). Not modal: the page stays in
    use. The stage is pinned under the top bar in the room above a bottom sheet while .wb[data-ctl-pin] is set. */
@@ -240,7 +250,7 @@ html[data-sheet="controls"][data-sheet-side="left"] #view[data-tier="medium"] .w
 /* under a phone sheet the status line keeps the lamp and the limit; its sentence is said through the announcer */
 html[data-sheet="controls"] #view[data-tier="compact"] .wb-statusline :is(.txt, .wb-status-chip), html[data-sheet="display"] #view[data-tier="compact"] .wb-statusline :is(.txt, .wb-status-chip) { display: none; }
 
-/* ================================================================ the reference frame (ui.page; look book part d)
+/* ================================================================ the reference frame (ui.page)
    The workbench head without its switcher or stage; the tabs are the head's last line; the body holds paper panels. */
 .pg-page { display: flex; flex-direction: column; gap: var(--sp-4); }
 .pg-frame { margin-bottom: 0; }
@@ -252,4 +262,6 @@ html[data-sheet="controls"] #view[data-tier="compact"] .wb-statusline :is(.txt, 
 /* a button that cannot act yet stays a Tab stop with its name (aria-disabled, not disabled: the importer's Use); it looks
    unavailable without fading below the contrast a word needs, and pressing it says why */
 .btn[aria-disabled="true"] { cursor: default; }
+/* in large text on a phone a button too wide for the page breaks its words; in a row with room nothing changes */
+html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] .row > .btn { max-width: 100%; white-space: normal; }
 .btn.primary[aria-disabled="true"], .btn.primary[aria-disabled="true"]:hover { background: var(--surface-2); border-color: var(--line-ctl); color: var(--ink-2); }

@@ -1,4 +1,4 @@
-// Chart version 2 (package b1-chart): one plot for the whole program. The line forms (a lab's dashes stand, the kit's dashes for
+// Chart version 2: one plot for the whole program. The line forms (a lab's dashes stand, the kit's dashes for
 // series with none, markers wherever two series share a dash, data-marks="always"), the crosshair (onCursor, cursorTo, a layer
 // for Escape), the zoom buttons, the chart menu (BL.ui.menu) by keyboard, the stage cap (--stage-h, panes, bl:stagebudget,
 // compact 240 px, screen by default on a dark stage), the lit plate, lean plots, log ticks, text size, forced colours and the
@@ -210,12 +210,12 @@ else {
       const out = document.createElement('div'); out.style.cssText = 'position:absolute;left:0;top:0;width:1000px'; document.body.appendChild(out);
       const co = new BL.Chart(out, {}); co.set(spec); await fr(); const r4 = { cv: co.canvas.getBoundingClientRect().height, screen: co.screen }; co.destroy(); out.remove();
       return JSON.stringify({ r1: r1, r2: r2, r3: r3, r4: r4 }); })()`));
-    ok(st.r1.screen && st.r1.cls, 'a chart in a dark stage body takes the stage colours with no option set (N14)', JSON.stringify(st.r1));
+    ok(st.r1.screen && st.r1.cls, 'a chart in a dark stage body takes the stage colours with no option set', JSON.stringify(st.r1));
     ok(st.r1.cv > 320 && st.r1.ch <= 560 + 0.5, 'in a stage body maxH 320 gives way and the chart stays within --stage-h', JSON.stringify(st.r1));
     ok(st.r2.ch <= 420 + 0.5 && st.r2.ch < st.r1.ch, 'bl:stagebudget: the chart measures again when --stage-h changes', JSON.stringify(st.r2));
     ok(Math.abs(st.r3.ch - st.r3.pane) <= 4, 'a chart in a pane fills it', JSON.stringify(st.r3));
     ok(Math.abs(st.r4.cv - 320) < 1 && !st.r4.screen, 'outside a stage a chart keeps maxH 320 and paper colours', JSON.stringify(st.r4));
-    // the tank curve under the stage budget of SPEC section 6 (b1-workbench sets it; set here as it will be)
+    // the tank curve under the stage budget, set here as the workbench sets it
     const tc = J(await s.eval(`(async () => { const st = document.createElement('style'); st.id = 'tc-stage-h'; st.textContent = ':root{--wb-head-h:84px;--stage-h:clamp(240px, calc(100dvh - var(--top-h) - var(--tab-h) - var(--wb-head-h) - var(--wb-guide-h, 0px) - var(--wb-chrome)), 760px)}'; document.head.appendChild(st);
       document.dispatchEvent(new CustomEvent('bl:stagebudget')); await new Promise(r => setTimeout(r, 200));
       const c = document.querySelector('#tank-chart'), p = document.createElement('div'); p.style.cssText = 'position:absolute;height:var(--stage-h)'; c.appendChild(p); const sh = p.getBoundingClientRect().height; p.remove();
@@ -238,7 +238,7 @@ else {
     ok(pl.n.join(',') === '64,64' && pl.screen, 'a plate draws the two series of 64 points it was handed, on stage tokens', JSON.stringify(pl));
     ok(pl.col2 === pl.ss4 && pl.dash2 && pl.dash2.length > 0 && pl.lean, 'on a plate the second series is --ss4 and dashed; the plate is lean', JSON.stringify(pl));
 
-    // ---- lean plots, log ticks (N15), the empty chart
+    // ---- lean plots, log ticks, the empty chart
     const ln = J(await s.eval(`(async () => { const mk = (w, spec) => { const b = document.createElement('div'); b.style.cssText = 'position:absolute;left:0;top:0;width:' + w + 'px'; document.body.appendChild(b); const ch = new BL.Chart(b, {}); ch.set(spec); const g = ch.geo; const r = { lean: g.lean, labels: g.labels.map(l => l.t), overlap: ${OVERLAP}(g) }; ch.destroy(); b.remove(); return r; };
       const sp = { label: 'Lean', x: { name: 'Depth', label: 'Depth', unit: 'cm' }, y: { name: 'Dose', label: 'Dose', unit: '%' }, series: [{ name: 'A', pts: [[0, 40], [1.5, 100], [30, 20]] }] };
       const narrow = mk(380, sp), wide = mk(900, sp);
@@ -257,7 +257,7 @@ else {
     ok(ln.narrow.lean && !ln.wide.lean, 'a plot narrower than 420 px is lean, a wide one is not', JSON.stringify([ln.narrow.lean, ln.wide.lean]));
     ok(ln.narrow.labels.some(t => /\u00a0cm$/.test(t)) && ln.narrow.labels.some(t => /\d%$/.test(t)) && !ln.wide.labels.some(t => /cm$/.test(t)), 'a lean plot writes the unit on the last tick of each axis', JSON.stringify(ln.narrow.labels));
     ok(ln.narrow.overlap.length === 0 && ln.wide.overlap.length === 0, 'no tick labels overlap', JSON.stringify([ln.narrow.overlap, ln.wide.overlap]));
-    ok(ln.per < 40 && ln.gaps.length > 0 && Math.min.apply(null, ln.gaps) >= 24, 'log ticks: with decades under 40 px the labels skip decades and stand at least 24 px apart (N15)', JSON.stringify({ per: ln.per, gaps: ln.gaps }));
+    ok(ln.per < 40 && ln.gaps.length > 0 && Math.min.apply(null, ln.gaps) >= 24, 'log ticks: with decades under 40 px the labels skip decades and stand at least 24 px apart', JSON.stringify({ per: ln.per, gaps: ln.gaps }));
     ok(ln.empty.role === 'img' && ln.empty.name === 'Nothing yet' && ln.empty.desc && /No data yet/.test(ln.empty.sum) && ln.empty.table, 'an empty chart keeps its role, name, summary and table', JSON.stringify(ln.empty));
     ok(ln.empty.ink > 0 && ln.empty.axis > 0, 'an empty chart draws its axes and one sentence', JSON.stringify(ln.empty));
 
@@ -318,7 +318,7 @@ else {
     ok(s.errors().length === 0, 'no errors in the page', s.errors().slice(0, 3).join(' | '));
     await s.close(); s = null;
 
-    // ---- compact: the first picture of a stage is at least 240 px (N11)
+    // ---- compact: the first picture of a stage is at least 240 px
     s = await realBrowser.launch({ width: 375, height: 812, dpr: 1 });
     await open('tank', 'dark');
     const cm = J(await s.eval(`(async () => { const fr = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -326,7 +326,7 @@ else {
       const box = document.createElement('div'); body.appendChild(box); const ch = new BL.Chart(box, { aspect: 0.3, minH: 120 });
       ch.set({ label: 'First', x: { name: 'x' }, y: { name: 'y' }, series: [{ name: 'A', pts: [[0, 1], [1, 2]] }] }); await fr();
       const r = { tier: BL.ui.tier(), h: ch.canvas.getBoundingClientRect().height }; ch.destroy(); scr.remove(); return JSON.stringify(r); })()`));
-    ok(cm.tier !== 'compact' || cm.h >= 240, 'at the compact tier the first picture of a stage is at least 240 px (N11)', JSON.stringify(cm));
+    ok(cm.tier !== 'compact' || cm.h >= 240, 'at the compact tier the first picture of a stage is at least 240 px', JSON.stringify(cm));
     ok(s.errors().length === 0, 'no errors in the page at 375 px', s.errors().slice(0, 3).join(' | '));
   } catch (e) { ok(false, 'the real-browser checks ran to the end', e && e.stack); }
   finally { if (s) await s.close(); }

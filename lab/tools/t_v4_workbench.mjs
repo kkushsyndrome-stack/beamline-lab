@@ -1,4 +1,4 @@
-// The workbench frame of version 4 (package b1-workbench): the frame's regions and ids, the new members of the workbench object,
+// The workbench frame of version 4: the frame's regions and ids, the new members of the workbench object,
 // the run state, the strip, the set-up switcher, the toolbar's one Tab stop, panes, ui.loop and the stage budget.
 //   node tools/t_v4_workbench.mjs [--no-browser]    (about 1 minute; the real-browser part is skipped with a note when there is no Edge or Chrome)
 // Expected output: one line per failed check, then "ok: all N checks" (exit 0) or "FAILED: k of N checks" (exit 1).
@@ -47,9 +47,9 @@ else {
           const t0 = performance.now(); while (performance.now() - t0 < 30000 && W.stageEl.getAttribute('aria-busy') === 'true') { if (document.activeElement === document.body) r.bodyFocus = true; await new Promise(q => setTimeout(q, 50)); }
           await new Promise(q => setTimeout(q, 400)); r.after = document.activeElement && document.activeElement.id; r.tiles = W.tiles.querySelectorAll('.ui-tile').length;
           const lr = JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /lastRun/.test(k)) || 'null') || 'null'); r.last = lr; return JSON.stringify(r); })()`));
-        // the frame's run state needs the section to run through wb.run or wb.busy; until the tank does (package b2-tank) its Run
+        // the frame's run state needs the section to run through wb.run or wb.busy; while a page does not, its Run
         // sets disabled itself, and these two checks wait with a note (the frame's side is checked on the stand-in page below)
-        if (run.busy === null && run.dis === true) console.log('note: the tank does not run through wb.run or wb.busy yet (b2-tank), so its run-state checks wait');
+        if (run.busy === null && run.dis === true) console.log('note: the tank does not run through wb.run or wb.busy yet, so its run-state checks wait');
         else {
           ok(run.busy === 'true' && run.ad === null && run.dis === false && /^Stop$/.test(run.text) && run.line === false, 'Run scan: the stage aria-busy, the button live and reading Stop, the run line shown', JSON.stringify(run));
           ok(!run.bodyFocus && run.after === 'tank-tiles-title' && run.tiles >= 3, 'after the scan the focus is on #tank-tiles-title (never on body) and the strip holds the read-outs', JSON.stringify({ after: run.after, tiles: run.tiles, body: run.bodyFocus }));
@@ -90,7 +90,7 @@ else {
       const t = JSON.parse(await P.eval(`JSON.stringify((() => { const I = BL.ui.workbenchNow(), tb = I.wb.toolbar, R = tb.getBoundingClientRect(), inside = e => { if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return q.left >= R.left - 1 && q.right <= R.right + 1; };
         const more = Array.from(tb.querySelectorAll('button[aria-haspopup=menu]')).find(e => e.getClientRects().length && /^more/i.test(e.getAttribute('aria-label') || e.title || ''));
         const p = I.primary(); return { more: inside(more), primary: p && p.parentNode === tb ? inside(p) : 'none', controls: inside(tb.querySelector('.wb-controls')), bar: document.documentElement.getAttribute('data-tabbar') === 'on', barControls: (() => { const k = document.getElementById('tab-controls'); return !!k && k.getClientRects().length > 0 && !k.hasAttribute('data-void'); })(), rows: new Set(Array.from(tb.children).filter(e => e.getClientRects().length && getComputedStyle(e).position !== 'fixed').map(e => { const q = e.getBoundingClientRect(); return Math.round((q.top + q.bottom) / 2 / 12); })).size }; })())`));
-      // with the bottom bar (b1-phone) Controls is the bar's key, #tab-controls, and the toolbar's own is hidden (65-workbench.css)
+      // with the bottom bar Controls is the bar's key, #tab-controls, and the toolbar's own is hidden (65-workbench.css)
       ok(t.more === true && t.primary !== false && (t.bar ? t.controls === null && t.barControls : t.controls === true) && t.rows === 1, r + ' at 375 x 812: one row, with More and the primary inside the toolbar, and Controls inside it (or on the bottom bar while the bar shows)', JSON.stringify(t));
       const ids = JSON.parse(await P.eval(`JSON.stringify((() => { const wb = BL.ui.workbenchNow().wbId, kit = ['-read-col', '-dock-open', '-tiles', '-tiles-title', '-strip', '-stage', '-stage-body', '-toolbar', '-rail', '-rail-body', '-main', '-ready', '-runline', '-statusline', '-words', '-tb-more', '-split'];
         return kit.map(k => wb + k).filter(i => document.querySelectorAll('[id="' + i + '"]').length > 1); })())`));
@@ -102,9 +102,9 @@ else {
     await P.open(page, 'bench'); await P.wait(2000);
     const pm = JSON.parse(await P.eval(`(async () => { const tb = BL.ui.workbenchNow().wb.toolbar; tb.scrollLeft = 400; const b = document.getElementById('bench-more'); b.click(); await new Promise(q => setTimeout(q, 300)); const r = { open: b.getAttribute('aria-expanded'), docW: document.scrollingElement.scrollWidth, winW: innerWidth, ox: getComputedStyle(tb).overflowX }; b.click(); return JSON.stringify(r); })()`));
     ok(pm.open === 'true' && pm.docW <= pm.winW && pm.ox === 'auto', 'bench at 375 x 812: More open keeps the page within the window and the row its own scroll', JSON.stringify(pm));
-    // N11: a wide picture in the stage body keeps 240 px at compact (letterboxed)
+    // a wide picture in the stage body keeps 240 px at compact (letterboxed)
     const n11 = await P.eval(`(() => { const c = document.createElement('canvas'); document.getElementById('bench-stage-body').appendChild(c); const st = BL.ui.stage(c, { aspect: 0.3, draw: () => {} }); st.drawNow(); const v = c.getBoundingClientRect().height; st.destroy && st.destroy(); c.remove(); return Math.round(v); })()`);
-    ok(n11 >= 240, 'N11: at compact a picture of aspect 0.3 in the stage body is at least 240 px high', n11);
+    ok(n11 >= 240, 'at compact a picture of aspect 0.3 in the stage body is at least 240 px high', n11);
   } finally { await P.close(); }
   // the kit loops, the panes and the switcher in a real page (tank at 1440 x 900)
   const Q = await B.launch({ width: 1440, height: 900, dpr: 1 });
@@ -127,10 +127,10 @@ else {
       await new Promise(q => setTimeout(q, 400)); document.addEventListener('bl:stagebudget', f); await new Promise(q => setTimeout(q, 1000)); document.removeEventListener('bl:stagebudget', f);
       const r = { ev, shown: shown.slice(), layout: W.stage.dataset.layout, cap: !!document.querySelector('#tank-pane-x-caption'), sw: document.getElementById('tank-pane-switch').hidden }; W.panes(null); return JSON.stringify(r); })()`));
     ok(pn.ev === 0, 'wb.panes with two panes: no bl:stagebudget in an idle second', JSON.stringify(pn));
-    ok(pn.layout === 'two' && pn.sw === true && pn.cap && pn.shown.join(',') === 'xtrue,ytrue', 'N25: two panes side by side at 1440, each onShow(true) once, the caption inside its pane', JSON.stringify(pn));
-    // N9: stage lettering at 12 px or more
+    ok(pn.layout === 'two' && pn.sw === true && pn.cap && pn.shown.join(',') === 'xtrue,ytrue', 'two panes side by side at 1440, each onShow(true) once, the caption inside its pane', JSON.stringify(pn));
+    // stage lettering at 12 px or more
     const n9 = await Q.eval(`(() => { const c = document.createElement('canvas'); document.getElementById('tank-stage-body').appendChild(c); let f = []; const st = BL.ui.stage(c, { draw: (ctx, S) => { S.text('a', 10, 10, { size: 9 }); f = S.fonts.slice(); } }); st.drawNow(); st.destroy && st.destroy(); c.remove(); return f[0] || 0; })()`);
-    ok(n9 >= 12, 'N9: S.text draws a 9 px label at 12 px or more', n9);
+    ok(n9 >= 12, 'S.text draws a 9 px label at 12 px or more', n9);
     // the switcher marks "changed" when a dock slider moves by its arrow keys
     await Q.open(page, 'tank-pdd6'); await Q.wait(2000);
     await Q.eval(`(() => { const s = document.querySelector('#tank-rail-body input[type=range]'); s.focus(); return s.id; })()`);
@@ -222,45 +222,45 @@ ok(app.$('#tw-rail-title').tagName === 'H2' && app.$('#tw-rail-title').textConte
   ok(fired === 1, 'three stageBudget calls in one frame give one bl:stagebudget', fired);
   doc.removeEventListener('bl:stagebudget', f);
 }
-// N4: what a second call does; own, clearOwn and reset
+// what a second call does; own, clearOwn and reset
 {
   const own = U.button({ id: 'tw-own', label: 'Own' }); wb.own(own); app.pump(2);
-  ok(own.parentNode === wb.toolbar && wb.toolbar.lastElementChild === app.$('#tw-toolbar-end'), 'N4: wb.own puts a node in the toolbar, before the end group');
-  wb.clearOwn(); ok(!own.isConnected && !!app.$('#tw-toolbar-end') && !!app.$('#tw-run'), 'N4: wb.clearOwn takes only what wb.own put there (the end group and the primary stay)');
+  ok(own.parentNode === wb.toolbar && wb.toolbar.lastElementChild === app.$('#tw-toolbar-end'), 'wb.own puts a node in the toolbar, before the end group');
+  wb.clearOwn(); ok(!own.isConnected && !!app.$('#tw-toolbar-end') && !!app.$('#tw-run'), 'wb.clearOwn takes only what wb.own put there (the end group and the primary stay)');
   wb.strip.set([U.tile({ id: 'tw-t3', label: 'A', value: 1 })]); wb.strip.set([U.tile({ id: 'tw-t4', label: 'B', value: 2 })]);
-  ok(wb.tiles.querySelectorAll('.ui-tile').length === 1 && !!app.$('#tw-tiles-title'), 'N4: a second strip.set replaces the first and keeps #tw-tiles-title');
+  ok(wb.tiles.querySelectorAll('.ui-tile').length === 1 && !!app.$('#tw-tiles-title'), 'a second strip.set replaces the first and keeps #tw-tiles-title');
   wb.words('Words.'); wb.busy(true, { label: 'Test' }); app.pump(1);
   wb.reset(); app.pump(2);
-  ok(wb.tiles.children.length === 0 && app.$('#tw-words').hidden && wb.stageEl.getAttribute('aria-busy') !== 'true' && wb.busy !== undefined, 'N4: wb.reset empties the strip and the words and ends busy');
+  ok(wb.tiles.children.length === 0 && app.$('#tw-words').hidden && wb.stageEl.getAttribute('aria-busy') !== 'true' && wb.busy !== undefined, 'wb.reset empties the strip and the words and ends busy');
 }
-// N7: a repeated busy says nothing and moves the run line; by: button holds that button, not the primary
+// a repeated busy says nothing and moves the run line; by: button holds that button, not the primary
 {
   const run = app.$('#tw-run') || U.button({ id: 'tw-run', label: 'Run', kind: 'primary' });
   if (!run.isConnected) { wb.toolbar.insertBefore(run, wb.toolbar.firstChild); app.pump(2); }
   const by = U.button({ id: 'tw-by', label: 'Mine' }); wb.rail.appendChild(by);
   wb.busy(true, { label: 'Check', by: by }); app.pump(1);
-  ok(by.getAttribute('aria-disabled') === 'true' && run.getAttribute('aria-disabled') !== 'true', 'N7: busy with by: button holds that button and leaves the primary free');
+  ok(by.getAttribute('aria-disabled') === 'true' && run.getAttribute('aria-disabled') !== 'true', 'busy with by: button holds that button and leaves the primary free');
   wb.busy(true, { value: 20 }); app.pump(1);
-  ok(app.$('#tw-runline').getAttribute('aria-valuenow') === '20' && by.getAttribute('aria-disabled') === 'true', 'N7: a repeated busy only moves the run line');
+  ok(app.$('#tw-runline').getAttribute('aria-valuenow') === '20' && by.getAttribute('aria-disabled') === 'true', 'a repeated busy only moves the run line');
   wb.busy(false, { done: false }); app.pump(1);
-  ok(by.getAttribute('aria-disabled') !== 'true', 'N7: busy(false) frees the button that was held');
+  ok(by.getAttribute('aria-disabled') !== 'true', 'busy(false) frees the button that was held');
 }
-// N6: wb.setup applies once for one history entry; again after "Reset set-up"
+// wb.setup applies once for one history entry; again after "Reset set-up"
 {
   let n = 0; const apply = () => { n++; };
   const hist = app.window.history, was = hist.state; hist.state = { bl: 4242 };      // the stand-in's history keeps no entries: one is set by hand
   const g1 = wb.setup('b', apply), g2 = wb.setup('b', apply);
   hist.state = was;
-  ok(g1 === true && g2 === false && n === 1, 'N6: wb.setup applies a set-up once for one history entry', g1 + ' ' + g2 + ' ' + n);
+  ok(g1 === true && g2 === false && n === 1, 'wb.setup applies a set-up once for one history entry', g1 + ' ' + g2 + ' ' + n);
 }
-// N5: group and hidden on a set-up: headings in the order first met; a hidden set-up is out of the list and its count
+// group and hidden on a set-up: headings in the order first met; a hidden set-up is out of the list and its count
 {
   BL.addPresets('wbgrp', [{ id: 'p', title: 'P one', group: 'Photons' }, { id: 'e', title: 'E one', group: 'Electrons' }, { id: 'q', title: 'P two', group: 'Photons' }, { id: 'x', title: 'Hidden one', hidden: true }]);
   const w2 = U.workbench({ id: 'tg', title: 'Groups', presets: { view: 'wbgrp', current: 'p' } }); host.appendChild(w2.root); app.pump(3);
-  ok(/1 of 3/.test(app.$('#tg-presets-open').getAttribute('aria-label') || ''), 'N5: a hidden set-up is left out of the count', app.$('#tg-presets-open').getAttribute('aria-label'));
+  ok(/1 of 3/.test(app.$('#tg-presets-open').getAttribute('aria-label') || ''), 'a hidden set-up is left out of the count', app.$('#tg-presets-open').getAttribute('aria-label'));
   app.$('#tg-presets-open').click(); app.pump(2);
   const heads = Array.from(app.$('#tg-setup-list').querySelectorAll('.setup-h .eyebrow')).map(e => e.textContent), opts = app.$('#tg-setup-list').querySelectorAll('[role=option]');
-  ok(heads.join(',') === 'Photons,Electrons' && opts.length === 3 && !app.$('#tg-setup-opt-x'), 'N5: groups head the list in the order first met; the hidden set-up is not listed', heads.join(',') + ' ' + opts.length);
+  ok(heads.join(',') === 'Photons,Electrons' && opts.length === 3 && !app.$('#tg-setup-opt-x'), 'groups head the list in the order first met; the hidden set-up is not listed', heads.join(',') + ' ' + opts.length);
   const o1 = opts[0];
   ok(o1.querySelector('.k').getAttribute('aria-hidden') === 'true' && o1.getAttribute('aria-posinset') === '1' && o1.getAttribute('aria-setsize') === '3', 'an option\'s number is not read before its name; its place is in aria-posinset and aria-setsize');
   app.$('#tg-presets-open').click(); app.pump(1);

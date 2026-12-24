@@ -1,4 +1,4 @@
-/* 61-kit4: the kit's fourth round (package b0-kit): menus placed after their button, the case-work colours of a menu on a
+/* 61-kit4: menus placed after their button, the case-work colours of a menu on a
    dark stage, the selected tool in a stage toolbar, the range message of a number box, the sheet, the stage's state line,
    the workbench subtitle, the reading frame's empty parts and the smallest sizes of small targets.
    Timed rules live in 94-motion.css; tokens only in 00-tokens.css. */
@@ -8,7 +8,7 @@
 .ui-menu[data-state="exit"] { pointer-events: none; }
 
 /* a layer opened over the dark stage (a menu, the chart menu, a sheet) is casework in both themes: paper, ink and the casework
-   ring (SPEC 2, rules of use); the stage's own colours are set back inside it */
+   ring; the stage's own colours are set back inside it */
 .ui-menu.casework, .ui-sheet.casework { background: var(--raised); border-color: var(--line-2); color: var(--ink); }
 .screen .casework .ui-menu-title, .screen .casework .ui-menu-sub { color: var(--ink-3); }
 .screen .casework .ui-menu-item { color: var(--ink); }
@@ -21,7 +21,7 @@
 .screen .chart .chart-menu button:hover, .screen .chart .chart-menu button:focus-visible { background: var(--surface-2); color: var(--ink); }
 
 /* a menu item shows its focus with a real outline (set in by its width), so it stays in forced colours; .casework (35-stage)
-   gives a layer on the stage the casework ring, and the chart menu, which has no such class yet (b1-chart), takes its colour */
+   gives a layer on the stage the casework ring; a chart's menu on the stage takes the same colour, with the class or without */
 .ui-menu .ui-menu-item:focus-visible, .chart-menu button:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w)); box-shadow: none; }
 .screen .chart .chart-menu button:focus-visible { outline-color: var(--focus-c); }
 
@@ -33,7 +33,7 @@
 /* selection marks on the stage are the accent, not the lamp (the lamp is kept for readings) */
 .screen .seg button[aria-checked="true"][role], .screen .seg button[aria-pressed="true"][type] { background: var(--screen-tint); color: var(--screen-accent-2); box-shadow: inset 0 0 0 1px var(--screen-accent); }
 .screen .ui-switch:checked { background-color: var(--screen-accent); border-color: var(--screen-accent); }
-.screen .check input:checked, .screen .ui-check:checked { accent-color: var(--screen-accent); }
+.screen .check input:checked { accent-color: var(--screen-accent); }
 
 /* a number typed outside its range: the message under the box */
 .ui-range-msg { margin: 4px 0 0; font-size: var(--t-xs); line-height: var(--lh-head); color: var(--ink-2); }
@@ -66,7 +66,7 @@ a.ui-notice-more, .ui-notice-more { display: inline-flex; align-items: center; m
 .ui-sheet-title:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 2px; }
 .ui-sheet-body { overflow: auto; padding: 12px 16px 16px; overscroll-behavior: contain; }
 
-/* the workbench subtitle: the scene or part, at the start of the purpose line (so the head keeps its height) */
+/* the workbench subtitle: the scene or part, at the start of the purpose line (so the head keeps its height; on a phone: 65-workbench.css) */
 .wb-purpose-row .wb-subtitle { flex: 0 1 auto; min-width: 0; margin: 0; font-family: var(--font-d); font-weight: 600; font-size: var(--t-m); line-height: var(--lh); color: var(--ink); max-width: 100%; }
 
 /* the reading frame's spine and reading line start empty and hidden */
@@ -76,11 +76,22 @@ a.ui-notice-more, .ui-notice-more { display: inline-flex; align-items: center; m
 .wb-rail:focus:not(:focus-visible), .wb-stage:focus:not(:focus-visible), .wb-tiles:focus:not(:focus-visible), .wb-panels:focus:not(:focus-visible) { outline: none; }
 .wb-rail:focus-visible, .wb-stage:focus-visible, .wb-tiles:focus-visible, .wb-panels:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 2px; }
 
+/* the sort button of a header cell is one line of small capitals: its target reaches 24 px without a taller row */
+.ui-sort { position: relative; }
+.ui-sort::after { content: ""; position: absolute; inset: -4px 0; }
+/* the stars of a finished mission stand at the end of its message, in the line */
+.ms-toast .toast-msg .ui-stars { display: inline-flex; width: auto; vertical-align: -2px; }
+
 /* forced colours: the selected tool and the case-work menu keep a visible edge */
 @media screen and (forced-colors: active) {
   .wb .wb-toolbar .btn[aria-pressed="true"].quiet { border: 2px solid Highlight; }
   .ui-menu.casework { border: 1px solid CanvasText; }
   .ui-num[aria-invalid="true"] { border: 2px solid Mark; }
+  /* the marks that are words or an icon alone get an edge too: an outline, so nothing moves */
+  .ui-help:not(:focus-visible), summary.ui-group-title:not(:focus-visible), .ui-group-fold:not(:focus-visible), .ui-sort:not(:focus-visible) { outline: 1px solid ButtonText; outline-offset: -1px; }
+  .btn[aria-disabled="true"], .btn.primary[aria-disabled="true"] { forced-color-adjust: none; background: Canvas; border-color: GrayText; color: GrayText; }
+  /* the thumb's own ring is an inset of two engines' pseudo-elements; the ring round the whole slider shows in each */
+  .ui-range:focus-visible { outline: var(--focus-w) solid Highlight; outline-offset: var(--focus-off); }
 }
 
 /* labels on (html data-labels="on", the display setting): every icon-only button shows its name beside the icon */

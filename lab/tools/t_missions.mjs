@@ -105,14 +105,14 @@ BL.store.set('missions', {});
 app.visit('mtest');
 const dock = () => $('#mtest-missions');
 ok(!!dock() && dock().getAttribute('data-section') === 'mtest', 'the workbench adds the mission dock for its section');
-// since b1-workbench the dock sits in the frame's guide slot, which is the next element after the page head
+// the dock sits in the frame's guide slot, which is the next element after the page head
 ok(dock().parentNode === $('#mtest-guide-slot') && dock().parentNode.parentNode === BL.mtestWb.root && dock().parentNode.previousSibling === BL.mtestWb.head && BL.mtestWb.dock === dock(), 'the dock sits under the page head');
 ok(dock().hidden === true && !!$('#mtest-missions-btn') && !!$('#mtest-toolbar-end') && $('#mtest-missions-btn').parentNode === $('#mtest-toolbar-end'), 'idle: no dock line; the dock exists but is hidden, and its button is in the stage toolbar');
 ok(/Missions 0\/4/.test(app.text('#mtest-missions-btn')) && $('#mtest-missions-btn').getAttribute('aria-haspopup') === 'dialog', 'idle: the toolbar button says how many missions are done');
 app.click('#mtest-missions-btn'); app.pump(1);   // what a trainee sees: the first card in the opened missions sheet
 ok(!!$('#mtest-missions-sheet') && /Flatten a 20/.test(app.text('#mtest-missions-sheet .ms-card-t')) && /0\/4/.test(app.text('#mtest-missions-btn')), 'idle: the next mission is named at the top of the missions sheet, with how many are done', app.text('#mtest-missions-sheet .ms-card-t'));
 app.click('#mtest-missions-sheet-close'); app.pump(1);
-ok($('#mtest-missions-body').hidden && !$('#mtest-missions-toggle') && !$('#mtest-missions-start'), 'idle: no strip, so no toggle and no Start of its own (b2-kit: the idle line is the toolbar button and its sheet)');
+ok($('#mtest-missions-body').hidden && !$('#mtest-missions-toggle') && !$('#mtest-missions-start'), 'idle: no strip, so no toggle and no Start of its own (the idle line is the toolbar button and its sheet)');
 app.click('#mtest-missions-btn'); app.pump(1);     // the idle toggle and Start moved into the Missions button's sheet
 ok(!!$('#mtest-missions-sheet') && $$('#mtest-missions-list .ms-card').length === 4 && !!$('#mtest-missions-go-mtest-one') && $('#mtest-missions-go-mtest-one').classList.contains('primary'), 'the Missions button opens the missions as cards with start buttons, the next one leading');
 ok(!$('#mtest-missions-card-mtest-hp'), 'the dock follows the pathway');
@@ -161,7 +161,9 @@ app.visit('mtwo'); app.pump(2);
 ok($$('.ms-dock').every(d => d.hidden) && $$('.ms-tool').filter(b => !b.hidden).length === 1, 'two workbenches of one section show one Missions button between them (no dock while idle)');
 M.start('mtest-one', { go: false }); app.pump(2);
 ok($$('.ms-dock').filter(d => !d.hidden).length === 1, 'two workbenches of one section show one dock between them, once a mission is under way'); M.stop();
-// a mission completed where no dock is in sight is told in a toast
+// a mission completed where no dock is in sight is told in a toast (it stays until dismissed; two show at a time, so the ones before it go first)
+const clearToasts = () => { for (let i = 0; i < 12 && $('#toasts .toast-x'); i++) { $('#toasts .toast-x').click(); app.pump(2); } };
+clearToasts();
 M.complete('tutorials-autotest', { stars: 1 }); const nt = $('#toasts').childNodes.length; BL.addMission({ id: 'tutorials-auto2', section: 'tutorials', title: 'Another automatic one', auto: true }); M.complete('tutorials-auto2');
 ok($('#toasts').childNodes.length === nt + 1 && /Mission complete/.test($('#toasts').lastChild.textContent) && !!$('#toasts').lastChild.querySelector('[role="img"]'), 'an auto mission completed elsewhere shows a toast with its stars');
 

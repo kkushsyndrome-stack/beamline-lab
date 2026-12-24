@@ -768,7 +768,7 @@ void main() {
     // the post path owns multisampling (its own target), so its canvas asks for none and no depth buffer
     let post = G.pickPath(true, G.basic || postBroken, G.postCaps()) === 'hdr' ? G.postCaps() : null;
     const ctxOpts = () => ({ antialias: !post, depth: !post, stencil: false, alpha: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
-    // the canvas is a group a keyboard can turn (SPEC section 11): its name carries the view's state, a description lists the
+    // the canvas is a group a keyboard can turn: its name carries the view's state, a description lists the
     // keys; the state is said once, in the name, and is not spoken at each key (no live region)
     const gid = o.id || BL.ui.uid('gl');
     let canvas = h('canvas', { class: 'gl-canvas', tabindex: '0', role: 'group', 'aria-roledescription': '3D view', 'aria-label': o.label || '3D view' });

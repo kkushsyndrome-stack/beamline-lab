@@ -10,7 +10,8 @@
 .wb-stage-body[data-layout="four"] .wb-pane:nth-child(2n) { border-left: 1px solid var(--screen-line); }
 .wb-stage-body[data-layout="four"] .wb-pane:nth-child(n + 3) { border-top: 1px solid var(--screen-line); }
 .wb-pane-title { flex: none; display: flex; align-items: center; gap: var(--sp-2); min-height: var(--sp-6); padding: var(--sp-1) var(--sp-3) 0; }
-.wb-pane-title .eyebrow, .wb-pane-name { margin: 0; color: var(--screen-dim); }
+/* the name of a picture, of a drawing as of an image: one small label, written as it is given (a unit is never set in capitals) */
+.wb-pane-title .eyebrow, .wb-pane-name { margin: 0; font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls); text-transform: none; color: var(--screen-dim); }
 .wb-pane-box { position: relative; flex: 1 1 auto; min-height: 0; min-width: 0; overflow: hidden; }
 .wb-pane-caption { flex: none; margin: 0; padding: 0 var(--sp-3) var(--sp-2); font-size: var(--t-xs); line-height: var(--lh-head); color: var(--screen-dim); }
 /* a pane's tools that would meet its title band drop to a row of their own under it */

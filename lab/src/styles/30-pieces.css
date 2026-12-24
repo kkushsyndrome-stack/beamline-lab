@@ -24,11 +24,11 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: var(--t-s); }
 .scroll-x > .tbl { border: 1px solid var(--line); border-radius: var(--r-s); border-collapse: separate; border-spacing: 0; overflow: clip; }
 .scroll-x > .tbl tbody tr:last-child td { border-bottom: 0; }
 
-/* tables with controls (ui.table and every table the kit tidies; SPEC section 8, N23). The clip above is overflow: clip, not
+/* tables with controls (ui.table and every table the kit tidies). The clip above is overflow: clip, not
    hidden, so a frozen column can stick inside the sideways scroll of its box. */
 .tbl th .u { display: block; margin-top: var(--sp-0); font-family: var(--font-m); font-weight: var(--w-body); letter-spacing: 0; text-transform: none; color: var(--ink-3); }
 .tbl th.n .u { text-align: right; }
-.tbl th .sym { letter-spacing: 0; text-transform: none; }   /* a symbol or a unit keeps its case in a capitalised header */
+:is(.tbl th, .ui-tile-label, .wb-pane-name) .sym { letter-spacing: 0; text-transform: none; }   /* a symbol or a unit keeps its case among capitals */
 .tbl tbody th[scope="row"] { font-family: var(--font-b); font-weight: var(--w-head); font-size: var(--t-s); letter-spacing: 0; text-transform: none; color: var(--ink); background: var(--surface); border-bottom: 1px solid var(--line); white-space: normal; }
 .tbl tr.grp th { padding: var(--sp-3) var(--sp-3) var(--sp-1); background: var(--surface-2); color: var(--ink-2); text-align: left; }
 .tbl td.warn { color: var(--warn); }

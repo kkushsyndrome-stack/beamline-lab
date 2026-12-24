@@ -64,6 +64,9 @@
   .trace-mode .trace-label { display: none; }
 }
 
+/* on a phone the bar gives the reading: the chart's own chip, which would lie over the curve, stays away while the trace is open */
+#view[data-tier="compact"] .chart.is-traced .chart-tip { display: none; }
+
 @media (forced-colors: active) {
   .wb-tracebar, .wb-tracetable { border-color: CanvasText; }
   .wb-datum { forced-color-adjust: none; }

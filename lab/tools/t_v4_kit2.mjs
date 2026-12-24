@@ -1,7 +1,7 @@
-// The kit contracts of v4 batch 2 (package b2-kit), in a real browser: the controls sheet (its rectangles at 375 x 812 and
+// The kit in a real browser, part two: the controls sheet (its rectangles at 375 x 812 and
 // 768 x 1024, its focus, Escape, Taller, --sheet-h, folding, nothing pinned in a short window), the item (three densities, no
 // control inside the link), the tables (named, a frozen first column, records at compact), the guide strip (no idle line, 40 px
-// and growing at 150 % text), ui.page (N18), ui.guide (N20), one live region, the importer's Use button, the colour map
+// and growing at 150 % text), ui.page, ui.guide, one live region, the importer's Use button, the colour map
 // choices and the 3D canvas's name, keys and state. Also the repairs: tank's stage pinned above the sheet (tank, tps, mrl), the
 // controls sheet after the Display sheet, no Taller on the left sheet, the guide strip keeping its focus and its forward button,
 // the strip under the top bar, Whole step in the flow of a short window, records that keep a unit's case, a celebration on a
@@ -261,10 +261,10 @@ try {
   ok(g8.open && g8.pos === 'static', '320 x 256: Whole step opens in the page\'s flow (not fixed or pinned)', JSON.stringify(g8));
   await size(1440, 900); await fresh('tank');
 
-  // ------------------------------------------------------------------ 8. N18 ui.page and N20 ui.guide
+  // ------------------------------------------------------------------ 8. ui.page and ui.guide
   const p1 = await J(`(() => { const P = BL.ui.page({ id: 'k2-page', section: 'tank', tabs: { items: [['a', 'One'], ['b', 'Two']], value: 'a' } }); document.getElementById('view').prepend(P.root);
     const hd = P.head; return { keys: Object.keys(P).sort().join(','), head: hd.className, h1: (hd.querySelector('h1') || {}).textContent, eyebrow: (hd.querySelector('.wb-eyebrow') || {}).textContent, glyph: !!hd.querySelector('.wb-glyph'), purpose: !!hd.querySelector('#k2-page-purpose'), tabsLast: hd.lastElementChild === P.tabs || hd.lastElementChild.contains(P.tabs), panel: P.panel.getAttribute('role') }; })()`);
-  ok(p1.keys === 'body,head,panel,root,tabs' && /wb-head/.test(p1.head) && /pg-frame/.test(p1.head) && p1.h1 === 'Water tank' && !!p1.eyebrow && p1.glyph && p1.purpose && p1.tabsLast && p1.panel === 'tabpanel', 'N18 ui.page: { root, head, body, tabs, panel }; the head is .wb-head.pg-frame with the eyebrow, h1 from BL.meta, glyph, purpose and the tabs last', JSON.stringify(p1));
+  ok(p1.keys === 'body,head,panel,root,tabs' && /wb-head/.test(p1.head) && /pg-frame/.test(p1.head) && p1.h1 === 'Water tank' && !!p1.eyebrow && p1.glyph && p1.purpose && p1.tabsLast && p1.panel === 'tabpanel', 'ui.page: { root, head, body, tabs, panel }; the head is .wb-head.pg-frame with the eyebrow, h1 from BL.meta, glyph, purpose and the tabs last', JSON.stringify(p1));
   const gd = await J(`(async () => { ${R} let heard = 0; document.addEventListener('bl:guide', () => heard++, { once: true });
     BL.ui.guide.set({ lab: 'tank', title: 'Find the depth of the maximum', body: 'Run a depth scan. Read where the curve peaks.', n: 2, of: 5 }); await new Promise(r => setTimeout(r, 300));
     const g = document.getElementById('tank-guide'), bar = g && g.querySelector('.ms-bar'); const out = { heard, shown: !!g && !g.hidden, h: bar ? R(bar).h : 0, cur: !!BL.ui.guide.current(), at: g ? (g.querySelector('.at') || {}).textContent : '' };
@@ -279,8 +279,8 @@ try {
   await J(`(() => { document.getElementById('tank-guide-whole').focus(); return 1; })()`); await press('Enter'); await s.wait(200);
   ok((await J(`document.activeElement.id`)) === 'tank-guide-whole', 'the guide strip: Enter again closes the layer and the focus stays on the button');
   await J(`(() => { BL.ui.guide.clear(); return 1; })()`); await s.wait(200);
-  ok(gd.heard === 1 && gd.shown && gd.h >= 44 && gd.cur && /2 of 5/.test(gd.at) && gd.after === true && !gd.cur2, 'N20 ui.guide.set shows the step in the lab\'s strip (one line, 44 px or more) and fires bl:guide; clear hides it', JSON.stringify(gd));
-  ok(true, 'N21 ui.item and N23 ui.table: see sections 5 and 6');
+  ok(gd.heard === 1 && gd.shown && gd.h >= 44 && gd.cur && /2 of 5/.test(gd.at) && gd.after === true && !gd.cur2, 'ui.guide.set shows the step in the lab\'s strip (one line, 44 px or more) and fires bl:guide; clear hides it', JSON.stringify(gd));
+  ok(true, 'ui.item and ui.table: see sections 5 and 6');
 
   // ------------------------------------------------------------------ 9. one live region: 12 quick routes, a prediction, help, the importer
   const extra = [];

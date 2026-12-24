@@ -1,4 +1,4 @@
-// The full window and the trace (package b2-stage): #<id>-expand and the key f (the stage column fixed to the window, its own
+// The full window and the trace: #<id>-expand and the key f (the stage column fixed to the window, its own
 // scroll, the shell, head, dock and analysis not displayed, said once, Escape, f and the button leave, the focus stays), the
 // Controls panel of the full window (solid, 320 px, casework, contrast in the light theme), the trace by keyboard (t, 2 % steps,
 // Shift, Home, End, "One point", Alt with an arrow left alone), its bar and its one sentence (500 ms after the last key, once a
@@ -11,7 +11,7 @@
 // number of decimals a column, heads of at most three lines, the marked row readable in forced colours), the phone toolbar and
 // the trace in view on a phone, and the guide strip of a mission in the full window (shown, its Stop by Tab, nothing pinned at
 // 320 x 256).
-// The tank does not yet register its own trace (b2-tank's work): this test registers one with a datum of its own (the depth
+// The tank does not yet register its own trace: this test registers one with a datum of its own (the depth
 // of the reading as a line across the water).
 //   node tools/t_v4_stage.mjs          (about 90 s; needs a built page: node build.mjs; the real-browser part is skipped with a
 //                                       note when there is no Edge or Chrome)
@@ -373,7 +373,7 @@ else {
       ok(!r.cut && r.sw <= r.cw + 1 && !r.overlap, 'at 375 x 812 in the full window the toolbar fits its row: nothing cut, the lamp word not under the end group', JSON.stringify(r));
       ok(r.ex[0] >= 36 && r.ex[1] >= 36, 'at 375 x 812 the pressed Full window button is at least 36 x 36', JSON.stringify(r.ex)); }
     await press('t'); await press('f');
-    // (join of wave 1B2A) the kit's controls sheet open on the phone, then the full window: the sheet closes first, and the full
+    // the kit's controls sheet open on the phone, then the full window: the sheet closes first, and the full
     // window's Controls panel has one head and one Close, not the sheet's as well
     await s.eval("document.getElementById('tab-controls').click()"); await s.wait(700);
     { const before = J(await s.eval("JSON.stringify({ open: !!(BL.ui.controlsSheet && BL.ui.controlsSheet.isOpen()), sheet: document.documentElement.getAttribute('data-sheet') })"));

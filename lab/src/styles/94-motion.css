@@ -34,6 +34,7 @@
 .ui-sort .ui-sort-ind { transition: transform var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
 .ui-disc-chev { transition: transform var(--t-mid) var(--ease); }
 dialog.ui-modal[open] { animation: ui-pop-in var(--t-enter) var(--ease-out); }
+dialog.ui-modal[data-state="exit"] { animation: ui-pop-in var(--t-exit) var(--ease) reverse both; }
 @keyframes ui-pop-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .ui-group-chev { transition: transform var(--t-mid) var(--ease); }
 /* workbench */
@@ -57,7 +58,7 @@ dialog.ui-modal[open] { animation: ui-pop-in var(--t-enter) var(--ease-out); }
 .ms-bigstars.pop .on:nth-child(2) { animation-delay: var(--t-fast); }
 .ms-bigstars.pop .on:nth-child(3) { animation-delay: calc(2 * var(--t-fast)); }
 @keyframes ms-star-pop { 0% { transform: scale(.3) rotate(-24deg); opacity: 0; } 70% { transform: scale(1.16); opacity: 1; } 100% { transform: none; } }
-@media (max-width: 767.98px) { dialog.ui-modal.is-sheet[open] { animation: ui-sheet-in var(--t-enter) var(--ease-out); } }
+@media (max-width: 767.98px) { dialog.ui-modal.is-sheet[open] { animation: ui-sheet-in var(--t-enter) var(--ease-out); } dialog.ui-modal.is-sheet[data-state="exit"] { animation: ui-sheet-in var(--t-exit) var(--ease) reverse both; } }
 @keyframes ui-sheet-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .tour-scrim { transition: clip-path var(--t-mid) var(--ease); }
 .tour-hole { transition: left var(--t-mid) var(--ease), top var(--t-mid) var(--ease), width var(--t-mid) var(--ease), height var(--t-mid) var(--ease); }
@@ -106,6 +107,8 @@ html.vt-page #view { view-transition-name: page; }
 .ui-sheet.side-right[data-state="exit"] { animation-name: layer-from-right; }
 .wb-rail.is-sheet[data-state="enter"] { animation: layer-from-bottom var(--t-enter) var(--ease-out); }
 .wb-rail.is-sheet.side-left[data-state="enter"] { animation-name: layer-from-left; }
+.wb-rail.is-sheet[data-state="exit"] { animation: layer-from-bottom var(--t-exit) var(--ease) reverse both; }
+.wb-rail.is-sheet.side-left[data-state="exit"] { animation-name: layer-from-left; }
 .display[data-state="enter"] { animation: layer-from-bottom var(--t-enter) var(--ease-out); }
 .display[data-state="exit"] { animation: layer-from-bottom var(--t-exit) var(--ease) reverse both; }
 @media (min-width: 768px) { .display[data-state="enter"] { animation-name: layer-from-right; } .display[data-state="exit"] { animation-name: layer-from-right; } }

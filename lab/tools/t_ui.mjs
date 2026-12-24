@@ -423,7 +423,8 @@ let threw = false; try { U.icon('nope'); } catch (e) { threw = true; } ok(threw,
   ok(wb.head.querySelector('.wb-title-row').contains(wb.chips) && /is-menu/.test(wb.chips.className) && !!wb.root.querySelector('#uitest-preset-a') && /First set-up/.test(wb.chips.querySelector('.ui-chips-open').textContent), 'page head: the set-ups are one menu button beside the title, named for the current one; the links stay in the page');
   const wbh = U.workbench({ id: 't-wb3', title: 'Hint', stageTitle: 'Picture', presets: { view: 'uitest' } });
   ok(typeof wbh.hint === 'function' && wbh.under.hidden === true, 'workbench: the line under the stage is hidden until it has something');
-  const he = wbh.hint('Try this.'); ok(he.id === 't-wb3-hint' && wbh.hint('Try that.') === he && /Try that/.test(he.textContent) && wbh.under.hidden === false, 'workbench: wb.hint puts one line under the stage, and calling it again replaces the text');
+  const he = wbh.hint('Try this.'); ok(he.id === 't-wb3-hint' && wbh.hint('Try that.') === he && /Try that/.test(he.textContent) && he.parentNode.classList.contains('wb-statusline') && wbh.under.hidden === true, 'workbench: wb.hint puts one line in the empty status line, and calling it again replaces the text');
+  wbh.status('Ready.'); ok(he.parentNode.classList.contains('wb-hint-slot') && wbh.under.hidden === false, 'workbench: with the first status the hint goes under the stage'); wbh.status(''); ok(he.parentNode.classList.contains('wb-hint-slot'), 'workbench: and it stays there');
   ok(/Set-ups \(2\)/.test(wbh.chips.querySelector('.ui-chips-open').textContent), 'page head: with no current set-up the button reads "Set-ups (n)"');
   doc.body.appendChild(wb.root);
   const more = app.$('#t-wb2-purpose-more'); more.hidden = false; app.click(more);

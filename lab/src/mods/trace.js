@@ -1,6 +1,6 @@
 // =================================================================================================== trace (kit)
 // Trace: any lab with a curve gets a keyboard cursor that walks the curve, a bar that reads it, a table of the readings near
-// it and, if the lab gives one, a line over its picture at the same place (the datum). A lab asks for it with one call:
+// it (a prediction, which has one point, is left out) and, if the lab gives one, a line over its picture at the same place (the datum). A lab asks for it with one call:
 //   wb.trace({ chart, datum })   the workbench hands it to BL.trace(t)
 //   chart   a BL.Chart in the workbench (its onCursor, cursorTo, clearCursor, cursorGrid and geo are used; nothing in it changes)
 //   datum   optional: datum(reading) gives where the reading sits on the lab's picture, in the canvas's CSS pixels:
@@ -13,7 +13,8 @@
 // ends; with the Step switch on "One point" the arrows step one data point. Alt with an arrow is left alone. The bar
 // (#<id>-tracebar) shows x and each series' marker, name and value; one sentence is said 500 ms after the last key, once for a
 // position, through the one announcer (nothing in the bar is live). Escape closes what is innermost first: the trace is a
-// layer (ui.layers, kind "trace") whose element is a mark that never holds the focus.
+// layer (ui.layers, kind "trace") whose element is a mark that never holds the focus. Closed from the chart, the bar or the table,
+// it gives the focus back to what opened it; with that gone, to the chart.
 (function () {
   'use strict';
   const ui = BL.ui, h = BL.h;
@@ -204,7 +205,9 @@
   function open(S, focus) {
     const c = chartOf(S); if (!c || S.open) return;
     if (!c.el.isConnected) return;
-    S.open = true; S.saidX = undefined;
+    const from = document.activeElement;      // what opened it (its button, or whatever held the focus when t was pressed) gets the focus back
+    S.from = from && from !== document.body && !c.el.contains(from) ? from : null;
+    S.open = true; S.saidX = undefined; c.el.classList.add('is-traced');
     // pressed (and a class the toolbar's fold watches): a pressed tool never folds into More
     if (S.btn) { S.btn.setPressed(true); S.btn.classList.add('is-on'); S.btn.title = 'Close the trace (t or Escape)'; }
     buildBar(S);
@@ -226,14 +229,17 @@
     clearTimeout(S.sayT); S.sayT = 0;
     const c = chartOf(S), a = document.activeElement;
     const inside = a && ((S.bar && S.bar.contains(a)) || (S.tableEl && S.tableEl.contains(a)));
+    const held = inside || !!(a && c && c.el && c.el.contains(a)), from = S.from; S.from = null;
     if (S.offLayer) { const f = S.offLayer; S.offLayer = null; f(); }
     if (S.btn) { S.btn.setPressed(false); S.btn.classList.remove('is-on'); S.btn.title = 'Trace the curve (t)'; }
     if (S.bar) { S.bar.remove(); S.bar = null; }
     tableOff(S);
     datumOff(S);
     S.x = null; S.markX = null; S.reading = null;
+    if (c && c.el) c.el.classList.remove('is-traced');
     if (c) { try { c.clearCursor(); } catch (e) { /* the chart has gone */ } }
-    if (inside && c && c.canvas && c.canvas.isConnected) focusTo(c.canvas);
+    const back = held && why !== 'all' && why !== 'clear' && why !== 'kind' && from && from.isConnected && from.getClientRects().length && focusTo(from);
+    if (!back && inside && c && c.canvas && c.canvas.isConnected) focusTo(c.canvas);
     if (why !== 'all' && why !== 'clear' && why !== 'kind' && S.root.isConnected) ui.announce('Trace closed.');
     if (ui.stageBudget) ui.stageBudget();
   }

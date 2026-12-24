@@ -19,7 +19,7 @@
   const safeId = v => String(v).replace(/[^a-zA-Z0-9_-]/g, '_');
   const reduced = () => { try { return document.documentElement.getAttribute('data-motion') === 'reduce' || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
   // the workbench rail sits on top of the stage (and starts collapsed) below 1000 px, and between 1024 and 1180 px where
-  // the sidebar takes its share of the width (the same widths as the CSS in page.html)
+  // the sidebar takes its share of the width (the same widths as the grid in src/styles/10-shell.css)
   const narrow = () => { try { return !!(window.matchMedia && window.matchMedia('(max-width: 999.98px), (min-width: 1024px) and (max-width: 1179.98px)').matches); } catch (e) { return false; } };
   ui.reduced = reduced; ui.uid = uid; ui.parse = num; ui.safeId = safeId;
 
@@ -27,7 +27,8 @@
   // announce(text): one polite, visually hidden status region in the shell (#announcer, role=status). Page changes use it
   // (core.js), toasts (BL.toast, the mission toast), the chart's zoom and crosshair readouts, and so can a page:
   // announceResults(text) is for a result a person is waiting for (it waits 500 ms so a burst of updates is said once). It is
-  // the only region that speaks: the visible #toasts box and the chart's own text are not live. Two queues of one message each:
+  // the kit's one region: the visible #toasts box and the chart's own text are not live (the search box tells the number of its
+  // results in a region of its own, #cmdk-say, and a few sections still have one of theirs). Two queues of one message each:
   // a plain message (the last one said within 60 ms wins) and a result (the last one within 500 ms wins). A plain message never
   // cancels a waiting result, nor the other way round: both are said, the earlier due first, at least 150 ms apart (a message alone is never held back).
   // announce(text, { keep: true }) is for something that happens once (a prediction scored, a run done, a mission complete): it
@@ -42,8 +43,10 @@
     (BL.$('app') || document.body).appendChild(el);
     return el;
   }
+  // the native dialog that is open, the last one first; one that is only playing its exit counts as closed
+  const isOpenDialog = d => (d.open === true || d.hasAttribute('open')) && d.getAttribute('data-state') !== 'exit';
   function openDialog() {
-    try { const all = Array.from(document.querySelectorAll('dialog')).filter(d => d.open === true || d.hasAttribute('open')); return all.length ? all[all.length - 1] : null; } catch (e) { return null; }
+    try { const all = Array.from(document.querySelectorAll('dialog')).filter(isOpenDialog); return all.length ? all[all.length - 1] : null; } catch (e) { return null; }
   }
   // a modal that is not a native dialog (the importer: role dialog, aria-modal) hides the page the same way
   function openModalBox() {
@@ -51,7 +54,7 @@
   }
   function annTarget() {      // the region to speak in now, and whether it was only just made (a new live region needs a moment before its text counts)
     // a region made inside a dialog goes with it: a closed dialog keeps no live region of its own (one region speaks)
-    for (const x of Array.from(document.querySelectorAll('[data-announcer]'))) { const d = x.parentNode; if (!d || (d.localName === 'dialog' ? !(d.open === true || d.hasAttribute('open')) : !d.isConnected || d.closest('[hidden]'))) x.remove(); }
+    for (const x of Array.from(document.querySelectorAll('[data-announcer]'))) { const d = x.parentNode; if (!d || (d.localName === 'dialog' ? !isOpenDialog(d) : !d.isConnected || d.closest('[hidden]'))) x.remove(); }
     const dlg = openDialog() || openModalBox();
     if (dlg) {
       let el = dlg.querySelector('[data-announcer]'), fresh = false;
@@ -84,7 +87,8 @@
     // a kept message said a moment ago stays its 150 ms, so it is heard; anything else is emptied at once (the same text again is then new)
     if (Date.now() - ann.keptAt >= 150) { clearTimeout(ann.clear); annWipe(); }
     const it = { kind: kind, msg: msg, tag: (o && o.tag) || '', due: Date.now() + (o && o.delay >= 0 ? o.delay : 60) };
-    if (kind === 'k') { ann.kept = ann.kept.filter(x => x.msg !== msg && !(it.tag && x.tag === it.tag)); ann.kept.push(it); } else ann.q[kind] = it;
+    if (kind === 'k') { if (ann.q.p && ann.q.p.msg === msg) ann.q.p = null;      // the same words waiting as a plain message are said once
+      ann.kept = ann.kept.filter(x => x.msg !== msg && !(it.tag && x.tag === it.tag)); ann.kept.push(it); } else ann.q[kind] = it;
     annPump();
   };
   ui.announceResults = function (text) { ui.announce(text, { delay: 500 }); };
@@ -676,6 +680,14 @@
     const shown = () => list.filter(p => !p.hidden);
     const cur = () => { const c = getCur(); return c === null ? null : list.find(p => String(p.id) === c) || null; };
     let changed = false, canReset = false, isOpen = false, active = -1, filterText = '';
+    // the words of the button: the set-up's name when the address names one or the trainee has picked it; a lab opened from the
+    // menu says "Set-ups (n)". Everything else (the list, the steps, Reset set-up) goes by the set-up that is open
+    const chosen = () => {
+      const c = cur(); if (!c || WBK.picked.get(wbId) === String(c.id)) return c;
+      let r = null; try { r = BL.route ? BL.route() : null; } catch (e) { /* a page of its own */ }
+      return r && r.name === view && !r.arg ? null : c;
+    };
+    const take = (p, ev) => { WBK.picked.set(wbId, String(p.id)); go(p.id, ev); };
     // at compact the words are hidden text (the count shows): data-v4-allow-clip marks that clip as meant
     const nameEl = h('span', { class: 'nm ui-chips-open-text', 'data-v4-allow-clip': '' }), shortEl = h('span', { class: 'nm-short', 'aria-hidden': 'true', 'data-v4-allow-clip': '' });
     const nEl = h('span', { class: 'n' }), chEl = h('span', { class: 'chip accent setup-changed', text: 'changed', hidden: true });
@@ -692,7 +704,7 @@
     nav.appendChild(row); nav.appendChild(prev); nav.appendChild(openBtn); nav.appendChild(next); nav.appendChild(panel);
     let opts = [];
     function label() {
-      const all = shown(), c = cur(), i = c ? all.indexOf(c) : -1;
+      const all = shown(), now = cur(), c = chosen(), at = now ? all.indexOf(now) : -1, i = c ? at : -1;
       const nm = c ? c.title : countText.replace(/\(\d+\)/, '(' + all.length + ')');
       nameEl.textContent = nm;
       shortEl.textContent = c && c.short ? c.short : nm; shortEl.hidden = !(c && c.short);
@@ -700,13 +712,13 @@
       // with no set-up chosen the count stands alone (shown at compact, where the name is not)
       nEl.textContent = i >= 0 ? (i + 1) + ' of ' + all.length : all.length + ' set-ups'; nEl.hidden = !c && !all.length; nEl.classList.toggle('is-count', i < 0);
       if (c && i < 0) nEl.hidden = true;
-      chEl.hidden = !(c && changed);
-      openBtn.setAttribute('aria-label', c ? 'Set-up: ' + c.title + (changed ? ', changed' : '') + (i >= 0 ? ', ' + (i + 1) + ' of ' + all.length : '') : nm);
-      const stepOk = all.length > 1 || (all.length === 1 && i < 0);
+      chEl.hidden = !(now && changed);
+      openBtn.setAttribute('aria-label', (c ? 'Set-up: ' + c.title : nm) + (now && changed ? ', changed' : '') + (i >= 0 ? ', ' + (i + 1) + ' of ' + all.length : ''));
+      const stepOk = all.length > 1 || (all.length === 1 && at < 0);
       prev.setAttribute('aria-disabled', String(!stepOk)); next.setAttribute('aria-disabled', String(!stepOk));
-      prev.hidden = next.hidden = all.length < 2 && i >= 0;
+      prev.hidden = next.hidden = all.length < 2 && at >= 0;
       // Reset set-up shows only where the workbench can put the set-up's values back (nav.setResettable); the sheet's Reset follows
-      reset.hidden = !c || !canReset;
+      reset.hidden = !now || !canReset;
       const sheetReset = document.getElementById(wbId + '-sheet-reset'); if (sheetReset && sheetReset.hidden !== reset.hidden) sheetReset.hidden = reset.hidden;
       nav.hidden = !list.length;
     }
@@ -777,19 +789,20 @@
       if (ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey)) return;
       close(true);
       // the page arrives with the focus on the element of the same id (core.js), so the trainee stays on the switcher
-      go(p.id, ev);
+      take(p, ev);
     }
     function step(d) {
       const all = shown(); if (!all.length) return;
       const c = cur(), i = c ? all.indexOf(c) : -1;
       const j = i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length;
       if (j === i) return;
-      go(all[j].id);
+      take(all[j]);
     }
     function doReset() {
       const c = cur(); if (!c) return;
       close(true);
       if (typeof nav.onReset === 'function') nav.onReset();
+      WBK.picked.set(wbId, String(c.id));
       if (o.onPick) o.onPick(c.id); else BL.go(view + '-' + c.id);
     }
     openBtn.addEventListener('click', () => { if (isOpen) close(true); else open(); });
@@ -811,7 +824,7 @@
     nav.setCurrent = c => {
       setCur(c === undefined || c === null ? null : String(c));
       for (const a of Array.from(row.children)) { if (a.getAttribute('data-preset') === getCur()) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
-      label(); if (isOpen) build();
+      label(); frame(() => { if (nav.isConnected) label(); }); if (isOpen) build();      // again when the page has written its address
       if (typeof nav.onCurrent === 'function') nav.onCurrent();
     };
     nav.current = () => getCur();
@@ -882,6 +895,7 @@
       if (cur.state) { el.setAttribute('data-state', cur.state); st.appendChild(ui.badge(cur.stateLabel || STATE_WORD[cur.state] || cur.state, cur.state)); } else el.removeAttribute('data-state');
       return el;
     };
+    symSplit(el.querySelector('.ui-tile-label > span'));
     Object.defineProperty(el, 'value', { configurable: true, get: () => cur.value, set: x => el.update({ value: x }) });
     el.set = p => el.update(p && typeof p === 'object' ? p : { value: p });
     el.update({ value: o.value });
@@ -1072,7 +1086,7 @@
   // the row may scroll sideways and keeps the chosen tab in view.
   ui.tabs = function (o) {
     const id = o.id || uid('tabs');
-    // A row wider than its room scrolls sideways (N2; scroll: false keeps it from it, data-scroll="no"): it fades at the edge
+    // A row wider than its room scrolls sideways (scroll: false keeps it from it, data-scroll="no"): it fades at the edge
     // where more tabs are hidden, keeps the chosen tab and the focused one in view, and only while it overflows carries the page
     // test's marker for a deliberate clip (ui.edges sets data-more and the marker).
     const list = h('div', { class: 'tabs ui-tabs' + (o.sub ? ' sub' : ''), role: 'tablist', id: id, 'aria-label': o.label || null, 'data-scroll': o.scroll === false ? 'no' : null });
@@ -1147,6 +1161,26 @@
   // modal({ id, title, body, actions: [{ id, label, kind, onClick (return false to keep it open) }], wide, sheet, class, onClose })
   // returns { el, body, open(), close(), isOpen }. A native dialog: focus is trapped, Escape closes, focus returns.
   // sheet: true makes it a sheet along the bottom of a phone screen (a centred dialog on wider screens).
+  // close() is done at once for the page (isOpen, the focus, onClose). Where the style sheet gives a dialog an exit of its own
+  // (dialog.ui-modal[data-state="exit"]), the closed dialog stays in view, inert, with data-state="exit" until that has ended;
+  // opening any dialog ends it at once.
+  const LEAVING = new Set();
+  const endLeaving = () => { for (const f of Array.from(LEAVING)) f(); };
+  const animForm = el => { try { const c = getComputedStyle(el); return [c.animationName, c.animationDuration, c.animationDirection].join('|'); } catch (e) { return ''; } };
+  function dialogOut(dlg) {
+    const before = animForm(dlg);
+    dlg.setAttribute('data-state', 'exit');
+    const own = !reduced() && dlg.isConnected && animForm(dlg) !== before;
+    try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); }
+    const gone = () => { if (!LEAVING.delete(gone)) return; dlg.removeAttribute('open'); dlg.removeAttribute('inert'); dlg.removeAttribute('aria-hidden'); dlg.removeAttribute('data-state'); for (const p of ['position', 'inset', 'z-index']) dlg.style.removeProperty(p); dlg.remove(); };
+    LEAVING.add(gone);
+    if (!own) { gone(); return; }
+    // no longer modal: the page has the focus and the pointer while the picture of the dialog fades
+    dlg.setAttribute('inert', ''); dlg.setAttribute('aria-hidden', 'true');
+    dlg.style.position = 'fixed'; dlg.style.inset = '0'; dlg.style.zIndex = 'var(--z-tour)';
+    dlg.setAttribute('open', '');
+    layerOut(dlg, gone);
+  }
   ui.modal = function (o) {
     o = o || {};
     const id = o.id || uid('modal');
@@ -1159,6 +1193,7 @@
     let prev = null;
     m.open = function () {
       if (m.isOpen) return m;
+      endLeaving();
       prev = document.activeElement; document.body.appendChild(dlg);
       try { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); } catch (e) { dlg.setAttribute('open', ''); }
       m.isOpen = true;
@@ -1169,8 +1204,7 @@
     m.close = function (why) {
       if (!m.isOpen) return;
       m.isOpen = false;
-      try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); }
-      dlg.remove();
+      dialogOut(dlg);
       // a frame loop this dialog covered goes on (the close event of a dialog no longer in the page never reaches the document)
       try { if (ui.loop && ui.loop.wakeAll) ui.loop.wakeAll(); } catch (e) { /* loops then wake on wake() */ }
       // focus goes back where it was; if that button is now out of sight (moved into a "More" menu, hidden or gone), to the
@@ -1228,7 +1262,7 @@
   // --wb-head-h. Then the guide strip's slot, then the body: the stage column first in the page (toolbar, run line, stage body,
   // status line; the read-out strip; the result in words; the line under the stage; the prediction slot), the dock (shown at
   // its left from the expanded tier) and the analysis. --stage-h caps every picture in the stage body (65-workbench.css).
-  const WBK = { applied: new Set(), changed: new Map(), force: null, keysOff: null, said: { t: '', at: 0 }, snaps: new Map(), pressed: new Set(), noReset: new Set(), restore: null };
+  const WBK = { applied: new Set(), changed: new Map(), force: null, keysOff: null, said: { t: '', at: 0 }, snaps: new Map(), pressed: new Set(), noReset: new Set(), restore: null, back: null, picked: new Map() };
   // a Reset set-up waiting for its page to open again (Reset opens the route anew, under a new entry when the address did not name
   // the set-up): the workbench that mounts next with the same section and set-up takes the record over and sets its kit controls
   // back (I.restoreTo); a Reset that no page answers within 4 s is dropped
@@ -1238,7 +1272,25 @@
     const I = SIM.info;
     if (!I || !I.built || !I.restoreTo || BL.navSeq === R.seq || !I.wb.root.isConnected || I.id !== R.sec || I.setupNow() !== R.cur) return;
     const k = I.snapKey();
-    WBK.restore = null; WBK.snaps.set(k, R.rec); WBK.pressed.add(k); I.restoreTo(k, R.rec.set);
+    WBK.restore = null; WBK.snaps.set(k, R.rec); WBK.pressed.add(k); I.restoreTo(k, R.rec.set, R.rec.sure ? null : R.at);
+  }
+  // The record of a set-up's own values (Reset set-up, below) outlives a reload: a page may keep the trainee's values itself and
+  // open with them, and they are not the set-up's. The records of this window's last 30 set-ups stand in sessionStorage by history
+  // entry, section and set-up; a page opened by a reload takes its record from there.
+  const SNAPKEY = 'bl-setup-records';
+  const snapBook = () => { try { const v = JSON.parse(sessionStorage.getItem(SNAPKEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  function snapKeep(k, r, noReset) {
+    try { const b = snapBook().filter(x => x && x.k !== k); b.push({ k: k, v: Array.from(r.set), t: r.text, o: r.own, n: noReset ? 1 : 0, a: r.sure ? 1 : 0 }); sessionStorage.setItem(SNAPKEY, JSON.stringify(b.slice(-30))); } catch (e) { /* the record then lasts until the reload */ }
+  }
+  // Reset set-up opens the page afresh, and a page that opens takes the focus to its title. Once the values are back the focus goes
+  // to where Reset was pressed (the Reset of the controls sheet, else the set-up switcher), unless the trainee has moved on
+  // meanwhile, and one sentence says that it is done
+  function resetDone(I, all) {
+    const B = WBK.back; WBK.back = null; if (!B || Date.now() - B.t > 5000) return;
+    const seen = e => e && !e.hidden && e.getClientRects && e.getClientRects().length, a = document.activeElement, H = CS.open ? CS.head : null;
+    const to = B.sheet && H ? (seen(H.reset) ? H.reset : H.title) : I.wb.chips && I.wb.chips.button;
+    if (to && to !== a && (!a || a === document.body || a.localName === 'h1' || (H && a === H.title))) { try { to.focus({ preventScroll: true }); } catch (e) { /* it stays on the title */ } }
+    if (all) ui.announce('Set-up restored.', { keep: true, tag: 'reset' });
   }
   const entryNo = () => { try { const s = history.state; return s && typeof s === 'object' && s.bl !== undefined && s.bl !== null ? String(s.bl) : ''; } catch (e) { return ''; } };
   const storeGet = (k, d) => { try { const v = BL.store.get(k, d); return v === undefined || v === null ? d : v; } catch (e) { return d; } };
@@ -1253,7 +1305,7 @@
     budgetFrame = frame(() => { budgetFrame = 0; try { document.dispatchEvent(new CustomEvent('bl:stagebudget')); } catch (e) { /* no listener needs it */ } });
   };
   // page({ id, section, purpose, glyph, tabs, title, eyebrow, actions }) -> { root, head, body, tabs, panel }: the reference frame
-  // (SPEC section 8, N18) for the pages that are not simulators: tutorials, map, library, plan, about, data, validation, search,
+  // for the pages that are not simulators: tutorials, map, library, plan, about, data, validation, search,
   // Questions, Missions, Challenges, Assignments. The head is the workbench head without its switcher or stage (.wb-head.pg-frame):
   // the eyebrow (the section's area) and the h1 from BL.meta(section), the glyph tile, the purpose line clamped to one line with
   // "Show more", and the tabs as the head's last line. tabs: { items, value, onChange, label, hash } as ui.tabs takes them; then
@@ -1296,7 +1348,7 @@
     return { root: root, head: head, body: body, tabs: tabs, panel: panel };
   };
   // say a sentence once: the same words again within 3 s are not said twice (the kit and calmL2 may both have them)
-  const sayOnce = (text, so) => { const t = String(text || '').trim(); if (!t) return false; const now = Date.now(); if (WBK.said.t === t && now - WBK.said.at < 3000) return false; WBK.said = { t: t, at: now }; ui.announce(t, so); return true; };
+  const sayOnce = (text, so) => { const t = String(text || '').replace(/\s+/g, ' ').trim(); if (!t) return false; const now = Date.now(); if (WBK.said.t === t && now - WBK.said.at < 3000) return false; WBK.said = { t: t, at: now }; ui.announce(t, so); return true; };
   ui.workbench = function (o) {
     o = o || {};
     const id = o.id || uid('wb');
@@ -1336,7 +1388,7 @@
     const setRail = open => { tog.setAttribute('aria-expanded', String(open)); rail.classList.toggle('is-collapsed', !open); };
     tog.addEventListener('click', () => setRail(tog.getAttribute('aria-expanded') !== 'true'));
     if (narrow() && o.railStartsOpen !== true) setRail(false);
-    // the guide strip's slot: the mission dock (idle it is hidden; its button is in the toolbar), and a tutorial step (b2-kit)
+    // the guide strip's slot: the mission dock (idle it is hidden; its button is in the toolbar), and a tutorial step
     let dock = null;
     if (o.missions !== false && BL.missions) {
       const sec = typeof o.missions === 'string' ? o.missions : (o.presets && o.presets.view) || (BL.route ? BL.route().name : '');
@@ -1381,19 +1433,28 @@
     // the one line under the stage: the hint, and quiet links to the results and the model limits
     const hintSlot = h('div', { class: 'wb-hint-slot' }), links = h('nav', { class: 'wb-links', 'aria-label': 'On this page' });
     const under = h('div', { class: 'wb-under', id: id + '-under', hidden: true }, hintSlot, links);
-    const syncUnder = () => { under.hidden = !(hintSlot.firstChild || links.firstChild); };
-    let hintEl = null;
+    const syncUnder = () => { under.hidden = !Array.from(under.children).some(c => (c === hintSlot || c === links ? c.firstChild : !c.hidden)); };
+    // while the lab has said nothing in the status line and nothing has been run, the hint stands there, right under the picture;
+    // with the first status, run or press of the primary it goes to its own place under the stage and stays there
+    let hintEl = null, hintHome = false;
+    const seatHint = () => {
+      if (!hintEl) return;
+      const up = !hintHome && !hintEl.hidden && !statusText.textContent.trim() && !statusChip.firstChild;
+      if (up && hintEl.parentNode !== status) status.insertBefore(hintEl, statusText.nextSibling); else if (!up && hintEl.parentNode !== hintSlot) hintSlot.appendChild(hintEl);
+      status.classList.toggle('has-hint', up);
+    };
+    const hintDown = () => { if (hintHome) return; hintHome = true; seatHint(); syncUnder(); };
     const hint = content => {
       const none = content === undefined || content === null || content === false || content === '';
-      if (hintEl) hintEl.set(none ? null : content); else if (!none) { hintEl = ui.hint(content, { id: id + '-hint' }); hintSlot.appendChild(hintEl); }
-      if (hintEl) hintEl.hidden = none;
+      if (hintEl) hintEl.set(none ? null : content); else if (!none) { hintEl = ui.hint(content, { id: id + '-hint' }); }
+      if (hintEl) { hintEl.hidden = none; seatHint(); }
       syncUnder();
       return hintEl;
     };
     const main = h('div', { class: 'wb-main', id: id + '-main' }, stage, strip, predict, words, under);
     const body = h('div', { class: 'wb-body' + (o.railSide === 'right' ? ' rail-right' : '') }, main, rail, read);
     const root = h('div', { class: 'wrap wb', id: id }, head, guide, body, wide, about);
-    // the stage budget of SPEC section 5, on the root: the window less the top bar, the tab bar, the head, the guide strip and
+    // the stage budget, on the root: the window less the top bar, the tab bar, the head, the guide strip and
     // the stage chrome (--wb-chrome: toolbar, status line, strip, gaps), less --wb-extra; 240 px (times the
     // text size, so a picture keeps its share of a page whose words have grown) to 760 px. --wb-head-h and
     // --wb-extra start at the head's usual 84 px and 0, and are measured once the page is in place
@@ -1402,7 +1463,7 @@
     if (ui.instrumentLayout) ui.instrumentLayout(body, rail, main, root, stage, read, about, o, { id: id, toolbar: toolbar, end: end, links: links, under: under, sync: syncUnder });
     const W = { root: root, head: head, rail: railBody, railEl: rail, stage: stageBody, stageEl: stage, toolbar: toolbar, tiles: tiles, panels: panels, about: aboutBody, aboutEl: about, chips: chips, setRail: setRail, dock: dock, hint: hint, under: under };
     simulator(W, id, toolbar, end, o.section, { o: o, h1Text: h1Text, head: head, guide: guide, body: body, main: main, read: read, runline: runline, lamp: lamp, lampWord: lampWord,
-      status: status, statusText: statusText, statusChip: statusChip, ready: ready, strip: strip, tilesTitle: tilesTitle, words: words, predict: predict, panelsTitle: panelsTitle,
+      status: status, statusText: statusText, statusChip: statusChip, hintDown: hintDown, ready: ready, strip: strip, tilesTitle: tilesTitle, words: words, predict: predict, panelsTitle: panelsTitle,
       wide: wide, learn: learn, topics: topics, noticeSlot: noticeSlot, chips: chips });
     return W;
   };
@@ -1415,7 +1476,7 @@
   //                         on the button or lost it goes to #<id>-tiles-title, and the result sentence is said 300 ms later;
   //                         with the strip out of view a "Results ready" chip shows on the stage
   //   wb.run(label, job, o) busy, two frames (none under reduced motion), then job() once, or job(ms) -> fraction | true in
-  //                         12 ms slices a frame; then busy(false)
+  //                         12 ms slices a frame; then busy(false). Returns true: the run has started
   //   wb.setup(arg, apply)  apply a set-up when it is picked or first opened: never on going back, never twice for one history
   //                         entry (a rebuild in the same visit keeps the trainee's values), again after "Reset set-up"
   //   wb.changed()          the trainee changed the set-up where no control of the dock shows it, on a page that gives no
@@ -1476,7 +1537,7 @@
         lineSet(b); if (b.text) K.statusText.textContent = String(b.text); return true;
       }
       if (!on && !I.busy) { return false; }
-      I.busy = on;
+      I.busy = on; K.hintDown();
       if (on) {
         clearTimeout(I.doneT);
         stage.setAttribute('aria-busy', 'true'); stage.setAttribute('data-run', 'on');
@@ -1511,7 +1572,6 @@
     def('run', function (label, job, r) {
       r = r || {};
       W.busy(true, { label: label, stop: r.stop, by: r.by, text: r.text });
-      let t0 = 0;
       const end = ok => { if (I.busy) W.busy(false, { done: ok !== false }); };
       const step = () => {
         if (!I.busy || !root.isConnected) return;
@@ -1521,8 +1581,8 @@
         if (f === true || f >= 1) { end(); return; }
         W.busy(true, { value: 100 * f, max: 100 }); frame(step);
       };
-      if (reduced()) frame(step); else frame(() => frame(() => { t0 = performance.now(); step(); }));
-      return t0;
+      if (reduced()) frame(step); else frame(() => frame(step));
+      return true;
     });
     // ---- set-ups: applied when picked or first opened; never on Back, never twice for one history entry
     def('setup', function (arg, apply) {
@@ -1536,7 +1596,7 @@
       I.setups.push({ arg: arg, applied: go });
       if (go) { WBK.applied.add(key); WBK.applying = true; try { if (typeof apply === 'function') apply(arg); } finally { WBK.applying = false; } WBK.changed.delete(entryNo() + '|' + sec); }
       I.lastApply = { arg: arg, apply: apply };
-      if (forced && here && WBK.restore && WBK.restore.sec === sec) { const r = WBK.restore; WBK.restore = null; if (I.restoreTo) I.restoreTo(snapKey(), r.rec.set); }
+      if (forced && here && WBK.restore && WBK.restore.sec === sec) { const r = WBK.restore; WBK.restore = null; if (I.restoreTo) I.restoreTo(snapKey(), r.rec.set, r.rec.sure ? null : r.at); }
       paintChanged();
       return go;
     });
@@ -1589,7 +1649,11 @@
     const shownSetup = () => { const c = K.chips && typeof K.chips.current === 'function' ? K.chips.current() : current(); return c === undefined || c === null ? null : String(c); };
     const restores = !!(o.presets && o.presets.restores);
     const ownState = () => { const g = o.presets && o.presets.state; if (typeof g !== 'function') return null; try { return String(g()); } catch (er) { console.error(er); return null; } };
-    const newRec = () => ({ set: takeSnap(), last: new Map(), text: dockText(), own: ownState() });
+    // a record is sure to hold the set-up's own values when the address names the set-up or wb.setup has applied it; a page opened by its
+    // plain address may show the set-up with the values the trainee left it with
+    const named = () => { try { return decodeURIComponent(location.hash.slice(1)) === view + '-' + current(); } catch (er) { return false; } };
+    const isSure = () => named() || I.setups.some(x => x.applied && String(x.arg) === current());
+    const newRec = () => ({ set: takeSnap(), last: new Map(), text: dockText(), own: ownState(), sure: isSure() });
     const resettable = () => { const r = WBK.snaps.get(snapKey()); return !!(current() && shownSetup() === current() && W.railEl.isConnected && r && (r.set.size || restores) && !WBK.noReset.has(snapKey())); };
     function paintChanged() {
       if (!K.chips || !K.chips.setChanged) return;
@@ -1599,12 +1663,24 @@
     }
     const mark = by => { WBK.changed.set(ek(), by || WBK.changed.get(ek()) || true); paintChanged(); };
     // wb.changed(): a page without a state of its own (presets.state) says that the trainee changed the set-up where no control of
-    // the dock shows it. The mark then stays until the set-up is applied again
+    // the dock shows it (a beam taken away). The mark then stays until the set-up is applied again
     def('changed', () => { if (!WBK.applying && current()) mark('page'); });
     I.snapKey = snapKey; I.setupNow = current;
+    // the record is kept over a reload (SNAPKEY); a page that puts everything back by itself needs none
+    const keepSnap = () => { const k = snapKey(), r = WBK.snaps.get(k); if (r && !restores) snapKeep(k, r, WBK.noReset.has(k)); };
     I.snapNow = () => {
-      const k = snapKey();
-      if (current() && (restores || !(typeof BL.navKind === 'function' && BL.navKind() === 'back')) && !WBK.snaps.has(k) && !isChanged()) WBK.snaps.set(k, newRec());
+      const k = snapKey(), nav = typeof BL.navKind === 'function' ? BL.navKind() : '';
+      // after a reload: the record made when the set-up opened; by a plain address (from the sidebar, say): the one made when the set-up
+      // was last opened by name. Values the page kept that differ from it are the trainee's change
+      const what = s => s.slice(s.indexOf('|')), book = !restores && current() && entryNo() !== '' && !WBK.snaps.has(k) ? snapBook().filter(x => x && typeof x.k === 'string' && Array.isArray(x.v)) : [];
+      const kept = (nav === 'load' && book.find(x => x.k === k)) || (book.length && !isSure() && book.reverse().find(x => x.a && what(x.k) === what(k))) || null;
+      if (kept) {
+        const r = { set: new Map(kept.v), last: new Map(), text: String(kept.t || ''), own: typeof kept.o === 'string' ? kept.o : null, sure: !!kept.a }, st = r.own === null ? null : ownState();
+        WBK.snaps.set(k, r); if (kept.n && kept.k === k) WBK.noReset.add(k);
+        if (kept.k !== k) keepSnap();
+        if (st !== null ? st !== r.own : differs(r.set)) WBK.changed.set(ek(), true);
+      }
+      if (current() && (restores || nav !== 'back') && !WBK.snaps.has(k) && !isChanged()) { WBK.snaps.set(k, newRec()); keepSnap(); }
       if (restores) WBK.changed.delete(ek());
       settle(); paintChanged();
     };
@@ -1612,14 +1688,16 @@
     const settle = () => {
       const r = WBK.snaps.get(snapKey());
       if (!r || WBK.applying || SIM.info !== I || !W.railEl.isConnected) return;
-      for (const [id, v] of takeSnap()) { if (!r.set.has(id)) r.set.set(id, v); r.last.set(id, v); }
+      let more = false;
+      for (const [id, v] of takeSnap()) { if (!r.set.has(id)) { r.set.set(id, v); more = true; } r.last.set(id, v); }
+      if (r.own === null && !isChanged()) { const t = dockText(); if (t !== r.text) { r.text = t; more = true; } }
+      if (more) keepSnap();
       if (r.own !== null) {
         if ((ownState() !== r.own) === isChanged()) return;
         if (isChanged()) { WBK.changed.delete(ek()); paintChanged(); } else mark();
         return;
       }
-      if (!isChanged()) { r.text = dockText(); return; }
-      if (WBK.changed.get(ek()) === 'page' || !r.set.size || dockText() !== r.text) return;
+      if (!isChanged() || WBK.changed.get(ek()) === 'page' || !r.set.size || dockText() !== r.text) return;
       for (const [id, v] of r.set) if (!same2(r.last.get(id), v)) return;
       WBK.changed.delete(ek()); paintChanged();
     };
@@ -1634,7 +1712,10 @@
     // value of an empty box, and the page can take it; a group of choices shows null when the choice is made in another group,
     // and its page has no answer to it: that other group is the one to set
     const takes = (x, v) => v !== 'null' || !!x.querySelector('input:not([type=radio]):not([type=checkbox]), textarea') || /^(input|textarea)$/i.test(x.tagName);
-    I.restoreTo = (k, snap) => {
+    I.restoreTo = (k, snap, at) => {
+      // at: the values just before Reset, given with a record that is not sure. Only a control that the set-up left as it stood goes back to
+      // the value the page opened with; then the record is made anew, as the address names the set-up now
+      if (at) { const now = takeSnap(); snap = new Map(Array.from(snap).filter(x => now.has(x[0]) && at.has(x[0]) && same2(now.get(x[0]), at.get(x[0])))); }
       const tries = new Map();
       const pass = () => {
         for (let n = 0; n < 60; n++) {
@@ -1648,7 +1729,7 @@
       const off = () => differs(snap);
       pass(); WBK.changed.delete(ek()); paintChanged();
       frame(() => frame(() => { if (!root.isConnected) return; if (off()) { tries.clear(); pass(); }
-        frame(() => frame(() => { if (!root.isConnected) return; WBK.changed.delete(ek()); if (off()) WBK.noReset.add(k); paintChanged(); })); }));
+        frame(() => frame(() => { if (!root.isConnected) return; if (at) { WBK.snaps.set(k, newRec()); keepSnap(); } WBK.changed.delete(ek()); const left = off(); if (left) { WBK.noReset.add(k); keepSnap(); } paintChanged(); resetDone(I, !left); })); }));
     };
     let userAt = 0, within = false, before = null;      // the last press in the dock; a press or an entry is being handled; the dock as it found it
     // the first press or entry anywhere in the workbench: until then all is the set-up's, so the record is taken once more
@@ -1661,7 +1742,8 @@
       // a screen reader or an access key presses a tick box with no key or pointer before it: when its click is heard the box has
       // flipped already, so for that one control the value it opened with stands
       if (e && r.set.has(e.id)) rec.set.set(e.id, r.set.get(e.id));
-      WBK.snaps.set(k, rec); paintChanged();
+      rec.sure = rec.sure || !!r.sure;
+      WBK.snaps.set(k, rec); keepSnap(); paintChanged();
     };
     // a press or an entry on its way in, before any handler of the page, and on its way out: a value that has changed meanwhile
     // and is not the set-up's is the trainee's change. No frame passes between the two, so what plays does not count
@@ -1689,7 +1771,7 @@
       if (el && ev.type !== 'bl:control') return;
       if (ev.type === 'bl:control') { if (!(userAt && Date.now() - userAt <= 1500) && !(within && el && r && r.set.get(el.id) !== valOf(el))) return; }
       else if (!ev.isTrusted && ev.isTrusted !== undefined) return;
-      if (!el && !restores) WBK.noReset.add(snapKey());      // a control the kit cannot set back
+      if (!el && !restores) { WBK.noReset.add(snapKey()); keepSnap(); }      // a control the kit cannot set back
       mark();
     };
     for (const at of [root, W.railEl]) {      // on a phone the dock lies in a sheet outside the page
@@ -1705,7 +1787,8 @@
       // wb.setup of the page that opens next applies the set-up, whatever it did before; here: this page itself does (presets.onPick)
       WBK.force = { sec: sec, seq: BL.navSeq, here: !!(o.presets && typeof o.presets.onPick === 'function') };
       WBK.changed.delete(ek()); if (r) r.last.clear();
-      WBK.restore = resettable() ? { sec: sec, cur: current(), rec: r, seq: BL.navSeq, t: Date.now() } : null;
+      WBK.restore = resettable() ? { sec: sec, cur: current(), rec: r, at: takeSnap(), seq: BL.navSeq, t: Date.now() } : null;
+      WBK.back = WBK.restore ? { t: Date.now(), sheet: CS.open && CS.W === W && !CS.folded } : null;
     };
     // ---- trace and lastRun
     def('trace', function (t) {
@@ -1724,7 +1807,7 @@
         for (const tl of Array.from(W.tiles.querySelectorAll('.ui-tile'))) {
           const lab = tl.querySelector('.ui-tile-label > span'), n = tl.querySelector('.ui-tile-num'), u = tl.querySelector('.ui-tile-unit'), v = n && n.textContent.trim();
           if (!lab || !v || v === '–' || v === '-') continue;
-          lead.push({ label: lab.textContent.trim(), value: v, unit: u ? u.textContent.trim() : '' });
+          lead.push({ label: lab.textContent.trim(), value: v.replace(/\u00a0/g, ' '), unit: u ? u.textContent.trim() : '' });
           if (lead.length >= 3) break;
         }
         const setupTitle = (() => { const c = current(); const it = c && ((o.presets && o.presets.items) || (BL.PRESETS && BL.PRESETS[view]) || []).find(p => String(p.id) === c); return it ? it.title : ''; })();
@@ -1772,9 +1855,20 @@
       const c = so && so.chip;
       if (c && c.text) { const ic = { good: 'check', warn: 'warning', bad: 'warning', accent: 'check' }[c.kind]; K.statusChip.appendChild(h('span', { class: 'chip' + (c.kind ? ' ' + c.kind : '') }, ic ? ui.icon(ic, { size: 13, stroke: 2.2 }) : null, c.text)); }
       K.status.classList.toggle('has-chip', !!(c && c.text));
+      if (K.statusText.textContent.trim() || (c && c.text)) K.hintDown();
       return K.status;
     });
-    // ---- the toolbar: what a lab adds and takes away again (N4)
+    toolbar.addEventListener('click', ev => { if (ev.target && ev.target.closest && ev.target.closest('.btn.primary')) K.hintDown(); });
+    // under a phone sheet (the controls, Display) the status line shows the lamp and the limit only (60-kit.css): what its sentence
+    // changes to is then said through the announcer. In a run it changes at every step, so it is said once it has stood for 1 s
+    let hidT = 0;
+    try { if (window.MutationObserver) new MutationObserver(() => {
+      if (K.statusText.textContent.trim()) K.hintDown();      // a page may write there itself
+      const d = document.documentElement, sh = d.getAttribute('data-sheet');
+      if ((sh !== 'controls' && sh !== 'display') || d.getAttribute('data-sheet-side') === 'left' || !(BL.$('view') && BL.$('view').getAttribute('data-tier') === 'compact')) return;
+      clearTimeout(hidT); hidT = setTimeout(() => { if (root.isConnected && SIM.info === I) sayOnce(K.statusText.textContent); }, I.busy ? 1000 : 60);
+    }).observe(K.statusText, { childList: true, characterData: true, subtree: true }); } catch (e) { /* the sentence is on the page */ }
+    // ---- the toolbar: what a lab adds and takes away again
     def('own', function (node) { if (!node) return null; toolbar.insertBefore(node, end.parentNode === toolbar ? end : null); I.owned.push(node); return node; });
     def('clearOwn', function () { for (const n of I.owned) if (n.parentNode === toolbar) toolbar.removeChild(n); I.owned = []; });
     def('reset', function () {
@@ -1795,7 +1889,7 @@
     // a page that empties its toolbar (BL.clear) takes the Missions button with it: the dock lends it to the toolbar again
     const dockSync = () => { const d = W.dock; if (d && d.button && d.render && d.isConnected && d._orphan !== undefined && !d.button.isConnected) d.render(); };
     try { if (window.MutationObserver) { new MutationObserver(tbSoon).observe(toolbar, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'tabindex', 'aria-pressed'] }); new MutationObserver(statusLast).observe(stage, { childList: true }); } } catch (e) { /* the order is a nicety */ }
-    frame(() => { if (SIM.info === I && csFollow(W, false)) placeKeep(); endLast(); statusLast(); roveSync(); frame(() => { if (SIM.info === I) { csFollow(W, true); placeKeep(); } endLast(); statusLast(); roveSync(); fold(); if (SIM.info === I && !I.built) { I.built = true; fireWb(I); restorePending(); I.snapNow(); } }); });     // after the page has mounted its tools
+    frame(() => { if (K.fitHead) K.fitHead(); if (SIM.info === I && csFollow(W, false)) placeKeep(); endLast(); statusLast(); roveSync(); frame(() => { if (SIM.info === I) { csFollow(W, true); placeKeep(); } endLast(); statusLast(); roveSync(); fold(); if (SIM.info === I && !I.built) { I.built = true; if (typeof window.ResizeObserver === 'function' && !K.status.getClientRects().length) K.hintDown(); fireWb(I); restorePending(); I.snapNow(); } }); });     // after the page has mounted its tools
     // its one Tab stop, its arrow keys and its fold (barKit, further down)
     const BAR = barKit(toolbar, { end: end, id: id, primary: () => I.primary() });
     const roveSync = BAR.roveSync, fold = BAR.fold;
@@ -1804,9 +1898,59 @@
     // only when they change; then one bl:stagebudget
     const px = (el, prop) => { try { return parseFloat(getComputedStyle(el).getPropertyValue(prop)) || 0; } catch (e) { return 0; } };
     const hOf = el => (el && !el.hidden && el.isConnected ? el.getBoundingClientRect().height : 0);
-    let lastHead = -1, lastExtra = -1;
+    let lastHead = -1, lastExtra = -1, lastRow = '';
+    // on a phone the head is one row: when the title would wrap beside the lit tile, the tile gives it its room; when a word
+    // would then break, or three lines or more would stand higher than this, the title takes the whole width and the tile and the
+    // buttons the row below.
+    // Worked out only when the row's width, the text size or the words in the row have changed, and as if the Learn button and its
+    // classes were not there: that button makes its own room afterwards, and neither then undoes what the other did.
+    function fitHead() {
+      const row = K.head.querySelector('.wb-title-row'), t = row && row.querySelector('.wb-title'); if (!t) return;
+      const clear = () => { row.classList.remove('is-tight', 'is-long', 'is-tail'); row.style.removeProperty('--title-line'); };
+      if (BL.$('view') && BL.$('view').getAttribute('data-tier') !== 'compact') { if (lastRow) { lastRow = ''; clear(); } return; }
+      if (!row.clientWidth) return;
+      const slot = row.querySelector('.wb-learn'), size = parseFloat(getComputedStyle(t).fontSize) || 26;
+      const key = [row.clientWidth, size].concat(Array.from(row.children).map(c => c === slot ? '' : c.textContent + (c.offsetWidth ? '' : '-'))).join('|'); if (key === lastRow) return;
+      lastRow = key; clear();
+      const mine = Array.from(row.classList).filter(c => c.indexOf('learn-') === 0);
+      row.classList.remove(...mine); if (slot) slot.style.display = 'none';
+      seatHead(row, t, size);
+      if (slot) slot.style.display = '';
+      if (row.classList.contains('is-long')) endOfTitle(row, t);
+      row.classList.add(...mine);
+    }
+    function seatHead(row, t, size) {
+      const below = () => Array.from(row.children).some(c => c.offsetWidth && c.matches && c.matches('.ui-chips') && c.offsetTop >= t.offsetTop + t.offsetHeight - 8);
+      if (!(t.offsetHeight > 1.9 * size) && !below()) return;
+      row.classList.add('is-tight');
+      t.style.overflowWrap = 'normal'; const broken = t.scrollWidth > t.clientWidth + 1; t.style.removeProperty('overflow-wrap');
+      if (!broken && !below() && !(t.offsetHeight > 2.9 * size)) return;
+      const must = broken || below(), high = row.offsetHeight;
+      row.classList.add('is-long');
+      if (!must && row.offsetHeight >= high) row.classList.remove('is-long');
+    }
+    function endOfTitle(row, t) {
+      const kids = Array.from(row.children).filter(c => c !== t && c.offsetWidth);
+      if (!kids.length || kids.some(c => !c.matches('.ui-chips, .wb-learn'))) return;
+      row.classList.add('is-tail');
+      let last = null; try { const r = document.createRange(); r.selectNodeContents(t); const rs = Array.from(r.getClientRects()); last = rs[rs.length - 1]; } catch (e) { /* the buttons then have a row of their own */ }
+      if (last && last.right - row.getBoundingClientRect().left + kids.reduce((w, c) => w + 12 + c.offsetWidth, 0) <= row.clientWidth) row.style.setProperty('--title-line', parseFloat(getComputedStyle(t).lineHeight) + 'px'); else row.classList.remove('is-tail');
+    }
+    K.fitHead = fitHead;
+    // the read-outs of one row: the names take the height of the tallest, so do the values (one whose unit stands on a line below is left as it is), and the numbers stand on one line
+    let lastTiles = '';
+    function seatTiles() {
+      const ts = Array.from(W.tiles.children).filter(t => t.classList.contains('ui-tile') && t.getClientRects().length), part = (t, c) => t.querySelector(':scope > .ui-tile-' + c);
+      const key = [W.tiles.clientWidth, px(root, 'font-size'), px(W.tiles, 'line-height')].concat(ts.map(t => t.textContent.length + ':' + t.offsetWidth + ':' + ((part(t, 'label') || {}).textContent || ''))).join('|');
+      if (key === lastTiles) return; lastTiles = key;
+      for (const c of ['label', 'value']) for (const t of ts) { const e = part(t, c); if (e) e.style.removeProperty('min-height'); }
+      const rows = new Map(); for (const t of ts) { const y = Math.round(t.offsetTop / 4); if (!rows.has(y)) rows.set(y, []); rows.get(y).push(t); }
+      const set = []; for (const r of rows.values()) if (r.length > 1) for (const c of ['label', 'value']) { let es = r.map(t => part(t, c)).filter(Boolean).map(e => [e, e.getBoundingClientRect().height]); if (c === 'value') { const lo = Math.min.apply(null, es.map(x => x[1])); es = es.filter(x => x[1] < 1.7 * lo); } const m = Math.max.apply(null, es.map(x => x[1])); for (const x of es) if (x[1] < m - 0.5) set.push([x[0], m]); }
+      for (const [e, m] of set) e.style.minHeight = m + 'px';
+    }
     function measureBudget() {
       if (!root.isConnected) return;
+      fitHead(); seatTiles();
       const hh = Math.round(hOf(K.head));
       const winW = window.innerWidth || 1280, statusX = Math.max(0, hOf(K.status) - px(root, '--status-h'));
       // the strip counts to the end of its first row of tiles (the first-view rule asks for that row only)
@@ -1866,7 +2010,7 @@
     try { const v0 = BL.$('view'); if (v0 && v0.clientWidth) tierSet(v0.clientWidth); } catch (e) { /* measured later */ }
     // "Skip to the read-outs" shows only while the strip holds something
     const syncSkip = () => { if (SIM.info !== I) return; const a = BL.$('skip-tiles'); if (a) a.hidden = !W.tiles.firstElementChild; };
-    // before a first run the prediction stands where the strip will be (amendment 12.1); after it, under the line under the stage
+    // before a first run the prediction stands where the strip will be; after it, under the line under the stage
     const seatPredict = () => { const fresh = !W.tiles.querySelector('.ui-tile'), want = fresh ? K.strip.nextSibling : null; if (fresh) { if (K.predict.previousSibling !== K.strip) K.main.insertBefore(K.predict, want); } else if (K.main.lastChild !== K.predict) K.main.appendChild(K.predict); };
     seatPredict();
     syncSkip(); syncRead();
@@ -1953,7 +2097,7 @@
     // (2) the plain buttons at its end (zoom, fit, full window, copy: those of the end group, then those a lab put last in the
     // row) go into More one at a time, the last first, and stand in that menu as its first items in their order, (3) the
     // Missions button keeps its count and drops its word, (4) the tools whose icon carries them drop their words, the last first
-    // (.is-wordless: the word stays for speech and on hover), (5) while a tool or an option is still cut, the tick boxes and switches go
+    // (.is-wordless: the word stays for speech and on hover), the switch of pictures gives way to a list of them, (5) while a tool or an option is still cut, the tick boxes and switches go
     // into More one at a time, the last first, as items that say and show their state (a box without its words would say
     // nothing, so its word never goes alone); only a row that still overflows scrolls (is-cut), with the primary
     // and the end group (More, Controls, Missions) held in sight. The fold set is worked out from widths measured while each
@@ -2047,6 +2191,14 @@
     // again as soon as the focus has left the tool
     let foldLater = false;
     const waitForFocus = () => { if (foldLater) return; foldLater = true; toolbar.addEventListener('focusout', () => { foldLater = false; foldSoon(); }, { once: true }); };
+    // the switch of pictures and the list that stands for it; the focus goes with the one that shows
+    const picSwitch = () => { const s = toolbar.querySelector('.wb-pane-switch'); return s && s._pick && !s.hidden && s._pick.parentNode === toolbar ? s : null; };
+    function listPics(s, on) {
+      const p = s._pick, a = document.activeElement, held = on ? s.contains(a) : p.contains(a);
+      if (on) { s._kitW = widthOf(s); const names = Array.from(s.querySelectorAll('button')).map(b => [b.getAttribute('data-v'), b.textContent.trim()]), was = Array.from(p.input.options).map(x => [x.value, x.textContent]); if (JSON.stringify(names) !== JSON.stringify(was)) p.setItems(names); p.value = String(s.value); }
+      s.classList.toggle('is-listed', on);
+      if (held) { const to = on ? p.input : s.querySelector('[aria-checked="true"]'); if (to) { try { to.focus({ preventScroll: true }); } catch (e) { /* the browser puts it on the page */ } } }
+    }
     function fold() {
       if (!toolbar.isConnected || typeof window.ResizeObserver !== 'function') return;
       foldW = toolbar.clientWidth;
@@ -2073,6 +2225,7 @@
         if (ms && over() && !ms.classList.contains('is-squeezed')) { const w0 = ms.getBoundingClientRect().width; setClass(ms, 'is-squeezed', true); ms._kitGain = Math.max(0, w0 - ms.getBoundingClientRect().width); }
         // (4) the words of the tools whose icon carries them, from the last: a picture less is worse than a word less
         for (let i = all.length - 1; i >= 0 && over(); i--) { const b = all[i]; if (b.classList.contains('is-wordless') || !b.getClientRects().length) continue; const w0 = widthOf(b); setWord(b, true); b._kitWord = Math.max(0, w0 - widthOf(b)); }
+        const pics = picSwitch(); if (pics && over() && pics.getClientRects().length) listPics(pics, true);
         // (5) the ticks: measured with the end group where it sticks in a row that scrolls; they come back as soon as nothing is cut by it
         if (tk.length) {
           setClass(toolbar, 'is-scroll', over());
@@ -2083,6 +2236,7 @@
         // room again: the ticks back first, then the tools' words, in their order, then the Missions word, then the folded tools in the
         // reverse order, then the label; each only when the room left holds it, so a row never folds and unfolds by turns
         let s = slack();
+        const pics = picSwitch(); if (pics && pics.classList.contains('is-listed') && s + widthOf(pics._pick) - (pics._kitW || 1e4) >= 1) { listPics(pics, false); s = slack(); }
         for (const t of tk) if (t.hasAttribute('data-folded')) {
           const last = toolbar.querySelectorAll('[data-folded]').length === 1 && kitMore && kitMore.parentNode === end ? widthOf(kitMore) + gap : 0;
           if (s + last - (t._kitW || 140) - gap < 1) { s = -1; break; }
@@ -2161,7 +2315,7 @@
   // "Words beside icons" turned on or off (html data-labels, Display and access): every row works out again which words it can show
   const WORDROWS = new Set();
   try { if (window.MutationObserver) new MutationObserver(() => { for (const f of Array.from(WORDROWS)) f(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-labels'] }); } catch (e) { /* worked out at the next change of the row */ }
-  // foldBar(el, { id }) -> { fold(), off() }: the same for any element with role="toolbar" (the bar of a 3D view, a room, a panel):
+  // foldBar(el, { id }) -> { el, fold(), off() }: the same for any element with role="toolbar" (the bar of a 3D view, a room, a panel):
   // one call, once the bar is made. It adds an end group (.wb-toolbar-end, empty until a tool folds) when the bar has none, folds
   // again when the bar or one of its tools changes, and lets go with its page. A second call gives the first one's handle back.
   const BARS = new WeakMap();
@@ -2197,15 +2351,16 @@
     }
     frame(() => { const sel = sc.querySelector('[aria-selected="true"], [aria-pressed="true"]'); if (sel && sc.scrollWidth > sc.clientWidth) { try { sc.scrollLeft = Math.max(0, sel.offsetLeft - (sc.clientWidth - sel.offsetWidth) / 2); } catch (e) { /* ignore */ } } paint(); });
   }
-  // wb.panes([{ id, title, el, min, onShow(first), caption, destroy }], { layouts: ['single', 'two', 'four'], layout }): the stage
+  // wb.panes([{ id, title, short, el, min, onShow(first), caption, destroy }], { layouts: ['single', 'two', 'four'], layout }): the stage
   // body as a grid of panes inside --stage-h. While each pane has its min (400 px by default) they sit side by side (two-up, or
-  // 2 x 2 for four); otherwise one shows and a switch of pane titles joins the toolbar. With more than two panes a layout control
+  // 2 x 2 for four); otherwise one shows and a switch of pane names (short, else title) joins the toolbar,
+  // or a list named "Picture" where the names do not fit its row. With more than two panes a layout control
   // offers single, two-up and four-up, stored by section (store key panes). A pane given again in a new list is kept as it is (it is
   // measured and shown afresh); one that is no longer in the list is destroyed. wb.panes(null) takes them all away.
   function panes(W, I, id, sec, list, po) {
     po = po || {};
     const body = W.stage, P = I.panes, kept = new Set((list || []).map(p => p && p.el).filter(Boolean));
-    if (P) { P.off(); for (const p of P.list) { if (kept.has(p.el)) { if (p.el.classList && p.el.classList.contains('wb-pane')) { p.el.hidden = false; p.el.style.removeProperty('--stage-h'); } } else if (typeof p.destroy === 'function') { try { p.destroy(); } catch (e) { console.error(e); } } } BL.clear(body); body.classList.remove('has-panes'); body.removeAttribute('data-layout'); if (P.sw && P.sw.parentNode) P.sw.remove(); if (P.lay && P.lay.parentNode) P.lay.remove(); I.panes = null; }
+    if (P) { P.off(); for (const p of P.list) { if (kept.has(p.el)) { if (p.el.classList && p.el.classList.contains('wb-pane')) { p.el.hidden = false; p.el.style.removeProperty('--stage-h'); } } else if (typeof p.destroy === 'function') { try { p.destroy(); } catch (e) { console.error(e); } } } BL.clear(body); body.classList.remove('has-panes'); body.removeAttribute('data-layout'); if (P.sw && P.sw.parentNode) P.sw.remove(); if (P.pick && P.pick.parentNode) P.pick.remove(); if (P.lay && P.lay.parentNode) P.lay.remove(); I.panes = null; }
     if (!list || !list.length) return null;
     const S = { list: list.map(p => Object.assign({ min: 400 }, p)), shown: 0, seen: new Set(), on: new Set(), layout: null };
     const els = S.list.map((p, i) => {
@@ -2222,15 +2377,20 @@
     const layouts = po.layouts || (S.list.length > 2 ? ['single', 'two', 'four'] : S.list.length === 2 ? ['single', 'two'] : ['single']);
     S.layout = stored && layouts.indexOf(stored) >= 0 ? stored : po.layout && layouts.indexOf(po.layout) >= 0 ? po.layout : layouts[layouts.length - 1];
     // the switch of pane titles (shown when not every pane fits), and the layout control (more than two panes)
-    const sw = ui.seg({ id: id + '-pane-switch', ariaLabel: 'Picture shown', size: 'small', items: S.list.map((p, i) => ({ value: String(i), label: p.title || 'Pane ' + (i + 1) })), value: '0', onChange: v => { S.shown = +v; apply(true); } });
+    const sw = ui.seg({ id: id + '-pane-switch', ariaLabel: 'Picture shown', size: 'small', items: S.list.map((p, i) => ({ value: String(i), label: p.short || p.title || 'Pane ' + (i + 1), title: p.short && p.title ? p.title : null })), value: '0', onChange: v => { S.shown = +v; apply(true); } });
     sw.classList.add('wb-pane-switch'); sw.hidden = true;
     // a pane that changes its name (ui.imagePane's setTitle) changes it on the switch too, the only name in sight on a phone
     const named = list.filter(p => p && typeof p.setTitle === 'function');
     for (const p of named) p.onTitle = t => { const i = list.indexOf(p), b = sw.button(String(i)); S.list[i].title = t; if (b) b.textContent = t; };
+    // where the names do not fit the toolbar's row, a list named "Picture" stands in their place (barKit turns .is-listed on and off)
+    const pick = ui.select({ id: id + '-panes-pick', ariaLabel: 'Picture', items: S.list.map((p, i) => [String(i), p.short || p.title || 'Pane ' + (i + 1)]), value: '0', onChange: v => { S.shown = +v; sw.value = v; apply(true); } });
+    pick.classList.add('wb-pane-pick');
+    sw._pick = pick;
     let lay = null;
     if (S.list.length > 2) { lay = ui.seg({ id: id + '-pane-layout', ariaLabel: 'Layout of the pictures', size: 'small', items: layouts.map(l => ({ value: l, label: l === 'single' ? 'One' : l === 'two' ? 'Two' : 'Four' })), value: S.layout, onChange: v => { S.layout = v; const all = storeGet('panes', {}) || {}; all[sec] = v; storeSet('panes', all); apply(true); } }); lay.classList.add('wb-pane-layout'); }
+    const layoutSeg = lay;
     const tb = W.toolbar, endEl = tb.querySelector('.wb-toolbar-end');
-    tb.insertBefore(sw, endEl); if (lay) tb.insertBefore(lay, endEl);
+    tb.insertBefore(sw, endEl); tb.insertBefore(pick, endEl); if (lay) tb.insertBefore(lay, endEl);
     // the layout is worked out again only when what it rests on has changed (the body's width, the stage budget, the layout
     // or the pane shown); a pane's own --stage-h is written only when its box has another height, and only then does the page
     // hear bl:stagebudget; onShow(first) is called when a pane comes into view, not at every measure. So panes never feed
@@ -2240,6 +2400,7 @@
     function apply(force) {
       const w = body.clientWidth || 0, n = S.list.length, m = Math.max(...S.list.map(p => p.min || 400));
       let cols = 1, show = [S.shown];
+      if (layoutSeg && w && layoutSeg.hidden !== (w < 2 * m)) layoutSeg.hidden = w < 2 * m;      // room for one only: no layout to choose
       const want = S.layout === 'single' ? 1 : S.layout === 'two' ? Math.min(2, n) : Math.min(4, n);
       if (w && want >= 3 && w >= 2 * m) { cols = 2; show = [0, 1, 2, 3].slice(0, n); }
       else if (w && want >= 2 && w >= 2 * m) { cols = 2; const a = n === 2 ? 0 : Math.min(S.shown, n - 2); show = [a, a + 1]; }
@@ -2250,6 +2411,7 @@
       if (body.getAttribute('data-layout') !== lay) body.setAttribute('data-layout', lay);
       els.forEach((e, i) => { const hide = show.indexOf(i) < 0; if (e.hidden !== hide) e.hidden = hide; });
       if (sw.hidden !== (many >= n)) sw.hidden = many >= n;
+      if (pick.value !== String(S.shown)) pick.value = String(S.shown);
       const rows = many >= 3 ? '2' : '1';
       if (body.style.getPropertyValue('--pane-cols') !== String(cols)) body.style.setProperty('--pane-cols', String(cols));
       if (body.style.getPropertyValue('--pane-rows') !== rows) body.style.setProperty('--pane-rows', rows);
@@ -2276,15 +2438,14 @@
     document.addEventListener('bl:stagebudget', onBudget);
     S.off = () => { offLeave(); for (const p of named) p.onTitle = null; if (ro) ro.disconnect(); if (measureT) { try { cancelAnimationFrame(measureT); } catch (e) { /* gone */ } measureT = 0; } document.removeEventListener('bl:stagebudget', onBudget); };
     const offLeave = ui.onLeave(() => S.off());
-    S.sw = sw; S.lay = lay; S.els = els; S.apply = apply;
+    S.sw = sw; S.pick = pick; S.lay = lay; S.els = els; S.apply = apply;
     I.panes = S;
     apply();
     return { el: body, panes: els, show: i => { S.shown = clamp(+i || 0, 0, S.list.length - 1); sw.value = String(S.shown); apply(true); }, layout: () => S.layout, apply: () => apply(true) };
   }
 
-  // the frame loop of the kit (N8, stage team's ask): ui.loop(fn, { host, busy: () => bool }) calls fn(ts, { draw, still, fresh })
-  // and gives { wake(force), off(), id(), quiet(), running }: the shape of the bench's restLoop, so the stage team's swap is a
-  // few lines.
+  // the frame loop of the kit: ui.loop(fn, { host, busy: () => bool }) calls fn(ts, { draw, still, fresh })
+  // and gives { wake(force), off(), id(), quiet(), running }.
   //   Quiet means host is out of view, the page is hidden, motion is paused or reduced, or host is covered (an open dialog
   //   that does not hold it).
   //   Not busy (decoration): while quiet it makes one call with draw: true (still: true, the one still frame) and rests, asking
@@ -2460,7 +2621,7 @@
     hot: { kind: 'sequential', f: t => { t = clamp(t, 0, 1); return [Math.round(255 * clamp(t / 0.375, 0, 1)), Math.round(255 * clamp((t - 0.375) / 0.375, 0, 1)), Math.round(255 * clamp((t - 0.75) / 0.25, 0, 1))]; } },
   };
   const mapCache = {};
-  // The colour map setting (Display and access, html data-map; SPEC section 10): "standard" (the default: the maps above, as
+  // The colour map setting (Display and access, html data-map): "standard" (the default: the maps above, as
   // in 3.0.2), "even" (the same colours in ten even steps, so a band reads as a range of values) or "grey" (each colour's own
   // OKLab lightness as a neutral grey). It changes the dose and heat maps only (dose, hot, seq): the diverging maps keep their
   // two hues, and the grey image map is already grey. The data and every number drawn with a map are unchanged.
@@ -2532,7 +2693,7 @@
   // ================================================================ the canvas kit
   // the height a picture may have. stageCap(el): --stage-h on el or above it (any CSS length) in pixels, read with a probe element;
   // Infinity where there is none. stageFit(el, want, { minH, maxH }): in a workbench's stage body that budget wins over the
-  // caller's own minimum, and at compact the picture keeps 240 px (N11), its uniform scale letterboxing it; elsewhere the cap stays
+  // caller's own minimum, and at compact the picture keeps 240 px, its uniform scale letterboxing it; elsewhere the cap stays
   // a cap and minH a floor. Every picture of the kit goes through it: ui.stage, ui.stage.svg and the 3D views (gl.js).
   const capProbe = h('div', { 'aria-hidden': 'true', style: 'position:absolute;visibility:hidden;width:0;height:var(--stage-h)' });
   function stageCap(el) {
@@ -2707,7 +2868,7 @@
       return L;
     };
     // ticks along one edge of a world rectangle: axis({ edge: 'left' | 'bottom' | 'top' | 'right', from, to, step, at (world coordinate of the edge), label, unit, size })
-    // In the caller's own mapping (N10): world: v => [px, py] places each value itself (pixels), or box: { x, y, w, h } (pixels) maps
+    // In the caller's own mapping: world: v => [px, py] places each value itself (pixels), or box: { x, y, w, h } (pixels) maps
     // from..to linearly along that box's edge (left to right; bottom to top for a vertical edge). A horizontal axis has its label
     // centred under the tick row.
     S.axis = function (t) {
@@ -3244,10 +3405,10 @@
   };
 
   // item({ glyph, title, meta, state, action, density, id, desc, level, href, onOpen, snippet, progress, foot, class, titleClass })
-  // One item card (SPEC section 7, N21): Questions, Missions, Challenges, Assignments, search and the tutorials list use it and
+  // One item card: Questions, Missions, Challenges, Assignments, search and the tutorials list use it and
   // nothing else. density: 'row' (48 px), 'card' (132 px, the default) or 'feature' (200 px, with the section's lit window).
   // glyph: a section id (its glyph; its lit window on a feature), an icon name, or a node. title: the heading (h<level>, level 3
-  // by default); with href it is a link, with onOpen a button (the action happens in place, G5); either is stretched over the
+  // by default); with href it is a link, with onOpen a button (the action happens in place); either is stretched over the
   // whole card. Nothing interactive sits inside it: action (a node, or { label, icon, kind, href, onClick, id }) is a sibling
   // above the stretched link. state: a word and an icon, never colour alone: 'done' | 'due' | 'missed' | 'started' or
   // { word, icon, kind }. meta: a quiet line (text, node or a list joined by " · "); desc: the description; snippet: a line of
@@ -3436,7 +3597,7 @@
     el.predict = api;
     return api;
   };
-  // predictMark(chart, guess): a prediction with a place on a chart (SPEC 17 item 19): the one-point series "Your prediction",
+  // predictMark(chart, guess): a prediction with a place on a chart: the one-point series "Your prediction",
   // drawn as a diamond. guess is { x, y } or [x, y]. With a chart (BL.Chart) it replaces any earlier mark in the chart's data and
   // draws again; a guess that is not a number takes the mark away. Returns the series (or null).
   const PRED_NAME = 'Your prediction';
@@ -3456,11 +3617,7 @@
   ui.predict.on = fn => { if (typeof fn === 'function') predictSubs.add(fn); return () => predictSubs.delete(fn); };
   ui.predict.stats = () => { const r = BL.store.get('predict', null) || {}; return { n: r.n || 0, good: r.good || 0 }; };
 
-  // missionDock(section): the missions of a section under the page head of its workbench (the workbench adds it; DESIGN.md).
-  // One line when nothing is under way: how many missions are left, the stars so far and the next one to start. While a mission
-  // runs: its title, its steps as they are ticked and its progress; below, the goal, the checklist, what earns each star and a
-  // hint. When the goal is met: the stars, what it teaches and the next mission. On a phone the line is a button that opens the
-  // same content as a sheet. It follows BL.missions events and lets go of them when its page has gone.
+  // The missions: their results in words, their cards, their stars and the strip of a mission under way (missionDock, further down).
   const LEVEL = { 1: 'Level 1', 2: 'Level 2', 3: 'Level 3' };
   const missionResult = r => {
     if (!r) return '';
@@ -3527,9 +3684,9 @@
     el.style.width = size + 'px'; el.style.height = size + 'px';
     return el;
   };
-  // missionDock(section): the section's missions as the guide strip (SPEC section 5, look book part e). Idle, the dock element
+  // missionDock(section): the section's missions as the guide strip. Idle, the dock element
   // exists but is hidden, and dock.button (a quiet "Missions 0/4" button, which the workbench puts at the right end of the stage
-  // toolbar) opens the mission cards in a sheet. While a mission is active or just done, the dock is one line of at least 44 px:
+  // toolbar) opens the mission cards in a sheet. While a mission is active or just done, the dock is one line of 40 px or more (it grows with the text):
   // the kind (a badge), the mission, its place in mono ("1 of 3 steps"), the next step cut to one line, the steps as dots,
   // "Whole step" and a close. "Whole step" opens the goal, the checklist, the stars and the hint as a casework layer under the
   // strip (a bottom sheet on a phone), not a dialog: Escape closes it and the focus goes back to "Whole step". Done, the strip
@@ -3710,7 +3867,7 @@
       else if (keepId !== null && ae && !ae.isConnected) { const again = keepId ? document.getElementById(keepId) : null; const to = again && again.offsetParent !== null ? again : btn.isConnected && !btn.hidden ? btn : null; if (to && to.focus) to.focus(); }
       if (cheer) {
         const c = cheer; cheer = null;
-        // SPEC section 12: a small celebration only for a first completed run or a goal met for the first time (the complete
+        // a small celebration only for a first completed run or a goal met for the first time (the complete
         // event's first or better); a replay that meets no new goal and a step show their tick and nothing more
         if (c.kind === 'done' && c.first) ui.celebrate(line, 'small');
       }
@@ -3745,7 +3902,7 @@
     }
   }
 
-  // guide: a tutorial step that sends the trainee to a lab rides in that lab's guide strip (SPEC section 6, N20).
+  // guide: a tutorial step that sends the trainee to a lab rides in that lab's guide strip.
   //   guide.set({ lab, id, title, n, of, body, action, kind, tutorial, prev, onLeave })   the step; lab is the section it shows on
   //   (next is taken as another name for action, and onClick for run)
   //   guide.clear()      no step;   guide.current() -> the step or null
@@ -3760,9 +3917,9 @@
     current() { return GUIDE; },
   };
   // guideStrip(section, wbId): the strip of a tutorial step on one workbench; it renders when the step changes and lets go of the
-  // event when its page has gone. Ids: <wb>-guide, -guide-title, -guide-whole (the button), -guide-step (the layer), -guide-leave.
+  // event when its page has gone. Ids: <wb>-guide (on the bench bench-guide-strip), -guide-title, -guide-whole (the button), -guide-step (the layer), -guide-leave.
   function guideStrip(section, wid) {
-    const gid = wid + '-guide', seq = BL.navSeq;
+    const gid = wid + (wid === 'bench' ? '-guide-strip' : '-guide'), seq = BL.navSeq;      // on the bench #bench-guide is its own Guide panel
     // the strip is a guide strip (.ms-dock.guide) only while a step for this section is under way; else an empty hidden holder
     const el = h('section', { class: 'tut-guide', id: gid, hidden: true });
     let open = false, offLayer = null, giveFocus = false;
@@ -3854,7 +4011,7 @@
   ui.paletteFilter = function (items, q, n) {
     return items.map(it => [ui.paletteScore(it, q), it]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || (KIND_ORDER[a[1].kind] - KIND_ORDER[b[1].kind]) || a[1].title.localeCompare(b[1].title)).slice(0, n || 60).map(x => x[1]);
   };
-  // The palette's styles are in page.html (the section "the command palette").
+  // The palette's styles are in src/styles/75-palette.css.
   const PAL = { m: null, input: null, list: null, count: null, say: null, items: [], shown: [], active: 0, opener: null };
   const PER = { section: 6, setup: 6, tutorial: 5, lesson: 5, text: 5, question: 5 };
   const RECENT_KEY = 'cmdkRecent';
@@ -4036,6 +4193,7 @@
     el.setAttribute('data-state', 'exit');
     try { if (!reduced()) { el.style.animationName = 'none'; void el.offsetWidth; el.style.removeProperty('animation-name'); } } catch (e) { /* it then ends where it stands */ }
     let ms = 0;
+    try { if (!reduced()) { el.style.animationName = 'none'; void el.offsetWidth; el.style.removeProperty('animation-name'); } } catch (e) { /* it then ends where it stands */ }
     try { const cs = getComputedStyle(el), d = String(cs.animationDuration || '0s').split(',')[0].trim(); ms = /ms$/.test(d) ? parseFloat(d) : parseFloat(d) * 1000; if (cs.animationName === 'none' || !isFinite(ms)) ms = 0; } catch (e) { ms = 0; }
     if (!(ms > 0) || reduced()) { done(); return; }
     let fin = false; const end = () => { if (fin) return; fin = true; done(); };
@@ -4214,7 +4372,7 @@
     return S;
   };
 
-  // ================================================================ the controls sheet (SPEC section 5, look book 03-workbench)
+  // ================================================================ the controls sheet
   // Where the dock is not beside the stage and the bottom bar shows (below 1024 px wide and 480 px high), the bar's Controls key
   // opens the dock itself as a sheet that is not modal: at the medium tier a left sheet of 320 px beside the page; at the compact
   // tier a bottom sheet of half the window over the bar (Taller: 85 %), with the stage pinned under the top bar in the half above,
@@ -4224,7 +4382,7 @@
   // focus back to the key. The dock keeps its ids (<id>-rail, <id>-rail-toggle); the sheet's own controls are <id>-sheet-taller,
   // -sheet-reset, -sheet-close and -sheet-grip. Names: ui.controlsSheet.open(opener), close(o), fold(), unfold(), taller(on),
   // isOpen(), isFolded(), side().
-  const CS = { open: false, folded: false, tall: false, side: '', W: null, opener: null, layer: null, railWas: true, stageH: null, offTier: null, mo: null, head: null };
+  const CS = { open: false, folded: false, tall: false, side: '', W: null, opener: null, layer: null, railWas: true, stageH: null, offTier: null, head: null, leaving: null };
   const csRoot = () => document.documentElement;
   const csTier = () => (ui.tier ? ui.tier() : '');
   const csBarOn = () => csRoot().getAttribute('data-tabbar') === 'on';
@@ -4320,19 +4478,13 @@
     fold();
     requestAnimationFrame(() => requestAnimationFrame(() => { try { if (document.activeElement === t) t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ } }));
   }
-  // under a phone sheet the status line shows the lamp and the limit only; its sentence is said through the announcer
-  function csStatusWatch(W) {
-    if (CS.mo) { CS.mo.disconnect(); CS.mo = null; }
-    const txt = W.root.querySelector('.wb-statusline .txt'); if (!txt || !window.MutationObserver) return;
-    CS.mo = new MutationObserver(() => { if (CS.open && CS.side === 'bottom') { const s = (txt.textContent || '').trim(); if (s) sayOnce(s); } });
-    CS.mo.observe(txt, { childList: true, characterData: true, subtree: true });
-  }
   function csOpen(opener) {
     const I = SIM.info, W = I && I.wb;
     if (!W || !W.railEl || !W.root.isConnected || !csCan()) return false;
     if (!W.rail || !W.rail.firstElementChild) return false;      // a dock with nothing in it is never opened as an empty sheet
     if (CS.open && CS.W === W) { if (CS.folded) unfold(true); else csTitle(); return true; }
     if (CS.open) csClose({ focus: false });
+    if (CS.leaving) CS.leaving();
     try { if (ui.display && ui.display.isOpen && ui.display.isOpen()) ui.display.close({ focus: false }); } catch (e) { /* the display sheet closes itself */ }
     CS.W = W; CS.open = true; CS.folded = false; CS.tall = false; CS.scrolled = false; CS.side = csTier() === 'compact' ? 'bottom' : 'left';
     CS.opener = opener && opener.focus ? opener : document.activeElement;
@@ -4346,9 +4498,9 @@
     const r = csRoot(); r.setAttribute('data-sheet', 'controls'); r.setAttribute('data-sheet-side', CS.side);
     CS.layer = { el: W.railEl, kind: 'sheet', close: why => { if (why === 'kind') fold(); else csClose({ focus: why === 'escape' || why === 'button' }); } };
     ui.layers.push(CS.layer);
-    csKey(true); csStatusWatch(W);
+    csKey(true);
     // another sheet (Display) takes html[data-sheet]: this one closes properly, so the next Controls opens it afresh in view
-    if (!CS.sheetMo && window.MutationObserver) { try { CS.sheetMo = new MutationObserver(() => { if (CS.open && r.getAttribute('data-sheet') !== 'controls') csClose({ focus: false }); }); CS.sheetMo.observe(r, { attributes: true, attributeFilter: ['data-sheet'] }); } catch (e) { CS.sheetMo = null; } }
+    if (!CS.sheetMo && window.MutationObserver) { try { CS.sheetMo = new MutationObserver(() => { const own = r.getAttribute('data-sheet') === 'controls'; if (CS.open && !own) csClose({ focus: false }); else if (CS.leaving && !own) CS.leaving(); }); CS.sheetMo.observe(r, { attributes: true, attributeFilter: ['data-sheet'] }); } catch (e) { CS.sheetMo = null; } }
     if (!CS.offTier) CS.offTier = ui.onTier(() => { if (CS.open && (!csCan() || (csTier() === 'compact' ? 'bottom' : 'left') !== CS.side)) csClose({ focus: false }); });
     csSize();
     csTitle();
@@ -4358,20 +4510,32 @@
   function fold() { if (!CS.open || CS.side !== 'bottom' || CS.folded) return; CS.folded = true; csSize(); }
   function unfold(focus) { if (!CS.open || !CS.folded) return; CS.folded = false; const r = csRoot(); if (r.getAttribute('data-sheet') !== 'controls') { r.setAttribute('data-sheet', 'controls'); r.setAttribute('data-sheet-side', CS.side); } csSize(); if (focus) csTitle(); }
   function taller(on) { if (!CS.open || CS.side !== 'bottom') return; CS.tall = !!on; if (CS.folded) CS.folded = false; csSize(); }
+  // the sheet's own exit (.wb-rail.is-sheet[data-state="exit"]): the dock keeps the sheet's place until it has ended, then goes back
+  // into the page. Only for a sheet the trainee closes; one that gives way to another sheet, another width or another page goes
+  // at once. isOpen() is false from the start, and the focus is back on the key that opened it
   function csClose(o) {
-    if (!CS.open) return;
-    const W = CS.W, back = CS.opener;
+    if (!CS.open) { if (CS.leaving && !(o && o.focus)) CS.leaving(); return; }
+    const W = CS.W, back = CS.opener, rail = W && W.railEl;
+    const swift = !(o && o.focus) || !rail || !rail.isConnected || CS.folded;
     CS.open = false; CS.folded = false; CS.tall = false;
     if (CS.layer) ui.layers.remove(CS.layer); CS.layer = null;
-    if (CS.mo) { CS.mo.disconnect(); CS.mo = null; }
     csPin();
-    if (W && W.railEl) {
-      W.railEl.classList.remove('is-sheet', 'bsheet', 'side-left', 'side-bottom', 'is-folded', 'tall'); W.railEl.removeAttribute('data-state');
-      if (!CS.railWas) W.setRail(false);
-    }
-    const r = csRoot(); if (r.getAttribute('data-sheet') === 'controls') r.removeAttribute('data-sheet'); r.removeAttribute('data-sheet-side');
-    csSize(); csKey(false);
+    const railWas = CS.railWas; let offPage = null;
+    const gone = () => {
+      if (CS.leaving !== gone) return;
+      CS.leaving = null; if (offPage) offPage();
+      if (rail) {
+        rail.classList.remove('is-sheet', 'bsheet', 'side-left', 'side-bottom', 'is-folded', 'tall'); rail.removeAttribute('data-state'); rail.removeAttribute('inert');
+        if (!railWas) W.setRail(false);
+      }
+      // another sheet may have come meanwhile: its mark and its height are not this one's to take away
+      const r = csRoot(), now = r.getAttribute('data-sheet');
+      if (!now || now === 'controls') { r.removeAttribute('data-sheet'); r.removeAttribute('data-sheet-side'); csSize(); }
+    };
+    CS.leaving = gone; csKey(false);
     CS.W = null; CS.opener = null;
+    if (swift) gone();
+    else { rail.setAttribute('inert', ''); offPage = ui.onLeave(gone); layerOut(rail, gone); }
     if (o && o.focus) { const k = back && back.isConnected !== false && back.getClientRects && back.getClientRects().length ? back : document.getElementById('tab-controls'); if (k) { try { k.focus(); } catch (e) { /* ignore */ } } }
   }
   ui.controlsSheet = { open: csOpen, close: csClose, fold: fold, unfold: unfold, taller: taller, isOpen: () => CS.open, isFolded: () => CS.folded, side: () => (CS.open ? CS.side : ''), can: csCan };
@@ -4418,7 +4582,7 @@
   const KIT_BOX = '.wb-rail-body, .wb-panels, .ui-tabpanel, [role="tabpanel"], .wb-about, section, aside, article, main';
   // "Zoom in (Ctrl and the wheel, or +)" gives "Zoom in", "More: load my own scans" "More", "Fit to the picture" "Fit"
   const shortName = t => { const s = String(t || '').split(/\s*[(:]/)[0].replace(/[.,;\s]+$/, '').trim(), w = s.split(/\s+/); return w.length > 2 ? w[0] : s; };
-  // tables (SPEC section 8, N23): every table is named (its caption, else the heading just before it, else its columns); a
+  // tables: every table is named (its caption, else the heading just before it, else its columns); a
   // header cell has a scope; from six columns the first column is frozen and from five the table can turn into label-and-value
   // records at the compact tier (each cell carries its column's name in data-label, which the records show); a control in a cell
   // with no name of its own is named "<row header>, <column>". A table marks data-frozen="no" or data-stack="no" to opt out.
@@ -4448,23 +4612,24 @@
     const heads = Array.from(t.querySelectorAll('thead th')).map(x => (x.textContent || '').trim()).filter(Boolean);
     t.setAttribute('aria-label', heads.length ? 'Table of ' + heads.slice(0, 3).join(', ') + (heads.length > 3 ? ' and more' : '') : 'Table');
   }
-  // a symbol or a unit in a header cell keeps its case inside the capitalised header (look book section 14): a word with a Greek
-  // letter, a micro sign, a superscript or subscript, a single lower-case letter, or a unit written in mixed case (cGy, MBq, keV) is
-  // wrapped in span.sym. Only a header of plain text is touched, once; its text stays the same.
-  const symWord = w => {
+  // a symbol or a unit keeps its case inside capitals (a table's header, the name of a read-out or of a picture): a word with a Greek
+  // letter, a micro sign, a superscript or subscript, a single lower-case letter other than "a", a word in mixed case (cGy, mAs, keV,
+  // CTDIvol, Dmax) or a unit of length, mass or time is wrapped in span.sym. Only plain text is touched; it reads the same after
+  const symWord = (w, before) => {
     const t = String(w).replace(/^[(\[]+|[)\],.:;]+$/g, '');
-    if (/[\u0370-\u03ff\u00b5\u00b2\u00b3\u00b9\u2070-\u209f]/.test(t) || /^[a-z]$/.test(t) || /^(Gy|Sv|Bq|Hz|Pa|eV|Ci)$/.test(t)) return true;
-    return /[a-z]/.test(t) && /[A-Z]/.test(t) && !/^[A-Z][a-z'\u2019-]*$/.test(t);     // mixed case that is not a capitalised word: cGy, MBq, keV
+    if (/[\u0370-\u03ff\u00b5\u00b2\u00b3\u00b9\u2070-\u209f]/.test(t) || /^[b-z]$/.test(t) || /^(Gy|Sv|Bq|Hz|Pa|eV|Ci)$/.test(t) || /^[A-Za-z](max|min|mean|ref|eff)$/.test(t)) return true;
+    if (/^(?:[cmkn]m|[km]g|[mn]s|m[lL])(?:\/|$)/.test(t) || (/\d$/.test(before || '') && /^(?:min|dm|mol)$/.test(t))) return true;
+    return /[a-z]/.test(t) && /[A-Z]/.test(t) && !/^[A-Z][a-z'\u2019-]*$/.test(t);     // mixed case that is not a capitalised word
   };
-  function symHead(th) {
-    if (th.hasAttribute('data-sym') || !th.firstChild || Array.from(th.childNodes).some(n => n.nodeType !== 3)) return;
-    th.setAttribute('data-sym', '');
-    const txt = th.textContent || '', parts = txt.split(/(\s+)/);
-    if (!parts.some(w => w.trim() && symWord(w))) return;
+  function symSplit(el) {
+    if (!el || !el.firstChild || Array.from(el.childNodes).some(n => n.nodeType !== 3)) return;
+    const parts = (el.textContent || '').split(/(\s+)/), is = parts.map((w, i) => !!w.trim() && symWord(w, parts[i - 2]));
+    if (is.indexOf(true) < 0) return;
     const frag = document.createDocumentFragment();
-    for (const w of parts) { if (w.trim() && symWord(w)) frag.appendChild(h('span', { class: 'sym', text: w })); else if (w) frag.appendChild(document.createTextNode(w)); }
-    th.textContent = ''; th.appendChild(frag);
+    parts.forEach((w, i) => { if (is[i]) frag.appendChild(h('span', { class: 'sym', text: w })); else if (w) frag.appendChild(document.createTextNode(w)); });
+    el.textContent = ''; el.appendChild(frag);
   }
+  function symHead(th) { if (th.hasAttribute('data-sym')) return; symSplit(th); th.setAttribute('data-sym', ''); }
   function tidyTables(root) {
     for (const t of Array.from(root.querySelectorAll('table'))) {
       if (t.closest('[data-tidy="no"]')) continue;
@@ -4513,6 +4678,27 @@
     }
   }
   ui.tidyTables = tidyTables;
+  // A number never parts from its unit at the end of a line, nor from the multiplication sign between two numbers: the space between
+  // them is a no-break space. ui.joinUnits(text) gives a string so joined; joinWords(root) joins the words of the page's heads,
+  // purposes, hints, notes, captions, tables, status lines, read-outs, prediction questions and set-up names, text node by text node, in the page
+  // only (no stored string changes, no element is made). A text already joined is left as it is, so a second pass changes nothing.
+  ui.joinUnits = BL.noBreak;      // core.js
+  const WORDS = '.wb-title, .wb-subtitle, .wb-purpose, .wb-words, .wb-statusline .txt, .wb-pane-caption, .ui-hint, .ui-hintline-text, .ui-notice, .ui-callout-body, .ui-tile-sub, .ui-predict-q, .ui-predict-nums, .setup-open .nm, .setup-open .nm-short, .setup-opt .t, .setup-opt .hint, .ui-tile-num, .ui-tile-unit, .ui-tile-label, .tbl td, .tbl th, dl.kv dd, figcaption, .cap, p.small, .small.dim, .prose p, .prose li, .wb-panels p, .wb-panels li, .wb-about p, .wb-about li, .wb-rail p, .wb-stage-foot';
+  const joined = new WeakMap();      // text node -> its text when last looked at
+  function joinWords(root) {
+    for (const el of Array.from(root.querySelectorAll(WORDS))) {
+      if (el.classList.contains('ui-tile-num') && el.textContent.length > 13) continue;      // 8.09 × 1.62 × 1.62 may break at a multiplication sign, not inside a number
+      const walk = at => {
+        for (const n of Array.from(at.childNodes || [])) {
+          if (n.nodeType === 1) { if (!/^(?:textarea|select|script|style|svg|math)$/i.test(n.localName)) walk(n); continue; }
+          const v = n.nodeValue; if (n.nodeType !== 3 || typeof v !== 'string' || joined.get(n) === v) continue;
+          const t = ui.joinUnits(v); if (t !== v) n.nodeValue = t;
+          joined.set(n, t);
+        }
+      };
+      walk(el);
+    }
+  }
   function tidyPage(root) {
     root = root || BL.$('view'); if (!root || !root.querySelectorAll) return;
     let prev = 0;
@@ -4552,6 +4738,7 @@
     }
     for (const b of Array.from(root.querySelectorAll('.btn.icon-only[aria-label]:not([data-short])'))) { const s = shortName(b.getAttribute('aria-label')); if (s) b.setAttribute('data-short', s); }
     try { tidyTables(root); } catch (e) { console.error(e); }
+    try { for (const e of Array.from(root.querySelectorAll('.ui-tile-label > span:first-child, .wb-pane-name'))) symSplit(e); joinWords(root); } catch (e) { console.error(e); }
   }
   ui.tidyPage = tidyPage;
   let tidyT = 0;
@@ -4574,7 +4761,7 @@
   function edges(el) {
     const sl = el.scrollLeft || 0, max = (el.scrollWidth || 0) - (el.clientWidth || 0), v = (sl > 2 ? 'l' : '') + (sl < max - 2 ? 'r' : '');
     if ((el.getAttribute('data-more') || '') !== v) { if (v) el.setAttribute('data-more', v); else el.removeAttribute('data-more'); }
-    // a row that scrolls on purpose (ui.tabs, N2) is a deliberate clip while it overflows, and only then
+    // a row that scrolls on purpose (ui.tabs) is a deliberate clip while it overflows, and only then
     if (el.classList.contains('ui-tabs') && el.getAttribute('data-scroll') !== 'no') {
       const over = max > 1;
       if (over && !el.hasAttribute('data-v4-allow-clip')) el.setAttribute('data-v4-allow-clip', 'scrolls sideways with faded edges');
@@ -4733,7 +4920,7 @@
       window.addEventListener('resize', paintSide);
       paintSide();
     }
-    // the mount points of the page (b0-styles): the display panel and the bottom bar, empty and hidden until their packages fill them
+    // the mount points of the page: the display panel and the bottom bar, empty and hidden until display.js and phonebar.js fill them
     ui.mounts = { display: BL.$('display') || null, tabbar: BL.$('tabbar') || null };
     const top = document.querySelector('.top');
     if (top && window.ResizeObserver) new ResizeObserver(() => { try { document.documentElement.style.setProperty('--top-h', Math.round(top.getBoundingClientRect().height) + 'px'); } catch (e) { /* ignore */ } }).observe(top);
@@ -4754,12 +4941,18 @@
       if (!seen) ui.missionToast(ev);
     });
   };
+  // missionToast(ev): "Mission complete. <title>" with its stars and a link to the missions, through BL.toast, so it is one of the two
+  // messages that show at a time and waits its turn with the others. Returns the toast (null while it waits)
   ui.missionToast = function (ev) {
-    const box = BL.$('toasts'); if (!box || !ev || !ev.mission) return null;
-    const t = h('div', { class: 'toast ms-toast' }, ui.stars(ev.stars, { size: 15 }), h('span', null, h('b', { text: ev.first === false ? 'Mission improved. ' : 'Mission complete. ' }), ev.mission.title),
-      BL.views.missions ? h('a', { href: '#missions', text: 'Missions' }) : null);
-    box.appendChild(t); setTimeout(() => t.remove(), 5200);
-    ui.announce((ev.first === false ? 'Mission improved. ' : 'Mission complete. ') + ev.mission.title, { keep: true, tag: 'mission' });
+    if (!ev || !ev.mission) return null;
+    const text = (ev.first === false ? 'Mission improved. ' : 'Mission complete. ') + ev.mission.title;
+    const dress = t => {      // when it comes up, at once or after its wait
+      const m = t && !t.classList.contains('ms-toast') && t.querySelector('.toast-msg'); if (!m) return;
+      t.classList.add('ms-toast'); const ic = t.querySelector('.toast-ic'); if (ic) ic.remove(); m.append(' ', ui.stars(ev.stars, { size: 15 }));
+    };
+    const t = BL.toast(text, { kind: 'done', action: BL.views.missions ? { label: 'Missions', href: '#missions' } : null, ms: BL.views.missions ? undefined : 5200, onShow: dress });
+    ui.announce(text, { keep: true, tag: 'mission' });
+    dress(t);
     return t;
   };
   // the palette and the top-bar buttons are put in place when the program starts (app.js calls BL.start)

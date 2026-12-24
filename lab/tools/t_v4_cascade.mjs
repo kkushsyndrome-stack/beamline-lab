@@ -1,5 +1,5 @@
-// The v4 style cascade (SPEC section 2 and the b0-styles brief): one file declares the tokens, one file holds the motion.
-//   1. src/styles/00-tokens.css is briefs/v4/tokens_v4.css byte for byte (pinned by its sha256, since briefs/ is not tracked)
+// The v4 style cascade: one file declares the tokens, one file holds the motion.
+//   1. src/styles/00-tokens.css is the token table as it was settled (pinned by its sha256: a changed token changes the pin on purpose)
 //   2. no other style file declares a custom property (a token); the one exception is --focus, which the stage (.screen)
 //      and casework over the stage (.casework) point at another token
 //   3. no hex colour outside 00-tokens.css except the allow-list below, with exact counts (the list may only shrink)
@@ -11,7 +11,7 @@
 //   6. page.html: the pre-paint script stands before the style sheet and sets data-theme only for Light or Dark; nothing in
 //      src mentions data-scheme; the boot frame's area names and title table match the running program; the mount points
 //   Every .css file in src/styles is read, whatever its name, so a file added later (31-glyph.css) is checked too.
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { lab, src, styles } from './files.mjs';
@@ -27,16 +27,12 @@ const others = files.filter(f => f !== TOK);
 ok('the style files are read from src/styles (' + files.length + ' files, tokens first, motion among them)', files[0] === TOK && files.includes(MOTION) && files.length >= 20, files.join(' '));
 
 // ------------------------------------------------------------------ 1. the token file
-// briefs/ is not in the repository, so the test pins the file by its hash (line ends made LF first, since a checkout may
-// write CRLF); where the papers are present it also compares the two files byte for byte.
+// The token table is pinned by its hash (line ends made LF first, since a checkout may write CRLF): a token changes only on
+// purpose, together with this line.
 const TOKENS_SHA256 = 'f35523f0ef8b8a6b3ceac2b7e7d07568d93920123bc05dc1cf2aca824e1f2aa8';
 {
-  const lf = buf => Buffer.from(buf.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
-  const a = lf(readFileSync(join(src, TOK))), sha = createHash('sha256').update(a).digest('hex');
-  const paper = join(lab, 'briefs/v4/tokens_v4.css');
-  const b = existsSync(paper) ? lf(readFileSync(paper)) : null;
-  ok('00-tokens.css is briefs/v4/tokens_v4.css byte for byte (pinned by sha256' + (b ? ', and compared with the paper' : '; the paper is not here') + ')',
-    sha === TOKENS_SHA256 && (!b || Buffer.compare(a, b) === 0), sha.slice(0, 16) + ' ' + a.length + (b ? ' and ' + b.length : '') + ' bytes');
+  const a = Buffer.from(readFileSync(join(src, TOK)).toString('utf8').replace(/\r\n/g, '\n'), 'utf8'), sha = createHash('sha256').update(a).digest('hex');
+  ok('00-tokens.css is the token table as it was settled (its sha256)', sha === TOKENS_SHA256, sha.slice(0, 16) + ' ' + a.length + ' bytes');
 }
 
 // ------------------------------------------------------------------ 2. tokens are declared in one file
@@ -54,7 +50,7 @@ const TOKENS_SHA256 = 'f35523f0ef8b8a6b3ceac2b7e7d07568d93920123bc05dc1cf2aca824
 }
 
 // ------------------------------------------------------------------ 3. hex colours
-// Allowed today, file by file, with the exact count (the brief leaves these to the stage and kit packages):
+// Allowed today, file by file, with the exact count (the stage and the kit):
 // - 25-controls.css #000: the opaque end of the mask gradients that fade a scrolling tab row
 // - 60-kit.css: the switch knob (#fff) and the switch track on the stage
 // - 82-touch.css: #fff, the page background in the print rule

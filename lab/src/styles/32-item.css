@@ -1,4 +1,4 @@
-/* ================================================================ the item card (BL.ui.item; SPEC section 7, look book part b)
+/* ================================================================ the item card (BL.ui.item)
    One card for Questions, Missions, Challenges, Assignments, search and the tutorials list: a row of 48 px, a card of 132 px or
    a feature of 200 px with the section's lit window. The title is the link (or a button for an action in place), stretched over
    the whole card by its ::after; the action is a sibling raised above it, so no control sits inside the link. The state is a
