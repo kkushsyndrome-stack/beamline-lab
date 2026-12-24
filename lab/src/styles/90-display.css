@@ -38,7 +38,7 @@
   .display.is-small { height: calc(max(40dvh, min(60dvh, 320px)) - var(--tab-h)); }
   /* a control focused by Tab scrolls clear of the sticky head (display.js writes the heights as they stand) */
   .display { scroll-padding-top: calc(var(--dsp-head-h, 52px) + var(--sp-1)); }
-  .display .dsp-head { position: sticky; top: 0; z-index: 1; min-height: 52px; padding-top: var(--sp-2); background: var(--raised); border-radius: var(--r-l) var(--r-l) 0 0; }
+  .display .dsp-head { position: sticky; top: 0; z-index: var(--z-stage); min-height: 52px; padding-top: var(--sp-2); background: var(--raised); border-radius: var(--r-l) var(--r-l) 0 0; }
   .display .dsp-body { flex: none; overflow: visible; }
   .display .dsp-foot { background: var(--raised); }
   .display .sheet-grip { position: absolute; left: 50%; top: var(--sp-1); width: 36px; height: 4px; margin-left: -18px; border-radius: var(--r-xs); background: var(--line-ctl); }
@@ -47,7 +47,7 @@
   html[data-sheet="display"] #toasts { bottom: calc(var(--tab-h) + var(--sheet-h) + var(--sp-4)); }
 }
 @media (max-width: 767.98px) and (min-height: 700px) {
-  .display .dsp-foot { position: sticky; bottom: 0; z-index: 1; }
+  .display .dsp-foot { position: sticky; bottom: 0; z-index: var(--z-stage); }
   /* ... and clear of the sticky foot: three of the twenty-one controls stood under it before */
   .display { scroll-padding-bottom: calc(var(--dsp-foot-h, 88px) + var(--sp-1)); }
 }

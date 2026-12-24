@@ -10,8 +10,7 @@
 //   and again only when lessons or tutorials have been added since.
 // Every simulator that has something here gets a "Learn" menu in the head slot (wb.learn): its lessons, its tutorials and "Ten
 // questions on this". Where there are more than three, a row "All 43 lessons" opens the menu again with all of them. A page with
-// nothing related shows no button. Two pages have something related and no button, because they are not built on the workbench and so
-// have no slot: mrphys (a hub) and uncert (its own head).
+// nothing related shows no button.
 (function () {
   const BL = window.BL, h = BL.h;
   const arr = v => (Array.isArray(v) ? v : []), str = v => (v === undefined || v === null ? '' : String(v));

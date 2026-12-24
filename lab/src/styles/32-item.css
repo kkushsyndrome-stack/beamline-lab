@@ -22,7 +22,7 @@ button.item-link { display: inline-block; box-sizing: border-box; min-height: 24
 .item-state.done { color: var(--good); } .item-state.due { color: var(--ink); } .item-state.missed { color: var(--bad); } .item-state.started { color: var(--accent); }
 .item-state .ui-stars { color: var(--ink-3); }
 /* every control is above the stretched link */
-.item-action, .item :is(.item-foot, .item-end, .item-mid) :is(a, button, input, select, textarea, details, [tabindex]):not(.item-link) { position: relative; z-index: 1; }
+.item-action, .item :is(.item-foot, .item-end, .item-mid) :is(a, button, input, select, textarea, details, [tabindex]):not(.item-link) { position: relative; z-index: var(--z-stage); }
 .item-gl, .item-ic { flex: none; color: var(--ink-2); }
 .item .bar.thin { height: 4px; }
 .item-bar-none { display: block; }
@@ -57,5 +57,5 @@ button.item-link { display: inline-block; box-sizing: border-box; min-height: 24
 .item.ms-card { gap: var(--sp-2); background: var(--surface); }
 .item.ms-card.is-done { background: var(--surface); }
 .item.ms-card.is-active { box-shadow: var(--e0), inset 3px 0 0 var(--accent); }
-.item.ms-card .ms-card-prog { position: relative; z-index: 1; }
+.item.ms-card .ms-card-prog { position: relative; z-index: var(--z-stage); }
 @media (forced-colors: active) { .item { outline: 1px solid CanvasText; outline-offset: -1px; } .item-state.done, .item-state.missed { color: CanvasText; } }

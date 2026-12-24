@@ -56,6 +56,6 @@
 .chart-table-wrap { margin-top: 8px; max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); }
 .chart-table { width: 100%; border-collapse: collapse; font-family: var(--font-m); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
 .chart-table th, .chart-table td { padding: 4px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
-.chart-table thead th { position: sticky; top: 0; background: var(--surface-2); color: var(--ink); font-weight: 600; z-index: 1; }
+.chart-table thead th { position: sticky; top: 0; background: var(--surface-2); color: var(--ink); font-weight: 600; z-index: var(--z-stage); }
 .chart-table tbody th { text-align: left; font-weight: 500; color: var(--ink-2); }
 .chart-table-note { margin: 0; padding: 6px 10px; font-size: var(--t-xs); color: var(--ink-2); }
