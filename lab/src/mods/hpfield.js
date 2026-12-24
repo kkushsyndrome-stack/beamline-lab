@@ -61,6 +61,7 @@
     return { u: u, g: g, poisson: poisson };
   }
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const barWord = (btn, w) => { btn.setAttribute('data-short', w); return btn; };   // the word of a main button in the phone's bar
   const erfc = x => (BL.stats && BL.stats.erfc ? BL.stats.erfc(x) : 1 - Math.tanh(1.2 * x));
   const zOf = p => BL.stats.normalInv(p);
 
@@ -950,7 +951,7 @@
     wb.rail.appendChild(BL.ui.group('Room and instrument', [sl(pg, 'cal-scat', 'Scatter at 1 m, share of the primary', 0, 0.2, 'scatter', '', { opts: { step: 0.005, decimals: 3 } }), sl(pg, 'cal-bg', 'Natural background', 0, 0.5, 'bg', 'µGy/h', { opts: { step: 0.01, decimals: 2 } }),
       sl(pg, 'cal-noise', 'Reading noise (1σ, fraction)', 0.001, 0.1, 'noise', '', { opts: { log: true, decimals: 3 } }),
       tog(pg, 'cal-reveal', 'Show the true calibration factor', 'reveal')]));
-    wb.toolbar.appendChild(BL.ui.button({ id: 'hpf-cal-new', label: 'Take new readings', icon: 'crosshair', kind: 'primary', onClick: () => { st.seed++; pg.upd(); } }));
+    wb.toolbar.appendChild(barWord(BL.ui.button({ id: 'hpf-cal-new', label: 'Take new readings', icon: 'crosshair', kind: 'primary', onClick: () => { st.seed++; pg.upd(); } }), 'Read'));
     const ch = pg.k.plot(); picture(pg, 'calibration', 'Reading against 1/d²', ch.el); wb.trace({ chart: ch.chart });
     const tiles = { N: tile('n', 'Calibration factor from the fit', '', { help: 'Reference air kerma rate divided by the indicated rate.' }), s: tile('scat', 'Scatter and background', '%'), nv: tile('naive', 'Factor from 1 m alone', ''), err: tile('naiveerr', 'Error of the single-distance factor', '%') };
     wb.strip.set([tiles.N, tiles.s, tiles.nv, tiles.err], { lead: 0 });
@@ -1035,7 +1036,7 @@
     wb.rail.appendChild(BL.ui.group('Survey', [sel(pg, 'walk-inst', 'Instrument', ['ion', 'tepc', 'gm', 'gmc', 'plast', 'crys'].map(k => [k, INST[k].name]), 'inst', { after: v => BL.ui.announce('The next reading is taken with: ' + INST[v].name + '.' + (mem.log.length ? ' The readings so far stay as they are.' : '')) }), sl(pg, 'walk-tc', 'Reading time constant', 0.5, 20, 'T', 's', { opts: { log: true } })]));
     wb.rail.appendChild(BL.ui.group('Room', [seg(pg, 'walk-level', 'Hidden sources', [[1, 'One'], [2, 'Two'], [3, 'Three']], 'level', { after: newRoom }), reveal]));
     const canvas = h('canvas', { id: 'hpf-walk-canvas' });
-    wb.toolbar.appendChild(BL.ui.button({ id: 'hpf-walk-read', label: 'Take reading', icon: 'crosshair', kind: 'primary', onClick: () => read() }));
+    wb.toolbar.appendChild(barWord(BL.ui.button({ id: 'hpf-walk-read', label: 'Take reading', icon: 'crosshair', kind: 'primary', onClick: () => read() }), 'Read'));
     const walkNew = BL.ui.button({ id: 'hpf-walk-new', label: 'New room', icon: 'reset', kind: 'quiet', onClick: () => { st.seed++; newRoom(); } });
     const walkClear = BL.ui.button({ id: 'hpf-walk-clear', label: 'Clear readings', icon: 'reset', kind: 'quiet', onClick: () => { mem.log = []; mem.last = null; refresh(); BL.ui.announce('Readings cleared.'); } });
     wb.toolbar.appendChild(walkNew); wb.toolbar.appendChild(walkClear);

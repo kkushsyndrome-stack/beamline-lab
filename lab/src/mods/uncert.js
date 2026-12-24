@@ -855,6 +855,7 @@
   function valued(box, inp, cb) {
     const el = ui.valued(box, () => inp.value, (v, fire) => { inp.value = v === undefined || v === null ? '' : String(v); if (inp.recheck) inp.recheck(); if (fire) { cb(inp.value); el.emit(inp.value); } });
     inp.addEventListener('input', () => cb(inp.value)); el.input = inp;
+    inp.addEventListener('change', () => el.emit(inp.value));      // what the trainee entered (a slider: each step) is said to the kit, which marks the set-up as changed
     return el;
   }
   function numIn(id, value, cb, extra) {

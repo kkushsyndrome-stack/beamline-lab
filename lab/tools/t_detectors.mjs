@@ -123,6 +123,11 @@ const presets = ['saturation', 'jaffe', 'polarity', 'diode', 'tld', 'osl', 'film
     if (!tab || tab.id !== 'det-tab-' + x.tab || !b || b.getAttribute('aria-pressed') !== 'true' && b.getAttribute('aria-checked') !== 'true' || (x.surface ? pics > 0 : pics < 1)) bad.push(x.arg + ' ' + pics + ' ' + (tab && tab.id));
   });
   check('each address opens its experiment with its tab and button marked and a picture on the stage (none on the two comparison sheets)', !bad.length, bad.join('; '));
+  { // the experiments open in place, one after another: "changed" stays with the one that was changed
+    const mark = () => { const c = app.$('.setup-changed'); return !!c && !c.hidden; }, to = id => { app.click('#det-ion-exp-' + id); app.pump(6); return mark(); };
+    history.state = { bl: 99 }; app.visit('detectors-saturation'); app.pump(6); const was = app.$('#det-ion-chamber').value, a = mark(); app.fire('#det-ion-chamber', 'keydown', { key: 'ArrowDown' }); app.input('#det-ion-chamber', 'small'); app.pump(6);
+    const b = mark(), other = to('jaffe'), back = to('sat'), again = to('jaffe'); check('the changed mark stays with the experiment that was changed, and is not on the one opened beside it', was !== 'small' && !a && b && !other && back && !again, [was, a, b, other, back, again].join(', '));
+    to('sat'); app.input('#det-ion-chamber', was); app.pump(6); history.state = null; }
   app.visit('detectors-saturation'); app.pump(2); app.click('#det-ion-exp-ktp'); app.pump(2); check('an experiment button writes the address', hash() === 'detectors-ktp', hash());
   app.click('#det-tab-film'); app.pump(2); check('a tab writes the address', (X.find(x => 'detectors-' + x.arg === hash()) || {}).tab === 'film', hash()); }
 BL.views.detectors.leave && guard('leave', () => BL.views.detectors.leave());

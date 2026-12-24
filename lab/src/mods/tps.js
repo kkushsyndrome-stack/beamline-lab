@@ -1884,9 +1884,11 @@
     shownNow = null; pending = false;
     const wb = V.wb = ui.workbench({ id: 'tpsw', section: 'tps', eyebrow: 'Planning', title: 'Planning system', railTitle: 'Plan and patient', stageTitle: 'Dose on one slice', mark: false,
       purpose: 'A pseudo treatment planning system in which the physics settings that are normally locked behind administrator rights can be changed, so you can see how fundamental settings change a dose distribution.',
-      presets: { view: 'tps', current: known || st.preset || null, state: planSig }, limits: LIMITS, about: [h('p', { text: ABOUT })] });
+      presets: { view: 'tps', current: known || st.preset || null, restores: true, state: planSig }, limits: LIMITS, about: [h('p', { text: ABOUT })] });
     root.appendChild(wb.root);
-    if (known) wb.setup(known, id => { applyPreset(id); BL.store.set('tps', st); });
+    // going back keeps what the trainee changed; but only the last plan is kept, so where another set-up was opened since, this one is put in its place
+    const put = id => { applyPreset(id); BL.store.set('tps', st); };
+    if (known) { if (!wb.setup(known, put) && st.preset !== known) put(known); }
     else if (arg) BL.unknownArg('tps', arg);
     V.wtab = BUILD[st.tab] ? st.tab : 'summary';
 
