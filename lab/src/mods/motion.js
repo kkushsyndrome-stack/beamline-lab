@@ -634,7 +634,6 @@
     P.rail('Patients', [numIn('pP', 'Patients', 100, 2000, 100), segIn('pSel', 'Patient shown', [[0, '1'], [1, '2'], [2, '3'], [3, '4']])]);
     let now = null;
     const popCheck = () => {
-      W3.step('motion-margin90', 1);
       if (now.cov.frac >= 0.9 && st.pM <= now.M90 + 1) { const pr = W3.pred.pop, m = pr ? W3.miss(pr.v, pr.a) : 1; W3.done('motion-margin90', { stars: 1 + (m <= 0.15 ? 1 : 0) + (st.pM <= now.M90 + 0.5 ? 1 : 0), value: st.pM, unit: 'mm' }); }
     };
     P.wb.predictSlot(W3.predict({ id: 'mo-pred-pop', prompt: 'What margin will give 90% of these patients 95% of the dose to the whole CTV?', unit: 'mm', relative: true, tolerance: 0.15, format: v => fmt.fix(v, 1) },
@@ -652,7 +651,8 @@
     const pop = population(o), cov = coverage(pop, st.pM, co), M90 = marginFor(pop, co, 0.9), rc = recipe(st.pSig, st.pSigma, st.pSp, { N: st.pN });
       const sg = [st.pSig, st.pSigma, st.pN, st.pSp, st.pP].join('|'); if (was.sg !== undefined && was.sg !== sg) guess = null; was.sg = sg;
       now = { cov: cov, M90: M90 };
-      popCheck();
+      if (was.pM !== undefined && was.pM !== st.pM) W3.step('motion-margin90', 1);      // only another margin counts, not a value entered again
+      was.pM = st.pM; popCheck();
       P.strip([ro('Patients with minimum CTV dose of at least 95%', pc(cov.frac), '%', 'With a margin of ' + st.pM + ' mm'), ro('Margin for 90% of patients (simulated)', f1(M90), 'mm', 'In ' + st.pP + ' patients'),
         ro('Recipe {2.5 Σ + 0.7 σ}', f1(rc.simple), 'mm', 'Σ ' + st.pSig + ' mm, σ ' + st.pSigma + ' mm'), ro('Recipe with this penumbra', f1(rc.withPenumbra), 'mm', 'σp ' + st.pSp + ' mm'), ro('Same, allowing for ' + st.pN + ' fractions', f1(rc.fewFractions), 'mm', 'An approximation')]);
       note.textContent = 'The fractions row is an approximation: it treats the mean of ' + st.pN + ' random errors as an extra systematic error of σ / √' + st.pN + ' and still adds the whole penumbra term. It is larger than the simulated margin only at one or two fractions, where the blur has not averaged out (by up to about 17 mm at one fraction and 9 mm at two over the ranges offered here). From three fractions it is usually smaller than the simulated margin, by up to about 2 mm when σ is 3 mm or less and by several millimetres when σ is 6 mm or more, so it is not a safe-side margin; for these settings it differs from the simulated margin by ' + (rc.fewFractions - M90 >= 0 ? '+' : '−') + f1(Math.abs(rc.fewFractions - M90)) + ' mm.';
