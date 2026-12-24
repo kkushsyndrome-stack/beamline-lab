@@ -903,7 +903,8 @@
   // Open (and in the drawer) a group button opens and closes its list; the current section's group opens; one the trainee
   // opened or closed keeps its state (BL.store navOpen). In the rail a group button opens its list as a fly-out. One element says
   // where the page is: aria-current="page" on the page's own row (a set-up counts as its section), and aria-current="true" on
-  // Home for a page that belongs to Home without being it (a lesson, search, the pathway chooser); none on the lost page.
+  // Home for a page that belongs to Home without being it (search, the pathway chooser) and on the group Learn for a lesson, which
+  // stands in no list; none on the lost page.
   // While the current section's list is hidden (the rail, or its group closed), its group button carries aria-current="true", so the visible sidebar still says where the page is.
   // Everything is drawn from the store on each page change.
   function navRow(o) {

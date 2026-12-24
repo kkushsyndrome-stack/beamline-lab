@@ -291,8 +291,9 @@ const DAY = 86400000, NOW = Date.now();
   ok(cur('home').join() === 'nav-home', 'on Home exactly one aria-current, on #nav-home');
   ok(cur('tank-pdd6').join() === 'tank', 'on a set-up exactly one aria-current, on its section');
   ok(cur('nosuchpage').length === 0 && $$('#nav [aria-current]').length === 0, 'on the lost page no aria-current');
-  // a lesson, search and the pathway chooser belong to Home without being it: Home, and nothing else, says so
-  for (const r of ['module-photonbeams', 'search', 'role']) { app.visit(r); const c = $$('#nav [aria-current]').map(e => (e.id || e.getAttribute('data-s')) + '=' + e.getAttribute('aria-current')); ok(c.join() === 'nav-home=true', 'on ' + r + ' the Home row alone is marked, aria-current="true"', c.join()); }
+  // search and the pathway chooser belong to Home without being it: Home, and nothing else, says so. A lesson stands in no list of
+  // the sidebar: its area (Learn), and nothing else, says so
+  for (const [r, mark] of [['search', 'nav-home'], ['role', 'nav-home'], ['module-photonbeams', 'nav-g-learn']]) { app.visit(r); const c = $$('#nav [aria-current]').map(e => (e.id || e.getAttribute('data-s')) + '=' + e.getAttribute('aria-current')); ok(c.join() === mark + '=true', 'on ' + r + ' #' + mark + ' alone is marked, aria-current="true"', c.join()); }
   { app.visit('tank'); const b = $('#nav-g-beamlab'), was = b.getAttribute('aria-current');
     app.click('#nav-g-beamlab'); const closed = [b.getAttribute('aria-current'), $('#nav-list-beamlab').hidden];
     app.click('#nav-g-beamlab'); const opened = [b.getAttribute('aria-current'), $('#nav-list-beamlab').hidden];
@@ -326,14 +327,14 @@ const DAY = 86400000, NOW = Date.now();
   ok(doc.title === m.title + ' · Beamline Lab', 'a lesson\'s window title', doc.title);
   // lost and unknownArg
   app.visit('nosuchpage');
-  ok(BL.route().name === 'lost' && /Page not found/.test(app.text('#view h1')) && $$('#lost-list li a').length === 5 && $$('#lost-list li a').every(a => BL.views[a.getAttribute('href').slice(1).split('-')[0]]), '#nosuchpage shows the lost view with five matches that open');
+  ok(BL.route().name === 'lost' && /Page not found/.test(app.text('#view h1')) && app.text('#lost-near-h') === 'Good places to go' && $$('#lost-list li a').map(a => a.getAttribute('href')).join() === '#home,#labs,#questions,#tutorials', '#nosuchpage is like no page: the lost view shows four good places to go, not a guess', $$('#lost-list li a').map(a => a.getAttribute('href')).join());
   ok(BL.sections(null, true).length === 43 && !BL.sections(null, true).some(s => s.id === 'lost' || s.id === 'labs'), 'lost and labs are views without a section (43 stay 43)');
   { // an address with escapes is read as typed: #Water%20tank asks for "Water tank"
     app.visit('Water%20tank'); const lead = app.text('.lost-lead'), srch = $('#lost-search') ? $('#lost-search').textContent : '', near = $$('#lost-list a').map(a => a.getAttribute('href'));
     ok(BL.route().name === 'lost' && lead.indexOf('#Water tank') >= 0 && /Water tank/.test(srch) && !/%20/.test(lead + srch) && near.indexOf('#tank') >= 0, 'the lost page decodes escapes: #Water%20tank searches for "Water tank" and finds the water tank', { lead, srch, near }); }
   app.visit('nosuchpage');
   const lostNames = $$('#lost-list .lost-name').map(e => e.textContent.toLowerCase());
-  ok(!!$('#lost-search') && /nosuchpage/.test($('#lost-search').textContent) && new Set(lostNames).size === lostNames.length, 'the lost page offers a search for the asked words, and its five matches have five different names', lostNames.join(' | '));
+  ok(!!$('#lost-search') && /nosuchpage/.test($('#lost-search').textContent) && new Set(lostNames).size === lostNames.length, 'the lost page offers a search for the asked words, and the places it names have different names', lostNames.join(' | '));
   app.visit('syllabus');
   ok(($('#lost-list a') || { getAttribute: () => '' }).getAttribute('href') === '#home', 'the old name "syllabus" finds Home first', $$('#lost-list a').map(a => a.getAttribute('href')).join());
   app.visit('labs-nosuch');
