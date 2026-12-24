@@ -84,7 +84,7 @@ const hostFile = join(here, 'local', 'host.html');
 const out = process.env.BL_OUT ? resolve(process.env.BL_OUT) : here;
 if (out !== here) mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'beamline-lab.html'), (existsSync(hostFile) ? readFileSync(hostFile, 'utf8') : '') + page);
-const wrapped = '<!doctype html><html lang="en-AU"><head><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>' + page + '</body></html>';
+const wrapped = '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>' + page + '</body></html>';
 writeFileSync(join(out, 'preview.html'), wrapped);
 // the desktop copy: one file that opens from disk in any modern browser, no server and no network needed
 writeFileSync(join(out, 'Beamline-Lab-desktop.html'), wrapped.replace('<head>', '<head><title>Beamline Lab</title>'));

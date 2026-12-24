@@ -164,8 +164,8 @@
 
     /* one step */
     .tut-step > .wb-eyebrow { margin: 0 0 var(--sp-2); }
-    .tut-body h2 { margin: 0 0 var(--sp-3); font-size: var(--t-2xl); line-height: var(--lh-head); scroll-margin-top: calc(var(--top-h) + var(--sp-4)); }
-    .tut-body h2:focus-visible { outline-offset: 2px; }
+    #tut-page .tut-body h2 { margin: 0 0 var(--sp-3); font-size: var(--t-2xl); line-height: var(--lh-head); scroll-margin-top: calc(var(--top-h) + var(--sp-4)); }
+    #tut-page .tut-body h2:focus-visible { outline-offset: 2px; }
     .tut-step .prose, .tut-done .prose { max-width: none; }
     .tut-goto { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin-top: var(--sp-4); }
     .tut-goto > p { flex: 1 1 260px; margin: 0; font-size: var(--t-s); line-height: var(--lh); color: var(--ink-3); }
@@ -643,9 +643,7 @@
       // another step: the page returns to its top, the focus goes to the step's heading and its place is said once
       function goTo(k) {
         pos = Math.max(0, Math.min(N, k)); draw(); window.scrollTo(0, 0);
-        const hd = host.querySelector('h2');
-        if (hd) { hd.setAttribute('tabindex', '-1'); try { hd.focus({ preventScroll: true }); } catch (e) { /* the place is still said */ } }
-        say(pos >= N ? 'Take-away and reading' : 'Step ' + (pos + 1) + ' of ' + N);
+        BL.ui.arrive(host.querySelector('h2'), pos >= N ? 'Take-away and reading' : 'Step ' + (pos + 1) + ' of ' + N);
       }
       // the steps done: a filled square with a word for speech; the others a ring
       function marks() {
@@ -782,16 +780,17 @@
 
   BL.views.library = {
     enter(root, arg) {
-      const plan = /^plan(?:-([a-z0-9-]*))?$/.exec(arg || ''), nDocs = Object.keys(BL.REFS || {}).length;
+      const plan = /^plan(?:-([a-z0-9-]*))?$/.exec(arg || ''), figs = BL.figures && BL.figures.all().length ? BL.figures : null, wall = !!figs && arg === 'figures', nDocs = Object.keys(BL.REFS || {}).length;
       const areaKnown = k => (BL.AREAS || []).some(a => a[0] === k);
       let area = plan && plan[1] && areaKnown(plan[1]) ? plan[1] : (BL.AREAS || [])[0] ? BL.AREAS[0][0] : '';
-      const show = v => { dropTier(); BL.clear(pg.panel); if (v === 'plan') readingPlan(pg.panel, area, a => { area = a; }); else registry(pg.panel); };
-      const pg = BL.ui.page({ section: 'library', title: 'Library', purpose: 'Books, protocols and reports: every document the lessons and tutorials point to, and which of them point to it.',
-        tabs: { id: 'lib-tab', label: 'Library views', items: [['all', 'All documents'], ['plan', 'Reading plan']], value: plan ? 'plan' : 'all', hash: v => (v === 'plan' ? 'library-plan-' + area : 'library'), onChange: show } });
+      let stop = null;
+      const show = v => { dropTier(); if (stop) stop(); stop = null; BL.clear(pg.panel); if (v === 'figs') stop = figs.gallery(pg.panel); else if (v === 'plan') readingPlan(pg.panel, area, a => { area = a; }); else registry(pg.panel); };
+      const pg = BL.ui.page({ section: 'library', title: 'Library', purpose: 'Books, protocols and reports: every document the lessons and tutorials point to, and which of them point to it.' + (figs ? ' And every figure of the lessons.' : ''),
+        tabs: { id: 'lib-tab', label: 'Library views', items: [['all', 'All documents'], ['plan', 'Reading plan']].concat(figs ? [['figs', 'Figures']] : []), value: wall ? 'figs' : plan ? 'plan' : 'all', hash: v => (v === 'plan' ? 'library-plan-' + area : v === 'figs' ? 'library-figures' : 'library'), onChange: show } });
       pg.panel.classList.add('lrn-flow');
       root.appendChild(pg.root);
-      show(plan ? 'plan' : 'all');
-      if (arg && !plan && nDocs) BL.unknownArg('library', arg, 'view');
+      show(wall ? 'figs' : plan ? 'plan' : 'all');
+      if (arg && !plan && !wall && nDocs) BL.unknownArg('library', arg, 'view');
       else if (plan && plan[1] && plan[1] !== area) BL.unknownArg('library', plan[1], 'area');
     }, leave() { dropTier(); },
   };

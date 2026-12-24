@@ -227,6 +227,14 @@ for (const [role, lab, label] of [['romp', 'tank', 'Run scan'], ['dimp', 'ct-wat
   BL.store.set('modules', {});
 }
 
+// ---- the tutorials' cards
+{
+  app.visit('tutorials'); const cards = $$('.tut-item');
+  const want = t => { const s = (t.steps || []).find(x => x && x.go && x.go[0]); return s ? BL.launcher.sectionOf(s.go[0]) || '' : ''; };
+  const wrong = cards.filter(c => { const t = BL.TUTORIALS.find(x => 'tut-' + x.id === c.id), w = t && want(t), g = c.querySelector('[data-glyph]'); return !t || (w && (!g || g.getAttribute('data-glyph') !== w)); });
+  ok(cards.length > 2 && wrong.length === 0, 'every tutorial card shows the glyph of the lab its first linked step opens (' + cards.length + ' cards)  ' + wrong.slice(0, 3).map(c => c.id).join());
+}
+
 ok(app.errors.length === e0 && app.consoleErrors.length === 0, 'no error was logged' + (app.consoleErrors.length ? ': ' + app.consoleErrors[0].slice(0, 200) : ''));
 console.log('\n' + (fails ? fails + ' of ' + checks + ' checks FAILED' : 'all ' + checks + ' checks passed'));
 process.exit(fails ? 1 : 0);
