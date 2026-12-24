@@ -521,7 +521,9 @@
   const ctdiFromReadings = (r, B) => r.reduce((a, b) => a + b, 0) / r.length / (B / 10);
   // Table 1A of AAPM Report 204: effective diameter (cm) and the factor that turns CTDIvol of the 32 cm phantom into the size-specific dose estimate
   const SSDE204 = [[7.7, 2.79], [8.7, 2.69], [9.7, 2.59], [10.7, 2.5], [11.7, 2.41], [12.7, 2.32], [13.7, 2.24], [14.7, 2.16], [15.7, 2.08], [16.7, 2.01], [17.6, 1.94], [18.6, 1.87], [19.6, 1.8], [20.6, 1.74], [21.6, 1.67], [22.6, 1.62], [23.6, 1.56], [24.6, 1.5], [25.6, 1.45], [26.6, 1.4], [27.6, 1.35], [28.6, 1.3], [29.6, 1.25], [30.5, 1.21], [31.5, 1.16], [32.5, 1.12], [33.5, 1.08], [34.5, 1.04], [35.5, 1.01], [36.5, 0.97], [37.5, 0.94], [38.5, 0.9], [39.5, 0.87], [40.5, 0.84], [41.5, 0.81], [42.4, 0.78], [43.4, 0.75], [44.4, 0.72]];
-  function ssdeFactor(d) {
+  // head: CTDIvol was measured in the 16 cm phantom, which has a factor of its own (the fit that the report gives)
+  function ssdeFactor(d, head) {
+    if (head) return 1.874799 * Math.exp(-0.03871313 * d);
     const T = SSDE204; if (d <= T[0][0]) return T[0][1]; if (d >= T[T.length - 1][0]) return T[T.length - 1][1];
     for (let i = 1; i < T.length; i++) if (d <= T[i][0]) { const f = (d - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[i - 1][1] * (1 - f) + T[i][1] * f; }
     return NaN;
@@ -1525,8 +1527,8 @@
       const mc = pos[0].mean, mp = (pos[1].mean + pos[2].mean + pos[3].mean + pos[4].mean) / 4, mw = mc / 3 + 2 * mp / 3;
       tl.c.update({ value: mc, sub: 'model ' + f1(m.ctdic, 1) + ' mGy' }); tl.p.update({ value: mp, sub: 'model ' + f1(m.ctdip, 1) + ' mGy' }); tl.w.update({ value: mw, sub: 'one rotation, averaged' }); tl.vol.update({ value: mw / P.pitch, sub: 'pitch ' + P.pitch }); tl.dlp.update({ value: mw / P.pitch * P.L, sub: 'length ' + P.L + ' cm' });
       const kf = KFACT.find(k => k[0] === P.region)[1];
-      ssdeNow = P.dw ? mw / P.pitch * ssdeFactor(P.dw) : NaN;
-      tl.ssde.update({ value: ssdeNow, sub: P.dw ? (P.dwName + ': ' + f1(P.dw, 1) + ' cm, factor ' + f1(ssdeFactor(P.dw), 2)) : 'scan a patient or phantom first' });
+      const fSize = P.dw ? ssdeFactor(P.dw, P.phantom === 'head') : NaN; ssdeNow = P.dw ? mw / P.pitch * fSize : NaN;
+      tl.ssde.update({ value: ssdeNow, sub: P.dw ? (P.dwName + ': ' + f1(P.dw, 1) + ' cm, factor ' + f1(fSize, 2)) : 'scan a patient or phantom first' });
       tl.eff.update({ value: kf * mw / P.pitch * P.L, sub: 'k = ' + kf + ' mSv per mGy cm, ' + P.region.toLowerCase() });
       posT.setRows(pos.map(q => ({ pos: q.name, reads: q.arr.map(v => f1(v, 1)).join(', '), mean: f1(q.mean, 2) + ' ± ' + (isFinite(q.sd) ? f1(q.sd, 2) : '–'), true: f1(q.truth, 2), dev: f1(100 * (q.mean / q.truth - 1), 1) })));
       // the profile along z
@@ -1539,7 +1541,7 @@
       const ks = [80, 100, 120, 140];
       kChart.set({ x: { label: 'Tube potential', unit: 'kV', min: 70, max: 150 }, y: { label: 'CTDIvol', unit: 'mGy', min: 0 }, marks: [{ x: P.kvp, label: 'this scan' }], series: [{ name: ph.name, color: '--s1', markers: true, pts: ks.map(k => [k, ctdi(Object.assign({}, P, { kvp: k })).ctdivol]) }], label: 'CTDIvol against tube potential.' });
       limT.setRows([{ q: 'Share of the centre dose within ±50 mm of the beam (what the chamber collects)', v: f1(100 * m.ec, 0) + ' %' }, { q: 'CTDI100 centre over the dose of an infinitely long scan', v: f1(m.ctdic / m.ctdiInfC, 2) }, { q: 'Share of the centre dose that is scatter', v: f1(100 * m.sc, 0) + ' %' }, { q: 'Periphery over centre', v: f1(m.ctdip / m.ctdic, 2) },
-        { q: 'A patient 10 cm smaller than the phantom diameter gets about this much more dose per mGy of CTDIvol (AAPM 204 factor ratio)', v: f1(ssdeFactor(Math.max(8, ph.d - 10)) / ssdeFactor(ph.d === 32 ? 32 : 16), 2) }, { q: 'Dose from the chamber is an air kerma in plastic', v: 'not the dose to tissue' }]);
+        { q: (P.phantom === 'head' ? 'A head 4 cm' : 'A patient 10 cm') + ' smaller than the phantom diameter gets about this much more dose per mGy of CTDIvol (AAPM 204 factor ratio)', v: P.phantom === 'head' ? f1(ssdeFactor(12, true) / ssdeFactor(16, true), 2) : f1(ssdeFactor(22) / ssdeFactor(32), 2) }, { q: 'Dose from the chamber is an air kerma in plastic', v: 'not the dose to tissue' }]);
       if (P.phantom === 'body' && P.mas / P.pitch >= 200 - 1e-9 && P.L >= 40) {
         const b0 = refOf('ctbody', () => { const q = ctdi(Object.assign({}, CTCFG, presetSetOf('ct-body'))); return q.dlp !== undefined ? q.dlp : q.ctdivol * 40; }), dl = m.dlp !== undefined ? m.dlp : m.ctdivol * P.L, cut = 1 - dl / b0;
         mprog('xray-ct-budget', cut / 0.25, 'DLP ' + f1(dl, 0) + ' mGy cm, ' + f1(-100 * cut, 0) + ' % against the protocol');   // 0 at the start, where the cut is 0
