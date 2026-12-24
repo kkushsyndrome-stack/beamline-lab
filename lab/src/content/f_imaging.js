@@ -174,7 +174,7 @@
       const part = (p, z) => { let a = 0, t = 0; for (const q of p) { t += q[1]; if (Math.abs(q[0]) <= z) a += q[1]; } const far = 2 * p[p.length - 1][1] * lam; return 100 * a / (t + far); };
       return {
         chart: { x: { label: 'Position along the axis', unit: 'mm', min: -150, max: 150 }, y: { label: 'Dose (% of maximum)', unit: '%', min: 0, max: 110 }, series: [{ name: 'Edge', pts: e }, { name: 'Centre', pts: i }], zones: [{ x0: -50, x1: 50, label: 'chamber' }] },
-        words: 'At the edge of the phantom about ' + F.n(part(e, B / 2), 0, '%') + ' of the dose falls inside the 40 mm beam. At the centre the dose is ' + F.n(F.at(i, 0), 0, '%') + ' of the edge value and most of it is scatter, which spreads far along the axis. The 100 mm chamber collects only about ' + F.n(part(i, 50), 0, '%') + ' of the dose at the centre in this model. At the edge it collects more.',
+        words: 'At the edge of the phantom about ' + F.n(part(e, B / 2), 0, '%') + ' of the dose falls inside the 40 mm beam. At the centre the dose is ' + F.n(F.at(i, 0), 0, '%') + ' of the edge value and most of it is scatter, which spreads far along the axis. The 100 mm chamber collects only about ' + F.n(100 * X().collect(B, lam, m.sc), 0, '%') + ' of the dose at the centre in this model. At the edge it collects more.',
       };
     },
   });

@@ -110,16 +110,13 @@
 
   // Dose and LET along the same beam
   BL.figure({
-    lesson: 'protonphysics', section: 'LET, RBE and their variation along the beam', after: 1, lab: null,
-    caption: 'The end of a 150 MeV proton beam in water (energy spread 1 MeV): dose, and dose-averaged LET of the primary protons. The LET still rises where the dose has begun to fall, so the last millimetres of the beam have the highest LET.',
+    lesson: 'protonphysics', section: 'LET, RBE and their variation along the beam', after: 1, lab: 'particles-let',
+    caption: 'The end of a 150 MeV proton beam in water (energy spread 1 MeV): dose, and dose-averaged LET of the primary protons. The LET still rises where the dose has begun to fall, so the last millimetres of the beam have the highest LET. The model stops at 1 MeV, 0.02 mm before each proton rests; there the true LET is higher still.',
     draw: F => {
-      // LETd = sum of g S dE / sum of g dE over the energies of the protons at a depth (g: the Gaussian of residual ranges, straggling and energy spread together)
-      const P = BL.particles, b = P.braggCurve(150, 1), pk = Math.max.apply(null, b.d), sig = Math.hypot(b.sigStrag, b.sigSpread), k = b.R / b.Rmean, E = [], d = [], q = [];
-      for (let i = 0; i < 260; i++) { const e = 160 * Math.pow((i + 0.5) / 260, 2); E.push([P.rangeOf(e, 'water') / k, 0.1 * P.stopping(e, 'water'), i + 0.5]); }
-      const let1 = z => { let u = 0, v = 0; for (const e of E) { const t = (z + e[0] - b.Rmean) / sig, g = Math.abs(t) < 5 ? Math.exp(-0.5 * t * t) * e[2] : 0; u += g * e[1]; v += g; } return u / v; };
+      const P = BL.particles, b = P.braggCurve(150, 1), c = P.letCurve(150, 1), pk = Math.max.apply(null, b.d), d = [], q = [];       // the lab's own curves
       for (let i = 0; i < b.z.length; i++) if (b.z[i] >= 9.9 && (b.z[i] > 14 ? i % 2 === 0 : i % 8 === 0)) d.push([b.z[i], 100 * b.d[i] / pk]);
       const end = F.cross(d, 2, b.zPeak), x = { label: 'Depth in water', unit: 'cm', min: 10, max: 17 };
-      for (let i = 0; i <= 100; i++) { const z = 9.9 + (end - 9.9) * i / 100; q.push([z, let1(z)]); }
+      for (let i = 0; i < c.z.length; i += 2) if (c.z[i] >= 9.9 && c.z[i] <= end) q.push([c.z[i], c.letD[i]]);
       return {
         chart: [
           { label: 'Dose', x: x, y: { label: 'Dose (% of maximum)', unit: '%', min: 0, max: 105 }, series: [{ name: 'dose', pts: d }], rings: [{ s: 0, x: b.zPeak, text: 'peak', value: f(b.zPeak, 1) + ' cm' }] },

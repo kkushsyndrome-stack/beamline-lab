@@ -231,7 +231,7 @@
   });
 
   BL.figure({
-    lesson: 'dosequantities', section: 'CT dose indices: CTDI, CTDI<sub>vol</sub> and DLP', after: 4, lab: null,
+    lesson: 'dosequantities', section: 'CT dose indices: CTDI, CTDI<sub>vol</sub> and DLP', after: 4, lab: 'xray-ct-body',
     caption: 'Dose along the axis for one rotation of a 40 mm wide CT beam at 120 kV in the 32 cm phantom. Model: the primary part is a rectangle, and the scatter falls by half every 35 mm. The pencil chamber ends at 50 mm on each side and misses the rest of the tails.',
     draw: F => {
       const m = X().ctdiModel({ phantom: 'body', kvp: 120 }), B = m.B, lam = X().CT_PH.body.lam, E = u => (u <= 0 ? 0.5 * Math.exp(u) : 1 - 0.5 * Math.exp(-u));
@@ -302,10 +302,10 @@
 
   // ================================================================ staffdose
   BL.figure({
-    lesson: 'staffdose', section: 'Interventional and fluoroscopy staff: dose and protection', after: 2, lab: null,
-    caption: 'Scatter dose rate near a patient at a kerma-area product rate of 2 Gy cm² per minute, with and without a lead apron. Model: 2.5 µGy per Gy cm² at 1 m, falling with the square of the distance; apron for an 80 kV beam with 2.5 mm Al.',
+    lesson: 'staffdose', section: 'Interventional and fluoroscopy staff: dose and protection', after: 2, lab: 'xray-fl-protect',
+    caption: 'Scatter dose rate near a patient at a kerma-area product rate of 2 Gy cm² per minute, with and without a lead apron. Model: 2.5 µGy per Gy cm² at 1 m, falling with the square of the distance; apron for radiation of an 80 kV beam that was scattered once through 90°.',
     draw: F => {
-      const q = X().beam({ kvp: 80, inh: 2.5 }), one0 = X().staffRate(2, 100, 0, 80).bare, r = pb => { const one = one0 * (pb ? BL.kv.transmission(q, 'lead', pb) : 1); return F.curve(d => one / (d * d), 0.5, 2, 100); }, a = r(0), b = r(0.25), c = r(0.5);
+      const r = pb => { const one = X().staffRate(2, 100, pb, 80).behind; return F.curve(d => one / (d * d), 0.5, 2, 100); }, a = r(0), b = r(0.25), c = r(0.5);
       return {
         chart: { x: { label: 'Distance from the patient (m)', unit: 'm', min: 0.5, max: 2 }, y: { label: 'Air kerma rate (µGy/h)', unit: 'µGy/h', min: 0.5, max: 2000, log: true }, series: [{ name: 'no apron', pts: a }, { name: '0.25 mm lead', pts: b }, { name: '0.5 mm lead', pts: c }] },
         words: 'One step back, from 0.5 to 1 m, lowers the rate from ' + F.n(F.at(a, 0.5), 0) + ' to ' + F.n(F.at(a, 1), 0, 'µGy/h') + '. An apron of 0.25 mm lead passes ' + F.n(100 * F.at(b, 1) / F.at(a, 1), 0, '%') + ' and one of 0.5 mm ' + F.n(100 * F.at(c, 1) / F.at(a, 1), 0, '%') + '. A higher tube potential or a copper filter in the beam lets more through. No apron protects the eyes or the hands.',
