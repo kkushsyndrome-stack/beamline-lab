@@ -1,15 +1,4 @@
 {
   "section": "linac",
-  "known": [
-    {
-      "route": "linac",
-      "size": "1440x900",
-      "reason": "the section sizes its stage body itself, about 300 px past --stage-h, so the stage ends at 1201 px; the section sweep sizes it by --stage-h"
-    },
-    {
-      "route": "linac",
-      "size": "375x812",
-      "reason": "the largest picture is 127 px high at 375 px and the lead read-out is at 1455 px; the section sweep sizes the picture by ui.stage and uses wb.panes"
-    }
-  ]
+  "known": []
 }
