@@ -19,15 +19,17 @@
   // ============================================================================================================
   const YR = 3.15576e7, DAY = 86400, HR = 3600, MIN = 60;
   // lines: [energy MeV, photons per decay]. Rounded values for teaching; check the evaluated nuclear data before real work.
+  // Every photon above 50 keV that adds 0.3 % or more to the air kerma is listed (K X-rays of Os and Pt with Ir-192 too; close lines are
+  // taken together), after the LNHB decay data tables. Softer X-rays, which a capsule stops, are left out: Cs-137, I-131, Ba-133, Am-241.
   const NUC = {
     cs137: { name: 'Cs-137 (with Ba-137m)', short: 'Cs-137', T: 30.1 * YR, lines: [[0.662, 0.85]] },
     co60: { name: 'Co-60', short: 'Co-60', T: 5.27 * YR, lines: [[1.173, 1.0], [1.332, 1.0]] },
     am241: { name: 'Am-241', short: 'Am-241', T: 432 * YR, lines: [[0.0595, 0.36]], alpha: 5.49 },
-    ba133: { name: 'Ba-133', short: 'Ba-133', T: 10.5 * YR, lines: [[0.081, 0.33], [0.276, 0.07], [0.303, 0.18], [0.356, 0.62], [0.384, 0.09]] },
+    ba133: { name: 'Ba-133', short: 'Ba-133', T: 10.5 * YR, lines: [[0.053, 0.02], [0.081, 0.36], [0.276, 0.07], [0.303, 0.18], [0.356, 0.62], [0.384, 0.09]] },
     na22: { name: 'Na-22', short: 'Na-22', T: 2.60 * YR, lines: [[0.511, 1.8], [1.275, 1.0]] },
-    i131: { name: 'I-131', short: 'I-131', T: 8.02 * DAY, lines: [[0.284, 0.06], [0.364, 0.82], [0.637, 0.07]] },
+    i131: { name: 'I-131', short: 'I-131', T: 8.02 * DAY, lines: [[0.080, 0.026], [0.284, 0.06], [0.364, 0.82], [0.637, 0.074], [0.723, 0.018]] },
     tc99m: { name: 'Tc-99m', short: 'Tc-99m', T: 6.01 * HR, lines: [[0.1405, 0.89]] },
-    ir192: { name: 'Ir-192', short: 'Ir-192', T: 73.8 * DAY, lines: [[0.296, 0.29], [0.308, 0.30], [0.317, 0.83], [0.468, 0.48], [0.604, 0.08], [0.612, 0.05]] },
+    ir192: { name: 'Ir-192', short: 'Ir-192', T: 73.8 * DAY, lines: [[0.065, 0.105], [0.076, 0.029], [0.206, 0.033], [0.296, 0.29], [0.308, 0.30], [0.317, 0.83], [0.374, 0.007], [0.416, 0.007], [0.468, 0.48], [0.485, 0.036], [0.589, 0.045], [0.604, 0.082], [0.612, 0.053], [0.885, 0.003]] },
     f18: { name: 'F-18', short: 'F-18', T: 109.8 * MIN, lines: [[0.511, 1.94]] },
     k40: { name: 'K-40', short: 'K-40', T: 1.25e9 * YR, lines: [[1.461, 0.107]] }
   };
@@ -181,13 +183,38 @@
     ion: { name: 'Ionisation chamber', short: 'Chamber', kind: 'current', wall: 'graphite', t: 300, note: 'Wall thickness in mg/cm2 sets the low-energy cut-off; the wall material sets the over-response.', tau: 0, tr: 4, sens: 1, sat: 1e6 },
     tepc: { name: 'Proportional counter, plastic wall', short: 'Proportional', kind: 'pulse', wall: 'plastic', t: 150, note: 'A thin plastic wall gives a nearly flat response to photons; it counts pulses, so it has a dead time.', tau: 8, tr: 3, sens: 3 },
     gm: { name: 'Geiger-Muller, uncompensated', short: 'GM bare', kind: 'gm', wall: 'iron', t: 400, note: 'The steel wall converts photons to electrons far more efficiently, per unit of air kerma, at low energies: a large over-response.', tau: 150, tr: 2, sens: 8 },
-    gmc: { name: 'Geiger-Muller, energy compensated', short: 'GM compensated', kind: 'gm', wall: 'iron', t: 400, filt: 'tungsten', ft: 0.35, fo: 0.08, note: 'A metal sleeve cuts the low-energy photons that the bare tube over-responds to.', tau: 150, tr: 2, sens: 4 },
+    gmc: { name: 'Geiger-Muller, energy compensated', short: 'GM compensated', kind: 'gm', wall: 'iron', t: 400, filt: 'tungsten', ft: 0.2, fc: 1, fo: 0.2, note: 'A metal sleeve cuts the low-energy photons that the bare tube over-responds to.', tau: 150, tr: 2, sens: 4 },
     plast: { name: 'Plastic scintillator', short: 'Plastic scint.', kind: 'pulse', wall: 'detector', t: 5000, note: 'A tissue-like thick scintillator: near-flat response, high sensitivity, short dead time.', tau: 1, tr: 2, sens: 40 },
     crys: { name: 'Dense scintillation crystal (BGO)', short: 'Crystal', kind: 'pulse', wall: 'crystal', t: 20, note: 'Counting every interaction in a thick dense crystal: very high sensitivity and a strong over-response at low energy.', tau: 3, tr: 2, sens: 600 },
     rem: { name: 'Neutron rem counter', short: 'Neutron rem', kind: 'pulse', note: 'A moderator round a thermal-neutron counter. Schematic response shape only; it does not respond to photons.', tau: 3, tr: 5, sens: 1 }
   };
   const INST_LIST = ['ion', 'tepc', 'gm', 'gmc', 'plast', 'crys', 'rem'];
-  // raw (unnormalised) response at E for an instrument with parameters p {t: wall mg/cm2, ft: filter mm, fmat, L: crystal cm}
+  // Geiger tube: counts per unit photon fluence, a round tube with a wall of t g/cm2 of material key, photons from the side. Photons lose
+  // their strength on their slanted way down to the depth x where they interact; the electron must still get out. Range R, scattered to all
+  // directions: half go the right way and 1 - x / R of those come out. Photoelectrons carry E less the 7.1 keV K binding of iron, Compton
+  // electrons their Klein-Nishina spectrum, pairs share E - 1.022. Where the wall is thinner than the range, air in front or behind sends the
+  // rest. Every electron that enters the gas is one count.
+  const gmKept = new Map(), GM_SLANT = [];
+  for (let i = 0; i < 12; i++) GM_SLANT.push(1 / Math.cos(Math.PI / 2 * (i + 0.5) / 12));      // even steps of the angle between ray and wall normal: the rays thin out as its cosine, their path grows as 1 / cosine
+  function gmCounts(key, E, t) {
+    const id = key + '|' + E + '|' + t, was = gmKept.get(id); if (was !== undefined) return was;
+    const split = k => { const M = mat(k), i = Math.round(BL.B.gi(Math.max(E, 0.011))), c = M.pC[i], pp = M.pP[i], coh = M.pR ? M.pR[i] : 0, mu = M.muRho(E); return { mu: mu * (1 - coh), pe: mu * Math.max(0, 1 - c - pp - coh), c: mu * c, pp: mu * pp }; };
+    const W = split(key), A = split('air'), k = E / 0.511, em = 1 / (1 + 2 * k), nk = 16, m = 16, list = [[W.pe, A.pe, Math.max(0.002, E - 0.0071)]];
+    const kn = []; let sum = 0;
+    for (let i = 0; i < nk; i++) { const e = em + (1 - em) * (i + 0.5) / nk, c = 1 - (1 / e - 1) / k, w = e + 1 / e - (1 - c * c); kn.push([w, E * (1 - e)]); sum += w; }
+    for (const q of kn) list.push([W.c * q[0] / sum, A.c * q[0] / sum, Math.max(0.002, q[1])]);
+    if (W.pp > 0) list.push([2 * W.pp, 2 * A.pp, (E - 1.022) / 2]);
+    const left = g => { let v = 0; for (const o of GM_SLANT) v += Math.exp(-W.mu * g * o); return v / GM_SLANT.length; };     // photons left behind the depth g, all rays together
+    const behind = left(2 * t);
+    let s = 0;
+    for (const [w, a, T] of list) {
+      const R = csdaGcm2(key, T);
+      for (let i = 0; i < m; i++) { const x = (i + 0.5) / m, d = x * R; s += (d < t ? w * (left(t - d) + left(t + d)) : a * (1 + behind)) * 0.5 * (1 - x) * R / m; }
+    }
+    if (gmKept.size > 4000) gmKept.clear();
+    gmKept.set(id, s); return s;
+  }
+  // raw (unnormalised) response at E for an instrument with parameters p {t: wall mg/cm2, ft: filter mm, fmat, fc: mm of copper under it, L: crystal cm}
   function rawResponse(id, E, p) {
     const I = INST[id], q = p || {}, air = mat('air');
     if (id === 'crys') {
@@ -199,11 +226,10 @@
     const Ee = Math.max(0.004, E * men / mu), Rg = csdaGcm2(key, Ee);
     let r;
     if (I.kind === 'gm') {
-      // events per unit fluence ~ photons interacting in the layer that can feed electrons into the gas; per kerma ~ E mu_en,air
-      r = mu * Math.min(t, Rg) / (E * air.muEn(E));
+      r = gmCounts(key, E, t) / (E * air.muEn(E));                      // counts per unit fluence, then per unit air kerma
       if (id === 'gmc' || q.fmat) {
-        const fk = q.fmat || I.filt, fm = mat(fk), ft = (q.ft === undefined ? I.ft : q.ft) * 0.1 * fm.rho, fo = q.fo === undefined ? (I.fo || 0.08) : q.fo;      // mm to g/cm2; fo is the open share of the sleeve
-        r *= fo + (1 - fo) * Math.exp(-fm.muRho(E) * ft);
+        const fk = q.fmat || I.filt, fm = mat(fk), ft = (q.ft === undefined ? I.ft : q.ft) * 0.1 * fm.rho, fo = q.fo === undefined ? (I.fo || 0.2) : q.fo, cu = mat('copper'), fc = (q.fc === undefined ? (I.fc || 0) : q.fc) * 0.1 * cu.rho;      // mm to g/cm2; fo is the open share of the sleeve
+        r *= fo + (1 - fo) * Math.exp(-fm.muRho(E) * ft - cu.muRho(E) * fc);
       }
       return r;
     }
@@ -338,28 +364,38 @@
   // Fraction of the emission into 2 pi from a uniform patch (radius rs) that reaches a coaxial probe disc (radius rp) at height d.
   // Point sources emit isotropically; the solid angle of the disc from a point at offset rho is integrated exactly along each ray
   // (the radial integral is analytic) and averaged over the patch with equal-area rings.
-  function discSolidAngle(rho, rp, d) {
+  // sum(c), when given, takes the place of the cosine c of the angle to the axis: the integral from 0 to c of what is let through (alphaSlant).
+  function discSolidAngle(rho, rp, d, sum) {
     const nphi = 360; let om = 0;
     for (let k = 0; k < nphi; k++) {
       const ph = Math.PI * (k + 0.5) / nphi, c = Math.cos(ph), s2 = Math.sin(ph) * Math.sin(ph), D = rp * rp - rho * rho * s2;
       if (D < 0) continue;
       const q = Math.sqrt(D), umax = -rho * c + q, umin = rho > rp ? Math.max(0, -rho * c - q) : 0;
       if (umax <= 0) continue;
-      om += d / Math.sqrt(umin * umin + d * d) - d / Math.sqrt(umax * umax + d * d);
+      const a = d / Math.sqrt(umin * umin + d * d), b = d / Math.sqrt(umax * umax + d * d); om += sum ? sum(a) - sum(b) : a - b;
     }
     return 2 * om * Math.PI / nphi;                              // the half circle counted twice (symmetry about the axis)
   }
-  function geomFactor(rs, rp, d) {
+  function geomFactor(rs, rp, d, sum) {
     const dd = Math.max(d, 1e-6), N = 120; let tot = 0;
-    for (let k = 0; k < N; k++) { const kk = k + 0.5, rho = rs * kk * kk / (N * N), w = rho * 2 * rs * kk / (N * N); tot += discSolidAngle(rho, rp, dd) * w; }   // rho = rs (k/N)^2: fine steps near the axis
+    for (let k = 0; k < N; k++) { const kk = k + 0.5, rho = rs * kk * kk / (N * N), w = rho * 2 * rs * kk / (N * N); tot += discSolidAngle(rho, rp, dd, sum) * w; }   // rho = rs (k/N)^2: fine steps near the axis
     return clamp(tot / (rs * rs / 2) / (2 * Math.PI), 0, 1);
   }
-  // Alpha: residual range after air and window. 1 mg/cm2 of a thin window removes as much range as about 0.8 cm of air (typical).
+  // Alpha along its own path: residual range after d cm of air and a window of tw mg/cm2, both along the path. 1 mg/cm2 of a thin window
+  // removes as much range as about 0.8 cm of air (typical); the range straggles by about 1 %.
   function alphaTrans(E, d, tw) {
-    const Rair = 0.31 * Math.pow(E, 1.5), res = Rair - d - 0.8 * tw, sig = 0.04 * Rair + 0.05;
+    const Rair = 0.31 * Math.pow(E, 1.5), res = Rair - d - 0.8 * tw, sig = 0.01 * Rair;
     return 0.5 * erfc(-res / (Math.SQRT2 * sig));
   }
-  // Beta: exponential transmission with mu = ln(100) / R_max (the 1% rule), air path and window
+  // Alphas leave the surface in all directions, and a slanted one has the longer path (d + window) / c. The function gives the integral of
+  // alphaTrans over the cosine from 0 to c; at c = 1 it is the share of the 2 pi emission of a large area that gets through.
+  function alphaSlant(E, d, tw) {
+    const n = 800, tab = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) { const c = (i + 0.5) / n; tab[i + 1] = tab[i] + alphaTrans(E, d / c, tw / c) / n; }
+    return c => { const x = clamp(c, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)); return tab[i] + (x - i) * (tab[i + 1] - tab[i]); };
+  }
+  // Beta: exponential transmission with mu = ln(100) / R_max (the 1% rule), air path and window. The rule is taken from absorption curves
+  // measured with betas of all directions, so the slant is in it already.
   function betaTrans(emax, d, tw) {
     const Rmax = csdaGcm2('aluminium', emax) * 1.0, mu = Math.log(100) / Rmax;      // cm2/g, from the program's own electron range table
     const air = d * 1.2e-3;                                                          // g/cm2 of air
@@ -368,7 +404,7 @@
   // Instrument efficiency eps_i (counts per particle emitted from the surface into 2 pi) for a probe over a patch
   function probeEff(o) {
     const g = geomFactor(o.rs, o.rp, o.d);
-    const tr = o.kind === 'alpha' ? alphaTrans(o.E, o.d, o.tw) : o.kind === 'beta' ? betaTrans(o.E, o.d, o.tw) : 0;
+    const tr = o.kind === 'alpha' ? (g > 0 ? geomFactor(o.rs, o.rp, o.d, alphaSlant(o.E, o.d, o.tw)) / g : 0) : o.kind === 'beta' ? betaTrans(o.E, o.d, o.tw) : 0;
     return { g: g, t: tr, eps: g * tr * (o.pdet === undefined ? 0.95 : o.pdet) };
   }
   // default source efficiencies (typical values of the kind used in surface-monitoring standards; check the standard you work to)
@@ -413,10 +449,15 @@
     hpge: { name: 'HPGe (germanium), 5 cm long, 3 cm radius', key: 'ge', rho: 5.323, L: 5, r: 3, dead: 0.07, shield: 0.1, fwhm: E => Math.sqrt(1 + 5.546 * 0.1 * 0.00296 * E * 1000) , res: 'FWHM from electronic noise (1.0 keV) and charge statistics with a Fano factor of 0.1, typical for coaxial germanium' },
     bgo: { name: 'BGO scintillator, 5 cm long, 2.5 cm radius', key: 'crystal', rho: 7.13, L: 5, r: 2.5, dead: 0, shield: 0.1, fwhm: E => 0.10 * 662 * Math.sqrt(E / 0.662), res: 'FWHM 10% at 662 keV and proportional to the square root of the energy, typical for BGO' }
   };
-  let geMu = null, geCoh = null;
-  // Germanium coherent (Rayleigh) mass cross-section, cm2/g, NIST XCOM element Z = 32, as printed in
-  // validation/runs/2026-12-14/xcom/xcom_elements.txt (columns E in MeV and coh); rows 0.015 to 4 MeV, interpolated log-log.
+  let geMu = null, geTab = null;
+  // Germanium mass cross-sections of the single processes, cm2/g, NIST XCOM element Z = 32, as printed in
+  // validation/runs/2026-12-14/xcom/xcom_elements.txt (columns E in MeV and coh, photo, pair_total); interpolated log-log.
   const GE_COH = '0.015 0.9878;0.02 0.6767;0.03 0.3804;0.04 0.2411;0.05 0.1664;0.06 0.1223;0.08 0.07468;0.1 0.05045;0.15 0.02408;0.2 0.014;0.3 0.006433;0.4 0.003675;0.5 0.002372;0.6 0.001655;0.8 0.0009364;1 0.0006006;1.25 0.0003851;1.5 0.0002676;2 0.0001507;3 0.00006701;4 0.0000377';
+  const GE_PHOTO = '0.015 90.4;0.02 41.44;0.03 13.35;0.04 5.843;0.05 3.044;0.06 1.775;0.08 0.7515;0.1 0.3835;0.15 0.1125;0.2 0.04732;0.3 0.01437;0.4 0.006412;0.5 0.003541;0.6 0.002238;0.8 0.001144;1 0.000712;1.25 0.0004572;1.5 0.0003291;2 0.0002021;3 0.000109;4 0.00007309';
+  const GE_PAIR = '1.022 0.000001;1.1 0.000015;1.25 0.00008899;1.5 0.0004412;2 0.001635;3 0.004471;4 0.007115';     // below 1.25 MeV by hand: a tail to the threshold
+  // Pair production in BGO, cm2/g: the same XCOM list for Bi, Ge and O, weighted 0.671, 0.175 and 0.154 by mass. The engine's own table starts too high.
+  const BGO_PAIR = '1.022 0.000003;1.1 0.00005;1.25 0.0002784;1.5 0.001338;2 0.004095;3 0.009131;4 0.01326';
+  let bgoPair = null;
   function detMu(d, E) {                 // linear attenuation coefficient, 1/cm
     if (d.key === 'ge') {
       if (!geMu) geMu = BL.B.ELEMENT_MU[32].split(';').map(p => p.split(' ').map(Number));
@@ -425,39 +466,100 @@
     return mat(d.key).muRho(E) * d.rho;
   }
   function detFrac(d, E) {               // photoelectric, Compton, pair and coherent shares of the interactions
-    const key = d.key === 'ge' ? 'crystal' : d.key, m = mat(key), x = BL.B.gi(Math.max(E, 0.011)), i = Math.round(x);
-    let pc = m.pC[i], pp = m.pP[i];
-    if (d.key === 'ge') { const k = BL.B.kleinNishina(E) * 6.022e23 * 0.4407; pc = clamp(k / (detMu(d, E) / d.rho), 0, 1); pp = E > 1.022 ? clamp(0.5 * (E - 1.022) / (E + 4) * 0.5, 0, 0.3) : 0; pc = Math.min(pc, 1 - pp); }
-    // coherent scattering is a change of direction, not an absorption: it is not part of pe.
-    // Other detectors: the engine's share pR. Germanium: the engine holds no germanium share for this use, so the share is
-    // the XCOM coherent mass cross-section of Z = 32 over the total mass cross-section used above (GE_COH below).
-    let pr = 0;
-    if (d.key === 'ge') { if (!geCoh) geCoh = GE_COH.split(';').map(p => p.split(' ').map(Number)); pr = Math.min(BL.B.muAt(geCoh, Math.max(E, 0.011)) / (detMu(d, E) / d.rho), Math.max(0, 1 - pc - pp)); }
-    else if (m.pR) pr = Math.min(m.pR[i], Math.max(0, 1 - pc - pp));
+    // Coherent scattering is a change of direction, not an absorption: it is not part of pe.
+    if (d.key === 'ge') {
+      if (!geTab) geTab = [GE_COH, GE_PHOTO, GE_PAIR].map(t => t.split(';').map(p => p.split(' ').map(Number)));
+      const tot = detMu(d, E) / d.rho, Ec = Math.max(E, 0.011), pr = Math.min(1, BL.B.muAt(geTab[0], Ec) / tot), pe = Math.min(1 - pr, E < 0.0111 ? 1 : BL.B.muAt(geTab[1], Ec) / tot), pp = E > 1.022 ? BL.B.muAt(geTab[2], E) / tot : 0;
+      return { pe: pe, pc: Math.max(0, 1 - pe - pp - pr), pp: pp, pr: pr };
+    }
+    if (!bgoPair) bgoPair = BGO_PAIR.split(';').map(p => p.split(' ').map(Number));
+    const m = mat(d.key), i = Math.round(BL.B.gi(Math.max(E, 0.011))), pc = m.pC[i], pp = E <= 1.022 ? 0 : d.key === 'crystal' ? BL.B.muAt(bgoPair, E) / m.muRho(E) : m.pP[i], pr = m.pR ? Math.min(m.pR[i], Math.max(0, 1 - pc - pp)) : 0;
     return { pe: Math.max(0, 1 - pc - pp - pr), pc: pc, pp: pp, pr: pr };
   }
-  const chord = d => 2 * d.r * d.L / (d.r + d.L);
+  // What can leave energy: attenuation without coherent scattering, and the shares of the three processes in it
+  function absorb(d, E) { const f = detFrac(d, E), q = Math.max(1e-9, 1 - f.pr); return { mu: detMu(d, E) * q, pe: f.pe / q, pc: f.pc / q, pp: f.pp / q }; }
+  // The way out of the cylinder from a point (x, 0, z) in the direction with cosine c to the axis and azimuth f
+  function wayOut(d, x, z, c, f) {
+    const s = Math.sqrt(Math.max(0, 1 - c * c)), b = x * Math.cos(f), side = s > 1e-9 ? (-b + Math.sqrt(Math.max(0, b * b + d.r * d.r - x * x))) / s : 1e9;
+    return Math.min(side, c > 1e-9 ? (d.L - z) / c : c < -1e-9 ? z / -c : 1e9);
+  }
+  // Chance that a photon born inside the crystal interacts there: the mean over 600 places and directions, both spread evenly
+  function inside(d, mu) {
+    if (!d.ways) { const h = (i, b) => { let q = 0, g = 1 / b; while (i) { q += g * (i % b); i = Math.floor(i / b); g /= b; } return q; }; d.ways = []; for (let i = 1; i <= 600; i++) d.ways.push(wayOut(d, d.r * Math.sqrt(h(i, 2)), d.L * h(i, 3), 2 * h(i, 5) - 1, Math.PI * h(i, 7))); }
+    let s = 0; for (const l of d.ways) s += 1 - Math.exp(-mu * l); return s / d.ways.length;
+  }
+  // Chance that a photon of a point source on the axis at dist (cm) that strikes the face interacts: the mean over the directions; no dist: a parallel beam
+  function hitShare(d, mu, dist) {
+    if (!(dist > 0)) return 1 - Math.exp(-mu * d.L);
+    const c0 = dist / Math.sqrt(dist * dist + d.r * d.r), n = 60; let s = 0;
+    for (let i = 0; i < n; i++) { const c = c0 + (1 - c0) * (i + 0.5) / n, x = dist * Math.sqrt(1 - c * c) / c; s += 1 - Math.exp(-mu * wayOut(d, Math.min(x, d.r), 0, c, 0)); }
+    return s / n;
+  }
   // KN shape: dsigma/d(eps), eps = scattered photon energy / E
   const knShape = (eps, k) => { const c = 1 - (1 / eps - 1) / k; return eps + 1 / eps - (1 - c * c); };
-  // Response of a detector to one photon of energy E that strikes it: { full, single, double, cont: function(T) }
-  function lineResponse(d, E) {
-    const mu = detMu(d, E), Pint = 1 - Math.exp(-mu * d.L), fr = detFrac(d, E), k = E / 0.511, ell = chord(d);
-    const eMin = 1 / (1 + 2 * k), n = 60, eps = [], wk = [];
-    let norm = 0;
-    for (let i = 0; i < n; i++) { const e = eMin + (1 - eMin) * (i + 0.5) / n; eps.push(e); const w = knShape(e, k); wk.push(w); norm += w; }
-    let qAvg = 0; const qs = [];
-    for (let i = 0; i < n; i++) {
-      const Es = E * eps[i], f2 = detFrac(d, Math.max(Es, 0.011)), q = (1 - Math.exp(-detMu(d, Es) * ell)) * f2.pe;
-      qs.push(q); qAvg += q * wk[i] / norm;
+  // Deposits of a photon that has interacted inside the crystal, for photon energies on a grid of DEP_H, from low to high: a scattered photon
+  // has less energy than its parent, so its own deposits are known already. Any number of scatters is followed; each photon sees the
+  // average way out from inside the crystal. full: share that leaves everything. part[t]: share that leaves t steps and loses the rest. p: chance to interact.
+  const DEP_H = 0.005, DEP_N = 560;                                          // MeV; up to 2.8 MeV
+  function deposits(d) {
+    if (d.dep) return d.dep;
+    const p = new Float64Array(DEP_N + 1), full = new Float64Array(DEP_N + 1), part = [new Float64Array(1)], D = { p: p, full: full, part: part };
+    for (let i = 1; i <= DEP_N; i++) {
+      const E = i * DEP_H, a = absorb(d, E), k = E / 0.511, j0 = Math.max(1, Math.ceil(i / (1 + 2 * k))), out = new Float64Array(i + 1), w = [];
+      let norm = 0, f = 0, same = 0;
+      p[i] = inside(d, a.mu);
+      for (let j = j0; j <= i; j++) { const v = knShape(j / i, k); w.push(v); norm += v; }
+      for (let j = j0; j <= i; j++) {
+        const q = a.pc * w[j - j0] / norm;
+        if (j === i) { out[0] += q * (1 - p[i]); same = q * p[i]; continue; }          // next to no energy lost: the same photon goes on
+        out[i - j] += q * (1 - p[j]); f += q * p[j] * full[j];
+        const u = part[j], g = q * p[j]; for (let t = 0; t < j; t++) out[i - j + t] += g * u[t];
+      }
+      if (a.pp > 0) { const b = pairEnds(D, E, a.pp); f += b.full; for (const [T, v] of b.rest) out[Math.min(i - 1, Math.round(T / DEP_H))] += v; }
+      full[i] = (a.pe + f) / (1 - same); for (let t = 0; t < i; t++) out[t] /= 1 - same;
+      part.push(out);
     }
-    const eEsc = Math.exp(-detMu(d, 0.511) * ell);
-    const fullE = fr.pe + fr.pc * qAvg + fr.pp * (1 - eEsc) * (1 - eEsc), sgl = fr.pp * 2 * eEsc * (1 - eEsc), dbl = fr.pp * eEsc * eEsc;
-    const qOf = e => { const Es = E * e, f2 = detFrac(d, Math.max(Es, 0.011)); return (1 - Math.exp(-detMu(d, Es) * ell)) * f2.pe; };
-    return { Pint: Pint, full: fullE, single: sgl, double: dbl, qOf: qOf, qAvg: qAvg, pe: fr.pe, pc: fr.pc, pp: fr.pp };
+    return (d.dep = D);
+  }
+  // Pair production: the kinetic energy stays, and each of the two 511 keV photons is absorbed, scattered and lost, or gone
+  function pairEnds(D, E, pp) {
+    const j = Math.round(0.511 / DEP_H), A = D.p[j] * D.full[j], G = 1 - D.p[j], T0 = E - 1.022, rest = [[T0 + 0.511, 2 * pp * A * G], [T0, pp * G * G]], u = D.part[j];
+    for (let t = 0; t < j; t++) { const v = D.p[j] * u[t]; if (v > 0) { rest.push([T0 + t * DEP_H, 2 * pp * v * (1 - A)]); rest.push([T0 + 0.511 + t * DEP_H, 2 * pp * v * A]); } }
+    return { full: pp * A * A, rest: rest, single: 2 * pp * A * G, double: pp * G * G };
+  }
+  const onGrid = (a, E) => { const x = clamp(E / DEP_H, 1, DEP_N - 1), i = Math.floor(x); return a[i] + (x - i) * (a[i + 1] - a[i]); };
+  // Chance that the photon of the first scatter, with the share e of the energy, leaves at once. It is followed from where the beam (taken as
+  // parallel) interacts, in the direction that belongs to e: scattered back it has a short way out of the face, scattered forward a long one.
+  function firstEscape(d, E, mu, eMin, k) {
+    const n = 32, tab = new Float64Array(n + 1), nz = 8, top = 1 - Math.exp(-mu * d.L);
+    for (let i = 0; i <= n; i++) {
+      const e = eMin + (1 - eMin) * i / n, c = clamp(1 - (1 / e - 1) / k, -1, 1), m = absorb(d, Math.max(E * e, 0.011)).mu; let s = 0;
+      for (let a = 0; a < nz; a++) { const z = -Math.log(1 - top * (a + 0.5) / nz) / mu; for (let b = 0; b < 5; b++) for (let q = 0; q < 5; q++) s += Math.exp(-m * wayOut(d, d.r * Math.sqrt((b + 0.5) / 5), z, c, Math.PI * (q + 0.5) / 5)); }
+      tab[i] = s / (nz * 25);
+    }
+    return e => { const x = clamp((e - eMin) / (1 - eMin) * n, 0, n - 1e-9), i = Math.floor(x); return tab[i] + (x - i) * (tab[i + 1] - tab[i]); };
+  }
+  // Response of a detector to one photon of energy E that strikes its face (point source at dist cm): Pint, the chance that it leaves energy, and for those that do
+  // full, single and double (the peak and the two escape peaks), gone(e) (chance that the photon scattered to e E leaves at once; the
+  // Compton continuum of one scatter) and more[t] (all other deposits, in steps of DEP_H). They add up to one.
+  function lineResponse(d, E, dist) {
+    const D = deposits(d), a = absorb(d, E), k = E / 0.511, eMin = 1 / (1 + 2 * k), n = 240, more = new Float64Array(Math.ceil(E / DEP_H) + 2), gone = firstEscape(d, E, a.mu, eMin, k);
+    const put = (T, v) => { const x = Math.max(0, T / DEP_H), i = Math.min(more.length - 2, Math.floor(x)), f = Math.min(1, x - i); more[i] += v * (1 - f); more[i + 1] += v * f; };
+    let norm = 0, fullC = 0, one = 0; const w = [];
+    for (let i = 0; i < n; i++) { const v = knShape(eMin + (1 - eMin) * (i + 0.5) / n, k); w.push(v); norm += v; }
+    for (let i = 0; i < n; i++) {
+      const e = eMin + (1 - eMin) * (i + 0.5) / n, Es = E * e, q = a.pc * w[i] / norm, p = 1 - gone(e), j = clamp(Math.round(Es / DEP_H), 1, DEP_N), u = D.part[j], F = onGrid(D.full, Es);
+      let su = 0; for (let t = 0; t < j; t++) su += u[t];
+      one += q * (1 - p); fullC += q * p * F;
+      if (su > 0) for (let t = 0; t < j; t++) if (u[t] > 0) put(E - Es + Math.min(t * DEP_H, Es), q * p * (1 - F) * u[t] / su);
+    }
+    const b = a.pp > 0 ? pairEnds(D, E, a.pp) : null;
+    if (b) for (const [T, v] of b.rest.slice(2)) put(T, v);
+    return { Pint: hitShare(d, a.mu, dist), full: a.pe + fullC + (b ? b.full : 0), single: b ? b.single : 0, double: b ? b.double : 0, gone: gone, one: one, more: more, pe: a.pe, pc: a.pc, pp: a.pp };
   }
   // full-energy peak efficiency: counts in the photopeak per photon emitted by a point source on the axis at distance dist (cm)
   function peakEff(d, E, dist) {
-    const G = 0.5 * (1 - dist / Math.sqrt(dist * dist + d.r * d.r)), lr = lineResponse(d, E);
+    const G = 0.5 * (1 - dist / Math.sqrt(dist * dist + d.r * d.r)), lr = lineResponse(d, E, dist);
     const dead = Math.exp(-(d.key === 'ge' ? BL.B.muAt(geMu || (detMu(d, 1), geMu), E) * d.rho * d.dead : 0)), shield = Math.exp(-mu1('aluminium', E) * (d.shield || 0));
     return G * lr.Pint * lr.full * dead * shield;
   }
@@ -472,37 +574,53 @@
       const c0 = (E * 1000 - off) / gain, lo = Math.max(0, Math.floor(c0 - 5 * sg)), hi = Math.min(nch - 1, Math.ceil(c0 + 5 * sg));
       for (let c = lo; c <= hi; c++) { const a = (c - 0.5 - c0) / sg, b = (c + 0.5 - c0) / sg; cts[c] += area * 0.5 * (erfc(a / Math.SQRT2) - erfc(b / Math.SQRT2)); }
     };
-    const addCont = (E, lr, per) => {
-      // Compton continuum: the Klein-Nishina shape in deposited energy T, evaluated channel by channel, then smeared by the
-      // resolution at the Compton edge. lr.pcWeight(T) is the share of the Compton events that leave only T behind.
-      const k = E / 0.511, Tmax = E * 2 * k / (1 + 2 * k), tmp = new Float64Array(nch);
-      let tot = 0, norm = 0;
-      const nn = 400; for (let i = 0; i < nn; i++) { const e = 1 / (1 + 2 * k) + (1 - 1 / (1 + 2 * k)) * (i + 0.5) / nn; norm += knShape(e, k); }
-      const dE = gain / 1000;
-      for (let c = 0; c < nch; c++) {
-        const T = (c * gain + off) / 1000 + dE / 2; if (T <= 0 || T >= Tmax * 1.001) continue;
-        const e = 1 - T / E; if (e < 1 / (1 + 2 * k)) continue;
-        const dens = knShape(e, k) / norm * (1 - lr.qOf(e)) * dE / ((1 - 1 / (1 + 2 * k)) * E);     // probability per channel
-        tmp[c] = dens * lr.pc * per; tot += tmp[c];
-      }
-      const sg = Math.max(0.5, d.fwhm(Math.max(Tmax, 0.02)) / gain / 2.3548), r = Math.ceil(4 * sg), ker = [];
-      let ks = 0; for (let j = -r; j <= r; j++) { const g = Math.exp(-0.5 * j * j / (sg * sg)); ker.push(g); ks += g; }
+    const kers = new Array(nch);
+    const spread = (tmp, a, b, v) => {                                                                                 // v counts evenly between the energies a and b (MeV)
+      const xa = (a * 1000 - off) / gain + 0.5, xb = Math.max(xa + 1e-6, (b * 1000 - off) / gain + 0.5);
+      for (let c = Math.max(0, Math.floor(xa)); c <= Math.min(nch - 1, Math.floor(xb)); c++) tmp[c] += v * Math.max(0, Math.min(xb, c + 1) - Math.max(xa, c)) / (xb - xa);
+    };
+    const smear = tmp => {                                                                                             // each channel by the resolution at its own energy; nothing falls below zero energy: it is folded back
+      const zero = -off / gain;
       for (let c = 0; c < nch; c++) {
         if (!tmp[c]) continue;
-        for (let j = -r; j <= r; j++) { const cc = c + j; if (cc >= 0 && cc < nch) cts[cc] += tmp[c] * ker[j + r] / ks; }
+        let K = kers[c];
+        if (!K) { const sg = Math.max(0.5, d.fwhm(Math.max(E_of(c), 0)) / gain / 2.3548), r = Math.ceil(4 * sg); let ks = 0; K = kers[c] = []; for (let j = 0; j <= r; j++) { K.push(Math.exp(-0.5 * j * j / (sg * sg))); ks += j ? 2 * K[j] : K[j]; } for (let j = 0; j <= r; j++) K[j] /= ks; }
+        for (let j = 1 - K.length; j < K.length; j++) { let cc = c + j; if (cc < zero) cc = Math.round(2 * zero - cc); if (cc >= 0 && cc < nch) cts[cc] += tmp[c] * K[Math.abs(j)]; }
       }
+    };
+    const addCont = (E, lr, per, back) => {
+      // Continuum, channel by channel: one Compton scatter whose photon escapes (the Klein-Nishina density in the deposited energy T,
+      // times the chance of escape), the deposits after more scatters and the photons that come back from the surroundings; then smeared.
+      const k = E / 0.511, eMin = 1 / (1 + 2 * k), Tmax = E * (1 - eMin), tmp = new Float64Array(nch), dE = gain / 1000, nn = 400;
+      let mean = 0; for (let i = 0; i < nn; i++) mean += knShape(eMin + (1 - eMin) * (i + 0.5) / nn, k) / nn;
+      for (let c = 0; c < nch; c++) {
+        const T = E_of(c), lo = Math.max(0, T - dE / 2), hi = Math.min(Tmax, T + dE / 2); if (hi <= lo) continue;
+        const e = 1 - (lo + hi) / 2 / E;
+        tmp[c] = per * lr.pc * knShape(e, k) / mean * (hi - lo) / Tmax * lr.gone(e);                                   // probability density in T is KN / (mean Tmax)
+      }
+      for (let i = 0; i + 1 < lr.more.length; i++) for (let j = 0; j < 5; j++) {                                          // between two points of the grid along a straight line: steps would look like weak peaks
+        const f = (j + 0.5) / 5, v = ((i ? 1 : 2) * lr.more[i] * (1 - f) + lr.more[i + 1] * f) / 5;
+        if (v > 0) spread(tmp, Math.min(E, (i + j / 5) * DEP_H), Math.min(E, (i + (j + 1) / 5) * DEP_H), per * v);
+      }
+      if (back > 0) {
+        // Photons that come back from the surroundings: most of them through about 180 degrees, fewer and fewer up to 90 degrees, where
+        // the surroundings of a source in front of the crystal end. Their share is typical, not computed.
+        const m = 60, ws = []; let wn = 0;
+        for (let i = 0; i < m; i++) { const a = -1 + i / m, c = a + 0.5 / m, e = 1 / (1 + k * (1 - c)), w = e * e * knShape(e, k) * (1 - (1 + c) * (1 + c)); ws.push([E / (1 + k * (1 - a)), E / (1 + k * (1 - a - 1 / m)), w]); wn += w; }
+        for (const [a, b, w] of ws) spread(tmp, a, b, back * w / wn);
+      }
+      smear(tmp);
     };
     for (const s of o.src || []) {
       const nuc = NUC[s.id]; if (!nuc) continue;
       for (const l of nuc.lines) {
-        const E = l[0], G = 0.5 * (1 - dist / Math.sqrt(dist * dist + d.r * d.r)), lr = lineResponse(d, E);
+        const E = l[0], G = 0.5 * (1 - dist / Math.sqrt(dist * dist + d.r * d.r)), lr = lineResponse(d, E, dist);
         const emitted = s.A * 1000 * t * l[1] * G;
         const dead = d.key === 'ge' ? Math.exp(-detMu(d, E) / d.rho * d.rho * d.dead) : 1, sh = Math.exp(-mu1('aluminium', E) * (d.shield || 0));
         const hit = emitted * lr.Pint * dead * sh;
         addGauss(E, hit * lr.full);
         if (E > 1.022) { addGauss(E - 0.511, hit * lr.single); addGauss(E - 1.022, hit * lr.double); }
-        addCont(E, lr, hit);
-        if (E > 0.25 && o.bscat !== 0) { const Eb = E / (1 + 2 * E / 0.511), per = hit * lr.pc * (o.bscat === undefined ? 0.025 : o.bscat) * 0.5; addGauss(Eb, per); }
+        addCont(E, lr, hit, E > 0.25 && o.bscat !== 0 ? hit * lr.pc * (o.bscat === undefined ? 0.025 : o.bscat) * 0.5 : 0);
         peaks.push({ id: s.id, E: E, area: hit * lr.full, y: l[1] });
       }
     }
@@ -533,50 +651,147 @@
     const sd = Math.sqrt(Math.max(gross, 1) + Math.max(vb, 0));
     return { net: net, gross: gross, bg: bg, sd: sd, sig: net / sd, w: w };
   }
+  // Width of the strongest peak of a spectrum at half its height above the counts beside it, as a function of the channel
+  function ownWidth(y) {
+    let top = null;
+    for (const w of [2, 5, 10, 20]) for (let c = 3 * w; c < y.length - 3 * w; c++) { const p = peakAt(y, c, w); if (p && p.net > 0 && (!top || p.sig > top.sig)) top = Object.assign({ c: c }, p); }
+    if (!top) return () => 1;
+    let m = top.c; for (let i = top.c - top.w; i <= top.c + top.w; i++) if (y[i] > y[m]) m = i;
+    const half = (y[m] + top.bg / (2 * top.w + 1)) / 2; let a = m, b = m; while (a > 0 && y[a - 1] > half) a--; while (b < y.length - 1 && y[b + 1] > half) b++;
+    return c => (b - a + 1) * Math.sqrt(Math.max(c, 0) / m);
+  }
+  // Net area of the channels a to b, with the counts under it from the nearest channels on each side for which free(channel) holds
+  function areaBeside(y, a, b, free) {
+    const want = Math.max(4, b - a), side = (i, step) => { let s = 0, n = 0, x = 0; for (let k = 0; k < 60 && n < want && i > 0 && i < y.length - 1; k++, i += step) if (free(i)) { s += y[i]; x += i; n++; } return { m: n ? s / n : 0, x: n ? x / n : i, n: n }; };
+    const L = side(a - 1, -1), R = side(b + 1, 1), n = b - a + 1, gross = windowSum(y, a, b), g = ((a + b) / 2 - L.x) / (R.x - L.x), bg = n * (L.m * (1 - g) + R.m * g);
+    const net = gross - bg, unc = Math.sqrt(Math.max(gross, 1) + n * n * ((1 - g) * (1 - g) * L.m / Math.max(1, L.n) + g * g * R.m / Math.max(1, R.n)));
+    return { net: net, unc: unc, sig: net / unc };
+  }
   function findPeaks(y, o) {
-    const q = o || {}, thr = q.sig === undefined ? 4 : q.sig, widths = q.widths || [2, 3, 5, 7, 10, 14, 20], best = new Array(y.length).fill(null);
+    // Windows no wider than a peak can be: q.fwhm(channel) is the resolution in channels; without it, that of the strongest peak,
+    // growing as the square root of the channel. A wide window would take a Compton edge for a peak.
+    const q = o || {}, thr = q.sig === undefined ? 4 : q.sig, widths = q.widths || [1, 2, 3, 5, 7, 10, 14, 20], best = new Array(y.length).fill(null), res = q.fwhm || ownWidth(y);
+    // A window centred between two peaks holds both and would beat either one: no peak stands where the counts rise clearly to both sides.
+    const near = (i, c) => { const s = Math.round(0.2 * res(c)); return windowSum(y, i - s, i + s); }, above = (h, m) => h > 1.3 * m && h - m > 4 * Math.sqrt(h + m);
+    const valley = (c, w) => { let l = 0, r = 0; for (let i = 1; i <= w; i++) { l = Math.max(l, near(c - i, c)); r = Math.max(r, near(c + i, c)); } return above(Math.min(l, r), near(c, c)); };
+    const dip = (a, b) => { a = Math.round(a); b = Math.round(b); let m = Infinity; for (let i = Math.min(a, b) + 1; i < Math.max(a, b); i++) m = Math.min(m, near(i, a)); return above(Math.min(near(a, a), near(b, a)), m); };
     for (let c = 4; c < y.length - 4; c++) for (const w of widths) {
-      if (c < 3 * w || c > y.length - 3 * w - 1) continue;
-      const p = peakAt(y, c, w); if (p && p.net > 0 && (!best[c] || p.sig > best[c].sig)) best[c] = p;
+      if (c < 3 * w || c > y.length - 3 * w - 1 || (w > 2 && w > 1.3 * res(c)) || (w < 2 && res(c) > 1)) continue;
+      const p = peakAt(y, c, w); if (p && p.net > 0 && (!best[c] || p.sig > best[c].sig) && !(p.sig >= thr && valley(c, w))) best[c] = p;
     }
+    const tip = c => { let m = c; for (let i = c - best[c].w; i <= c + best[c].w; i++) if (near(i, c) > near(m, c)) m = i; return m; };      // the highest place of the window that is best at c
     const cand = [];
     for (let c = 0; c < y.length; c++) if (best[c] && best[c].sig >= thr) {
       const w = best[c].w; let isMax = true;
-      for (let k = Math.max(0, c - w); k <= Math.min(y.length - 1, c + w); k++) if (best[k] && best[k].sig > best[c].sig) { isMax = false; break; }
+      for (let k = Math.max(0, c - w); k <= Math.min(y.length - 1, c + w); k++) if (best[k] && best[k].sig > best[c].sig && !dip(tip(c), tip(k))) { isMax = false; break; }
       if (isMax) cand.push({ c: c, p: best[c] });
     }
     const out = [];
+    cand.sort((a, b) => b.p.sig - a.p.sig);                                    // of two candidates on one peak the more significant one stays
     for (const k of cand) {
-      if (out.length && k.c - out[out.length - 1].c0 < 2 * Math.max(k.p.w, out[out.length - 1].w)) continue;
       const w = k.p.w, p = k.p;
-      // refine: centroid and width from the net counts above the straight-line background
+      // refine: width from the net counts above the straight-line background; centroid from the top of the peak only (a bit more than half
+      // its width to each side, moved until it stays), so that a neighbour in the foot of the peak does not pull it away
       const bgl = windowSum(y, k.c - 2 * w, k.c - w - 1) / Math.max(1, Math.min(w, k.c - w) + 0), bgr = windowSum(y, k.c + w + 1, k.c + 2 * w) / Math.max(1, w);
+      const net = i => Math.max(0, y[i] - bgl - (bgr - bgl) * clamp((i - (k.c - w)) / (2 * w), 0, 1));
       let s = 0, sx = 0, sxx = 0;
-      for (let i = k.c - w; i <= k.c + w; i++) { const bg = bgl + (bgr - bgl) * (i - (k.c - w)) / (2 * w), v = Math.max(0, y[i] - bg); s += v; sx += v * i; sxx += v * i * i; }
-      const cen = s > 0 ? sx / s : k.c, var_ = s > 0 ? sxx / s - cen * cen : 0;
-      out.push({ c0: k.c, centroid: cen, fwhm: 2.3548 * Math.sqrt(Math.max(var_, 0.25)), net: p.net, unc: p.sd, sig: p.sig, w: w });
+      for (let i = k.c - w; i <= k.c + w; i++) { const v = net(i); s += v; sx += v * i; sxx += v * i * i; }
+      const cen = s > 0 ? sx / s : k.c, var_ = s > 0 ? sxx / s - cen * cen : 0, fw = 2.3548 * Math.sqrt(Math.max(var_, 0.25)), one = res(k.c);
+      if (p.sig < 10 && (fw > 1.3 * Math.max(2, one) || w < 0.5 * one)) continue;      // weak, and wider or narrower than a peak is: a bend of the continuum
+      let top = cen; const half = Math.min(w, Math.max(2, Math.round(0.6 * one)));
+      for (let n = 0; n < 6 && s > 0; n++) { const m = clamp(Math.round(top), k.c - w, k.c + w); let a = 0, b = 0; for (let i = Math.max(0, m - half); i <= Math.min(y.length - 1, m + half); i++) { a += net(i); b += net(i) * i; } if (!(a > 0)) break; const was = top; top = b / a; if (Math.abs(top - was) < 0.02) break; }
+      // the same peak again, found from its side: at the same top, or close by with no dip between the two
+      if (out.some(q => Math.abs(top - q.centroid) < Math.max(1.5, 0.7 * one) || (Math.abs(k.c - q.c0) < Math.max(w + 1, q.w + 1, 1.4 * res(Math.max(k.c, q.c0))) && !dip(top, q.centroid)))) continue;
+      out.push({ c0: k.c, centroid: top, fwhm: fw, net: p.net, unc: p.sd, sig: p.sig, w: w, bend: p.net < (one > 3 ? 0.1 : 0) * p.bg || (p.net < 0.2 * p.bg && fw > 1.3 * Math.max(2, one)) });      // bend: low and wide (with broad peaks: low), as likely a bend of the continuum as a line
     }
-    return out;
+    // Where a neighbour stands in the channels beside a peak, they are no background: take the area again beside it.
+    const half = p => Math.max(1.5, 1.3 * res(p.centroid) + 0.5);
+    const kept = out.map(p => {
+      const others = out.filter(q => q !== p), c = p.centroid;
+      if (!others.some(q => Math.abs(q.centroid - p.c0) < 3 * p.w + half(q))) return p;
+      const mid = side => others.filter(q => (q.centroid - c) * side > 0).reduce((a, q) => Math.min(a, Math.abs(q.centroid - c) / 2), half(p));      // two windows that would overlap meet half way
+      const k = areaBeside(y, Math.ceil(c - mid(-1)), Math.floor(c + mid(1)), i => out.every(q => Math.abs(i - q.centroid) > half(q)));
+      return Object.assign({}, p, { net: k.net, unc: k.unc, sig: k.sig });
+    });
+    return kept.filter(p => p.sig >= thr).sort((a, b) => a.centroid - b.centroid);
   }
+  const resOf = run => c => run.det.fwhm(Math.max(0.01, (c * run.gain + run.off) / 1000)) / run.gain;      // resolution of a simulated detector, in channels
   const energyOf = (ch, cal) => (ch * cal.gain + cal.off) / 1000;
   // two-point energy calibration from channels and energies
   const calFrom = (c1, E1, c2, E2) => ({ gain: (E2 - E1) * 1000 / (c2 - c1), off: E1 * 1000 - (E2 - E1) * 1000 / (c2 - c1) * c1 });
-  // identify peaks against the library: lines of NUC (and background) within a tolerance (MeV)
+  // identify peaks against the library: lines of NUC (and background) within a tolerance, tolKeV (a number, or a function of the energy in
+  // MeV) + 0.15 %. A nuclide is named only when its strongest line and every line at least half as strong are there, and a bend of the
+  // continuum is not named. A peak with less than
+  // a quarter of the counts of another one, at an energy where that one makes an escape peak, a Compton edge or a backscatter peak, gets
+  // that note, also next to a name: the energy alone cannot tell the two apart. So does a name that rests on peaks below 6 sigma only,
+  // beside a peak of something else with more than four times the counts.
   function identify(peaks, cal, tolKeV) {
-    const lib = [];
+    const lib = [], at = p => energyOf(p.centroid, cal), tolOf = E => (tolKeV === undefined ? 3 : typeof tolKeV === 'function' ? tolKeV(E) : tolKeV) / 1000 + 0.0015 * E;
     for (const id of Object.keys(NUC)) for (const l of NUC[id].lines) lib.push({ id: id, E: l[0], y: l[1] });
     for (const l of BGLINES) lib.push({ id: 'bg', E: l[0], y: 0 });
-    return peaks.map(p => {
-      const E = energyOf(p.centroid, cal), tol = (tolKeV === undefined ? 3 : tolKeV) / 1000 + 0.0015 * E;
-      const m = lib.filter(l => Math.abs(l.E - E) <= tol).sort((a, b) => Math.abs(a.E - E) - Math.abs(b.E - E));
-      let note = '';
-      for (const l of lib) {
-        if (l.E > 1.1 && Math.abs(l.E - 0.511 - E) <= tol) note = 'single-escape peak of the ' + (l.E * 1000).toFixed(0) + ' keV line';
-        else if (l.E > 1.6 && Math.abs(l.E - 1.022 - E) <= tol) note = 'double-escape peak of the ' + (l.E * 1000).toFixed(0) + ' keV line';
+    const covered = E => peaks.some(p => Math.abs(at(p) - E) <= Math.max(tolOf(E), 0.0006 * (p.fwhm || 0) * cal.gain));
+    const there = {}; for (const id of Object.keys(NUC)) { const top = Math.max(...NUC[id].lines.map(l => l[1])); there[id] = NUC[id].lines.every(l => l[1] < 0.5 * top || covered(l[0])); }
+    const known = lib.filter(x => x.id === 'bg' || there[x.id]);
+    const lineOf = p => { const E = at(p), l = known.reduce((a, x) => (!a || Math.abs(x.E - E) < Math.abs(a.E - E) ? x : a), null); return l && Math.abs(l.E - E) <= tolOf(E) ? l.E : E; };
+    const made = new Set(), out = new Map();                                   // strongest first: a peak that another one makes cannot be the source of a third
+    for (const p of peaks.slice().sort((a, b) => b.net - a.net)) {
+      const E = at(p), tol = tolOf(E), fw = 0.001 * (p.fwhm || 0) * cal.gain;
+      const beside = peaks.some(q => q.net > 4 * p.net && Math.abs(at(q) - E) < 0.0025 * (q.fwhm || 0) * cal.gain);      // in the foot of a much stronger peak its place is less certain
+      const m = p.bend ? [] : known.filter(l => Math.abs(l.E - E) <= (beside ? 2 : 1) * tol).sort((a, b) => Math.abs(a.E - E) - Math.abs(b.E - E));
+      let note = '', best = Infinity;                                          // of several such readings the nearest; an escape peak before the others
+      for (const q of peaks) {
+        if (!(q.net > 4 * p.net) || made.has(q)) continue;
+        const Q = lineOf(q), k = Q / 0.511, edge = Q * 2 * k / (1 + 2 * k), low = Q / (1 + 2 * k);
+        const say = (off, s) => { if (off < best) { best = off; note = s + ' of the ' + (Q * 1000).toFixed(0) + ' keV line'; } };
+        if (Q > 1.1 && Math.abs(Q - 0.511 - E) <= tol) say(0, 'single-escape peak');
+        if (Q > 1.1 && Math.abs(Q - 1.022 - E) <= tol) say(0, 'double-escape peak');
+        if (E < edge + tol && E > edge - tol - 1.2 * fw) say(1 + Math.abs(E - edge + 0.5 * fw), 'possible Compton edge');
+        if (Q > 0.25 && E > low - tol && E < Q / (1 + 1.34 * k) + tol) say(1 + Math.abs(E - low), 'possible backscatter peak');
       }
-      if (!m.length && E > 0.12 && E < 0.26) note = note || 'possible backscatter peak (about 180 degree scatter in the surroundings)';
-      return Object.assign({ E: E, matches: m.slice(0, 3), note: note }, p);
-    });
+      if (note) made.add(p);
+      else if (m.length && p.sig < 6 && !m.some(l => l.id === 'bg' || peaks.some(q => (q.sig >= 6) && NUC[l.id].lines.some(x => Math.abs(x[0] - at(q)) <= tolOf(x[0])))) && peaks.some(q => q.net > 4 * p.net)) note = 'a chance bump (weak)';
+      out.set(p, Object.assign({ E: E, matches: m.slice(0, 3), note: note }, p));
+    }
+    return peaks.map(p => out.get(p));
+  }
+  // The words of the table: the library lines, and the other reading of the same energy where there is one
+  const readingOf = p => [p.matches.map(m => (m.id === 'bg' ? 'background line' : NUC[m.id].short) + ' ' + (m.E * 1000).toFixed(0)).join('; '), p.note].filter(Boolean).join('; or ') || 'none';
+  // One acquisition of the spectrum page, from the values on the page. A scintillator's peaks are broad and pull at each other, so its
+  // tolerance grows with their width.
+  const tolBroad = fwhm => E => Math.max(3, 0.2 * fwhm(E));                    // fwhm(E) in keV
+  function pagePeaks(o) {
+    const run = spectrumRun({ det: o.det, src: o.ids.map(id => ({ id: id, A: o.A })), t: o.t, dist: o.dist, gain: o.gain, bg: o.bg, seed: o.seed, nch: 1024 });
+    return { run: run, peaks: identify(findPeaks(run.counts, { fwhm: resOf(run) }), { gain: run.gain, off: run.off }, o.det === 'bgo' ? tolBroad(run.det.fwhm) : 3) };
+  }
+  // The same for a spectrum that was loaded: the width comes from its strongest peak. cal: { gain, off }
+  function ownPeaks(counts, cal, sig) {
+    const w = ownWidth(counts);
+    return identify(findPeaks(counts, { sig: sig, fwhm: w }), cal, tolBroad(E => w((E * 1000 - cal.off) / cal.gain) * cal.gain));
+  }
+  // Net area at a line of known energy: windows of the detector's resolution, and beside them the counts under the peak from the nearest
+  // channels that hold no other line of the sample. lines: the energies (MeV) of all its lines.
+  function lineArea(run, E, lines) {
+    const at = e => (e * 1000 - run.off) / run.gain, half = e => Math.max(1.5, 1.3 * run.det.fwhm(e) / run.gain + 0.5), c = at(E), w = half(E);
+    return areaBeside(run.counts, Math.ceil(c - w), Math.floor(c + w), i => lines.every(e => Math.abs(i - at(e)) > half(e)));
+  }
+  // The efficiency page, from the values on it: calibration points and curve of the mixed source, and the activity of the unknown from its
+  // strongest line. All lines are known here, so the areas come from lineArea.
+  const EFF_CAL = ['ba133', 'cs137', 'co60', 'am241'];
+  function effCalib(o) {
+    const get = (src, seed) => spectrumRun({ det: 'hpge', src: src, t: o.t, dist: o.dist, gain: 2, bg: false, seed: seed, nch: 1024 }), all = ids => [].concat(...ids.map(id => NUC[id].lines.map(l => l[0])));
+    const run = get(EFF_CAL.map(id => ({ id: id, A: o.A })), o.seed), es = all(EFF_CAL), pts = [];
+    for (const id of EFF_CAL) for (const l of NUC[id].lines) {
+      if (l[1] < 0.05) continue;
+      const k = lineArea(run, l[0], es); if (!(k.sig >= 6)) continue;
+      pts.push({ E: l[0], y: l[1], net: k.net, eff: k.net / (o.A * 1000 * o.t * l[1]), u: k.unc / k.net });
+    }
+    pts.sort((a, b) => a.E - b.E);
+    const coef = pts.length >= 3 ? polyFitW(pts.map(p => Math.log(p.E)), pts.map(p => Math.log(p.eff)), pts.map(p => 1 / Math.pow(p.u, 2)), pts.length >= 7 ? 4 : 2) : null;
+    let rms = null, act = null, dev = null, line = null;
+    if (coef) { for (const p of pts) { p.fit = effCurve(coef, p.E); p.res = (p.eff / p.fit - 1) * 100; } rms = Math.sqrt(pts.reduce((a, p) => a + p.res * p.res, 0) / pts.length); }
+    const un = get([{ id: o.unk, A: o.Aun }], o.seed + 100), top = NUC[o.unk].lines.reduce((a, l) => (l[1] > a[1] ? l : a)), k = lineArea(un, top[0], all([o.unk]));
+    if (coef && k.sig >= 4) { line = top; act = k.net / (o.t * line[1] * effCurve(coef, line[0])) / 1000; dev = (act / o.Aun - 1) * 100; }
+    return { pts: pts, coef: coef, rms: rms, act: act, dev: dev, line: line };
   }
   // efficiency calibration: log-log polynomial of degree 2 by weighted least squares
   function polyFitW(x, y, w, deg) {
@@ -751,7 +966,7 @@
     { id: 'hpfield-hotspot', section: 'hpfield', title: 'Find the hot spot in the room', level: 2, preset: 'walkaround', roles: ['hp', 'dimp'],
       goal: 'On the walk-around survey, take readings and get a hot-spot estimate within 1 m of a hidden source without revealing the sources.',
       steps: ['Take readings round the room', 'Move towards the rising reading', 'Get five readings for the estimate'],
-      hint: 'Look at the trend, not one number. A low-energy source barely registers on a compensated tube: try another instrument.',
+      hint: 'Look at the trend, not one number. The dose rate of a low-energy source is small, and only a bare Geiger-Muller tube makes it look large: try another instrument.',
       learn: 'A systematic search beats wandering: a grid of readings, then a move up the gradient. The reading falls as 1 over the distance squared, so a source is easy to find from the trend even when the noise is large.',
       stars: ['Estimate within 1 m', 'Within 0.5 m', 'Within 0.5 m using 10 readings or fewer'] },
     { id: 'hpfield-mda', section: 'hpfield', title: 'Halve the detection limit, honestly', level: 2, preset: 'currie', roles: ['hp'],
@@ -879,8 +1094,8 @@
     const pg = shell(ctx, {
       title: 'Survey instruments: energy and rate response',
       purpose: 'Choose a survey instrument and see how its reading follows photon energy, dose rate and time, and where it goes wrong.',
-      limits: 'The responses are computed from simple wall, sleeve and crystal models using the NIST tables, normalised to 662 keV, and describe the type of instrument, not a product. Dead time, sensitivity and recombination figures are typical values you can change.',
-      about: [P('Photon response is the reading per unit air kerma, relative to the reading at 662 keV (Cs-137), where a survey meter is usually calibrated. A thin wall lets low-energy photons in but hands the gas fewer electrons than a thick one; a steel wall converts low-energy photons far more efficiently than air does, which is why a bare Geiger-Muller tube over-reads by an order of magnitude near 50 keV. A sleeve of metal with an open fraction trims that peak.'),
+      limits: 'The responses are computed from simple wall, sleeve and crystal models using the NIST tables, normalised to 662 keV, and describe the type of instrument, not a product. The Geiger-Muller model leaves out the fluorescence of the sleeve and the electrons made in it. Next to a measured tube with a thin steel wall (80 mg/cm²) it gives only 0.5 to 0.7 of the reading from 30 to 250 keV, and 1.5 times the reading at 1.25 MeV: trust the shape, not the size. Dead time, sensitivity and recombination figures are typical values you can change.',
+      about: [P('Photon response is the reading per unit air kerma, relative to the reading at 662 keV (Cs-137), where a survey meter is usually calibrated. A thin wall lets low-energy photons in but hands the gas fewer electrons than a thick one; a steel wall converts low-energy photons far more efficiently than air does, which is why a bare Geiger-Muller tube over-reads: in this model about five times near 60 keV with a wall of 400 mg/cm², and about eight times with a thin one (80 mg/cm²), where measured tubes reach 13. A sleeve of tungsten and copper with an open part lowers the peak. Its thickness and opening were chosen here to make this tube as flat as the model allows, from about 0.65 to 1.6 between 60 keV and 1.25 MeV; good real sleeves do better, about 20 to 30%. Below 50 keV the tube with a sleeve reads too little.'),
         P('Geiger-Muller tubes are paralysable: at very high rates a new pulse arriving in the dead time extends it, so the count rate peaks at 1/(e tau) and then falls. An instrument reading a falling number in a rising field can show a dangerously low reading. Ionisation chambers do not count pulses, but ion recombination loses charge at high dose rates. Rate meters smooth counts with a time constant T; their relative fluctuation is 1/sqrt(2 n T) for a count rate n.'),
         P('Normalised response curves are shown for photons. The neutron rem counter curve is a schematic shape (flat in the middle, high at low energies, falling above about 10 MeV), not measured data.')].concat(ABOUT_COMMON()),
       defaults: { inst: 'gm', E: 0.06, D: 20, wall: null, ft: null, L: 1, tau: null, sens: null, T: 3 }
@@ -892,7 +1107,7 @@
     ctls.inst = sel(pg, 'inst', 'Instrument', INST_LIST.map(k => [k, INST[k].name]), 'inst', { after: () => { setDefaults(); ctls.wall.set(st.wall); ctls.ft.set(st.ft); ctls.tau.set(st.tau); ctls.sens.set(st.sens); note.textContent = I0().note; } });
     const note = h('p', { class: 'small muted', id: 'hpf-inst-note', text: I0().note });
     ctls.wall = sl(pg, 'wall', 'Wall thickness', 3, 3000, 'wall', 'mg/cm²', { opts: { log: true, help: 'Mass per area of the wall or window in front of the sensitive volume.' } });
-    ctls.ft = sl(pg, 'ft', 'Sleeve thickness (compensated GM)', 0.05, 2, 'ft', 'mm', { opts: { log: true, help: 'Tungsten sleeve with an open fraction of 8%, used only by the compensated Geiger-Muller.' } });
+    ctls.ft = sl(pg, 'ft', 'Sleeve thickness (compensated GM)', 0.05, 2, 'ft', 'mm', { opts: { log: true, help: 'Tungsten over 1 mm of copper, with 20% of the tube left open. Used only by the compensated Geiger-Muller.' } });
     ctls.L = sl(pg, 'xl', 'Crystal thickness', 0.2, 5, 'L', 'cm', { opts: { help: 'Thickness of the dense scintillator (used only by the crystal).' } });
     wb.rail.appendChild(BL.ui.group('Instrument', [ctls.inst, note, ctls.wall, ctls.ft, ctls.L]));
     ctls.E = sl(pg, 'e', 'Photon energy of the field', 0.01, 3, 'E', 'MeV', { opts: { log: true, decimals: 3 } });
@@ -1016,7 +1231,7 @@
       title: 'Walk-around survey of a room with hidden sources',
       purpose: 'Move the survey meter round the room, take readings, and find where the sources are. Reveal them to check.',
       limits: 'A plan view with sources 0.5 m from the meter height. Dose rate adds inverse-square fields from each source with the instrument\'s energy response, plus background. Counting noise follows the rate-meter time constant. Walls do not scatter, and one source may be shielded.',
-      about: [P('The best search is systematic: walk a grid, look at the trend rather than one number, and move towards a rising reading. A low-energy source such as Am-241 hardly registers on an ionisation chamber or a compensated tube but gives a large reading on a bare Geiger-Muller tube. Change the instrument and walk the same path to see.'),
+      about: [P('The best search is systematic: walk a grid, look at the trend rather than one number, and move towards a rising reading. A low-energy source such as Am-241 gives little dose, so it hardly shows on an ionisation chamber or a compensated tube, but a bare Geiger-Muller tube reads about five times too much and finds it more easily. Change the instrument and walk the same path to see.'),
         P('The hot-spot estimate fits a point-source model, reading = background + A / (r² + 0.25), to all of your readings by a grid search over the source position. With fewer than five readings, or all on a line, it cannot locate a source.')].concat(ABOUT_COMMON()),
       defaults: { seed: 11, level: 2, inst: 'gmc', T: 3, reveal: false }
     });
@@ -1205,29 +1420,29 @@
   // count rate (cps) and efficiencies for a probe over contamination a (Bq/cm2), uniform or a spot
   function probeModel(st) {
     const Ap = Math.PI * st.rp * st.rp, d = st.d / 10;                       // cm
-    let E, epsS, tr, pdet = st.pdet, epsI, g = 1, gam = null;
-    if (st.kind === 'alpha') { E = ALPHA[st.nucl] ? ALPHA[st.nucl].E : 5.49; tr = alphaTrans(E, d, st.tw); epsS = !(st.es > 0) ? 0.25 : st.es; }
+    let E, epsS, tr, pdet = st.pdet, epsI, g = 1, gam = null, slant = null;
+    if (st.kind === 'alpha') { E = ALPHA[st.nucl] ? ALPHA[st.nucl].E : 5.49; slant = alphaSlant(E, d, st.tw); tr = slant(1); epsS = !(st.es > 0) ? 0.25 : st.es; }
     else if (st.kind === 'beta') { E = BETA[st.nucl] ? BETA[st.nucl].emax : 1.71; tr = betaTrans(E, d, st.tw); epsS = !(st.es > 0) ? srcEffDefault('beta', E) : st.es; }
     else {
       let s = 0; const M = mat('crystal');
       for (const l of NUC[st.nucl].lines) s += l[1] * (1 - Math.exp(-M.muRho(l[0]) * M.rho * (st.L || 1))) * Math.exp(-mu1('air', l[0]) * d);
       gam = s / 2; E = NUC[st.nucl].lines[0][0]; tr = 1; epsS = 1; pdet = 1;
     }
-    epsI = st.kind === 'gamma' ? gam : tr * pdet;
     let rate;                                       // net cps per Bq/cm2 of contamination
     if (st.spot) {
-      const rs = st.rs; g = geomFactor(rs, st.rp, d);
+      const rs = st.rs; g = geomFactor(rs, st.rp, d); if (slant) tr = g > 0 ? geomFactor(rs, st.rp, d, slant) / g : 0;
       rate = st.kind === 'gamma' ? Math.PI * rs * rs * gam * g : Math.PI * rs * rs * epsS * g * tr * pdet;
-    } else rate = st.kind === 'gamma' ? Ap * gam : Ap * epsI * epsS;
+    } else rate = st.kind === 'gamma' ? Ap * gam : Ap * tr * pdet * epsS;
+    epsI = st.kind === 'gamma' ? gam : tr * pdet;
     return { Ap: Ap, E: E, tr: tr, epsI: epsI, epsS: epsS, g: g, rate: rate, epsTot: st.kind === 'gamma' ? gam : epsI * epsS };
   }
   function pageProbe(ctx) {
     const pg = shell(ctx, {
       title: 'Contamination probes and detection limits',
       purpose: 'See what a probe detects at what distance, how efficient it is on a surface, and the smallest contamination it can find while scanning or counting.',
-      limits: 'Geometry is computed for a probe disc over a flat source. Beta transmission uses an exponential with mu = ln(100) / R(Emax) from this program\'s electron range tables; alpha transmission uses a residual-range model; the source efficiency defaults are typical values. Real probes are calibrated against a source on the surface of interest.',
-      about: [P('The count rate from contamination is the surface emission rate (the fraction of the activity that leaves the surface, the source efficiency ε_s, times the activity) times the instrument efficiency ε_i (the fraction of that reaching the probe and counted). For a source larger than the probe, the geometric fraction of 2π that reaches the probe area is one on average, so distance matters only through the absorption in air and the window. For a small spot it matters through geometry as well.'),
-        P('A 5.5 MeV alpha has a range of about 4 cm in air, less after a window, so an alpha probe must nearly touch the surface; a beta of 150 keV (C-14) is absorbed by a few milligrams per square centimetre, so a window of 5 mg/cm² or a layer of dust matters much more than for P-32.'),
+      limits: 'Geometry is computed for a probe disc over a flat source. Beta transmission uses an exponential with mu = ln(100) / R(Emax) from this program\'s electron range tables; alpha transmission uses a residual-range model along each slanted path, added up over the directions in which alphas leave the surface; the source efficiency defaults are typical values. Real probes are calibrated against a source on the surface of interest.',
+      about: [P('The count rate from contamination is the surface emission rate (the fraction of the activity that leaves the surface, the source efficiency ε_s, times the activity) times the instrument efficiency ε_i (the fraction of that reaching the probe and counted). For a source larger than the probe, the geometric fraction of 2π that reaches the probe area is one on average, so distance matters only through the absorption in air and the window, along each slanted path. For a small spot it matters through geometry as well.'),
+        P('A 5.5 MeV alpha has a range of about 4 cm in air, less after a window, so an alpha probe must nearly touch the surface: a slanted alpha has the longer path, and only 6 in 10 still get through at 1 cm. A beta of 150 keV (C-14) is absorbed by a few milligrams per square centimetre, so a window of 5 mg/cm² or a layer of dust matters much more than for P-32.'),
         P('Static MDA uses the paired-blank Currie detection limit L_D = z² + 2 L_C. The scanning MDC follows the signal-detection form: minimum detectable count rate = d\' sqrt(b_i) / i, where the surveyor needs a count rate that the eye or the ear separates from background in the observation interval i. d\' is derived here from the chosen true-positive and false-positive rates.')].concat(ABOUT_COMMON()),
       defaults: { kind: 'beta', nucl: 'p32', rp: 2.2, tw: 2, bkg: 0.6, d: 10, pdet: 0.95, t: 60, speed: 2.5, tp: 0.95, fp: 0.6, p: 0.5, al: 0.05, be: 0.05, a: 4, spot: false, rs: 1, lim: 1, L: 1, es: 0 }
     });
@@ -1481,7 +1696,7 @@
       if (!(x >= X(0) && x <= X(Emax))) continue;
       c.strokeStyle = mark; c.lineWidth = 1; line(x, y - 4, x, y - 14);
       if (placed.length >= 14) continue;
-      const name = p.matches && p.matches.length ? (NUC[p.matches[0].id] ? NUC[p.matches[0].id].short : 'bg') : p.note ? 'escape' : '?', text = name + ' ' + (e * 1000).toFixed(0), w = s.textWidth(text, T) / 2 + 3;
+      const name = p.matches && p.matches.length ? (NUC[p.matches[0].id] ? NUC[p.matches[0].id].short : 'bg') + (p.note ? '?' : '') : /escape/.test(p.note) ? 'escape' : /edge/.test(p.note) ? 'edge' : /back/.test(p.note) ? 'backscatter' : '?', text = name + ' ' + (e * 1000).toFixed(0), w = s.textWidth(text, T) / 2 + 3;
       const cx = clamp(x, X(0) + w, Math.max(X(0) + w, s.w - w));
       for (let row = 0; row < 4; row++) {
         const ty = Math.max(y - px(18), B.t + lh) - row * lh; if (ty < B.t + lh - 1 && row) break;
@@ -1522,7 +1737,7 @@
         if (to === null || to === undefined) { BL.ui.announce('No more peaks this way'); return true; }
         at = clamp(to, 0, n - 1); byKey = true; s.redraw();
         const pk = o.peaks.find(p => Math.abs((p.E * 1000 - o.off) / o.gain - at) <= 1), m = pk && pk.matches && pk.matches[0];
-        BL.ui.announce(here(o) + (pk ? ', peak' + (m ? ', ' + (NUC[m.id] ? NUC[m.id].short : 'background line') : '') : ''));
+        BL.ui.announce(here(o) + (pk ? ', peak' + (m || pk.note ? ', ' + readingOf(pk) : '') : ''));
         return true;
       },
       draw: (c, S) => { const o = get(); if (!o) { emptyText(S, empty); return; } drawSpectrum(S, c, Object.assign({ hover: at }, o)); }
@@ -1535,9 +1750,9 @@
     const pg = shell(ctx, {
       title: 'Gamma spectrum: peaks and nuclide identification',
       purpose: 'Choose a detector and a mix of sources, acquire a simulated spectrum, find the peaks and identify the nuclides from their energies.',
-      limits: 'The spectrum is a model: photopeak, Klein-Nishina Compton continuum shaped by re-absorption, escape peaks, a backscatter peak and a natural background of typical lines, with Poisson noise. It is not a Monte Carlo of a real detector, and ignores summing, X-ray escape, dead time and the shape of the real peak tails.',
-      about: [P('A photon that interacts in a detector can leave all its energy (the full-energy peak), part of it (the Compton continuum, with an edge at E × 2E / (2E + 511 keV), the most a single scatter can give an electron: 477 keV for the 662 keV of Cs-137), or after pair production give peaks 511 and 1022 keV below the line when annihilation photons escape. A germanium detector\'s resolution is limited by charge statistics and noise (FWHM about 2 keV at 1.33 MeV); a dense scintillator\'s is 7 to 10% at 662 keV, so nearby lines merge.'),
-        P('Identification works in three steps: calibrate energy against channel, find peaks with a significance test (net area over its uncertainty), and compare the energies with a library of lines. Check the yields: Co-60 shows two lines of nearly equal height; a lone peak at 511 keV could be F-18, Na-22 or annihilation from a source with pair production. Library energies and yields are rounded teaching values.')].concat(ABOUT_COMMON()),
+      limits: 'The spectrum is a model: photopeak, Klein-Nishina Compton continuum shaped by re-absorption (scatter after scatter), escape peaks, a backscatter peak and a natural background of typical lines, with Poisson noise. It is not a Monte Carlo of a real detector, and ignores the housing and the central hole of a germanium crystal, summing, X-ray and electron escape, dead time and the shape of the real peak tails. Lines closer than about one and a half times the resolution, or than four channels, come out as one peak with one area: at 3 and 4 keV per channel the 356 keV line of Ba-133 and the 364 keV line of I-131 merge even in germanium. Where broad peaks overlap, the areas in the table are typically 10% off, more for a weak line beside a strong one.',
+      about: [P('A photon that interacts in a detector can leave all its energy (the full-energy peak), part of it (the Compton continuum, with an edge at the largest electron energy, E × 2E / (2E + 511 keV): 478 keV for a 662 keV photon), or after pair production give peaks 511 and 1022 keV below the line when annihilation photons escape. A germanium detector\'s resolution is limited by charge statistics and noise (FWHM about 2 keV at 1.33 MeV); a dense scintillator\'s is 7 to 10% at 662 keV, so nearby lines merge.'),
+        P('Identification works in three steps: calibrate energy against channel, find peaks with a significance test (net area over its uncertainty), and compare the energies with a library of lines. A small bump at an energy that no line of the sample explains can be a Compton edge, an escape peak or backscatter: the table says so, also beside a library line at the same energy, because the energy alone cannot tell them apart. Check the yields: Co-60 shows two lines of nearly equal height; a lone peak at 511 keV could be F-18, Na-22 or annihilation from a source with pair production. Library energies and yields are rounded teaching values.')].concat(ABOUT_COMMON()),
       defaults: { det: 'hpge', ids: ['cs137', 'co60'], A: 40, t: 300, dist: 10, gain: 2, bg: true, log: true, seed: 3 }
     });
     const st = pg.st, wb = pg.wb;
@@ -1554,9 +1769,8 @@
     const tbl = table('sp-table', [{ key: 'E', label: 'Energy (keV)', num: true }, { key: 'net', label: 'Net area', num: true }, { key: 'unc', label: 'Uncertainty (1σ)', num: true }, { key: 'sig', label: 'Significance', num: true }, { key: 'fw', label: 'FWHM (keV)', num: true }, { key: 'id', label: 'Library match' }], []);
     wb.panels.appendChild(BL.ui.panel('Peaks found', tbl, { id: 'hpf-p-peaks', span: 'all' }));
     pg.upd = () => {
-      run = spectrumRun({ det: st.det, src: st.ids.map(id => ({ id: id, A: st.A })), t: st.t, dist: st.dist, gain: st.gain, bg: st.bg, seed: st.seed, nch: 1024 });
-      peaks = identify(findPeaks(run.counts, {}), { gain: run.gain, off: run.off });
-      tbl.setRows(peaks.map(p => ({ E: p.E * 1000, net: p.net, unc: p.unc, sig: p.sig, fw: p.fwhm * run.gain, id: p.matches.map(m => m.id === 'bg' ? 'background line ' + (m.E * 1000).toFixed(0) : NUC[m.id].short + ' ' + (m.E * 1000).toFixed(0)).join('; ') || p.note || 'none' })));
+      const got = pagePeaks(st); run = got.run; peaks = got.peaks;
+      tbl.setRows(peaks.map(p => ({ E: p.E * 1000, net: p.net, unc: p.unc, sig: p.sig, fw: p.fwhm * run.gain, id: readingOf(p) })));
       const tot = run.counts.reduce((a, b) => a + b, 0);
       tiles.n.update({ value: tot, sub: 'in ' + sig(st.t, 3) + ' s' }); tiles.rate.update({ value: tot / st.t, sub: 'over the whole spectrum' }); tiles.pk.update({ value: peaks.length, sub: 'above 4 sigma' });
       tiles.res.update({ value: run.det.fwhm(0.662) * 1, sub: st.det === 'bgo' ? 'FWHM, BGO scintillator' : 'FWHM, germanium' });
@@ -1572,8 +1786,8 @@
       title: 'Efficiency calibration of a gamma detector',
       purpose: 'Measure a mixed calibration source, turn each full-energy peak into an efficiency, fit a curve through them, and use it to find the activity of an unknown.',
       limits: 'Germanium detector, point sources on the axis. The certified activity is taken as exact, so the efficiency uncertainties are counting only; a real calibration carries the certificate uncertainty (often 1 to 3%) into every efficiency. True coincidence summing and the peaks of the calibration source\'s X-rays are not modelled.',
-      about: [P('The full-energy peak efficiency at energy E is ε(E) = N / (A t y), the net peak area divided by the number of photons emitted in the live time (activity A, emission probability y). Over a wide range it is fitted by a polynomial in ln ε against ln E; this page uses a weighted quadratic. The curve rises to a maximum near 100 keV and falls roughly as 1/E above a few hundred keV; the fall at low energy is absorption in the detector window and dead layer.'),
-        P('The dashed line is the model\'s true efficiency (geometry, interaction probability, photopeak fraction): the gap between fit and truth is a measure of how well the calibration points constrain the curve. The unknown\'s activity is found at one of its peaks from the fitted efficiency.')].concat(ABOUT_COMMON()),
+      about: [P('The full-energy peak efficiency at energy E is ε(E) = N / (A t y), the net peak area divided by the number of photons emitted in the live time (activity A, emission probability y). Over a wide range it is fitted by a polynomial in ln ε against ln E; this page uses a weighted polynomial of the fourth degree (of the second with fewer than seven points). The curve rises to a maximum near 100 keV and falls roughly as 1/E above a few hundred keV; the fall at low energy is absorption in the detector window and dead layer.'),
+        P('The dashed line is the model\'s true efficiency (geometry, interaction probability, photopeak fraction): the gap between fit and truth is a measure of how well the calibration points constrain the curve. The unknown\'s activity is found at its strongest line from the fitted efficiency. The counts beside a peak are taken where no other line of the sample lies.')].concat(ABOUT_COMMON()),
       defaults: { A: 30, t: 1800, dist: 10, seed: 17, unk: 'i131', Aun: 12 }
     });
     const st = pg.st, wb = pg.wb, det = DETS.hpge;
@@ -1585,34 +1799,14 @@
     wb.strip.set([tiles.unk, tiles.dev, tiles.n, tiles.rms], { lead: 0 });
     const tbl = table('ef-table', [{ key: 'E', label: 'Energy (keV)', num: true }, { key: 'y', label: 'Emission probability', num: true }, { key: 'net', label: 'Net area', num: true }, { key: 'eff', label: 'Efficiency', num: true }, { key: 'u', label: 'Uncertainty (%)', num: true }, { key: 'fit', label: 'Fit', num: true }, { key: 'res', label: 'Residual (%)', num: true }], []);
     wb.panels.appendChild(BL.ui.panel('Calibration points', tbl, { id: 'hpf-p-effpts', span: 'all' }));
-    const CAL = ['ba133', 'cs137', 'co60', 'am241'];
     pg.upd = () => {
-      const run = spectrumRun({ det: 'hpge', src: CAL.map(id => ({ id: id, A: st.A })), t: st.t, dist: st.dist, gain: 2, bg: false, seed: st.seed, nch: 1024 });
-      const peaks = findPeaks(run.counts, {}), pts = [];
-      for (const id of CAL) for (const l of NUC[id].lines) {
-        const pk = peaks.find(p => Math.abs((p.centroid * 2) / 1000 - l[0]) < 0.0018 + 0.0008 * l[0]);
-        if (!pk || pk.sig < 6 || l[1] < 0.05) continue;
-        const eff = pk.net / (st.A * 1000 * st.t * l[1]), u = pk.unc / pk.net;
-        pts.push({ E: l[0], y: l[1], net: pk.net, eff: eff, u: u });
-      }
-      pts.sort((a, b) => a.E - b.E);
-      const coef = pts.length >= 3 ? polyFitW(pts.map(p => Math.log(p.E)), pts.map(p => Math.log(p.eff)), pts.map(p => 1 / Math.pow(p.u, 2)), 2) : null;
-      let rms = null;
-      if (coef) { for (const p of pts) { p.fit = effCurve(coef, p.E); p.res = (p.eff / p.fit - 1) * 100; } rms = Math.sqrt(pts.reduce((a, p) => a + p.res * p.res, 0) / pts.length); }
+      const { pts, coef, rms, act, dev, line } = effCalib(st);
       const Es = logSpace(0.05, 1.5, 60);
       const ser = [{ name: 'Measured points', color: '--s1', pts: pts.map(p => [p.E, p.eff]), markers: 'circle', type: 'line', width: 0.1, band: pts.map(p => [p.E, p.eff * (1 - p.u), p.eff * (1 + p.u)]), bandStyle: 'bars' }];
       if (coef) ser.push({ name: 'Fitted curve', color: '--s3', pts: Es.map(E => [E, effCurve(coef, E)]) });
       ser.push({ name: 'Model efficiency (truth)', color: '--s4', dash: [5, 4], pts: Es.map(E => [E, peakEff(det, E, st.dist)]) });
       ch.set(chartSpec({ label: 'Photon energy', unit: 'MeV', log: true, min: 0.05, max: 1.5 }, { label: 'Full-energy peak efficiency', log: true }, ser, { label: 'Efficiency against energy', legendAlways: true }));
       tbl.setRows(pts.map(p => ({ E: p.E * 1000, y: p.y, net: p.net, eff: p.eff, u: p.u * 100, fit: p.fit, res: p.res })));
-      // the unknown
-      const un = spectrumRun({ det: 'hpge', src: [{ id: st.unk, A: st.Aun }], t: st.t, dist: st.dist, gain: 2, bg: false, seed: st.seed + 100, nch: 1024 });
-      const upk = findPeaks(un.counts, {}).sort((a, b) => b.net - a.net)[0];
-      let act = null, dev = null, line = null;
-      if (upk && coef) {
-        const E = upk.centroid * 2 / 1000; line = NUC[st.unk].lines.slice().sort((a, b) => Math.abs(a[0] - E) - Math.abs(b[0] - E))[0];
-        act = upk.net / (st.t * line[1] * effCurve(coef, line[0])) / 1000; dev = (act / st.Aun - 1) * 100;
-      }
       tiles.n.update({ value: pts.length, sub: 'significance above 6' });
       tiles.rms.update({ value: rms, sub: 'points about the curve', state: rms === null ? '' : rms < 3 ? 'good' : 'warn' });
       tiles.unk.update({ value: act, sub: line ? 'from the ' + (line[0] * 1000).toFixed(0) + ' keV line of ' + NUC[st.unk].short : 'no line found yet' });
@@ -1630,7 +1824,7 @@
       purpose: 'Load sample and background counts to get net rates, uncertainties and detection decisions, or a spectrum (channel, counts) to find and identify peaks.',
       limits: 'Counts are treated as Poisson, with no dead-time correction. The decision uses Currie\'s threshold with the error rates you set. Peak finding is a simple significance test against a straight background; it is a screening aid, not a replacement for a spectrum analysis package.',
       about: [P('Counts table: one row per measurement, with gross counts and time, and background counts and time. For each row the program gives the net rate and its uncertainty (counts added in quadrature), the decision threshold L_C for that row, and whether the net count exceeds it. A detection is a statement about the background only; the detection limit tells you how much you could have missed.'),
-        P('Spectrum: channel and counts. Give the energy calibration (keV per channel and the offset) or two known peaks. Peaks are found at several widths, identified against the library within a tolerance of 3 keV plus 0.15%, and escape and backscatter peaks are noted. Everything stays in your browser.')].concat(ABOUT_COMMON()),
+        P('Spectrum: channel and counts. Give the energy calibration (keV per channel and the offset) or two known peaks. Peaks are found at several widths, identified against the library within a tolerance of 3 keV plus 0.15% (with broad peaks a fifth of their width in place of the 3 keV), and escape peaks, Compton edges and backscatter are noted. Lines closer than about one and a half times the resolution, or than four channels, come out as one peak. Everything stays in your browser.')].concat(ABOUT_COMMON()),
       defaults: { al: 0.05, be: 0.05, gain: 2, off: 0, log: true, sig: 4 }
     });
     const st = pg.st, wb = pg.wb;
@@ -1675,7 +1869,7 @@
       });
       tbl.setRows(out);
       tiles.n.update({ value: out.length, sub: name }); tiles.det.update({ value: out.filter(o => o.det).length, sub: 'of ' + out.length });
-      if (counts) { peaks = identify(findPeaks(counts, { sig: st.sig }), { gain: st.gain, off: st.off }); tblP.setRows(peaks.map(p => ({ E: p.E * 1000, net: p.net, unc: p.unc, sig: p.sig, id: p.matches.map(m => m.id === 'bg' ? 'background ' + (m.E * 1000).toFixed(0) : NUC[m.id].short + ' ' + (m.E * 1000).toFixed(0)).join('; ') || p.note || 'none' }))); } else { peaks = []; tblP.setRows([]); }
+      if (counts) { peaks = ownPeaks(counts, { gain: st.gain, off: st.off }, st.sig); tblP.setRows(peaks.map(p => ({ E: p.E * 1000, net: p.net, unc: p.unc, sig: p.sig, id: readingOf(p) }))); } else { peaks = []; tblP.setRows([]); }
       tiles.pk.update({ value: counts ? peaks.length : null, sub: counts ? specName : 'load a spectrum' });
       stg.redraw(); pg.out = out;
     };
@@ -1741,7 +1935,7 @@
     const pg = shell(ctx, {
       title: 'External dose from point and extended sources',
       purpose: 'See how the dose rate falls with distance from sources of different shapes, and where the inverse-square law for a point is a good approximation.',
-      limits: 'Air-kerma rates from the line energies and the NIST energy-absorption coefficients of air. Line and disc sources are bare (no self-absorption); the sphere is uniform water with exponential self-attenuation and no buildup, so it under-reads a little. Air attenuation and scatter are ignored.',
+      limits: 'Air-kerma rates from the photon lines above 50 keV and the NIST energy-absorption coefficients of air; softer X-rays, which most sealed sources stop, are left out (with those above 20 keV Cs-137 gives about 2% more; Am-241 also sends out L X-rays of 12 to 22 keV, whose air kerma without any cover is eight to ten times that of its 59.5 keV line). Line and disc sources are bare (no self-absorption); the sphere is uniform water with exponential self-attenuation and no buildup, so it under-reads a little. Air attenuation and scatter are ignored.',
       about: [P('For a point source of activity A the air kerma rate at distance d is Γ A / d², with Γ = Σ y E (μ_en/ρ)_air / 4π summed over the photon lines. A uniform line source of length L, seen on its perpendicular bisector at distance d, gives Γ A / (L d) × 2 arctan(L / 2d); a uniform disc of radius R seen on its axis gives Γ A / R² × ln(1 + R² / d²). Both reduce to the point result at large d.'),
         P('A rule of thumb is that a source is a point when the distance is at least three to five times its largest dimension: the ratio of extended to point dose rate then differs from one by a few per cent. Close in, the rate rises more slowly than 1/d². A sphere of water-like material also absorbs part of its own radiation, more for low-energy photons.')].concat(ABOUT_COMMON()),
       defaults: { nuc: 'cs137', A: 1000, geom: 'disc', size: 20, d: 30 }
@@ -2094,8 +2288,8 @@
   BL.hpfield = {
     NUC: NUC, BETA: BETA, ALPHA: ALPHA, INST: INST, DETS: DETS, PRE: PRE, rng: rng, gammaK: gammaK, pointRate: pointRate, narrowT: narrowT, layer: layer, slabMC: slabMC, slabStart: slabStart, slabNumbers: slabNumbers, betaLines: betaLines, betaMean: betaMean, betaMC: betaMC, betaStart: betaStart,
     response: response, rawResponse: rawResponse, readCount: readCount, readingAt: readingAt, gmPeak: gmPeak, rateMeterSD: rateMeterSD, rateMeterAt: rateMeterAt, calibrationData: calibrationData, calibrationFit: calibrationFit, linfit: linfit,
-    makeRoom: makeRoom, roomField: roomField, roomReading: roomReading, locateSource: locateSource, geomFactor: geomFactor, alphaTrans: alphaTrans, betaTrans: betaTrans, probeEff: probeEff, probeModel: probeModel, currie: currie, netRate: netRate,
-    optimalSplit: optimalSplit, netSD: netSD, dPrime: dPrime, scanMDCR: scanMDCR, staticMDA: staticMDA, wipe: wipe, spectrumModel: spectrumModel, spectrumRun: spectrumRun, findPeaks: findPeaks, identify: identify, calFrom: calFrom,
+    makeRoom: makeRoom, roomField: roomField, roomReading: roomReading, locateSource: locateSource, geomFactor: geomFactor, alphaTrans: alphaTrans, alphaSlant: alphaSlant, betaTrans: betaTrans, probeEff: probeEff, probeModel: probeModel, currie: currie, netRate: netRate,
+    optimalSplit: optimalSplit, netSD: netSD, dPrime: dPrime, scanMDCR: scanMDCR, staticMDA: staticMDA, wipe: wipe, spectrumModel: spectrumModel, spectrumRun: spectrumRun, resOf: resOf, effCalib: effCalib, lineArea: lineArea, findPeaks: findPeaks, pagePeaks: pagePeaks, ownPeaks: ownPeaks, readingOf: readingOf, identify: identify, calFrom: calFrom,
     polyFitW: polyFitW, effCurve: effCurve, peakEff: peakEff, lineResponse: lineResponse, lineRatio: lineRatio, discRatio: discRatio, sphereRatio: sphereRatio, taskDose: taskDose, airSingle: airSingle, airRadon: airRadon, radonQuant: radonQuant,
     csdaGcm2: csdaGcm2, decayed: decayed, mu1: mu1, srcEffDefault: srcEffDefault, page: () => (VIEW && VIEW.page) || null, view: () => VIEW
   };

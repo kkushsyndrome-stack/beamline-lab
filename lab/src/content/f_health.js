@@ -138,13 +138,13 @@
   });
   BL.figure({
     lesson: 'hpdetectors', section: 'Energy, angle and rate response; calibration', after: 2, lab: 'hpfield-gm-bare',
-    caption: 'Reading of three survey instruments per unit of air kerma, set to 1 at 662 keV. A simple model of the walls: it shows the shape, and real instruments differ in size. The bare Geiger-Müller tube reads far too high at low energies; a tungsten sleeve removes most of this, and the step at 70 keV is the absorption edge of tungsten.',
+    caption: 'Reading of three survey instruments per air kerma, set to 1 at 662 keV, in a simple model; measured thin-walled tubes over-read still more. The bare tube reads far too high from 45 to 120 keV and too low below 35 keV, where its wall stops the photons. A sleeve of tungsten (absorption edge at 70 keV) and copper lowers the peak.',
     draw: F => {
-      const r = id => logCurve(k => H().response(id, k / 1000), 30, 1250, 130), g = r('gm'), c = r('gmc'), i = r('ion');
+      const r = (id, lo) => logCurve(k => H().response(id, k / 1000), lo || 30, 1250, 130), g = r('gm'), c = r('gmc', 40), i = r('ion'), y = c.filter(p => p[0] >= 60).map(p => p[1]);
       return {
-        chart: { x: { label: 'Photon energy', unit: 'keV', min: 30, max: 1250, log: true }, y: { label: 'Response relative to 662 keV', min: 0.2, max: 30, log: true }, series: [{ name: 'Bare tube', pts: g }, { name: 'With sleeve', pts: c }, { name: 'Ion chamber', pts: i }], levels: [{ y: 1, label: 'correct' }],
+        chart: { x: { label: 'Photon energy', unit: 'keV', min: 30, max: 1250, log: true }, y: { label: 'Response relative to 662 keV', min: 0.1, max: 10, log: true }, series: [{ name: 'Bare tube', pts: g }, { name: 'With sleeve', pts: c }, { name: 'Ion chamber', pts: i }], levels: [{ y: 1, label: 'correct' }],
           rings: [{ s: 0, x: 60, text: '60 keV', value: '' }] },
-        words: 'In this model the bare tube reads about ' + F.n(F.at(g, 60), 0) + ' times the true value at ' + F.n(60, 0, 'keV') + ', the tube with a sleeve ' + F.n(F.at(c, 60), 1) + ' times. Between ' + F.n(100, 0) + ' and ' + F.n(300, 0, 'keV') + ' the tube with a sleeve reads about half (' + F.n(F.at(c, 200), 2) + ' at ' + F.n(200, 0, 'keV') + '). The ionisation chamber gives ' + F.n(F.at(i, 60), 2) + ' at ' + F.n(60, 0, 'keV') + ' and stays between ' + F.n(F.at(i, 100), 2) + ' and ' + F.n(F.at(i, 1250), 2) + ' above ' + F.n(100, 0, 'keV') + '.',
+        words: 'In this model the bare tube reads about ' + F.n(F.at(g, 60), 0) + ' times the true value at ' + F.n(60, 0, 'keV') + ', the tube with a sleeve ' + F.n(F.at(c, 60), 1) + ' times. From ' + F.n(60, 0) + ' to ' + F.n(1250, 0, 'keV') + ' the tube with a sleeve stays between ' + F.n(Math.min(...y), 2) + ' and ' + F.n(Math.max(...y), 2) + '. The ionisation chamber gives ' + F.n(F.at(i, 60), 2) + ' at ' + F.n(60, 0, 'keV') + ' and stays between ' + F.n(F.at(i, 100), 2) + ' and ' + F.n(F.at(i, 1250), 2) + ' above ' + F.n(100, 0, 'keV') + '.',
       };
     },
   });

@@ -23,6 +23,69 @@ const sec = BL.sections().find(s => s.id === 'hpfield');
 ok(sec && sec.group === 'protect' && sec.title === 'Survey and field lab' && ['hp', 'dimp', 'romp'].every(r => sec.roles.includes(r)), 'section registered in Radiation protection for hp, dimp and romp');
 ok((BL.PRESETS.hpfield || []).length >= 18 && Object.keys(P.PRE).every(id => BL.PRESETS.hpfield.some(p => p.id === id)), 'every preset is registered (' + BL.PRESETS.hpfield.length + ')');
 
+// ---------------------------------------------------------------- outside values: published figures, or sums that share no code with the page
+// <outside>
+{
+  const within = (v, w, rel, msg) => ok(Math.abs(v / w - 1) <= rel, msg + '  [got ' + (+v).toPrecision(4) + ', outside ' + w + ', within ' + 100 * rel + '%]');
+  // Air kerma rate constants, uGy m2/(MBq h): Ninkovic and Adrovic (2012), Air kerma rate constants for nuclides important to gamma ray
+  // dosimetry, Table 1, photons above 20 keV. These four have next to nothing between 20 keV and the page's 50 keV.
+  for (const [id, w] of [['ir192', 0.1091], ['co60', 0.309], ['tc99m', 0.0141], ['f18', 0.1351]]) within(P.gammaK(id), w, 0.02, 'air kerma rate constant of ' + id);
+  // Peak to total of one line without background. BGO 3 x 3 in: Orion and Wielopolski (2000), Fig. 4. The page's own crystals: a photon
+  // Monte Carlo written apart from the page (60 000 histories, XCOM cross-sections, point source at 10 cm).
+  const total = (det, nuc) => { const m = P.spectrumModel({ det: det, src: [{ id: nuc, A: 100 }], t: 1000, dist: 10, gain: 1, bg: false }), all = m.exp.reduce((a, b) => a + b, 0); return m.peaks.reduce((a, p) => a + p.area, 0) / all; };
+  within(total('hpge', 'cs137'), 0.351, 0.15, 'spectrum: peak to total of the germanium crystal at 662 keV');
+  within(total('bgo', 'cs137'), 0.844, 0.15, 'spectrum: peak to total of the BGO crystal at 662 keV');
+  within(P.lineResponse(Object.assign({}, P.DETS.bgo, { r: 3.81, L: 7.62, ways: null, dep: null }), 0.662).full, 0.89, 0.10, 'full-energy share of a 3 x 3 inch BGO crystal at 662 keV');
+  // BGO escape peaks of 1332 keV: the same Monte Carlo with 300 000 histories (statistics 4 and 10 %)
+  { const r = P.lineResponse(P.DETS.bgo, 1.332, 10); near(r.single, 0.00414, 0.0012, 'BGO: single escape share of 1332 keV'); near(r.double, 0.00053, 0.0004, 'BGO: double escape share of 1332 keV'); }
+  // The page's own acquisition, at its starting values: every nuclide alone, both detectors, ten runs each. Its strongest line is found and
+  // named, and no peak is named only after a nuclide that is not there.
+  const kinds = ['cs137', 'co60', 'am241', 'ba133', 'na22', 'i131', 'ir192', 'tc99m'], strongest = id => P.NUC[id].lines.reduce((a, l) => (l[1] > a[1] ? l : a))[0];
+  // Two rows closer than one resolution width (or a channel and a half) are one peak listed twice
+  const twice = (q, det, gain) => q.some((p, i) => q.some((k, j) => j < i && Math.abs(k.E - p.E) * 1000 < Math.max(1.5 * gain, P.DETS[det].fwhm(p.E))));
+  const look = (det, ids, o) => { const bad = []; for (let seed = 3; seed < 13; seed++) { const q = P.pagePeaks(Object.assign({ det: det, ids: ids, A: 40, t: 300, dist: 10, gain: det === 'bgo' ? 4 : 2, bg: true, seed: seed }, o)).peaks;
+    if (twice(q, det, det === 'bgo' ? 4 : 2)) bad.push('run ' + seed + ' lists a peak twice');
+    for (const id of ids) if (!q.some(p => Math.abs(p.E - strongest(id)) < (det === 'bgo' ? 0.03 : 0.003) && p.matches.some(m => m.id === id))) bad.push('run ' + seed + ' lacks ' + id);
+    for (const p of q) if (p.matches.length && !p.note && !p.matches.some(m => m.id === 'bg' || ids.includes(m.id))) bad.push('run ' + seed + ': ' + f(p.E * 1000, 0) + ' keV as ' + p.matches[0].id); } return bad; };
+  for (const det of ['hpge', 'bgo']) { for (const ids of kinds.map(k => [k]).concat([['cs137', 'co60']])) { const bad = look(det, ids); ok(!bad.length, 'spectrum, ' + det + ', ' + ids.join(' and ') + ': strongest line named in ten runs, no peak twice, no name of an absent nuclide' + (bad.length ? ' (' + bad.slice(0, 3).join('; ') + ')' : '')); }
+    const far = look(det, ['co60'], { t: 7200, dist: 2 }); ok(!far.length, '... and Co-60 for 2 h at 2 cm on ' + det + (far.length ? ' (' + far.slice(0, 3).join('; ') + ')' : '')); }
+  // Close lines in germanium: 356 and 364 keV, 276 and 284 keV (four channels apart), 308 and 317 keV; each with the area that the model put in
+  for (const [ids, gain, Es] of [[['ba133', 'i131'], 2, [0.276, 0.284, 0.356, 0.364]], [['ba133', 'i131'], 1, [0.276, 0.284, 0.356, 0.364]], [['ir192'], 2, [0.296, 0.308, 0.317]]]) {
+    const bad = []; for (let seed = 3; seed < 13; seed++) { const r = P.pagePeaks({ det: 'hpge', ids: ids, A: 40, t: 300, dist: 10, gain: gain, bg: true, seed: seed });
+      if (twice(r.peaks, 'hpge', gain)) bad.push('run ' + seed + ' lists a peak twice');
+      for (const E of Es) { const t = r.run.peaks.find(p => Math.abs(p.E - E) < 0.0006), q = r.peaks.find(p => Math.abs(p.E - E) < 0.002);
+        if (!q || !q.matches.some(m => m.id === t.id)) bad.push('run ' + seed + ' lacks ' + f(E * 1000, 0)); else if (Math.abs(q.net - t.area) > 4 * q.unc + 0.01 * t.area) bad.push('run ' + seed + ': area of ' + f(E * 1000, 0) + ' is ' + f(q.net / t.area, 2)); } }
+    ok(!bad.length, 'close lines of ' + ids.join(' and ') + ' in germanium at ' + gain + ' keV per channel: each found, named and measured in ten runs' + (bad.length ? ' (' + bad.length + ': ' + bad.slice(0, 3).join('; ') + ')' : '')); }
+  { let worst = 0; for (let seed = 3; seed < 13; seed++) { const r = P.pagePeaks({ det: 'bgo', ids: ['co60'], A: 40, t: 300, dist: 10, gain: 4, bg: true, seed: seed }); for (const t of r.run.peaks) { const q = r.peaks.find(p => Math.abs(p.E - t.E) < 0.02); worst = Math.max(worst, q ? Math.abs(q.net / t.area - 1) : 1); } } ok(worst < 0.12, 'the areas of the two Co-60 lines in BGO, which overlap, within 12% (worst ' + f(100 * worst, 0) + '%)'); }
+  // The continuum has no steps that pass for a weak line: Na-22 for 2 h at 2 cm, 30 runs
+  { const bad = []; for (const ids of [['na22'], ['na22', 'cs137']]) for (let seed = 200; seed < 230; seed++) for (const p of P.pagePeaks({ det: 'hpge', ids: ids, A: 40, t: 7200, dist: 2, gain: 2, bg: true, seed: seed }).peaks) if (p.matches.length && !p.note && !p.matches.some(m => m.id === 'bg' || ids.includes(m.id))) bad.push(f(p.E * 1000, 0) + ' keV as ' + p.matches[0].id); ok(!bad.length, 'Na-22, alone and with Cs-137, for 2 h at 2 cm: no name of an absent nuclide in 60 runs' + (bad.length ? ' (' + bad.length + ': ' + bad.slice(0, 2).join('; ') + ')' : '')); }
+  { const one = (E, net, sig) => ({ centroid: E, c0: E, net: net, unc: net / sig, sig: sig, fwhm: 2, w: 2 }), r = P.readingOf, c = { gain: 1, off: 0 };
+    ok(/I-131 364; or a chance bump/.test(r(P.identify([one(364, 300, 5), one(511, 90000, 250)], c)[0])) && r(P.identify([one(364, 300, 5)], c)[0]) === 'I-131 364' && r(P.identify([one(364, 900, 12), one(511, 90000, 250)], c)[0]) === 'I-131 364', 'a name that rests on one peak below 6 sigma beside a much stronger one says so'); }
+  // A loaded spectrum, whose detector the page does not know: the tolerance grows with the measured width
+  if (P.ownPeaks) for (const [det, id, E] of [['bgo', 'i131', 0.284], ['hpge', 'ir192', 0.317]]) { const g = det === 'bgo' ? 4 : 2, bad = []; for (let seed = 3; seed < 13; seed++) { const q = P.ownPeaks(P.spectrumRun({ det: det, src: [{ id: id, A: 40 }], t: 300, dist: 10, gain: g, bg: true, seed: seed, nch: 1024 }).counts, { gain: g, off: 0 }, 4), p = q.find(k => Math.abs(k.E - E) < 0.015); if (twice(q, det, g) || !p || !p.matches.some(m => m.id === id)) bad.push(seed); } ok(!bad.length, 'own spectrum, ' + det + ': ' + f(E * 1000, 0) + ' keV belongs to ' + id + ', and no peak twice (' + bad.length + ' of 10 runs fail)'); }
+  else ok(false, 'own spectrum: a call that takes the width from the counts');
+  { const q = P.pagePeaks({ det: 'hpge', ids: ['co60'], A: 40, t: 7200, dist: 2, gain: 2, bg: true, seed: 3 }).peaks, at = E => q.find(p => Math.abs(p.E - E) < 0.003);
+    ok(at(0.662) && /single-escape peak of the 1173/.test(P.readingOf(at(0.662))) && at(0.31) && /double-escape peak of the 1332/.test(P.readingOf(at(0.31))), 'Co-60 for 2 h at 2 cm: 662 keV carries the note of the single escape of 1173 keV, 310 keV that of the double escape of 1332 keV'); }
+  // Nothing falls out of the spectrum: all counts are there, and the backscatter peak has no hard end
+  for (const det of ['hpge', 'bgo']) { const m = P.spectrumModel({ det: det, src: [{ id: 'cs137', A: 40 }], t: 300, dist: 10, gain: det === 'bgo' ? 4 : 2, bg: false, bscat: 0 }), d = P.DETS[det]; within(m.exp.reduce((a, b) => a + b, 0) * P.lineResponse(d, 0.662, 10).full, m.peaks[0].area, 0.005, det + ': the counts of the whole spectrum belong to photons that interact'); }
+  { const m = P.spectrumModel({ det: 'hpge', src: [{ id: 'cs137', A: 40 }, { id: 'co60', A: 40 }], t: 72000, dist: 2, gain: 2, bg: true }), q = P.findPeaks(Array.from(m.exp), { fwhm: P.resOf(m) }).map(p => p.centroid * 2).filter(E => E > 230 && E < 305); ok(!q.length, 'no false bump between 230 and 305 keV above the backscatter peaks' + (q.length ? ' (' + q.map(E => f(E, 0)).join(', ') + ')' : '')); }
+  // Efficiency page: the activity of each unknown comes back
+  for (const unk of ['i131', 'ir192', 'na22', 'tc99m', 'f18']) { let worst = 0; for (let s = 17; s < 27; s++) { const r = P.effCalib({ A: 30, t: 1800, dist: 10, seed: s, unk: unk, Aun: 12 }); worst = Math.max(worst, r.dev === null ? 99 : Math.abs(r.dev)); } ok(worst < 5, 'efficiency page: ' + unk + ' of 12 kBq within 5% in ten runs (worst ' + f(worst, 1) + '%)'); }
+  // Alphas of 5.49 MeV into all directions from a large area: shares counted one by one (2 million particles, range 3.99 cm, window as 0.64 cm)
+  const al = (d, spot) => { const m = P.probeModel({ kind: 'alpha', nucl: 'am241', rp: 5.64, tw: 0.8, d: d, es: 0, pdet: 1, spot: spot, rs: 1 }); return m.tr * m.g; };
+  for (const [d, w] of [[5, 0.7142], [10, 0.5887], [20, 0.3383], [30, 0.0873]]) near(al(d, false), w, 0.01, 'alpha probe over a large area at ' + d + ' mm');
+  near(al(20, true), 0.3383, 0.01, '... and over a spot at 20 mm'); ok(al(36, false) < 0.005, 'no alpha counts beyond the range less the window (36 mm)');
+  // Geiger tube, round, steel wall of 400 mg/cm2, side on, relative to 662 keV: an electron Monte Carlo written apart from the page (150 000
+  // photons a point, condensed steps, Bethe stopping power, screened Rutherford scattering; 1 to 3 % statistical).
+  for (const [E, w] of [[0.04, 1.41], [0.05, 3.52], [0.06, 4.98], [0.083, 4.61], [0.1, 3.47], [0.162, 1.40], [0.25, 0.81], [1.25, 1.42]]) within(P.response('gm', E), w, 0.1, 'bare Geiger tube, 400 mg/cm2, at ' + f(E * 1000, 0) + ' keV');
+  // A measured tube of 80 mg/cm2 (Allard, Health Physics Society, Fig. 1, read off the figure) reads more. This guards the misfit that the
+  // page states (0.5 to 0.7 of the measurement); it is not an agreement.
+  for (const [E, w] of [[0.033, 6.2], [0.048, 12.6], [0.065, 12.9], [0.083, 9.6], [0.1, 7.0], [0.118, 5.0], [0.162, 2.8], [0.207, 2.0], [0.248, 1.2]]) { const v = P.response('gm', E, { t: 80 }) / w; ok(v > 0.45 && v < 0.75, 'thin-walled tube at ' + f(E * 1000, 0) + ' keV: ' + f(v, 2) + ' of the measured response, as the page says'); }
+  let lo = 9, hi = 0; for (let E = 0.06; E <= 1.25; E *= 1.03) { const v = P.response('gmc', E); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  ok(lo > 0.6 && hi < 1.65, 'the sleeve, chosen to flatten this tube, gives what the page says from 60 keV to 1.25 MeV (' + f(lo, 2) + ' to ' + f(hi, 2) + ')');
+}
+// </outside>
+
 // ---------------------------------------------------------------- source dose rates: derived from the engine's NIST tables
 {
   const air = BL.B.MATS.find(m => m.key === 'air');
@@ -87,7 +150,7 @@ console.log('     slab Monte Carlo took ' + ((Date.now() - mcT0) / 1000).toFixed
 // ---------------------------------------------------------------- instrument response
 {
   near(P.response('ion', 0.662), 1, 1e-12, 'every response is 1 at 662 keV'); for (const id of ['tepc', 'gm', 'gmc', 'plast', 'crys']) near(P.response(id, 0.662), 1, 1e-12, id + ' normalised at 662 keV');
-  ok(P.response('gm', 0.06) > 5 && P.response('gm', 0.06) > 5 * P.response('gmc', 0.06), 'the bare GM tube over-reads strongly at 60 keV and the sleeve cuts it (' + f(P.response('gm', 0.06), 2) + ' to ' + f(P.response('gmc', 0.06), 2) + ')');
+  ok(P.response('gm', 0.06) > 4 && P.response('gm', 0.06) > 3 * P.response('gmc', 0.06), 'the bare GM tube over-reads strongly at 60 keV and the sleeve cuts it (' + f(P.response('gm', 0.06), 2) + ' to ' + f(P.response('gmc', 0.06), 2) + ')');
   ok(P.response('ion', 0.01) < 0.5 && P.response('ion', 0.2) > 0.9, 'a chamber wall removes the lowest energies only');
   ok(P.response('crys', 0.06) > 1.3, 'a dense crystal counting every interaction over-reads at 60 keV');
   ok(Math.abs(P.response('plast', 0.3) - 1) < 0.25, 'plastic scintillator is within 25% of flat at 300 keV');
@@ -196,7 +259,8 @@ console.log('     slab Monte Carlo took ' + ((Date.now() - mcT0) / 1000).toFixed
   ok(bp && Math.abs(bp.fwhm * 4 / 662 - 0.10) < 0.03, 'the BGO photopeak is about 10% wide at 662 keV (' + (bp ? f(bp.fwhm * 4 / 6.62, 1) : '?') + '%)');
   const cl = P.calFrom(100, 0.2, 700, 1.4); near(cl.gain, 2, 1e-9, 'two-point calibration gain'); near(cl.off, 0, 1e-6, '... and offset');
   const pf = P.polyFitW([0, 1, 2, 3], [1, 2, 5, 10], [1, 1, 1, 1], 2); near(pf[0], 1, 1e-9, 'quadratic fit constant'); near(pf[2], 1, 1e-9, '... and curvature');
-  const est = P.identify([{ centroid: 821 / 2, net: 1, unc: 1, sig: 5, fwhm: 2, c0: 410, w: 3 }], cal); ok(/single-escape/.test(est[0].note), 'a peak 511 keV below 1332 keV is noted as a single-escape peak');
+  const small = { centroid: 821 / 2, net: 1, unc: 1, sig: 5, fwhm: 2, c0: 410, w: 3 }, est = P.identify([small, Object.assign({}, small, { centroid: 666, net: 100, c0: 666 })], cal); ok(/single-escape/.test(est[0].note), 'a small peak 511 keV below a larger one at 1332 keV is noted as a single-escape peak');
+  ok(!/escape/.test(P.identify([small], cal)[0].note), '... and not when there is no peak at 1332 keV');
 }
 // ---------------------------------------------------------------- air sampling
 {
@@ -218,7 +282,7 @@ console.log('     slab Monte Carlo took ' + ((Date.now() - mcT0) / 1000).toFixed
   const t0 = P.taskDose({ nuc: 'ir192', A: 3.7e5, d: 1, hours: 1 / 3 }), t1 = P.taskDose({ nuc: 'ir192', A: 3.7e5, d: 2, hours: 1 / 3 }), t2 = P.taskDose({ nuc: 'ir192', A: 3.7e5, d: 1, hours: 1 / 6 });
   near(t1.dose / t0.dose, 0.25, 1e-12, 'twice the distance, a quarter of the dose'); near(t2.dose / t0.dose, 0.5, 1e-12, 'half the time, half the dose');
   const sh = P.taskDose({ nuc: 'ir192', A: 3.7e5, d: 1, hours: 1 / 3, key: 'lead', t: 2.2, B: 1 }); near(sh.dose / t0.dose, P.narrowT('ir192', 'lead', 2.2), 1e-12, 'a shield multiplies the dose by its transmission');
-  near(t0.dose, 12300, 150, 'baseline dose of the tutorial task (' + f(t0.dose, 0) + ' uGy)');
+  near(t0.dose, 13450, 150, 'baseline dose of the tutorial task (' + f(t0.dose, 0) + ' uGy)');
 }
 
 // ---------------------------------------------------------------- the page: every preset opens and works
@@ -229,7 +293,7 @@ for (const id of Object.keys(P.PRE)) {
 }
 const gmPage = () => P.page();
 app.visit('hpfield-gm-bare');
-ok(app.$('#hpf-tabs-survey').getAttribute('aria-selected') === 'true' && app.text('#hpf-t-resp-value').indexOf('11.4') === 0, 'GM preset: tab selected and the tile shows the response 11.4 at 60 keV (' + app.text('#hpf-t-resp-value') + ')');
+ok(app.$('#hpf-tabs-survey').getAttribute('aria-selected') === 'true' && app.text('#hpf-t-resp-value').indexOf('4.67') === 0, 'GM preset: tab selected and the tile shows the response 4.67 at 60 keV (' + app.text('#hpf-t-resp-value') + ')');
 app.input('#hpf-inst', 'ion'); ok(app.text('#hpf-inst-note').indexOf('Wall thickness') >= 0 && gmPage().st.inst === 'ion', 'choosing the chamber updates the note and the state');
 app.input('#hpf-e', '0.662'); ok(Math.abs(+app.text('#hpf-t-resp-value') - 1) < 1e-9, 'at 0.662 MeV the response tile reads 1');
 app.input('#hpf-inst', 'gm'); app.input('#hpf-dose', '3000000'); ok(+app.text('#hpf-t-read-value') < 3000000 * 0.1, 'GM at 3e6 uGy/h reads far too low (' + app.text('#hpf-t-read-value') + ')');
@@ -477,7 +541,7 @@ R['hpfieldsurvey:0.0'] = P.response('gm', 0.06); R['hpfieldsurvey:0.1'] = P.resp
 { const D = P.calibrationData({ nuc: 'cs137', A: 37, scatter: 0.04, bg: 0.1, unc: 0.015, cf: 1.08, seed: 5 }), F = P.calibrationFit(D.rows, D.prim1); R['hpfieldsurvey:1.0'] = F.N; R['hpfieldsurvey:1.1'] = (F.naive.find(x => x.d === 1).N / F.N - 1) * 100;
   app.visit('hpfield-calibration'); near(+app.text('#hpf-t-n-value'), R['hpfieldsurvey:1.0'], 0.006, 'the calibration page tile equals the pure function'); }
 R['hpfieldsurvey:2.0'] = P.pointRate('cs137', 3, 1); R['hpfieldsurvey:2.1'] = P.pointRate('cs137', 3, 0.5);
-{ let lo = 0, hi = 5; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (P.alphaTrans(5.49, m, 0.8) > 0.5) lo = m; else hi = m; } R['hpfieldsurvey:3.0'] = lo * 10; }
+{ const e = d => P.probeModel({ kind: 'alpha', nucl: 'am241', rp: 5.64, tw: 0.8, d: d, es: 0, pdet: 0.95, spot: false, rs: 1 }).tr; let lo = 0, hi = 50; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (e(m) > 0.5 * e(0)) lo = m; else hi = m; } R['hpfieldsurvey:3.0'] = lo; }
 { const m = P.probeModel({ kind: 'beta', nucl: 'p32', rp: 2.2, tw: 2, d: 10, es: 0, pdet: 0.95, spot: false, rs: 1 }); R['hpfieldsurvey:3.1'] = m.epsTot; R['hpfieldsurvey:3.2'] = P.staticMDA(0.6, 60, m.epsTot, m.Ap, 0.05, 0.05, true).mda;
   app.visit('hpfield-beta-probe'); near(+app.text('#hpf-t-probe-mda-value'), R['hpfieldsurvey:3.2'], 0.01, 'the probe page MDA tile equals the pure function'); }
 { const w = P.wipe({ surf: 20, areaWiped: 100, fr: 0.1, eff: 0.3, t: 300, tb: 300, bkg: 0.05, alpha: 0.05, beta: 0.05 }); R['hpfieldsurvey:4.0'] = w.net / (0.3 * 300) / (0.05 * 1); }
@@ -491,7 +555,7 @@ R['hpfieldshield:1.0'] = P.discRatio(20, 30); { const rs = []; for (let d = 10; 
 R['hpfieldshield:2.0'] = P.layer('cs137', 'lead', 0.1); R['hpfieldshield:2.1'] = P.narrowT('cs137', 'lead', 2); R['hpfieldshield:2.2'] = pb2.B;
 { const t0 = P.taskDose({ nuc: 'ir192', A: 3.7e5, d: 1, hours: 1 / 3 }); R['hpfieldshield:3.0'] = t0.dose; R['hpfieldshield:3.1'] = P.taskDose({ nuc: 'ir192', A: 3.7e5, d: 2, hours: 1 / 3 }).dose; R['hpfieldshield:3.2'] = Math.sqrt(P.gammaK('ir192') * 3.7e5 * (1 / 3) / 100);
   let lo = 0, hi = 1; const need = 100 / t0.dose; while (P.narrowT('ir192', 'lead', hi) > need) hi *= 2; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (P.narrowT('ir192', 'lead', m) > need) lo = m; else hi = m; } R['hpfieldshield:3.3'] = lo; }
-{ const big = P.slabMC({ nuc: 'ir192', mat: 'lead', t: 2.2, n: 120000 }); R['hpfieldshield:4.0'] = 100 * big.B; console.log('     Ir-192 lead 2.2 cm: buildup ' + f(big.B, 3) + ' ± ' + f(big.Berr, 3) + ' (120 000 histories)'); }
+{ const big = P.slabMC({ nuc: 'ir192', mat: 'lead', t: 2.4, n: 120000 }); R['hpfieldshield:4.0'] = P.taskDose({ nuc: 'ir192', A: 3.7e5, d: 1, hours: 1 / 3 }).dose * P.narrowT('ir192', 'lead', 2.4) * big.B; console.log('     Ir-192 lead 2.4 cm: buildup ' + f(big.B, 3) + ' ± ' + f(big.Berr, 3) + ' (120 000 histories)'); }
 R['hpfieldshield:5.0'] = P.csdaGcm2('pmma', 1.71) / 1.19;
 { const pm = P.betaMC({ emax: 1.71, mat: 'pmma', t: 0.6, n: 20000 }), pb = P.betaMC({ emax: 1.71, mat: 'lead', t: 0.6, n: 20000 }); R['hpfieldshield:5.1'] = pb.brFwd / pm.brFwd; console.log('     bremsstrahlung lead / PMMA forward: ' + f(R['hpfieldshield:5.1'], 1)); }
 app.visit('hpfield-spectrum'); R['hpfieldspec:0.0'] = 1332; R['hpfieldspec:0.1'] = P.DETS.hpge.fwhm(0.662);
@@ -507,7 +571,7 @@ for (const t of T) t.steps.forEach((s, si) => asksOf(s).forEach((a, ai) => {
 }));
 ok(checked >= 28, checked + ' numeric answers checked');
 // the Compton edge in words: the formula of the spectrum page gives its own number
-{ const t = srcPage, E = 661.66; ok(t.includes('an edge at E × 2E / (2E + 511 keV)') && t.includes(Math.round(E * 2 * E / (2 * E + 511)) + ' keV for the 662 keV of Cs-137') && !t.includes('255 keV'), 'the Compton edge is E × 2E / (2E + 511 keV), 477 keV for 662 keV'); }
+{ const E = 662; ok(srcPage.includes('E × 2E / (2E + 511 keV): ' + Math.round(E * 2 * E / (2 * E + 511)) + ' keV for a 662 keV photon') && !srcPage.includes('255 keV'), 'the Compton edge is E × 2E / (2E + 511 keV), 478 keV for 662 keV'); }
 // the runner opens each tutorial
 for (const t of T) { const b = E0(); app.visit('tutorial-' + t.id); app.pump(2); ok(app.errors.length === b, 'the runner opens ' + t.id); }
 console.log('\n' + (fails ? fails + ' of ' + n + ' checks FAILED' : 'all ' + n + ' checks passed'));
