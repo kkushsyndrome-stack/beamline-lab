@@ -136,7 +136,7 @@ install('ok');
   ok(started === k0 + 1, 'with motion allowed again, the next change animates');
 }
 
-// ---- a slow build no longer switches animation off for the next change (every change is animated the same way, M-04)
+// ---- a slow build no longer switches animation off for the next change (every change is animated the same way)
 {
   install('ok'); await sleep(30);
   slowMs = 200; go('#swapb'); await settle();       // the build blocks the loop for 200 ms: let the stand-in finish after it

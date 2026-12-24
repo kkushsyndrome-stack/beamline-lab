@@ -14,7 +14,7 @@
 //     focuses the read-outs and carries the place marker (data-here) while they are in view;
 //   - under 480 px of height (812 x 375, 320 x 256): no bar, nothing sticky, #top-menu and #top-search back, and at 812 x 375 the
 //     tank picture shows at least 200 px;
-//   - BL.ui.actionbar(el) (need N29): the bar hides and --tab-h holds the action bar's height; off() brings the bar back;
+//   - BL.ui.actionbar(el): the bar hides and --tab-h holds the action bar's height; off() brings the bar back;
 //   - forced colours: the Run key and the place marker keep a visible system colour; the focused Run key shows a ring outside its
 //     fill in dark, light and forced colours (3 : 1 against the bar);
 //   - Set-ups keeps its slot in every lab (Run is the middle key): Escape returns the focus to it with the page unmoved; on the
@@ -292,7 +292,7 @@ try {
     }
   }
 
-  // ------------------------------------------------------------------ 7. a page's own action bar (need N29)
+  // ------------------------------------------------------------------ 7. a page's own action bar
   await size(375, 812); await fresh('home');
   const ab = await J(`(async () => { const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:72px'; document.body.appendChild(el); const t = BL.ui.actionbar(el); await new Promise(r => setTimeout(r, 120));
     const nav = document.getElementById('tabbar'), a = { attr: document.documentElement.getAttribute('data-actionbar'), bar: getComputedStyle(nav).display, tabH: getComputedStyle(document.documentElement).getPropertyValue('--tab-h').trim() };

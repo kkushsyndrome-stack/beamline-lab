@@ -1,4 +1,4 @@
-// The settling wave, package s-shell: six small faults of the shell, each with its own check.   node tools/t_v4_settle_shell.mjs [--page <built page or URL>]
+// Six small faults of the shell, each with its own check.   node tools/t_v4_settle_shell.mjs [--page <built page or URL>]
 //   1. Display and access at 375 x 812: every control of the sheet, reached by Tab and by Shift+Tab, stands fully in view between the
 //      sheet's head and its sticky foot (the foot used to cover three of the twenty-one).
 //   2. Importing a progress file whose display settings differ puts them on the screen at once (no reload): the attributes on html,

@@ -208,8 +208,8 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
   let heard = null; const off = U.onMotion(p => { heard = p; });
   bt.click();
   ok(U.motionPaused() === true && BL.store.get('motionPaused') === true && bt.getAttribute('aria-pressed') === 'true' && heard === true, 'the button pauses motion, remembered in the store, and tells the listeners');
-  // a decoration loop makes one last call with draw: true when motion is paused, then rests (COORDINATOR_NOTES section 13;
-  // S.loop calls fn(ts, dt, { draw }))
+  // a decoration loop makes one last call with draw: true when motion is paused, then rests
+  // (S.loop calls fn(ts, dt, { draw }))
   let lastDraw = null; const Sp = U.stage(h('canvas'), { draw() {} }); Sp.loop((ts, dt, o) => { lastDraw = o && o.draw; });
   const f1 = frames; app.pump(1); const f1b = frames; app.pump(5); ok(f1b - f1 <= 1 && frames === f1b, 'no frame runs while motion is paused (after one last still call)', (f1b - f1) + ' then ' + (frames - f1b));
   ok(lastDraw === true, 'the last call while paused draws', String(lastDraw)); Sp.destroy();

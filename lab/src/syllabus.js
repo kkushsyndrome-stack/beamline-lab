@@ -1379,7 +1379,7 @@
     return stop;
   }
   // ---------- the reading frame ----------
-  // readingFrame(rd, { sections, spineTitle, mark, onSection, onAt }) turns what BL.ui.reading gives into the page of the look book:
+  // readingFrame(rd, { sections, spineTitle, mark, onSection, onAt }) turns what BL.ui.reading gives into the reading page:
   // the head, then an outline beside the text (the spine), the text, and the blocks beside it. In order in the page: head (eyebrow,
   // h1, lead), outline, Contents bar, text, blocks. How many columns stand side by side is data-cols on the root, measured
   // against the text size, so a larger text gives up its side columns before its measure: 1 the text alone (Contents bar, blocks

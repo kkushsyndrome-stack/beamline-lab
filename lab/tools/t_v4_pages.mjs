@@ -407,7 +407,7 @@ if (BASELINE_OUT) {
   process.exit(0);
 }
 if (SPACING) {
-  for (const f of failures) console.log('A-21  ' + f.route + '  ' + f.size + '  ' + f.theme + '  ' + f.check + '  ' + f.what + (f.sel ? '  [' + f.sel + ']' : ''));
+  for (const f of failures) console.log('REPORT  ' + f.route + '  ' + f.size + '  ' + f.theme + '  ' + f.check + '  ' + f.what + (f.sel ? '  [' + f.sel + ']' : ''));
   console.log('spacing wcag: ' + failures.length + ' text boxes cut or overlapping on ' + routesRun.size + ' routes (a report, not held against a baseline)  (' + secs + ')');
   process.exit(0);
 }
