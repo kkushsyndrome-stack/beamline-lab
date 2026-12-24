@@ -90,8 +90,8 @@ const DAY = 86400, HOUR = 3600;
   const K = H.KINDS, lam0 = 1e-12;
   let worst = 0;
   for (const k of Object.keys(K)) for (const r of ['inhal', 'ingest', 'inject']) for (const t of [0.1, 1, 10, 100, 3000]) {
-    const b = H.bio(K[k], lam0, r, t), sum = b.lung + b.gut + b.blood + b.organ + b.soft + b.cumU + b.cumF;
-    worst = Math.max(worst, Math.abs(sum - 1));
+    const b = H.bio(K[k], lam0, r, t), sum = b.wb + b.cumU + b.cumF, out = r === 'inhal' && K[k].lungOut ? 0.1 * (1 - Math.exp(-100 * t)) : 0;   // out: the tenth of inhaled iodine vapour that is not absorbed
+    worst = Math.max(worst, Math.abs(sum + out - 1));
   }
   check('with no decay every unit of intake is in a compartment or excreted (mass balance)', worst < 1e-9, 'worst ' + worst.toExponential(1));
   const lamI = H.lamDay(8.0233, 'd'), b3 = H.bio(K.rapid, lamI, 'inhal', 3);
@@ -99,18 +99,71 @@ const DAY = 86400, HOUR = 3600;
   const dc = H.doseCoeff(K.rapid, lamI, 'inhal', 0.2, 70), cap = 86400 / lamI / 86400 * 86400;
   check('decays in 50 y cannot exceed the number from a fixed unit decaying alone (1 / lambda)', dc.decays < 1 / (lamI / 86400) && dc.decays > 0.1 / (lamI / 86400), dc.decays.toPrecision(4) + ' of ' + (1 / (lamI / 86400)).toPrecision(4));
   const est = H.estimateIntake(K.rapid, lamI, 'inhal', 'urine', 3, 1.5e5, { gsd: 1, rel: 0, dt: 0, n: 200, seed: 1 });
-  check('point estimate = measured / fraction, and with no uncertainty every percentile equals it', near(est.point, 1.5e5 / b3.urine, 1e-12) && near(est.p5, est.point, 1e-9) && near(est.p95, est.point, 1e-9), est.point.toPrecision(5));
+  check('point estimate = measured / fraction, and with no uncertainty every percentile equals it', near(est.point, 1.5e5 / b3.urine24, 1e-9) && near(est.p5, est.point, 1e-9) && near(est.p95, est.point, 1e-9), est.point.toPrecision(5));
   const e2 = H.estimateIntake(K.rapid, lamI, 'inhal', 'urine', 3, 1.5e5, { gsd: 1.5, rel: 0.1, dt: 0.5, n: 2000, seed: 3 });
   check('with uncertainty the 5th to 95th range contains the point estimate and is wider', e2.p5 < e2.point && e2.p95 > e2.point && e2.p95 / e2.p5 > 1.5, e2.p5.toPrecision(3) + ' to ' + e2.p95.toPrecision(3));
-  const rows = [1, 2, 4, 7, 14].map(t => ({ t: t, y: 2e6 * H.bio(K.rapid, lamI, 'inhal', t).urine, sd: 0 }));
+  const rows = [1, 2, 4, 7, 14].map(t => ({ t: t, y: 2e6 * H.bio(K.rapid, lamI, 'inhal', t).urine24, sd: 0 }));
   const f = H.fitIntake(K.rapid, lamI, 'inhal', 'urine', rows, 0.1);
   check('a series generated from an intake of 2e6 Bq is fitted back to it exactly', near(f.I, 2e6, 1e-9) && f.chi2 < 1e-9, f.I.toPrecision(8));
-  const R = H.rng(5), noisy = [1, 2, 3, 5, 7, 10, 14, 21].map(t => ({ t: t, y: 2e6 * H.bio(K.rapid, lamI, 'inhal', t).urine * (1 + 0.1 * R.g()), sd: 0 })), f2 = H.fitIntake(K.rapid, lamI, 'inhal', 'urine', noisy, 0.1);
+  const R = H.rng(5), noisy = [1, 2, 3, 5, 7, 10, 14, 21].map(t => ({ t: t, y: 2e6 * H.bio(K.rapid, lamI, 'inhal', t).urine24 * (1 + 0.1 * R.g()), sd: 0 })), f2 = H.fitIntake(K.rapid, lamI, 'inhal', 'urine', noisy, 0.1);
   check('with 10 % noise on eight points the fit is within 3 sd of the true intake and chi-squared per dof is near 1', Math.abs(f2.I - 2e6) < 3 * f2.sd && f2.chi2 / f2.dof < 3, f2.I.toPrecision(4) + ' +- ' + f2.sd.toPrecision(2) + ', red chi2 ' + (f2.chi2 / f2.dof).toFixed(2));
+}
+
+// ---- 3b. iodine: the thyroid and the urine, against values from outside the program
+{
+  const p = H.KINDS.iodine, lam = H.lamDay(8.0233, 'd');
+  // PNNL-15614 rev. 1 (Hanford internal dosimetry), table 12.5, I-131 injected: days, thyroid, 24-hour urine; computed there with the ICRP model
+  const tab = [[1, 0.256, 0.590], [2, 0.248, 0.0449], [3, 0.226, 2.68e-3], [7, 0.155, 2.17e-4], [14, 0.0804, 2.13e-4], [30, 0.0181, 7.72e-5]];
+  const rs = tab.map(q => H.bio(p, lam, 'inject', q[0]));
+  check('I-131 in the thyroid from 1 to 30 days agrees with PNNL-15614 table 12.5 within 5 %', tab.every((q, i) => near(rs[i].organ, q[1], 0.05)), rs.map(r => r.organ.toPrecision(3)).join(' '));
+  check('I-131 in the 24-hour urine from 1 to 30 days agrees with the same table within 15 %', tab.every((q, i) => near(rs[i].urine24, q[2], 0.15)), rs.map(r => r.urine24.toPrecision(3)).join(' '));
+  // IAEA Safety Reports Series 37, table II-1, I-131 inhaled as vapour: days, thyroid, daily urine
+  const vap = [[1, 0.23, 0.53], [2, 0.22, 0.043], [3, 0.20, 2.5e-3], [4, 0.19, 2.7e-4], [5, 0.17, 1.7e-4], [6, 0.15, 1.8e-4]], vb = vap.map(q => H.bio(p, lam, 'inhal', q[0]));
+  check('I-131 inhaled as vapour, days 1 to 6: thyroid and urine agree with IAEA SRS 37, table II-1, within 5 %', vap.every((q, i) => near(vb[i].organ, q[1], 0.05) && near(vb[i].urine24, q[2], 0.05)), vb.map(r => r.organ.toPrecision(3) + '/' + r.urine24.toPrecision(3)).join(' '));
+  const d5 = r => H.doseCoeff(p, H.lamDay(59.40, 'd'), r, H.EDEC['I-125'], 0.02).perBq;
+  check('I-125: 1.4E-8 Sv/Bq as vapour and 1.5E-8 swallowed (IAEA SRS 37, table 3) within 25 %', near(d5('inhal'), 1.4e-8, 0.25) && near(d5('ingest'), 1.5e-8, 0.25), d5('inhal').toExponential(2) + ' ' + d5('ingest').toExponential(2));
+  const d = r => H.doseCoeff(p, lam, r, 0.2, 0.02);
+  check('thyroid dose per Bq injected: 4.38E-7 Sv/Bq (PNNL-15614 table 12.8, 1.62E-3 rem/nCi) within 10 %', near(d('inject').organ, 4.38e-7, 0.1), d('inject').organ.toExponential(3));
+  check('effective dose per Bq: ICRP 119 gives 2.2E-8 swallowed and 2.0E-8 inhaled as iodine vapour, within 15 %', near(d('ingest').perBq, 2.2e-8, 0.15) && near(d('inhal').perBq, 2.0e-8, 0.15), d('ingest').perBq.toExponential(2) + ' ' + d('inhal').perBq.toExponential(2));
+  check('the quick form for the draws gives the numbers of the full model', ['urine', 'wb', 'lung', 'organ', 'faeces'].every(k => { const b = H.bio(p, lam, 'ingest', 2.3); return near(H.fracAt(p, lam, 'ingest', 2.3, k), { urine: b.urine24, wb: b.wb, lung: b.lung, organ: b.organ, faeces: b.faeces24 }[k], 1e-9); }));
+  const PI = ['iinhal', 'ibio'].map(id => { app.visit('hpdose-' + id); return [H.live.internal.st.nuc, H.live.internal.st.kind, H.live.internal.st.mass]; });
+  check('both I-131 set-ups use the model with a thyroid of 20 g', PI.every(x => x[0] === 'I-131' && x[1] === 'iodine' && x[2] === 0.02), JSON.stringify(PI));
+  app.visit('about');
 }
 
 // ---- 4. photon data and transport
 {
+  // build-up factors printed in NUREG/CR-5740, table 3 (exposure): material, MeV, mean free paths, B
+  const B = [['lead', 1, 5, 2.43], ['lead', 1, 10, 3.51], ['lead', 0.5, 5, 1.71], ['lead', 0.3, 20, 1.59], ['iron', 1, 5, 6.74], ['iron', 0.5, 10, 19.1], ['concrete', 1, 10, 20.7], ['concrete', 0.5, 5, 12.2], ['concrete', 0.3, 20, 198], ['water', 0.3, 1, 2.85], ['water', 1, 1, 2.08]];
+  check('build-up factors agree with the printed table of NUREG/CR-5740 within 4 %', B.every(b => near(H.buildUp(b[0], b[1], b[2]), b[3], 0.04)), B.map(b => (100 * (H.buildUp(b[0], b[1], b[2]) / b[3] - 1)).toFixed(1)).join(' ') + ' %');
+  const thick = (f, T) => { let a = 0, b = 300; for (let i = 0; i < 60; i++) { const c = (a + b) / 2; if (f(c) > T) a = c; else b = c; } return a; }, tv = (n, m) => { const l = H.lineSet(n), f = x => H.transmit(l, m, x, true), t1 = thick(f, 0.1); return [t1, thick(f, 0.01) - t1]; };
+  // Monte Carlo of HPA-RPD-030 (2007), table B2: 0.511 MeV through lead
+  const pb = [[2, 0.0568], [4, 0.00254], [6, 1.09e-4], [8, 4.68e-6]].map(q => thick(x => H.lineT(0.511, [{ mat: 'lead', cm: x }], true), q[1]) / q[0]);
+  check('0.511 MeV through 2 to 8 cm of lead: the same transmission as the Monte Carlo of HPA-RPD-030 at the same thickness within 5 %', pb.every(r => near(r, 1, 0.05)), pb.map(r => r.toFixed(3)).join(' '));
+  // Monte Carlo of concentric concrete spheres, CNSC Radionuclide Information Booklet, appendix A: first and second tenth-value layer in cm at 2.3 g/cm3
+  // the spheres follow each other outwards, so the medium goes on behind each detector: the table without the correction for the air
+  const inf = n => { const l = H.lineSet(n), f = x => { let a = 0, w = 0; for (const q of l) { const m = H.muBroad('concrete', q.E) * x; a += q.w * Math.exp(-m) * H.buildUp('concrete', q.E, m); w += q.w; } return a / w; }, t1 = thick(f, 0.1); return [t1, thick(f, 0.01) - t1]; };
+  const cs = inf('Cs-137'), co = inf('Co-60');
+  check('tenth-value layers of concrete round a point source: Cs-137 26 and 17 cm, Co-60 32 cm (Monte Carlo of spheres in spheres, CNSC booklet) within 10 %', near(cs[0], 26, 0.1) && near(cs[1], 17, 0.1) && near(co[0], 32, 0.1), cs.concat(co).map(x => x.toFixed(1)).join(' ') + ' (the second one of Co-60, 19.5 there, is 13 % off)');
+  // IAEA Safety Reports Series 47, table 22: tenth-value layers for large attenuation (cm) in lead, steel, concrete, and the first ones it gives for steel
+  const S47 = { 'Co-60': [4.1, 7.1, 21.8, 8.7], 'Cs-137': [2.2, 5.3, 17.5, 6.9], 'Ir-192': [1.6, 4.3, 15.2, 4.9] }, MT = ['lead', 'iron', 'concrete'], tv3 = {};
+  for (const n in S47) tv3[n] = MT.map(m => { const f = x => H.transmit(H.lineSet(n), m, x, true); return thick(f, 0.001) - thick(f, 0.01); });
+  check('third tenth-value layers of Co-60, Cs-137 and Ir-192 in lead, steel and concrete agree with IAEA SRS 47, table 22, within 15 %', Object.keys(S47).every(n => MT.every((m, i) => near(tv3[n][i], S47[n][i], 0.15))), JSON.stringify(Object.values(tv3).map(r => r.map(x => +x.toFixed(2)))));
+  check('first tenth-value layers in steel: 8.7, 6.9 and 4.9 cm there, within 15 %', Object.keys(S47).every(n => near(tv(n, 'iron')[0], S47[n][3], 0.15)), Object.keys(S47).map(n => tv(n, 'iron')[0].toFixed(2)).join(' '));
+  // a shield with air outside: a separate Monte Carlo of spheres (XCOM attenuation): nuclide, material, cm, transmission of the air kerma at 1 m and at the surface of the box
+  const AIR = [['Cs-137', 'concrete', 10, 0.4214, 0.4287], ['Cs-137', 'concrete', 30, 0.03538, 0.04253], ['Ir-192', 'concrete', 20, 0.0850, 0.1035], ['Co-60', 'concrete', 30, 0.07972, 0.09132], ['Tc-99m', 'concrete', 15, 0.07141, 0.07806], ['Cs-137', 'iron', 8, 0.05359, 0.05435], ['Ir-192', 'iron', 10, 0.00716, 0.00734], ['Co-60', 'iron', 15, 0.01215, 0.01287], ['Cs-137', 'lead', 5, 0.0056, 0.00561], ['Ir-192', 'lead', 2, 0.02607, 0.02608]];
+  const boxT = (n, sh, nr) => { const l = H.lineSet(n); return H.ratePoint(l, 1, 1, sh, true, 1, nr) / H.ratePoint(l, 1, 1, [], true, 1); };
+  check('a box or container with air outside passes what the Monte Carlo gives, 1 m away and at the surface, within 12 %', AIR.every(q => near(boxT(q[0], [{ mat: q[1], cm: q[2] }]), q[3], 0.12) && near(boxT(q[0], [{ mat: q[1], cm: q[2] }], true), q[4], 0.12)), AIR.map(q => (100 * (boxT(q[0], [{ mat: q[1], cm: q[2] }]) / q[3] - 1)).toFixed(0)).join(' ') + ' %');
+  check('close behind a concrete wall of 20 cm: Ir-192 0.0699, Cs-137 0.120, Co-60 0.211 (Monte Carlo of a wide parallel beam) within 25 %', [['Ir-192', 0.0699], ['Cs-137', 0.1199], ['Co-60', 0.2105]].every(q => near(boxT(q[0], [{ mat: 'concrete', cm: 20 }]), q[1], 0.25)));
+  // two layers: ratios from a separate Monte Carlo of two shells, 0.662 MeV
+  const L2 = l => H.lineT(0.661655, l.map(x => ({ mat: x[0], cm: x[1] })), true);
+  check('two layers: 2 cm of lead outside 20 cm of concrete passes 0.0069 (Monte Carlo) within 10 %; two layers of one material are one', near(L2([['concrete', 20], ['lead', 2]]), 0.0069, 0.1) && near(L2([['lead', 1], ['lead', 2]]), L2([['lead', 3]]), 1e-9) && near(L2([['concrete', 20], ['lead', 1e-6]]), L2([['concrete', 20]]), 1e-4), L2([['concrete', 20], ['lead', 2]]).toPrecision(3));
+  const L1 = (E, l) => H.lineT(E, l.map(x => ({ mat: x[0], cm: x[1] })), true);
+  check('lead inside 20 cm of concrete, air outside: 0.0116 (0.5 cm, 0.316 MeV), 0.00301 (2 cm, 0.468), 0.0169 (2 cm, 0.662) and 0.0254 (4 cm, 1.25) by Monte Carlo, the page 0 to 20 % higher', [[0.316, 0.5, 0.01158], [0.468, 2, 0.003009], [0.661655, 2, 0.01694], [1.25, 4, 0.02542]].every(q => { const r = L1(q[0], [['lead', q[1]], ['concrete', 20]]) / q[2]; return r > 1 && r < 1.2; }));
+  check('steel (4 cm) inside 20 cm of concrete and outside it: 0.0273 and 0.0182 at 0.662 MeV by Monte Carlo, within 15 %', near(L1(0.661655, [['iron', 4], ['concrete', 20]]), 0.0273, 0.15) && near(L1(0.661655, [['concrete', 20], ['iron', 4]]), 0.0182, 0.15));
+  // Ninkovic and Adrovic 2012, table 1 (photons above 20 keV, bare point source), uGy m2 GBq-1 h-1
+  const NA = { 'Co-60': 309.0, 'Ir-192': 109.1, 'Au-198': 54.54, 'Tc-99m': 14.10 };
+  check('air kerma rate constants of Co-60, Ir-192, Au-198 and Tc-99m agree with the published ones within 3 %', Object.keys(NA).every(n => near(1000 * H.gammaK(n), NA[n], 0.03)), Object.keys(NA).map(n => n + ' ' + (1000 * H.gammaK(n)).toFixed(1)).join(', '));
   const g125 = H.gammaK('I-125');
   check('I-125 air-kerma rate constant from the TG-43U1 lines agrees with the printed 0.0355 uGy m2 h-1 MBq-1 to 5 % (settles the unit)', near(g125, 0.0355, 0.05), g125.toFixed(4));
   const gs = ['Co-60', 'Cs-137', 'Ir-192', 'Au-198', 'Tc-99m'].map(n => H.gammaK(n));
@@ -137,7 +190,7 @@ const DAY = 86400, HOUR = 3600;
   const rate = H.makeRate(src), r1 = rate(1, 0), r10 = rate(10, 0), k = H.gammaK('Ir-192') * 1.8e6 * H.effConv('Ir-192') / 1000;
   check('dose rate at 1 m = air-kerma constant x activity x the per-line ambient dose coefficient (Ir-192: 1.25)', near(r1, k, 1e-9) && near(r10, r1 / 100, 1e-9), r1.toFixed(2) + ' mSv/h');
   const sh = H.makeRate(Object.assign({}, src, { shield: { on: true, mat: 'lead', cm: 2 } }));
-  check('a 2 cm lead shield lowers the rate by 10 to 25 times, equally in every direction', near(sh(0, 5) * 25, rate(0, 5) * 25 / (rate(1, 0) / sh(1, 0)), 1e-9) && rate(1, 0) / sh(1, 0) > 10 && rate(1, 0) / sh(1, 0) < 25, (rate(1, 0) / sh(1, 0)).toFixed(1));
+  check('a 2 cm lead shield lowers the rate by 30 to 50 times, equally in every direction', near(sh(0, 5) * 25, rate(0, 5) * 25 / (rate(1, 0) / sh(1, 0)), 1e-9) && rate(1, 0) / sh(1, 0) > 30 && rate(1, 0) / sh(1, 0) < 50, (rate(1, 0) / sh(1, 0)).toFixed(1));
   const wl = H.makeRate(Object.assign({}, src, { wall: { on: true, mat: 'concrete', cm: 20, d: 15, half: 8 } }));
   check('a wall casts a shadow behind it and nothing elsewhere', wl(30, 0) < rate(30, 0) * 0.5 && near(wl(-30, 0), rate(-30, 0), 1e-12) && near(wl(10, 0), rate(10, 0), 1e-12) && near(wl(30, 40), rate(30, 40), 1e-12));
   const grid = H.rateGrid(rate, 100, 41);
@@ -181,9 +234,17 @@ const DAY = 86400, HOUR = 3600;
   app.click('#hpdose-d-xs-log'); app.click('#hpdose-d-ys-log'); app.click('#hpdose-d-q-num'); app.input('#hpdose-d-span', '60'); app.pump(2);
   check('decay tab: log scales, atoms and a new span apply without error', app.errors.length === 0);
   app.visit('hpdose-ibio');
-  check('internal tab: tiles give fraction 0.101, intake 1.49e6 Bq and dose 0.153 mSv', near(tileNum('hpdose-i-tile-frac'), 0.101, 0.01) && near(tileNum('hpdose-i-tile-int'), 1.49e6, 0.01) && near(tileNum('hpdose-i-tile-dose'), 0.153, 0.02), T('#hpdose-i-tile-int'));
-  app.input('#hpdose-i-mv', '3e5'); app.pump(2);
-  check('internal tab: doubling the measured value doubles the intake', near(tileNum('hpdose-i-tile-int'), 2 * 1.49e6, 0.01));
+  check('internal tab: tiles give fraction 0.00248, intake 2.02e5 Bq and dose 3.88 mSv', near(tileNum('hpdose-i-tile-frac'), 0.00248, 0.01) && near(tileNum('hpdose-i-tile-int'), 2.02e5, 0.01) && near(tileNum('hpdose-i-tile-dose'), 3.88, 0.02), T('#hpdose-i-tile-int'));
+  app.input('#hpdose-i-mv', '1000'); app.pump(2);
+  check('internal tab: doubling the measured value doubles the intake', near(tileNum('hpdose-i-tile-int'), 2 * 2.02e5, 0.01));
+  app.input('#hpdose-i-nuc', 'I-125'); app.pump(2);
+  const i125 = [H.live.internal.st.E, H.live.internal.st.kind];
+  app.input('#hpdose-i-nuc', 'Cs-137'); app.pump(2);
+  const c137 = [H.live.internal.st.E, H.live.internal.st.kind, H.live.internal.st.mass];
+  app.input('#hpdose-i-kind', 'iodine'); app.pump(2);
+  const back = [H.live.internal.st.nuc, H.live.internal.st.E, H.live.internal.st.mass];
+  check('internal tab: I-125 brings 0.03 MeV per decay, another nuclide leaves the iodine set, and the iodine set brings back I-131', JSON.stringify([i125, c137, back]) === JSON.stringify([[0.03, 'iodine'], [0.2, 'rapid', 70], ['I-131', 0.2, 0.02]]), JSON.stringify([i125, c137, back]));
+  app.visit('about'); app.visit('hpdose-ibio');
   const sample = H.sampleBio(), lines = sample.trim().split('\n');
   check('own data: the bioassay sample has a header and eight rows', lines.length === 9);
   BL.importer.parse(sample, ['table']).then(r => { r.map = { t: { values: r.rows.map(q => q[0]) }, y: { values: r.rows.map(q => q[1]) } }; H.useBioassay(r); });
@@ -192,9 +253,9 @@ const DAY = 86400, HOUR = 3600;
   check('own data: the sample series is fitted to an intake near 2e6 Bq with chi-squared per dof near 1', of && Math.abs(of.I - 2e6) < 3 * of.sd + 0.1 * 2e6 && of.chi2 / of.dof < 3, of ? of.I.toPrecision(4) + ' +- ' + of.sd.toPrecision(2) + ', red chi2 ' + (of.chi2 / of.dof).toFixed(2) : 'no fit');
   check('own data: the fit tiles and a clear button are shown', /Bq/.test(T('#hpdose-i-own-int')) && T('#imp-clear-hpdose-bio').length > 0, T('#hpdose-i-own-int'));
   app.visit('hpdose-tcs');
-  check('transport tab: Cs-137 box gives 0.313 mSv/h, TI 0.9, YELLOW-II, 0.5 of A2', near(tileNum('hpdose-t-tile-surf'), 0.313, 0.002) && near(tileNum('hpdose-t-tile-ti'), 0.9, 0.01) && /YELLOW-II/.test(T('#hpdose-t-tile-label')) && near(tileNum('hpdose-t-tile-a'), 0.5, 0.01), T('#hpdose-t-tile-label'));
+  check('transport tab: Cs-137 box gives 0.130 mSv/h, TI 0.4, YELLOW-II, 0.5 of A2', near(tileNum('hpdose-t-tile-surf'), 0.130, 0.005) && near(tileNum('hpdose-t-tile-ti'), 0.4, 0.01) && /YELLOW-II/.test(T('#hpdose-t-tile-label')) && near(tileNum('hpdose-t-tile-a'), 0.5, 0.01), T('#hpdose-t-tile-label'));
   app.visit('hpdose-tir');
-  check('transport tab: Ir-192 above A1 needs Type B, TI 1.7, YELLOW-III', /Type B/.test(T('#hpdose-t-tile-a')) && near(tileNum('hpdose-t-tile-ti'), 1.7, 0.01) && /YELLOW-III/.test(T('#hpdose-t-tile-label')));
+  check('transport tab: Ir-192 above A1 needs Type B, TI 2.2, YELLOW-III', /Type B/.test(T('#hpdose-t-tile-a')) && near(tileNum('hpdose-t-tile-ti'), 2.2, 0.01) && /YELLOW-III/.test(T('#hpdose-t-tile-label')));
   app.input('#hpdose-t-cm', '0'); app.pump(2);
   check('transport tab: removing the shield makes the package unacceptable (above 10 mSv/h)', /not allowed/.test(T('#hpdose-t-tile-label')));
   app.visit('hpdose-tmix');
@@ -207,7 +268,7 @@ const DAY = 86400, HOUR = 3600;
   app.visit('hpdose-eloss');
   check('emergency tab: 248 mSv/h at 1 m, 0.1 mSv/h out to 49.8 m', near(tileNum('hpdose-e-tile-1m'), 248, 0.002) && near(tileNum('hpdose-e-tile-d1'), 49.8, 0.002), T('#hpdose-e-tile-1m'));
   app.click('#hpdose-e-sh'); app.pump(2);
-  check('emergency tab: switching the shield on lowers the rate at 1 m by 10 to 25 times', tileNum('hpdose-e-tile-1m') < 248 / 10 && tileNum('hpdose-e-tile-1m') > 248 / 25, T('#hpdose-e-tile-1m'));
+  check('emergency tab: switching the shield on lowers the rate at 1 m by 30 to 50 times', tileNum('hpdose-e-tile-1m') < 248 / 30 && tileNum('hpdose-e-tile-1m') > 248 / 50, T('#hpdose-e-tile-1m'));
   app.visit('hpdose-epublic');
   for (let i = 0; i < 5; i++) app.input('#hpdose-e-act' + i, i === 0 ? 'evacuate' : i === 1 ? 'shelter' : 'none');
   app.click('#hpdose-e-pubcheck');
@@ -243,11 +304,11 @@ const DAY = 86400, HOUR = 3600;
   all = R('gen.2', ask('hpdosegen', 1, 0), H.ratioLimit(mo, tc, 0.876)) && all;
   const g = H.generator({ Tp: mo, Td: tc, branch: 0.876, a0: 20e9, eta: 0.85, elutions: [0, 24 * HOUR], tEnd: 5 * DAY, init: 'equilibrium' });
   all = R('gen.3a', ask('hpdosegen', 2, 0), g.eluted[0].A / 1e9) && all; all = R('gen.3b', ask('hpdosegen', 2, 1), g.eluted[1].A / 1e9) && all;
-  const lamI = H.lamDay(8.0233, 'd'), fr = H.bio(H.KINDS.rapid, lamI, 'inhal', 3).urine, dcI = H.doseCoeff(H.KINDS.rapid, lamI, 'inhal', 0.2, 70), I = 1.5e5 / fr;
-  all = R('int.1', ask('hpdoseint', 0, 0), fr) && all; all = R('int.2', ask('hpdoseint', 1, 0), I) && all; all = R('int.4', ask('hpdoseint', 3, 0), I * dcI.perBq * 1000) && all;
+  const lamI = H.lamDay(8.0233, 'd'), fr = H.bio(H.KINDS.iodine, lamI, 'inhal', 3).urine24, dcI = H.doseCoeff(H.KINDS.iodine, lamI, 'inhal', 0.2, 0.02), I = 500 / fr, It = 4.1e4 / H.bio(H.KINDS.iodine, lamI, 'inhal', 3).organ;
+  all = R('int.1', ask('hpdoseint', 0, 0), fr) && all; all = R('int.2', ask('hpdoseint', 1, 0), I) && all; all = R('int.4', ask('hpdoseint', 3, 0), It) && all; all = R('int.5', ask('hpdoseint', 4, 0), It * dcI.perBq * 1000) && all;
   const dcS = H.doseCoeff(H.KINDS.organ, H.lamDay(28.80, 'y'), 'ingest', 0.8, 70);
-  all = R('int.5', ask('hpdoseint', 4, 0), 0.05 / dcS.perBq / 1000) && all;
-  const tcs = H.transportAnswer({ nuc: 'Cs-137', act: 0.3, form: 'normal', a: 20, mat: 'lead', cm: 8 }, true, H.CONV), tir = H.transportAnswer({ nuc: 'Ir-192', act: 1.5, form: 'special', a: 20, mat: 'lead', cm: 7 }, true, H.CONV);   // the page's own per-line coefficients, as the tiles use
+  all = R('int.6', ask('hpdoseint', 5, 0), 0.05 / dcS.perBq / 1000) && all;
+  const tcs = H.transportAnswer({ nuc: 'Cs-137', act: 0.3, form: 'normal', a: 20, mat: 'lead', cm: 8 }, true, H.CONV), tir = H.transportAnswer({ nuc: 'Ir-192', act: 1.5, form: 'special', a: 20, mat: 'lead', cm: 6 }, true, H.CONV);   // the page's own per-line coefficients, as the tiles use
   all = R('tr.1a', ask('hpdosetrans', 0, 0), tcs.rates.surface) && all; all = R('tr.1b', ask('hpdosetrans', 0, 1), tcs.TI) && all; all = R('tr.2', ask('hpdosetrans', 1, 0), tcs.ratio) && all;
   all = R('tr.3a', ask('hpdosetrans', 2, 0), tir.ratio) && all; all = R('tr.3b', ask('hpdosetrans', 2, 1), tir.TI) && all; all = R('tr.4', ask('hpdosetrans', 3, 0), H.transportIndex(0.012)) && all;
   const rate = H.makeRate({ nuc: 'Ir-192', A: 1800, x: 0, y: 0, shield: { on: false }, wall: { on: false }, buildup: true });

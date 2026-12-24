@@ -365,12 +365,12 @@
   // Distance and shielding for a point source
   BL.figure({
     lesson: 'protectionpractice', section: 'Time, distance, shielding: the working dose estimate', after: 2, lab: 'hpfield-point',
-    caption: 'Air-kerma rate near an iridium-192 source of 370 GBq, bare and behind 2 cm of lead (with a rough, cautious allowance for scatter in the lead). Both lines have the same slope: ten times closer means a hundred times more. Lead lowers the line and does not change its shape.',
+    caption: 'Air-kerma rate near an iridium-192 source of 370 GBq, bare and behind 2 cm of lead (with the scatter in the lead counted, from published build-up factors). Both lines have the same slope: ten times closer means a hundred times more. Lead lowers the line and does not change its shape.',
     draw: F => {
       const H = BL.hpdose, ls = H.lineSet('Ir-192'), g = H.gammaK('Ir-192'), A = 370000, T = H.transmit(ls, 'lead', 2, true), T0 = H.transmit(ls, 'lead', 2), c = m => { const o = []; for (let i = 0; i <= 100; i++) { const r = Math.pow(10, -1 + i / 50); o.push([r, m * g * A / 1000 / (r * r)]); } return o; }, a = c(1), b = c(T), v = r => a[Math.round(50 * (Math.log10(r) + 1))][1];
       return {
         chart: { x: { label: 'Distance', unit: 'm', min: 0.1, max: 10, log: true }, y: { label: 'Air-kerma rate', unit: 'mGy/h', min: 0.001, max: 10000, log: true }, series: [{ name: 'bare source', pts: a }, { name: '2 cm of lead', pts: b }], rings: [{ s: 0, x: 1, text: 'at 1 m', value: f(v(1), 0) + ' mGy/h' }] },
-        words: 'The bare source gives ' + F.n(v(1), 0, 'mGy/h') + ' at 1 m, ' + F.n(100 * Math.round(v(0.1) / 100), 0, 'mGy/h') + ' at 10 cm and ' + F.n(v(10), 1, 'mGy/h') + ' at 10 m. Two minutes at 1 m add up to ' + F.n(v(1) / 30, 1, 'mGy') + '. With the allowance for scatter the lead lets through about ' + F.n(100 * T, 0, '%') + ', and without scatter ' + F.n(100 * T0, 1, '%') + '; the true value lies between them.',
+        words: 'The bare source gives ' + F.n(v(1), 0, 'mGy/h') + ' at 1 m, ' + F.n(100 * Math.round(v(0.1) / 100), 0, 'mGy/h') + ' at 10 cm and ' + F.n(v(10), 1, 'mGy/h') + ' at 10 m. Two minutes at 1 m add up to ' + F.n(v(1) / 30, 1, 'mGy') + '. With the scatter the lead lets through ' + F.n(100 * T, 1, '%') + '; the narrow-beam law alone, which leaves the scatter out, gives ' + F.n(100 * T0, 1, '%') + '.',
       };
     },
   });
