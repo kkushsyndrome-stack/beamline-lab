@@ -97,7 +97,7 @@
   S.tPdf = (t, nu) => Math.exp(lgamma((nu + 1) / 2) - lgamma(nu / 2) - 0.5 * Math.log(nu * Math.PI) - (nu + 1) / 2 * Math.log(1 + t * t / nu));
   S.tInv = function (p, nu) {
     if (!(p > 0 && p < 1)) return p === 0 ? -Infinity : p === 1 ? Infinity : NaN;
-    if (nu === Infinity) return S.normalInv(p);
+    if (!(nu <= 1e6)) return S.normalInv(p);       // the same to five digits there, and the series for the t distribution fails for a very large nu
     if (p < 0.5) return -S.tInv(1 - p, nu);
     return invert(t => S.tCdf(t, nu), p, 0, 10);
   };
@@ -398,7 +398,28 @@
     norm: { label: 'Normal, standard uncertainty', div: 1 }, norm2: { label: 'Normal, quoted at k = 2', div: 2 },
     rect: { label: 'Rectangular, half-width', div: Math.sqrt(3) }, tri: { label: 'Triangular, half-width', div: Math.sqrt(6) }, u: { label: 'U-shaped, half-width', div: Math.SQRT2 },
   };
-  const num = v => { const x = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')); return isFinite(x) ? x : NaN; };
+  /* A number as a trainee types it, read whole or not at all: a true minus, spaces between the thousands (20 000), a decimal comma
+   * (0,5). An empty box, a word and a number with something after it give NaN. A comma before exactly three digits (20,000 or
+   * 1,012) can mean two numbers a thousand times apart, so it gives NaN too and unread() says how to write it. */
+  const tidy = v => {
+    let t = String(v === undefined || v === null ? '' : v).trim().replace(/[−–]/g, '-');
+    if (/^[+-]?\d{1,3}(?:\s\d{3})+(?![\d\s])/.test(t)) t = t.replace(/\s/g, '');
+    if (/^[+-]?\d{1,3}(?:(?:,\d{3})+\.\d*|(?:,\d{3}){2,})$/.test(t)) t = t.replace(/,/g, '');
+    return t;
+  };
+  const TWICE = /^[+-]?[1-9]\d{0,2},\d{3}$/;
+  const num = v => {
+    if (typeof v === 'number') return isFinite(v) ? v : NaN;
+    const t = tidy(v); if (TWICE.test(t)) return NaN;
+    const q = t.replace(',', '.'), x = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(q) ? Number(q) : NaN; return isFinite(x) ? x : NaN;
+  };
+  // what is wrong with an entry that num() cannot read, in a few words without the full stop; '' when it can be read
+  function unread(v, name) {
+    if (isFinite(num(v))) return '';
+    const t = tidy(v);
+    if (!t) return (name || 'A number') + ' is missing';
+    return (name || 'This') + (TWICE.test(t) ? ' can be read in two ways: write ' + t.replace(',', '') + ' or ' + t.replace(',', '.') : ' is not a number');
+  }
   function absA(inp) { const a = Math.abs(num(inp.a)), x = num(inp.x); const v = inp.rel ? a / 100 * Math.abs(x) : a; return isFinite(v) ? v : 0; }
   // standard uncertainty and degrees of freedom of one input
   function stdUnc(inp) {
@@ -407,17 +428,38 @@
     const d = DISTS[inp.dist] || DISTS.norm, nu = num(inp.nu);
     return { u: a / d.div, nu: nu > 0 ? nu : Infinity };
   }
+  // what is missing or impossible in the inputs, as { i, part, text } with the part of the row it is about; empty when all can be used
+  const WORD = /^[A-Za-z_][A-Za-z0-9_]*$/, NU_INF = v => v === Infinity || /^(?:∞)?$/.test(String(v === undefined || v === null ? '' : v).trim());
+  function lacking(ins) {
+    const out = [], syms = ins.map(r => r.sym);
+    ins.forEach((r, i) => {
+      const add = (part, text) => { if (text) out.push({ i: i, part: part, text: text }); };
+      if (!WORD.test(r.sym || '')) add('sym', 'The symbol must be one word'); else if (syms.indexOf(r.sym) !== syms.lastIndexOf(r.sym)) add('sym', 'Two inputs share this symbol');
+      add('x', unread(r.x, 'The estimate'));
+      const isA = r.type === 'A', it = isA ? 'The standard deviation' : 'The uncertainty', a = unread(r.a, it);
+      add('a', / is missing$/.test(a) ? a + ' (type 0 if it is exact)' : a || (num(r.a) < 0 ? it + ' cannot be below zero' : ''));
+      if (isA) { const q = unread(r.n, 'The number of readings'), v = num(r.n); add('n', q || (v >= 2 && v === Math.floor(v) ? '' : 'The number of readings must be a whole number, 2 or more')); }
+      else if (!NU_INF(r.nu)) add('nu', unread(r.nu, 'The degrees of freedom') || (num(r.nu) > 0 ? '' : 'The degrees of freedom must be above zero, or empty for infinite'));
+      if (tidy(r.c)) add('c', unread(r.c, 'The sensitivity coefficient'));
+    });
+    return out;
+  }
+  // the first of them as the message of the page
+  function lackText(ins, l) {
+    const q = l[0]; if (!q) return '';
+    if (q.part === 'sym') return /^Two/.test(q.text) ? 'Two inputs share a symbol.' : 'Every input needs a one-word symbol (letters, digits, underscore).';
+    return ins[q.i].sym + ': ' + q.text.charAt(0).toLowerCase() + q.text.slice(1) + '.';
+  }
+  const hasEquation = model => model.eq !== undefined && model.eq !== null;      // an empty text is an equation still to be typed, not a sum
   function kFactor(p, nuEff) {
     if (!(nuEff < Infinity)) return S.normalInv(0.5 + p / 2);
     return S.tInv(0.5 + p / 2, Math.max(1, Math.floor(nuEff)));
   }
   function budget(model) {
-    const ins = model.inputs, names = ins.map(r => r.sym), p = model.cover || 0.95, out = { ok: false, rows: [], error: '' };
+    const ins = model.inputs, names = ins.map(r => r.sym), p = model.cover || 0.95, out = { ok: false, rows: [], error: '', lack: lacking(ins) };
     const xs = ins.map(r => num(r.x));
-    for (let i = 0; i < ins.length; i++) if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(names[i] || '')) { out.error = 'Every input needs a one-word symbol (letters, digits, underscore).'; return out; }
-    if (new Set(names).size < names.length) { out.error = 'Two inputs share a symbol.'; return out; }
-    if (xs.some(v => !isFinite(v))) { out.error = 'Every estimate must be a number.'; return out; }
-    let f, hasEq = !!(model.eq && model.eq.trim());
+    if (out.lack.length) { out.error = lackText(ins, out.lack); return out; }
+    let f; const hasEq = hasEquation(model);
     if (hasEq) { const P = formula(model.eq, names); if (!P.ok) { out.error = P.error; return out; } f = P.fn; out.name = P.name; }
     else f = v => { let s = 0; for (let i = 0; i < ins.length; i++) { const c = num(ins[i].c); s += (isFinite(c) ? c : 1) * v[i]; } return s; };
     const y = f(xs);
@@ -428,7 +470,8 @@
       let c = cOver;
       if (!hasEq) c = isFinite(cOver) ? cOver : 1;
       else if (!isFinite(c)) {
-        const hh = Math.max(Math.abs(xs[i]) * 1e-6, 1e-9), a = xs.slice(), b = xs.slice(); a[i] += hh; b[i] -= hh; c = (f(a) - f(b)) / (2 * hh);
+        // a step in proportion to the input (its estimate or its uncertainty, whichever is larger), so that it stays small beside a charge of 1e-10 C
+        const hh = Math.max(Math.abs(xs[i]), su.u) * 1e-6 || 1e-9, a = xs.slice(), b = xs.slice(); a[i] += hh; b[i] -= hh; c = (f(a) - f(b)) / (2 * hh);
       }
       if (!isFinite(c)) { out.error = 'A sensitivity coefficient is not finite (check ' + names[i] + ').'; return out; }
       const cu = c * su.u; v2 += cu * cu; if (su.nu < Infinity) nuDen += Math.pow(cu, 4) / su.nu;
@@ -441,9 +484,10 @@
   }
   // Monte Carlo propagation: M trials, seed fixed so a run is reproducible
   function mcPropagate(model, M, seed) {
-    const ins = model.inputs, names = ins.map(r => r.sym), R = S.rng(seed === undefined ? 1 : seed);
+    const ins = model.inputs, names = ins.map(r => r.sym), R = S.rng(seed === undefined ? 1 : seed), lack = lacking(ins), p = model.cover || 0.95;
+    if (lack.length) return { ok: false, error: lackText(ins, lack), lack: lack };
     let f;
-    if (model.eq && model.eq.trim()) { const P = formula(model.eq, names); if (!P.ok) return { ok: false, error: P.error }; f = P.fn; }
+    if (hasEquation(model)) { const P = formula(model.eq, names); if (!P.ok) return { ok: false, error: P.error }; f = P.fn; }
     else f = v => { let s = 0; for (let i = 0; i < ins.length; i++) { const c = num(ins[i].c); s += (isFinite(c) ? c : 1) * v[i]; } return s; };
     const n = ins.length, x = ins.map(r => num(r.x)), a = ins.map(absA), su = ins.map(stdUnc), kind = ins.map(r => (r.type === 'A' ? 'A' : r.dist || 'norm'));
     const v = new Array(n), ys = new Float64Array(M); let bad = 0;
@@ -454,19 +498,20 @@
           case 'rect': v[i] = x[i] + a[i] * (2 * R.u() - 1); break;
           case 'tri': v[i] = x[i] + a[i] * (R.u() + R.u() - 1); break;
           case 'u': v[i] = x[i] + a[i] * Math.cos(2 * Math.PI * R.u()); break;
-          default: v[i] = x[i] + su[i].u * R.n();
+          default: v[i] = x[i] + su[i].u * R.t(su[i].nu);      // normal, or the scaled and shifted t for finite degrees of freedom (JCGM 101)
         }
       }
       ys[t] = f(v); if (!isFinite(ys[t])) bad++;
     }
-    if (bad) { const good = Array.from(ys).filter(isFinite); if (good.length < M / 2) return { ok: false, error: 'The equation is undefined for most draws.' }; return finishMc(Float64Array.from(good), M, bad); }
-    return finishMc(ys, M, 0);
+    if (bad) { const good = Array.from(ys).filter(isFinite); if (good.length < M / 2) return { ok: false, error: 'The equation is undefined for most draws.' }; return finishMc(Float64Array.from(good), M, bad, p); }
+    return finishMc(ys, M, 0, p);
   }
-  function finishMc(ys, M, bad) {
+  // p is the coverage chosen: shortest and central are the intervals for it; those for 95% and 99% are always there
+  function finishMc(ys, M, bad, p) {
     const m = S.mean(ys), sd = S.sd(ys), srt = Float64Array.from(ys).sort(), n = srt.length;
     const q = (p, lv) => { const w = Math.ceil(p * n); let best = Infinity, at = 0; for (let i = 0; i + w - 1 < n; i++) { const d = srt[i + w - 1] - srt[i]; if (d < best) { best = d; at = i; } } return [srt[at], srt[at + w - 1]]; };
     const sh = q(0.95), sh99 = q(0.99);
-    return { ok: true, M: M, bad: bad, mean: m, sd: sd, sorted: srt, shortest95: sh, shortest99: sh99, central95: [S.quantile(srt, 0.025), S.quantile(srt, 0.975)], central99: [S.quantile(srt, 0.005), S.quantile(srt, 0.995)],
+    return { ok: true, M: M, bad: bad, p: p, shortest: p === 0.95 ? sh : p === 0.99 ? sh99 : q(p), central: [S.quantile(srt, (1 - p) / 2), S.quantile(srt, (1 + p) / 2)], mean: m, sd: sd, sorted: srt, shortest95: sh, shortest99: sh99, central95: [S.quantile(srt, 0.025), S.quantile(srt, 0.975)], central99: [S.quantile(srt, 0.005), S.quantile(srt, 0.995)],
       skew: (() => { let s3 = 0; for (let i = 0; i < n; i += 1) s3 += Math.pow((srt[i] - m) / sd, 3); return s3 / n; })() };
   }
   function histogram(sorted, bins, lo, hi) {
@@ -480,10 +525,10 @@
   function validate(g, mc) {
     const u = g.uc; if (!(u > 0)) return { agree: false, delta: NaN, dLow: NaN, dHigh: NaN };
     const e = Math.floor(Math.log10(u)), lead = Math.floor(u / Math.pow(10, e)), ndig = lead <= 2 ? 2 : 1, delta = 0.5 * Math.pow(10, e - ndig + 1);
-    const lo = g.y - g.U, hi = g.y + g.U, s = g.p === 0.99 ? mc.shortest99 : mc.shortest95, dLow = Math.abs(lo - s[0]), dHigh = Math.abs(hi - s[1]);
+    const lo = g.y - g.U, hi = g.y + g.U, s = mc.p === g.p ? mc.shortest : g.p === 0.99 ? mc.shortest99 : mc.shortest95, dLow = Math.abs(lo - s[0]), dHigh = Math.abs(hi - s[1]);
     return { agree: dLow <= delta && dHigh <= delta, delta: delta, dLow: dLow, dHigh: dHigh };
   }
-  BL.uncert.formula = formula; BL.uncert.budget = budget; BL.uncert.mc = mcPropagate; BL.uncert.histogram = histogram; BL.uncert.validate = validate; BL.uncert.stdUnc = stdUnc; BL.uncert.DISTS = DISTS;
+  BL.uncert.formula = formula; BL.uncert.budget = budget; BL.uncert.mc = mcPropagate; BL.uncert.histogram = histogram; BL.uncert.validate = validate; BL.uncert.stdUnc = stdUnc; BL.uncert.DISTS = DISTS; BL.uncert.num = num;
 
   // ---- worked budgets: every value is typical and editable (none comes from a certificate or a clinic)
   const mk = (sym, what, x, type, dist, a, extra) => Object.assign({ sym: sym, what: what, x: x, type: type, dist: dist, a: a, rel: false, n: type === 'A' ? 10 : '', nu: '', c: '' }, extra || {});
@@ -531,7 +576,7 @@
         mk('t', 'Days since the certificate reference date', 28, 'B', 'rect', 0.0),
         mk('Th', 'Half-life, days (typical)', 73.83, 'B', 'norm', 0.01)] },
     lin: { title: 'Linear example', out: 'y', unit: '', eq: 'y = a + 2 * b - c',
-      note: 'A linear equation. The law of propagation is exact for a sum of independent terms, so the standard uncertainties agree with the Monte Carlo result. Change the distributions to rectangular and watch the 95% interval shrink: with few components the result is not normal, and k = 1.96 is slightly too wide.',
+      note: 'A linear equation. The law of propagation is exact for a sum of independent terms, so the standard uncertainties agree with the Monte Carlo result. Change the distributions to rectangular and watch the 95% interval shrink: with few components the result is not normal, and k = 1.96 is slightly too wide. With few degrees of freedom for an input the Monte Carlo standard deviation is larger than the combined standard uncertainty, because a t distribution is wider than a normal one of the same scale.',
       inputs: [mk('a', 'Normal input', 10.0, 'B', 'norm', 0.30), mk('b', 'Normal input, quoted at k = 2', 5.0, 'B', 'norm2', 0.60), mk('c', 'Triangular input', 3.0, 'B', 'tri', 0.40)] },
     sq: { title: 'Square of a poorly known number', out: 'y', unit: '', eq: 'y = x^2',
       note: 'Strongly non-linear where the uncertainty is as large as the estimate. The law of propagation uses the slope at x only (2x = 1), so it gives a symmetric result about 0.25; the true distribution is skewed, cannot go below zero, and has a larger mean and spread.',
@@ -808,7 +853,7 @@
   // what is wrong with a value), so it is the kit's look round the section's own input. valued() lets "Reset set-up" put it back.
   const ui = BL.ui;
   function valued(box, inp, cb) {
-    const el = ui.valued(box, () => inp.value, (v, fire) => { inp.value = v === undefined || v === null ? '' : String(v); if (fire) { cb(inp.value); el.emit(inp.value); } });
+    const el = ui.valued(box, () => inp.value, (v, fire) => { inp.value = v === undefined || v === null ? '' : String(v); if (inp.recheck) inp.recheck(); if (fire) { cb(inp.value); el.emit(inp.value); } });
     inp.addEventListener('input', () => cb(inp.value)); el.input = inp;
     return el;
   }
@@ -819,6 +864,21 @@
     const inp = h('input', { class: 'input num ui-num', id: id, type: 'text', inputmode: 'decimal', value: String(value), autocomplete: 'off', spellcheck: 'false' });
     return valued(h('div', { class: 'ui-field un-num', id: id + '-field' }, h('div', { class: 'ui-field-head' }, h('label', { class: 'ui-label', id: id + '-label', 'for': id }, label), h('span', { class: 'ui-numbox' }, inp))), inp, cb);
   };
+  /* A number box that says under itself what is missing: test(x) says whether a number can be used here, text what is asked for.
+   * state[key] keeps the last number that could be used and state.raw[key] an entry that cannot; what() calculates again. A page
+   * asks lacks() first and shows a dash for all that rests on such a box: the last good number is never used in its place. */
+  const lacks = (state, keys) => keys.filter(k => state.raw && k in state.raw);
+  const wrong = (v, test, text) => { const q = unread(v); return q ? q + '.' : test(num(v)) ? '' : text; };
+  function checked(box, inp, test, text) {
+    const p = h('p', { class: 'ui-range-msg un-miss', id: inp.id + '-miss', hidden: true }); box.appendChild(p); inp.setAttribute('aria-describedby', p.id);
+    inp.recheck = () => { const t = wrong(inp.value, test, text); p.textContent = t; p.hidden = !t; if (t) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid'); };
+    inp.addEventListener('input', inp.recheck); inp.recheck();
+    return box;
+  }
+  const keep = (state, key, test, text, what) => v => { if (wrong(v, test, text)) (state.raw = state.raw || {})[key] = v; else { if (state.raw) delete state.raw[key]; state[key] = num(v); } what(); };
+  const shown = (state, key) => (lacks(state, [key]).length ? state.raw[key] : state[key]);
+  const boxF = (state, id, label, key, test, text, what) => { const el = numF(id, label, shown(state, key), keep(state, key, test, text, what)); return checked(el, el.input, test, text); };
+  const ANY = () => true, WHOLE = v => v >= 0 && v === Math.floor(v), WHOLE_TEXT = 'Give a whole number, 0 or more.';
   const areaF = (id, label, value, cb, rows, hint, extra) => {
     const inp = h('textarea', Object.assign({ class: 'input num un-area', id: id, rows: rows || 8, spellcheck: 'false', 'aria-describedby': hint ? id + '-hint' : null }, extra || {}), String(value)); inp.value = String(value);
     return valued(ui.field(label, inp, { id: id, hint: hint }), inp, cb);
@@ -872,9 +932,12 @@
       key = k; els = list.map(t => ui.tile({ label: lab(t.label), value: t.value, unit: t.unit, sub: t.sub })); symSub(); put(els);
     };
     set.clear = () => set([]);
+    // no result: the tiles stay and show a dash. first: the labels to show when there is no tile yet
+    set.dash = first => { if (els.length) els.forEach(e => e.update({ value: '–', unit: '', sub: '' })); else if (first) set(first.map(l => ro(l, '–'))); };
     return set;
   }
-  const stripOf = wb => readouts(els => { if (els.length) wb.strip.set(els, { lead: 0 }); else wb.strip.clear(); });
+  // first: the labels of the strip when the page opens on an entry that cannot be used
+  const stripOf = (wb, first) => { const set = readouts(els => { if (els.length) wb.strip.set(els, { lead: 0 }); else wb.strip.clear(); }); set.first = first; return set; };
   const tileRow = () => { const el = ui.tiles([], { dense: true }); el.classList.add('readouts'); const set = readouts(els => { BL.clear(el); els.forEach(e => el.appendChild(e)); el.hidden = !els.length; }); set.el = el; return set; };
   // the status line under the picture: a sentence, and a chip { text, kind, id }; with an id of its own the sentence is an error
   function say(wb, text, chip, id, fields) {
@@ -892,8 +955,8 @@
     F.fields = want; F.text = text;
     if (!text) { clearTimeout(F.t); F.t = 0; } else if (!told) { clearTimeout(F.t); F.t = setTimeout(() => { F.t = 0; if (F.text && wb.root.isConnected !== false) ui.announce(F.text); }, 700); }
   }
-  // an input that cannot be used: said in the status line under the picture, the read-outs and the words cleared
-  function problem(wb, strip, text, id, fields) { strip.clear(); wb.words(null); say(wb, text, { text: 'Check the inputs', kind: 'warn' }, id, fields); }
+  // an input that cannot be used: said in the status line under the picture, the read-outs show a dash and the words are cleared
+  function problem(wb, strip, text, id, fields) { strip.dash(strip.first && strip.first()); wb.words(null); say(wb, text, { text: 'Check the inputs', kind: 'warn' }, id, fields); }
   const words = (wb, id, text) => wb.words(h('span', { id: id }, lab(text)));
   // a stage picture made by BL.Chart, a panel picture made by BL.Chart, and the same two for UPlot
   const stageChart = el => new BL.Chart(el, { screen: true, fill: true, aspect: 0.6, minH: 200, maxH: 1400 });
@@ -1019,24 +1082,19 @@
   const coverField = (idp, model, onPick) => ui.seg({ id: idp + '-cover', label: 'Coverage probability', items: COVERS, value: model.cover, block: true, onChange: v => { model.cover = +v; onPick(); } });
   const IN_COLS = [{ key: 'sym', label: 'Symbol', rowHeader: true }, { key: 'what', label: 'Meaning', wide: true }, { key: 'x', label: 'Estimate x', labelHtml: 'Estimate <span class="sym">x</span>' }, { key: 'type', label: 'Type' }, { key: 'dist', label: 'Distribution', wide: true },
     { key: 'a', label: 'Value of the uncertainty' }, { key: 'nu', label: 'n or ν', labelHtml: '<span class="sym">n</span> or <span class="sym">ν</span>' }, { key: 'c', label: 'c (own)', labelHtml: '<span class="sym">c</span> (own)' }, { key: 'del', label: '' }];
-  // the fields a message of the budget is about: the inputs it names, else the equation
-  function badFields(idp, model, text) {
-    const at = (part, bad) => model.inputs.map((q, i) => (bad(q, i) ? BL.$(idp + '-' + part + '-' + i) : null)), syms = model.inputs.map(q => q.sym);
-    if (/^Every estimate/.test(text)) return at('x', q => !isFinite(num(q.x)));
-    if (/^Every input/.test(text)) return at('sym', q => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(q.sym || ''));
-    if (/^Two inputs/.test(text)) return at('sym', q => syms.indexOf(q.sym) !== syms.lastIndexOf(q.sym));
-    return [BL.$(idp + '-eq')];
-  }
+  // the fields a message of the budget is about: the entries it lacks, else the equation
+  const badFields = (idp, res) => (res.lack && res.lack.length ? res.lack.map(q => BL.$(idp + '-' + q.part + '-' + q.i)) : [BL.$(idp + '-eq')]);
   // onType: a value was typed; onPick: a choice was made or a row added or removed (a page may answer the first a moment later)
   function inputsPanel(idp, model, o) {
     const table = ui.table({ id: idp + '-inputs', caption: 'Uncertainty budget: the inputs', columns: IN_COLS, rows: [], frozen: true, stack: true, long: false }), num0 = h('span'), count = h('span', { class: 'chip', id: idp + '-count' }, num0, h('span', { class: 'sr', text: ' inputs' }));
     (table.querySelector('table') || table).classList.add('un-in');
     // the closed rows of the phone: a button in the row's head says the symbol, the meaning, the estimate and the share of the variance and
     // opens the fields of its input, one input at a time. Wider pages do not show the button (the style of the section)
-    let heads = [], openAt = -1, share = null;
+    let heads = [], openAt = -1, share = null, miss = [], lack = [];
     const phone = () => ui.tier() === 'compact';
     const paint = () => heads.forEach((q, i) => {
-      const r = model.inputs[i], x = num(r.x); q.sym.textContent = r.sym || 'input ' + (i + 1); q.what.textContent = r.what || ''; q.x.textContent = isFinite(x) ? g5(x) : '–';
+      const r = model.inputs[i], x = num(r.x), gap = lack.filter(l => l.i === i).map(l => l.text + '.').join(' '); if (miss[i]) { miss[i].textContent = gap; miss[i].hidden = !gap; }
+      q.sym.textContent = r.sym || 'input ' + (i + 1); q.what.textContent = gap || r.what || ''; q.x.textContent = isFinite(x) ? g5(x) : '–';
       q.share.textContent = share && isFinite(share[i]) ? fmt.fix(100 * share[i], 1) + '%' : '–'; q.b.setAttribute('aria-expanded', String(i === openAt)); q.tr.classList.toggle('un-shut', i !== openAt);
     });
     function headOf(tr, i) {
@@ -1048,37 +1106,39 @@
       const cell = tr.firstElementChild; cell.insertBefore(q.b, cell.firstChild);
       return q;
     }
-    const typed = () => { paint(); o.onType(); };
+    // the table stands outside the dock, so the page tells the kit that the set-up was changed
+    const edited = () => { if (o.edited) o.edited(); }, typed = () => { paint(); edited(); o.onType(); }, picked = () => { edited(); o.onPick(); };
     function row(r, i) {
       const isA = r.type === 'A', named = [];
       const nm = (el, column) => { named.push([el, column]); return el; };
       const names = () => { for (const [el, column] of named) el.setAttribute('aria-label', column === 'Remove' ? 'Remove ' + (r.sym || 'this input') : (r.sym || 'input ' + (i + 1)) + ', ' + column); };
-      const type = v => { r.type = v; if (v === 'A' && !(num(r.n) >= 2)) r.n = 10; build(); o.onPick(); const el = BL.$(idp + '-type-' + i); if (el) el.focus(); };
+      const type = v => { r.type = v; if (v === 'A' && !(num(r.n) >= 2)) r.n = 10; build(); picked(); const el = BL.$(idp + '-type-' + i); if (el) el.focus(); };
       const pick = (id, items, v, cb, column) => { const s = h('select', { class: 'input ui-select ' + (column === 'Type' ? 'un-type' : 'un-dist'), id: id, on: { change: e => cb(e.target.value) } }, items.map(q => h('option', { value: q[0], text: q[1] }))); s.value = String(v); return nm(s, column); };
       // the browser brings only the caret of a text box into view; here the whole box comes clear of the bar on a phone
-      const what = nm(h('textarea', { class: 'input un-what', id: idp + '-what-' + i, rows: 2, on: { input: e => { r.what = e.target.value; paint(); }, focus: e => { try { e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) { /* ignore */ } } } }, r.what || ''), 'Meaning'); what.value = r.what || '';
-      const rel = h('input', { type: 'checkbox', class: 'ui-check', id: idp + '-rel-' + i, on: { change: e => { r.rel = e.target.checked; o.onPick(); } } }); rel.checked = !!r.rel; nm(rel, '% of x');
+      const what = nm(h('textarea', { class: 'input un-what', id: idp + '-what-' + i, rows: 2, on: { input: e => { r.what = e.target.value; paint(); edited(); }, focus: e => { try { e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) { /* ignore */ } } } }, r.what || ''), 'Meaning'); what.value = r.what || '';
+      const rel = h('input', { type: 'checkbox', class: 'ui-check', id: idp + '-rel-' + i, on: { change: e => { r.rel = e.target.checked; picked(); } } }); rel.checked = !!r.rel; nm(rel, '% of x');
       const out = { key: 'r' + i,
         sym: h('input', { class: 'input un-symbox', id: idp + '-sym-' + i, type: 'text', value: String(r.sym), autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Symbol of input ' + (i + 1), on: { input: e => { r.sym = e.target.value.trim(); names(); typed(); } } }),
-        what: what, x: nm(numIn(idp + '-x-' + i, r.x, v => { r.x = v; typed(); }), 'Estimate x'),
+        what: h('div', null, what, miss[i] = h('p', { class: 'ui-range-msg un-miss', id: idp + '-miss-' + i, hidden: true })), x: nm(numIn(idp + '-x-' + i, r.x, v => { r.x = v; typed(); }), 'Estimate x'),
         type: pick(idp + '-type-' + i, [['A', 'A: from readings'], ['B', 'B: other']], r.type, type, 'Type'),
-        dist: isA ? h('span', { class: 'small dim', text: 'Normal (t) from s / √n' }) : pick(idp + '-dist-' + i, Object.keys(DISTS).map(q => [q, DISTS[q].label]), r.dist, v => { r.dist = v; o.onPick(); }, 'Distribution'),
-        a: h('div', { class: 'row un-val' }, nm(numIn(idp + '-a-' + i, r.a, v => { r.a = v; o.onType(); }), isA ? 'Standard deviation of the readings' : 'Value of the uncertainty'), h('label', { class: 'un-rel' }, rel, h('span', { text: '% of x' }))),
-        nu: nm(isA ? numIn(idp + '-n-' + i, r.n, v => { r.n = v; o.onType(); }) : numIn(idp + '-nu-' + i, r.nu === '' || r.nu === Infinity ? '' : r.nu, v => { r.nu = v; o.onType(); }, { placeholder: '∞' }), isA ? 'Number of readings n' : 'Degrees of freedom ν'),
-        c: nm(numIn(idp + '-c-' + i, r.c === undefined ? '' : r.c, v => { r.c = v; o.onType(); }, { placeholder: 'auto' }), 'c (own)'),
+        dist: isA ? h('span', { class: 'small dim', text: 'Normal (t) from s / √n' }) : pick(idp + '-dist-' + i, Object.keys(DISTS).map(q => [q, DISTS[q].label]), r.dist, v => { r.dist = v; picked(); }, 'Distribution'),
+        a: h('div', { class: 'row un-val' }, nm(numIn(idp + '-a-' + i, r.a, v => { r.a = v; typed(); }), isA ? 'Standard deviation of the readings' : 'Value of the uncertainty'), h('label', { class: 'un-rel' }, rel, h('span', { text: '% of x' }))),
+        nu: nm(isA ? numIn(idp + '-n-' + i, r.n, v => { r.n = v; typed(); }) : numIn(idp + '-nu-' + i, r.nu === '' || r.nu === Infinity ? '' : r.nu, v => { r.nu = v; typed(); }, { placeholder: '∞' }), isA ? 'Number of readings n' : 'Degrees of freedom ν'),
+        c: nm(numIn(idp + '-c-' + i, r.c === undefined ? '' : r.c, v => { r.c = v; typed(); }, { placeholder: 'auto' }), 'c (own)'),
         del: nm(ui.button({ id: idp + '-del-' + i, icon: 'close', ariaLabel: 'Remove', title: 'Remove this input', kind: 'quiet', size: 'small', onClick: () => {
-          model.inputs.splice(i, 1); openAt = -1; build(); o.onPick();
+          model.inputs.splice(i, 1); openAt = -1; build(); picked();
           const el = BL.$(idp + (phone() ? '-open-' : '-del-') + Math.min(i, model.inputs.length - 1)) || add; el.focus(); BL.ui.announce(r.sym + ' removed. ' + model.inputs.length + ' inputs.');
         } }), 'Remove') };
       names();
       return out;
     }
     // a changed set of rows is built again (the ids follow the row numbers); typing never comes here, so the caret stays
-    function build() { table.setRows([]); table.setRows(model.inputs.map(row)); heads = Array.from(table.querySelectorAll('tbody tr')).map(headOf); share = null; paint(); num0.textContent = String(model.inputs.length); }
-    const add = ui.button({ id: idp + '-add', label: 'Add an input', icon: 'plus', size: 'small', onClick: () => { model.inputs.push({ sym: 'x' + (model.inputs.length + 1), what: '', x: 1, type: 'B', dist: 'norm', a: 0.01, rel: true, n: '', nu: '', c: '' }); openAt = model.inputs.length - 1; build(); o.onPick(); const el = BL.$(idp + '-sym-' + (model.inputs.length - 1)); if (el) el.focus(); } });
+    function build() { miss = []; lack = []; table.setRows([]); table.setRows(model.inputs.map(row)); heads = Array.from(table.querySelectorAll('tbody tr')).map(headOf); share = null; paint(); num0.textContent = String(model.inputs.length); }
+    const add = ui.button({ id: idp + '-add', label: 'Add an input', icon: 'plus', size: 'small', onClick: () => { let k = model.inputs.length + 1; while (model.inputs.some(q => q.sym === 'x' + k)) k++; model.inputs.push({ sym: 'x' + k, what: '', x: 1, type: 'B', dist: 'norm', a: 0.01, rel: true, n: '', nu: '', c: '' }); openAt = model.inputs.length - 1; build(); picked(); const el = BL.$(idp + '-sym-' + (model.inputs.length - 1)); if (el) el.focus(); } });
     const again = o.restore ? ui.button({ id: idp + '-restore', label: 'Put the values back', icon: 'reset', size: 'small', kind: 'quiet', onClick: o.restore }) : null;
     build();
-    const box = panel(idp + '-panel', 'Inputs of the budget', [table, h('p', { class: 'small dim', text: 'Type A: the value is the standard deviation s of n readings (u = s / √n, ν = n − 1). Type B: the value is a standard uncertainty (normal) or a half-width a (rectangular a/√3, triangular a/√6, U-shaped a/√2). Leave c empty to differentiate the equation numerically.' })], { span: 'all', actions: [count, again, add].filter(Boolean) });
+    const box = panel(idp + '-panel', 'Inputs of the budget', [table, h('p', { class: 'small dim', text: 'Type A: the value is the standard deviation s of n readings (u = s / √n, ν = n − 1). Type B: the value is a standard uncertainty (normal) or a half-width a (rectangular a/√3, triangular a/√6, U-shaped a/√2). Leave c empty to differentiate the equation numerically. Leave ν empty for infinite degrees of freedom. A finite ν makes a normal input a t distribution in the Monte Carlo run; for the other shapes it acts only in the law of propagation.' })], { span: 'all', actions: [count, again, add].filter(Boolean) });
+    box.lack = l => { lack = l || []; paint(); };   // what is missing in the rows, from the last calculation
     box.shares = l => { share = l; paint(); };      // the share of the variance of each input after a calculation, or null when there is none
     return box;
   }
@@ -1130,12 +1190,20 @@
   const BUD_CASES = [['refdos', 'Reference dosimetry'], ['film', 'Film dose'], ['mu', 'Monitor units'], ['brachy', 'Source strength']];
   function pageBudget(wb) {
     if (!ST.bud) ST.bud = cloneModel('refdos');
-    const m = () => ST.bud, noteBox = h('span', { id: 'un-bud-note' }), box = h('div', { class: 'un-pic' }), strip = stripOf(wb), tab = h('div'), V = { mode: 'share' };
+    const m = () => ST.bud, noteBox = h('span', { id: 'un-bud-note' }), box = h('div', { class: 'un-pic' }), tab = h('div'), V = { mode: 'share' };
+    const strip = stripOf(wb, () => ['Result {' + (m().out || 'y') + '}', ['Combined ', sym('u', 'c')], sym('ν', 'eff'), ['Coverage factor ', sym('k')], ['Expanded ', sym('U')]]);
     const baseU = () => { try { const b = budget(cloneModel(m().id, m().cover)); return b.ok ? b.U : NaN; } catch (e) { return NaN; } };
+    // an improved input still has an uncertainty and stands in the same equation: a box at 0 (often a number half typed) or another
+    // equation also lowers U, and is not what the mission asks for
+    function improved(res) {
+      const start = cloneModel(m().id), b = budget(start), bare = t => String(t).replace(/\s+/g, '');
+      return bare(m().eq) === bare(start.eq) && !res.rows.some(r => r.u === 0 && b.rows.some(q => q.sym === r.sym && q.u > 0));
+    }
     function budCheck(res) {
       const u0 = baseU(); if (!res.ok || !(u0 > 0)) return;
       const f = res.U / u0, base = (() => { try { return cloneModel(m().id).inputs.length; } catch (e) { return 0; } })();
       if (Math.abs(f - 1) > 1e-6) W3.step('uncert-budget-halve', 1);          // the trainee changed an input: U differs from the starting budget
+      if (!improved(res)) return;
       W3.prog('uncert-budget-halve', Math.max(0, Math.min(1, (1 - f) / 0.4)), 'Expanded uncertainty ' + fmt.fix(Math.max(0, 100 * (1 - f)), 0) + ' % lower');
       if (f <= 0.6) W3.step('uncert-budget-halve', 2);
       if (f <= 0.6) W3.done('uncert-budget-halve', { stars: 1 + (f <= 0.5 ? 1 : 0) + (f <= 0.5 && m().inputs.length >= base ? 1 : 0), value: 100 * (1 - f), unit: '% lower' });
@@ -1143,7 +1211,7 @@
     const pic = shareStage(box, () => ({ res: ST.budRes, model: m(), mode: V.mode }));
     function show(res) {
       const model = m(); pic.redraw();
-      if (!res.ok) { problem(wb, strip, res.error, 'un-bud-error', badFields('un-bud', model, res.error)); BL.clear(tab); pic.say(); return; }
+      if (!res.ok) { problem(wb, strip, res.error, 'un-bud-error', badFields('un-bud', res)); BL.clear(tab); pic.say(); return; }
       const pr = rep(res.y, res.U), name = res.name || model.out || 'y', unit = model.unit ? ' ' + model.unit : '', inf = res.nuEff === Infinity || res.nuEff > 1e5, held = guess.held(), full = name + ' = ' + pr[0] + SEP + pr[1] + unit;
       strip([ro('Result {' + name + '}', g5(res.y), model.unit, held ? 'Best estimate' : full), ro(['Combined ', sym('u', 'c')], g3(res.uc), model.unit, 'Relative {u_c} ' + fmt.pct(Math.abs(res.uc / res.y), 2)),
         ro(sym('ν', 'eff'), inf ? '∞' : fmt.fix(res.nuEff, 1), '', 'Degrees of freedom'), ro(['Coverage factor ', sym('k')], fmt.fix(res.k, 3), '', cent(res.p) + ' coverage'), held ? ro(['Expanded ', sym('U')], '?', '', 'Predict it below') : ro(['Expanded ', sym('U')], g3(res.U), model.unit, '{k} × {u_c}')]);
@@ -1154,7 +1222,7 @@
       pic.say();
     }
     let pane = () => {}, inputs = null;
-    function recompute() { const res = budget(m()); ST.budRes = res; show(res); if (inputs) inputs.shares(res.ok ? res.rows.map(r => r.share) : null); pane(); budCheck(res); }
+    function recompute() { const res = budget(m()); ST.budRes = res; show(res); if (inputs) { inputs.lack(res.lack); inputs.shares(res.ok ? res.rows.map(r => r.share) : null); } pane(); budCheck(res); }
     // the budget has no run, so its read-outs stand from the start; only U, the answer, is kept back until it is predicted
     const guess = predictFirst(wb, 'budTold', { id: 'un-pred-bud', prompt: 'What is the expanded uncertainty U of this budget, as a percentage of the result?', unit: '%', relative: true, tolerance: 0.25, format: v => fmt.fix(v, 1) },
       () => (ST.budRes && ST.budRes.ok ? 100 * Math.abs(ST.budRes.U / ST.budRes.y) : NaN), () => { W3.step('uncert-budget-halve', 0); }, () => { if (ST.budRes) show(ST.budRes); });
@@ -1162,7 +1230,7 @@
     // the controls of a model: written again when another budget is loaded
     function mount() {
       noteBox.textContent = m().note; BL.clear(grp); grp.appendChild(eqField('un-bud', m(), recompute)); grp.appendChild(coverField('un-bud', m(), recompute));
-      inputs = inputsPanel('un-bud', m(), { shares: true, onType: recompute, onPick: recompute, restore: () => { load(m().id); refocus('un-bud-restore'); ui.announce('The typical values are back.'); } }); showInputs(wb, inputs);
+      inputs = inputsPanel('un-bud', m(), { shares: true, edited: () => wb.changed(), onType: recompute, onPick: recompute, restore: () => { load(m().id); refocus('un-bud-restore'); ui.announce('The typical values are back.'); } }); showInputs(wb, inputs);
     }
     function load(id) { ST.bud = cloneModel(id, ST.bud && ST.bud.cover); mount(); recompute(); }
     const pick = selF({ id: 'un-bud-case', label: 'Worked budget', items: BUD_CASES, value: m().id, onChange: load });
@@ -1170,7 +1238,7 @@
     wb.notice(h('p', { class: 'small dim un-notice' }, ui.icon('info', { size: 16 }), noteBox));
     mount();
     wb.own(ui.seg({ id: 'un-bud-show', ariaLabel: 'Show', size: 'small', items: [['share', 'Shares'], ['cu', 'Contributions']], value: V.mode, onChange: v => { V.mode = v; pane(); pic.redraw(); pic.say(); } }));
-    wb.toolbar.querySelector('.wb-toolbar-end').insertBefore(ui.button({ id: 'un-bud-copy', icon: 'copy', kind: 'quiet', size: 'small', ariaLabel: 'Copy the budget as text', onClick: () => { const r = ST.budRes; if (r && r.ok) BL.copy(budgetText(r, m()), 'Budget copied'); else BL.toast('Fix the equation first.'); } }), wb.expand);
+    wb.toolbar.querySelector('.wb-toolbar-end').insertBefore(ui.button({ id: 'un-bud-copy', icon: 'copy', kind: 'quiet', size: 'small', ariaLabel: 'Copy the budget as text', onClick: () => { const r = ST.budRes; if (r && r.ok) BL.copy(budgetText(r, m()), 'Budget copied'); else BL.toast('Fix the equation or the inputs first.'); } }), wb.expand);
     const P = stagePanes(wb, [{ id: 'shares', title: 'Share of the variance', el: box }]);
     pane = () => { const t = P && P.panes && P.panes[0] && P.panes[0].querySelector('.wb-pane-name'), n = (ST.budRes && ST.budRes.name) || m().out || 'y'; if (t) t.textContent = V.mode === 'cu' ? 'Contribution of each input to the uncertainty of ' + n : 'Share of the variance of ' + n; };
     wb.panels.appendChild(panel('un-bud-num', 'Each input in the budget', [tab], { span: 'all' }));
@@ -1178,52 +1246,67 @@
     return () => { P.off(); pic.destroy(); };
   }
 
+  // what a calculation takes from a model, as one text: two models with the same text give the same result
+  const stampOf = q => JSON.stringify([q.eq, q.cover, q.inputs.map(r => ['sym', 'type', 'dist', 'x', 'a', 'n', 'nu', 'c'].map(k => String(r[k] === undefined ? '' : r[k])).concat(!!r.rel))]);
   function pageMonteCarlo(wb) {
     if (!ST.mc) ST.mc = cloneModel('inv2');
     if (!ST.mcOpt) ST.mcOpt = { M: 100000, seed: 11 };
-    const opt = ST.mcOpt, m = () => ST.mc, chartBox = h('div'), noteBox = h('span', { id: 'un-mc-note' }), strip = stripOf(wb), tab = h('div'), chart = stageChart(chartBox);
-    let timer = 0;
+    const opt = ST.mcOpt, m = () => ST.mc, chartBox = h('div'), noteBox = h('span', { id: 'un-mc-note' }), tab = h('div'), chart = stageChart(chartBox);
+    const strip = stripOf(wb, () => ['Monte Carlo standard deviation', ['GUM ', sym('u', 'c')], 'Monte Carlo mean', ['GUM estimate ', sym('y')], 'Skewness']);
+    let timer = 0, inputs = null;
+    // the copy of the budget page: src is the budget it was made from, own the copy as it was made. When the budget has changed since,
+    // an untouched copy is made again; one the trainee has worked on stays, with a line that says so and a button
+    const budgetNow = () => ST.bud || cloneModel('refdos'), oldText = h('span'), oldBtn = ui.button({ id: 'un-mc-recopy', label: 'Copy again', icon: 'copy', kind: 'quiet', size: 'small', onClick: () => { load('budget'); pick.input.focus(); ui.announce('The budget was copied again.'); } }), oldBox = h('p', { class: 'small un-notice', id: 'un-mc-old', hidden: true }, oldText, oldBtn);
+    const old = (text, offer) => { oldText.textContent = text || ''; oldBox.hidden = !text; oldBtn.hidden = !offer; };
+    function copyBudget() { ST.mc = JSON.parse(JSON.stringify(budgetNow())); ST.mc.id = 'budget'; if (!ST.mc.note) ST.mc.note = ''; ST.mc.src = stampOf(budgetNow()); ST.mc.own = stampOf(ST.mc); }
+    old('');
+    if (ST.mc.id === 'budget' && ST.mc.src !== stampOf(budgetNow())) {
+      if (ST.mc.own === stampOf(ST.mc)) { copyBudget(); old('The budget had changed, so it was copied again.'); } else old('The budget has changed since this copy was made.', true);
+    }
     // a typed value is answered 150 ms after the last key: a million trials take about a second, and typing must not wait for them
     const soon = () => { clearTimeout(timer); timer = setTimeout(run, 150); };
     function run() {
       clearTimeout(timer); timer = 0;
-      const g = budget(m());
-      if (!g.ok) { problem(wb, strip, g.error, 'un-mc-error', badFields('un-mc', m(), g.error)); BL.clear(tab); chart.set({ x: {}, y: {}, series: [], empty: 'Fix the equation first.' }); return; }
+      const g = budget(m()); if (inputs) inputs.lack(g.lack);
+      if (!g.ok) { problem(wb, strip, g.error, 'un-mc-error', badFields('un-mc', g)); BL.clear(tab); chart.set({ x: {}, y: {}, series: [], empty: 'Fix the equation or the inputs first.' }); return; }
+      if (lacks(opt, ['seed']).length) { problem(wb, strip, 'The seed must be a whole number, 0 or more.', 'un-mc-error', [seed.input]); BL.clear(tab); chart.set({ x: {}, y: {}, series: [], empty: 'No distribution to draw.' }); return; }
       const mc = mcPropagate(m(), opt.M, opt.seed);
-      if (!mc.ok) { problem(wb, strip, mc.error, 'un-mc-error', badFields('un-mc', m(), mc.error)); BL.clear(tab); chart.set({ x: {}, y: {}, series: [], empty: 'No distribution to draw.' }); return; }
+      if (!mc.ok) { problem(wb, strip, mc.error, 'un-mc-error', badFields('un-mc', mc)); BL.clear(tab); chart.set({ x: {}, y: {}, series: [], empty: 'No distribution to draw.' }); return; }
       const v = validate(g, mc), hist = histogram(mc.sorted, 60);
       const lo = Math.min(hist.lo, g.y - 3.5 * g.uc), hi = Math.max(hist.hi, g.y + 3.5 * g.uc), gauss = [];
       for (let i = 0; i <= 160; i++) { const x = lo + (hi - lo) * i / 160; gauss.push([x, S.normalPdf((x - g.y) / g.uc) / g.uc]); }
       chart.set({ x: { label: g.name || m().out || 'y', name: g.name || 'y', unit: m().unit || '', min: lo, max: hi }, y: { label: 'probability density', min: 0 },
         series: [{ name: 'Monte Carlo, ' + fmt.count(opt.M) + ' trials', color: '--s1', type: 'bars', pts: hist.centres.map((c, i) => [c, hist.density[i]]) }, { name: 'GUM: normal curve', color: '--s4', pts: gauss, width: 2.4 }],
         marks: [{ x: g.y - g.U, color: '--s4' }, { x: g.y + g.U, color: '--s4' }], legendAlways: true, label: 'Histogram of the Monte Carlo results with the GUM normal curve over it' });
-      const fx = x => g4(x), lvl = g.p === 0.99 ? 'shortest99' : 'shortest95', cen = g.p === 0.99 ? 'central99' : 'central95';
+      const fx = x => g4(x), row = (name, q) => [name, fx(q[0]), fx(q[1]), fx(q[1] - q[0])];
       strip([ro('Monte Carlo standard deviation', g3(mc.sd), '', 'Spread of the simulated results'), ro(['GUM ', sym('u', 'c')], g3(g.uc), '', 'Law of propagation'), ro('Monte Carlo mean', g4(mc.mean), '', 'Of the trials'), ro(['GUM estimate ', sym('y')], g4(g.y), '', 'At the estimates'), ro('Skewness', fmt.fix(mc.skew, 2), '', '0 if symmetric')]);
       BL.clear(tab); tab.appendChild(statTable('un-mc-table', 'Coverage intervals of the two methods', [
         [h('span', null, lab('GUM, {y} ± {k} {u_c}  ({k} = ' + fmt.fix(g.k, 2) + ')')), fx(g.y - g.U), fx(g.y + g.U), fx(2 * g.U)],
-        ['Monte Carlo, shortest interval', fx(mc[lvl][0]), fx(mc[lvl][1]), fx(mc[lvl][1] - mc[lvl][0])],
-        ['Monte Carlo, central interval', fx(mc[cen][0]), fx(mc[cen][1]), fx(mc[cen][1] - mc[cen][0])]], ['Coverage interval, ' + cent(g.p), ['Lower', 1], ['Upper', 1], ['Width', 1]], { stack: false }));
-      ST.mcSaid = 'Monte Carlo standard deviation ' + g3(mc.sd) + ', GUM ' + g3(g.uc) + '. ' + (v.agree ? 'GUM interval validated by Monte Carlo.' : 'GUM interval not validated.');
-      say(wb, fmt.count(opt.M) + ' trials, seed ' + opt.seed + '. The dashed lines are the ends of the GUM interval.', { text: v.agree ? 'GUM interval validated by Monte Carlo' : 'GUM interval not validated', kind: v.agree ? 'good' : 'bad', id: 'un-mc-verdict' });
+        row('Monte Carlo, shortest interval', mc.shortest), row('Monte Carlo, central interval', mc.central)], ['Coverage interval, ' + cent(g.p), ['Lower', 1], ['Upper', 1], ['Width', 1]], { stack: false }));
+      // a trial at which the equation has no value (a root or a logarithm of a negative number) cannot be kept: say how many there were
+      const lost = mc.bad ? ' ' + fmt.int(mc.bad) + (mc.bad === 1 ? ' trial gave no finite result and is' : ' trials gave no finite result and are') + ' left out.' : '';
+      ST.mcSaid = 'Monte Carlo standard deviation ' + g3(mc.sd) + ', GUM ' + g3(g.uc) + '. ' + (v.agree ? 'GUM interval validated by Monte Carlo.' : 'GUM interval not validated.') + lost;
+      say(wb, fmt.count(opt.M) + ' trials, seed ' + opt.seed + '.' + lost + ' The dashed lines are the ends of the GUM interval.', { text: v.agree ? 'GUM interval validated by Monte Carlo' : 'GUM interval not validated', kind: v.agree ? 'good' : 'bad', id: 'un-mc-verdict' });
       words(wb, 'un-mc-words', 'Tolerance δ = ' + g3(v.delta) + ' (half a unit in the last of one or two significant digits of {u_c}); the endpoints differ by ' + g3(v.dLow) + ' and ' + g3(v.dHigh) + '. Monte Carlo noise at this many trials is about ' + g2n(mc.sd / Math.sqrt(opt.M) * 3) + '.');
     }
     const g2n = x => fmt.sig(x, 2);
     const grp = h('div', { class: 'ui-group-body' });
     function mount() {
       noteBox.textContent = m().note || 'The model copied from the budget page.'; BL.clear(grp); grp.appendChild(eqField('un-mc', m(), soon)); grp.appendChild(coverField('un-mc', m(), run));
-      showInputs(wb, inputsPanel('un-mc', m(), { onType: soon, onPick: run, restore: () => { load(m().id); refocus('un-mc-restore'); ui.announce('The values are back.'); } }));
+      inputs = inputsPanel('un-mc', m(), { edited: () => wb.changed(), onType: soon, onPick: run, restore: () => { load(m().id); refocus('un-mc-restore'); ui.announce('The values are back.'); } }); showInputs(wb, inputs);
     }
     function load(id) {
-      if (id === 'budget') { ST.mc = JSON.parse(JSON.stringify(ST.bud || cloneModel('refdos'))); ST.mc.id = 'budget'; if (!ST.mc.note) ST.mc.note = ''; } else ST.mc = cloneModel(id, m().cover);
+      if (id === 'budget') copyBudget(); else ST.mc = cloneModel(id, m().cover);
+      old('');
       mount(); run();
     }
     const pick = selF({ id: 'un-mc-case', label: 'Equation to try', items: [['lin', 'Linear'], ['sq', 'Square'], ['inv2', 'Inverse square'], ['shield', 'Barrier'], ['budget', 'Copy of the budget page']], value: m().id, onChange: load });
-    const seed = numF('un-mc-seed', 'Seed', opt.seed, v => { opt.seed = Math.max(0, Math.floor(num(v)) || 0); soon(); });
+    const seed = boxF(opt, 'un-mc-seed', 'Seed', 'seed', WHOLE, WHOLE_TEXT, soon);
     wb.rail.appendChild(ui.group('The equation', [pick, grp]));
     wb.rail.appendChild(ui.group('The simulation', [ui.seg({ id: 'un-mc-m', label: 'Trials', items: [[10000, '10 000'], [100000, '100 000'], [1000000, '1 000 000']], value: opt.M, block: true, onChange: v => { opt.M = +v; run(); } }), seed]));
-    wb.notice(h('p', { class: 'small dim un-notice' }, ui.icon('info', { size: 16 }), noteBox));
+    wb.notice(h('div', null, h('p', { class: 'small dim un-notice' }, ui.icon('info', { size: 16 }), noteBox), oldBox));
     mount();
-    wb.own(runButton('un-mc-run', 'Run again', () => { opt.seed++; seed.input.value = String(opt.seed); run(); if (!F.text) ui.announce('Seed ' + opt.seed + ': ' + ST.mcSaid); }));
+    wb.own(runButton('un-mc-run', 'Run again', () => { opt.seed++; if (opt.raw) delete opt.raw.seed; seed.input.value = String(opt.seed); seed.input.recheck(); run(); if (!F.text) ui.announce('Seed ' + opt.seed + ': ' + ST.mcSaid); }));
     const P = stagePanes(wb, [{ id: 'hist', title: 'Distribution of the result', el: chartBox, pic: chart, axes: 'Across: the result. Up: probability density.' }]);
     wb.panels.appendChild(panel('un-mc-int', 'Coverage intervals', [tab], { span: 'all' }));
     run(); wb.trace({ chart: chart });
@@ -1251,36 +1334,59 @@
   // =====================================================================================================
   function ownBar(id, o) {
     const imp = BL.importer, key = 'un-' + id, status = h('p', { class: 'small', id: 'un-own-note-' + id, hidden: true });
-    const clearBtn = ui.button({ id: 'un-own-clear-' + id, label: 'Clear my data', kind: 'quiet', size: 'small', onClick: () => { imp.forget(key); mark(null); if (o.restore) o.restore(); BL.toast('Your data was cleared.'); } }); clearBtn.hidden = true;
-    function mark(res) { status.hidden = !res; clearBtn.hidden = !res; if (res) { status.textContent = 'Your data: ' + res.name + ' (' + o.describe(res) + '). ' + o.assume; el.open = true; el.setAttribute('open', ''); } }
-    function use(res) {
+    const clearBtn = ui.button({ id: 'un-own-clear-' + id, label: 'Clear my data', kind: 'quiet', size: 'small', onClick: () => { imp.forget(key); o.state.own = false; mark(null); if (o.restore) o.restore(); BL.toast('Your data was cleared.'); } }); clearBtn.hidden = true;
+    // o.state.own: the page shows the trainee's file (perhaps edited in the box). After new readings or an example the file is kept but
+    // not shown; the line says so and offers it back
+    const kept = () => { const r = imp.recall(key); return r && r.kind === 'table' && r.map ? r : null; };
+    const backBtn = ui.button({ id: 'un-own-show-' + id, label: 'Show my data', kind: 'quiet', size: 'small', onClick: () => { const r = kept(); if (r) use(r, true); } }); backBtn.hidden = true;
+    function mark(res) {
+      const on = !!res && !!o.state.own; status.hidden = !res; clearBtn.hidden = !res; backBtn.hidden = !res || on;
+      if (res) { status.textContent = on ? 'Your data: ' + res.name + ' (' + o.describe(res) + '). ' + o.assume : 'Your data (' + res.name + ') are kept but not shown.'; el.open = true; el.setAttribute('open', ''); }
+    }
+    function use(res, again) {
       try { o.apply(res); } catch (e) { BL.toast(e.message || 'That data could not be used here.'); return; }
-      imp.remember(key, res, res.keep === true ? true : undefined); mark(res);
+      o.state.own = true; if (!again) imp.remember(key, res, res.keep === true ? true : undefined); mark(res);
     }
     const btn = ui.button({ id: 'un-own-' + id, label: 'Use my own data', icon: 'table', size: 'small', onClick: () => imp.open({ accept: ['table'], title: o.title, help: o.help, columns: o.columns, sample: o.sample, onData: use }) });
-    const el = ui.group('Your own data', [h('p', { class: 'small dim', text: o.intro }), h('div', { class: 'row' }, btn, clearBtn), status, imp.privacyNote()], { id: 'un-own-panel-' + id, collapsible: true, open: false });
-    return { el: el, use: use, recall: () => { const r = imp.recall(key); if (r && r.kind === 'table' && r.map) { try { o.apply(r); mark(r); } catch (e) { /* the kept data no longer fits */ } } } };
+    const el = ui.group('Your own data', [h('p', { class: 'small dim', text: o.intro }), h('div', { class: 'row' }, btn, backBtn, clearBtn), status, imp.privacyNote()], { id: 'un-own-panel-' + id, collapsible: true, open: false });
+    // recall(first): the kept file goes into a page only when its values were just made (first visit, Reset set-up, a mission); later it
+    // would overwrite what the trainee did since. sync(): the page now shows other data
+    return { el: el, use: use, sync: () => mark(kept()), recall: first => { const r = kept(); if (!r) return; if (first) { try { o.apply(r); o.state.own = true; } catch (e) { return; /* the kept data no longer fits */ } } mark(r); } };
   }
   const numsOf = a => a.filter(v => typeof v === 'number' && isFinite(v));
 
   // number of readings so that the standard error is no more than a target (percent of the mean) given the relative standard deviation
   const nForSE = (cvPct, targetPct) => Math.max(2, Math.ceil(Math.pow(cvPct / targetPct, 2)));
-  function nForCI(cvPct, hwPct, level) { for (let n = 2; n < 100000; n++) if (S.tInv(1 - (1 - (level || 0.95)) / 2, n - 1) * cvPct / Math.sqrt(n) <= hwPct) return n; return Infinity; }
+  // the same for the half-width of the interval. t is always above the normal factor z, so (z CV / target)^2 is below the answer and the
+  // search starts there: a few steps, where a search from 2 took thousands. Above 100 000 readings t and z agree
+  function nForCI(cvPct, hwPct, level) {
+    const p = 1 - (1 - (level || 0.95)) / 2, need = Math.pow(S.normalInv(p) * cvPct / hwPct, 2); if (!isFinite(need)) return NaN;
+    let n = Math.max(2, Math.ceil(need)); if (n > 1e5) return n;
+    while (S.tInv(p, n - 1) * cvPct / Math.sqrt(n) > hwPct) n++;
+    return n;
+  }
+  const manyText = n => (n > 1e5 ? 'more than 100 000' : fmt.int(n));
   BL.uncert.readings = { generate: genReadings, analyse: analyseReadings, nForSE: nForSE, nForCI: nForCI };
 
   function pageReadings(wb) {
-    if (!ST.rd) { ST.rd = { n: 10, mean: 20, cv: 0.15, drift: 0, outlier: false, seed: 7, level: 0.95, seTarget: 0.05, hwTarget: 0.1 }; ST.rd.text = genReadings(ST.rd).join('\n'); }
-    const o = ST.rd, c1 = h('div', { class: 'un-pic' }), c2 = h('div'), c3 = h('div'), strip = stripOf(wb), tests = h('div'), flagBox = h('div'), need = tileRow(), tRow = tileRow();
+    const first = !ST.rd;
+    if (!ST.rd) { ST.rd = { n: 10, mean: 20, cv: 0.15, drift: 0, outlier: false, seed: 7, level: 0.95, seTarget: 0.05, hwTarget: 0.1, gen: true }; ST.rd.text = genReadings(ST.rd).join('\n'); }
+    const o = ST.rd, c1 = h('div', { class: 'un-pic' }), c2 = h('div'), c3 = h('div'), strip = stripOf(wb, () => ['Mean', 'Standard deviation {s}', 'Standard error {s}/√{n}', fmt.fix(100 * o.level, 0) + '% interval for the mean']), tests = h('div'), flagBox = h('div'), need = tileRow(), tRow = tileRow();
     const p1 = stagePlot(c1, 'un-rd-plot'), p2 = paperChart(c2), p3 = paperChart(c3);
-    const data = areaF('un-rd-data', 'Readings', o.text, v => { o.text = v; show(); }, 6, 'One number per line, or separated by spaces or commas.'), area1 = data.input;
-    function regen() { o.text = genReadings(o).join('\n'); area1.value = o.text; show(); }
-    const own = ownBar('readings', { title: 'Your repeated readings', intro: 'Load a column of readings (one chamber, one set-up, one beam) from a CSV, or paste them. They go through the same statistics as the generated readings.', help: 'One column of readings, for example the electrometer readings of ten identical irradiations. Any unit.',
+    const data = areaF('un-rd-data', 'Readings', o.text, v => { o.text = v; o.gen = false; show(); }, 6, 'One number per line, or separated by spaces or commas.'), area1 = data.input;
+    // o.gen: the numbers in the box come from the generator, so they need its spread and drift
+    const GEN = ['cv', 'drift'];
+    function regen() { if (!lacks(o, GEN).length) { o.text = genReadings(o).join('\n'); o.gen = true; o.own = false; area1.value = o.text; } own.sync(); show(); }
+    const own = ownBar('readings', { state: o, title: 'Your repeated readings', intro: 'Load a column of readings (one chamber, one set-up, one beam) from a CSV, or paste them. They go through the same statistics as the generated readings.', help: 'One column of readings, for example the electrometer readings of ten identical irradiations. Any unit.',
       columns: [{ id: 'reading', label: 'Readings', match: /read|value|charge|nc|m\b|signal/i, index: 0 }], sample: () => 'Reading (nC)\n' + genReadings({ n: 12, mean: 20, cv: 0.15, drift: 0, outlier: false, seed: 3 }).join('\n'),
       describe: r => numsOf(r.map.reading.values).length + ' readings', assume: 'The readings are analysed as they come: one number a line, in the order given, all of the same quantity, with random scatter about one mean. Nothing is removed unless you remove it.',
-      apply: r => { const v = numsOf(r.map.reading.values); if (v.length < 3) throw new Error('At least three numeric readings are needed.'); o.text = v.join('\n'); area1.value = o.text; show(); }, restore: () => regen() });
+      apply: r => { const v = numsOf(r.map.reading.values); if (v.length < 3) throw new Error('At least three numeric readings are needed.'); o.text = v.join('\n'); o.gen = false; area1.value = o.text; show(); }, restore: () => { o.text = ''; area1.value = ''; o.gen = true; regen(); } });
     function show() {
-      const a = parseNums(o.text);
-      if (a.length < 3) { problem(wb, strip, 'Enter at least three readings (numbers separated by spaces, commas or new lines).', 'un-rd-error', [area1]); BL.clear(tests); BL.clear(flagBox); need.clear(); tRow.clear(); p1.set({ x: {}, y: {}, layers: [], empty: 'Enter at least three readings.' }); return; }
+      const a = parseNums(o.text), gap = o.gen ? lacks(o, GEN) : [];
+      if (a.length < 3 || gap.length) {
+        if (gap.length) problem(wb, strip, 'Give the spread and the drift as numbers to make readings.', 'un-rd-error', gap.map(k => BL.$('un-rd-' + k))); else problem(wb, strip, 'Enter at least three readings (numbers separated by spaces, commas or new lines).', 'un-rd-error', [area1]);
+        BL.clear(tests); BL.clear(flagBox); need.clear(); tRow.clear(); p1.set({ x: {}, y: {}, layers: [], empty: gap.length ? 'No readings to draw.' : 'Enter at least three readings.' }); return;
+      }
       const A = analyseReadings(a, o.level), s = A.sum, n = a.length, mean = s.mean, cvr = A.cv;
       const names = a.map((v, i) => [i + 1, v]), gi = A.grubbs && A.grubbs.outlier ? A.grubbs.index : -1;
       p1.set({ x: { label: 'reading number', min: 0.5, max: n + 0.5 }, y: { label: 'reading' }, layers: [
@@ -1306,23 +1412,25 @@
       BL.clear(tests); tests.appendChild(statTable('un-rd-tests', 'Outlier tests', rows, ['Test', 'Result', 'Verdict']));
       for (const r of rows) flagged.push(r[2]);
       BL.clear(flagBox); flagBox.appendChild(ui.callout(flagged.some(f => f === 'flagged' || /outside/.test(f) && !/none/.test(f)) ? 'warn' : 'note', 'Find out why the reading differs (a trigger fault, a cable moved, a pulse missed) and record it. If there is a cause, correct or exclude the reading and say so. If there is none, keep it, because a real value that is rare is part of the spread you are trying to measure. The tests assume the other readings are normal and independent: they are weak with fewer than about seven readings, can miss two outliers that hide each other (masking), and will flag the tail of a skewed distribution again and again. Apply one test once, never repeatedly until the data look tidy.', { id: 'un-rd-outlier', title: 'A flag is a prompt to look, not a licence to delete.' }));
-      const needSE = nForSE(cvr, o.seTarget), needHW = nForCI(cvr, o.hwTarget, o.level);
-      need([ro('Readings for the standard error', String(needSE)), ro('Readings for the interval half-width', String(needHW))]);
+      // no count without a target, and none when the mean is zero (the CV has no value then)
+      const count = (key, f) => manyText(isFinite(cvr) && !lacks(o, [key]).length ? f(cvr, o[key], o.level) : NaN);
+      need([ro('Readings for the standard error', count('seTarget', nForSE)), ro('Readings for the interval half-width', count('hwTarget', nForCI))]);
     }
     const tick = ui.toggle({ id: 'un-rd-outl', label: 'Inject a bad reading', check: true, value: o.outlier, onChange: v => { o.outlier = v; regen(); } });
     wb.rail.appendChild(ui.group('The readings', [ui.seg({ id: 'un-rd-n', label: 'Number of readings', items: [[5, '5'], [10, '10'], [20, '20'], [50, '50']], value: o.n, block: true, onChange: v => { o.n = +v; regen(); } }),
-      numF('un-rd-cv', 'Spread, % of the mean', o.cv, v => { o.cv = Math.max(0.001, num(v) || 0.15); regen(); }), numF('un-rd-drift', 'Drift, % per reading', o.drift, v => { o.drift = num(v) || 0; regen(); }), tick]));
+      boxF(o, 'un-rd-cv', 'Spread, % of the mean', 'cv', v => v >= 0.001, 'Give 0.001 or more.', regen), boxF(o, 'un-rd-drift', 'Drift, % per reading', 'drift', ANY, '', regen), tick]));
     wb.rail.appendChild(ui.group('Data', [data]));
     wb.rail.appendChild(own.el);
-    wb.own(runButton('un-rd-new', 'Take new readings', () => { o.seed++; regen(); const s = S.summary(parseNums(o.text), o.level); ui.announce('New readings: mean ' + g5(s.mean) + ', standard error ' + g3(s.se) + '.'); }));
+    wb.own(runButton('un-rd-new', 'Take new readings', () => { o.seed++; o.gen = true; regen(); if (F.text) return; const s = S.summary(parseNums(o.text), o.level); ui.announce('New readings: mean ' + g5(s.mean) + ', standard error ' + g3(s.se) + '.'); }));
     const P = stagePanes(wb, [{ id: 'readings', title: 'The readings and the interval for the mean', el: c1, pic: p1 }]);
     wb.panels.appendChild(panel('un-rd-out', 'Outlier tests', [tests, flagBox], { span: 'all' }));
     wb.panels.appendChild(panel('un-rd-t', 'Why t and not the normal', [tRow.el, c2, axes('Across: t. Up: density.'), note('Vertical lines mark ±t for your degrees of freedom. The t curve has heavier tails, so its factor is larger than 1.96 when readings are few.')]));
     wb.panels.appendChild(panel('un-rd-se', 'Relative standard error against the number of readings', [c3, axes('Across: number of readings. Up: relative standard error, %.')]));
-    wb.panels.appendChild(panel('un-rd-need', 'How many readings are needed', [h('div', { class: 'ui-pair' }, ui.field('Target standard error, % of the mean', numIn('un-rd-setarget', o.seTarget, v => { o.seTarget = Math.max(1e-4, num(v) || 0.05); show(); })),
-      ui.field('Target half-width of the interval, % of the mean', numIn('un-rd-hwtarget', o.hwTarget, v => { o.hwTarget = Math.max(1e-4, num(v) || 0.1); show(); }))), need.el, h('p', { class: 'small dim', text: 'Standard error: n = (CV / target)² from the CV of your data. Interval: the smallest n for which t × CV / √n is within the target, with t taken at n − 1 degrees of freedom. Halving the uncertainty costs four times the readings. Both counts rest on the CV you measured, which is itself uncertain when n is small.' })]));
+    const target = (label, id, key) => { const ok = v => v >= 1e-4, text = 'Give 0.0001 or more.', inp = numIn(id, shown(o, key), keep(o, key, ok, text, () => show())); return checked(ui.field(label, inp), inp, ok, text); };
+    wb.panels.appendChild(panel('un-rd-need', 'How many readings are needed', [h('div', { class: 'ui-pair' }, target('Target standard error, % of the mean', 'un-rd-setarget', 'seTarget'),
+      target('Target half-width of the interval, % of the mean', 'un-rd-hwtarget', 'hwTarget')), need.el, h('p', { class: 'small dim', text: 'Standard error: n = (CV / target)² from the CV of your data. Interval: the smallest n for which t × CV / √n is within the target, with t taken at n − 1 degrees of freedom. Halving the uncertainty costs four times the readings. Both counts rest on the CV you measured, which is itself uncertain when n is small.' })]));
     wb.panels.appendChild(panel('un-reading', 'Reading the chart', [note('The shaded band is the confidence interval for the mean, not for a single reading. Dashed lines are the mean ± 2 s, where about 95% of individual readings fall.'), note('The generator is seeded, so the same settings give the same readings; the seed changes with each press of the button.'), h('p', { class: 'dim', text: 'A virtual electrometer gives readings of a stable beam with a random scatter you choose (typical for ion chamber readings: a tenth of a percent). Replace the numbers by your own if you wish.' })]));
-    show(); wb.trace({ chart: p1 }); own.recall();
+    show(); wb.trace({ chart: p1 }); own.recall(first);
     return () => { P.off(); p1.destroy(); p2.destroy(); p3.destroy(); };
   }
   // =====================================================================================================
@@ -1357,17 +1465,30 @@
   };
   BL.uncert.counting = CT;
 
+  // the boxes of the page: id, label, what can be used and what is asked for
+  const CT_BOX = {
+    Ng: ['un-ct-ng', 'Gross counts (sample + background)', v => v >= 0, 'Give zero or more.'], tg: ['un-ct-tg', 'Gross counting time, s', v => v > 0, 'Give a time above zero.'],
+    Nb: ['un-ct-nb', 'Background counts', v => v >= 0, 'Give zero or more.'], tb: ['un-ct-tb', 'Background counting time, s', v => v > 0, 'Give a time above zero.'],
+    B: ['un-ct-b', 'Background counts in the sample time', v => v >= 0, 'Give zero or more.'], r: ['un-ct-r', 'Sample time / background time', v => v >= 0.01, 'Give a ratio of 0.01 or more.'],
+    mu: ['un-ct-mu', 'Mean counts per interval', v => v >= 0.1, 'Give a mean of 0.1 or more.'], tau: ['un-ct-tau', 'Dead time τ, µs', v => v >= 0.001, 'Give 0.001 or more.'],
+    nTrue: ['un-ct-ntrue', 'True rate, s⁻¹', v => v > 0, 'Give a rate above zero.'], n1: ['un-ct-n1', 'Source 1, s⁻¹', v => v >= 0, 'Give zero or more.'], n2: ['un-ct-n2', 'Source 2, s⁻¹', v => v >= 0, 'Give zero or more.'],
+    nb: ['un-ct-nbk', 'Background, s⁻¹', v => v >= 0, 'Give zero or more.'], tcount: ['un-ct-tcount', 'Counting time, s', v => v >= 1, 'Give 1 s or more.'],
+  };
   function pageCounting(wb) {
     if (!ST.ct) ST.ct = { Ng: 1250, tg: 60, Nb: 300, tb: 120, mu: 20, seed: 3, B: 400, alpha: 0.05, beta: 0.05, r: 1, tau: 20, nTrue: 20000, n1: 15000, n2: 12000, nb: 50, tcount: 20 };
     const o = ST.ct, strip = stripOf(wb), a = tileRow(), b = tileRow(), d = tileRow(), e = tileRow(), two = tileRow(), aNote = h('p', { class: 'small dim' }), twoNote = h('p', { class: 'small dim' }), lead = {};
     const c1 = h('div'), c2 = h('div'), c3 = h('div'), c4 = h('div'), ch1 = stageChart(c1), ch2 = stageChart(c2), ch3 = stageChart(c3), ch4 = stageChart(c4);
     // the strip holds the leading figures of the four experiments; each panel below holds the rest of its own
-    function drawStrip() { const bad = lead.badA || lead.badC; strip([].concat(lead.a || [], lead.c || [], lead.b || [])); say(wb, bad || lead.say || '', bad ? { text: 'Check the inputs', kind: 'warn' } : null, bad ? 'un-ct-error' : null, lead.badA ? [['ng', !(num(o.Ng) >= 0)], ['tg', !(num(o.tg) > 0)], ['nb', !(num(o.Nb) >= 0)], ['tb', !(num(o.tb) > 0)]].filter(q => q[1]).map(q => BL.$('un-ct-' + q[0])) : null); }
+    function drawStrip() {
+      const gap = lacks(o, Object.keys(CT_BOX)), q = CT_BOX[gap[0]], bad = q ? q[1] + ': ' + wrong(o.raw[gap[0]], q[2], q[3]) : lead.badC;
+      strip([].concat(lead.a || [], lead.c || [], lead.b || [])); say(wb, bad || lead.say || '', bad ? { text: 'Check the inputs', kind: 'warn' } : null, bad ? 'un-ct-error' : null, gap.map(k => BL.$(CT_BOX[k][0])));
+    }
+    // the number in a box, or NaN while what stands there cannot be used; a picture without its numbers is empty
+    const val = key => (lacks(o, [key]).length ? NaN : o[key]), blank = ch => ch.set({ x: {}, y: {}, series: [], empty: 'Fill in the boxes marked in the set-up.' });
     // A: net rate and optimal division
     function showA() {
-      const Ng = num(o.Ng), tg = num(o.tg), Nb = num(o.Nb), tb = num(o.tb);
-      lead.badA = '';
-      if (!(Ng >= 0 && tg > 0 && Nb >= 0 && tb > 0)) { lead.badA = 'Counts must be zero or more and times above zero.'; lead.a = []; a.clear(); aNote.textContent = ''; return; }
+      const Ng = val('Ng'), tg = val('tg'), Nb = val('Nb'), tb = val('tb');
+      if (!(Ng >= 0 && tg > 0 && Nb >= 0 && tb > 0)) { lead.a = [ro('Net rate', '–', '', 'Gross minus background')]; lead.say = ''; a.dash(); aNote.textContent = ''; blank(ch1); return; }
       const r = CT.net(Ng, tg, Nb, tb), T = tg + tb, f0 = tg / T;
       const pts = []; for (let i = 5; i <= 95; i++) pts.push([i / 100, CT.netAt(r.rg, r.rb, T, i / 100)]);
       const ratio = CT.optimalRatio(r.rg, r.rb), fopt = ratio / (1 + ratio), uopt = CT.netAt(r.rg, r.rb, T, fopt);
@@ -1379,7 +1500,8 @@
     }
     // B: the Poisson distribution
     function showB() {
-      const mu = Math.max(0.1, num(o.mu) || 20), R = S.rng(o.seed), N = 2000, ks = [];
+      const mu = val('mu'), R = S.rng(o.seed), N = 2000, ks = [];
+      if (!(mu > 0)) { lead.b = [ro('Variance / mean', '–', '', '1 for pure counting')]; b.dash(); blank(ch2); return; }
       for (let i = 0; i < N; i++) ks.push(R.poisson(mu));
       const lo = Math.max(0, Math.floor(mu - 4 * Math.sqrt(mu) - 1)), hi = Math.ceil(mu + 4 * Math.sqrt(mu) + 2), cnt = {}; for (const k of ks) cnt[k] = (cnt[k] || 0) + 1;
       const bars = [], pm = [], ng = [];
@@ -1392,39 +1514,42 @@
     }
     // C: detection limits
     function showC() {
-      const B = Math.max(0, num(o.B)), al = num(o.alpha), be = num(o.beta), rr = Math.max(0.01, num(o.r) || 1);
+      const B = val('B'), al = num(o.alpha), be = num(o.beta), rr = val('r');
       lead.badC = '';
+      if (!(B >= 0 && rr > 0)) { lead.c = [ro(['Critical level ', sym('L', 'C')], '–', '', 'Above it, call it detected'), ro(['Detection limit ', sym('L', 'D')], '–', '', 'Found reliably above it')]; d.dash(); blank(ch3); return; }
       if (!(al > 0 && al < 0.5 && be > 0 && be < 0.5)) { lead.badC = 'Choose error rates between 0 and 0.5.'; lead.c = []; d.clear(); return; }
       const cu = CT.currie(B, al, be, rr), pts1 = [], pts2 = [];
-      if (al <= 0.05 + 1e-9 && be <= 0.05 + 1e-9 && B > 0) { const f = cu.Ld / CT.currie(B, 0.05, 0.05, 1).Ld; if (num(o.r) < 1) W3.step('uncert-detect-time', 0); W3.prog('uncert-detect-time', Math.max(0, Math.min(1, (1 - f) / 0.2)), 'L_D ' + fmt.fix(Math.max(0, 100 * (1 - f)), 0) + ' % lower'); if (f <= 0.8) W3.step('uncert-detect-time', 1); if (f <= 0.8) W3.done('uncert-detect-time', { stars: 1 + (f <= 0.75 ? 1 : 0) + (f <= 0.72 ? 1 : 0), value: 100 * (1 - f), unit: '% lower' }); }
+      if (al <= 0.05 + 1e-9 && be <= 0.05 + 1e-9 && B > 0) { const f = cu.Ld / CT.currie(B, 0.05, 0.05, 1).Ld; if (rr < 1) W3.step('uncert-detect-time', 0); W3.prog('uncert-detect-time', Math.max(0, Math.min(1, (1 - f) / 0.2)), 'L_D ' + fmt.fix(Math.max(0, 100 * (1 - f)), 0) + ' % lower'); if (f <= 0.8) W3.step('uncert-detect-time', 1); if (f <= 0.8) W3.done('uncert-detect-time', { stars: 1 + (f <= 0.75 ? 1 : 0) + (f <= 0.72 ? 1 : 0), value: 100 * (1 - f), unit: '% lower' }); }
       for (let i = 0; i <= 120; i++) { const bb = i / 120 * Math.max(10, 2.5 * B), c = CT.currie(bb, al, be, rr); pts1.push([bb, c.Lc]); pts2.push([bb, c.Ld]); }
       ch3.set({ x: { label: 'background counts B in the sample counting time', name: 'B', min: 0 }, y: { label: 'counts', min: 0 }, series: [{ name: 'Critical level', color: '--s1', pts: pts1 }, { name: 'Detection limit', color: '--s4', pts: pts2 }], marks: [{ x: B, label: 'B', color: '--screen-ink' }], legendAlways: true, label: 'Critical level and detection limit against background' });
       lead.c = [ro(['Critical level ', sym('L', 'C')], fmt.fix(cu.Lc, 1), 'counts', 'Above it, call it detected'), ro(['Detection limit ', sym('L', 'D')], fmt.fix(cu.Ld, 1), 'counts', 'Found reliably above it')];
-      d([ro('Standard deviation of the net count, true net zero', g3(cu.sigma0), 'counts'), ro('{L_D} as a rate', g3(cu.Ld / Math.max(1e-9, num(o.tg) || 1)), 's⁻¹'), ro('Paired-count shortcut 2.71 + 4.65√B', fmt.fix(2.71 + 4.65 * Math.sqrt(B), 1), 'counts')]);
+      d([ro('Standard deviation of the net count, true net zero', g3(cu.sigma0), 'counts'), ro('{L_D} as a rate', g3(cu.Ld / val('tg')), 's⁻¹'), ro('Paired-count shortcut 2.71 + 4.65√B', fmt.fix(2.71 + 4.65 * Math.sqrt(B), 1), 'counts')]);
     }
     // D: dead time
     function showD() {
-      const tau = Math.max(0.001, num(o.tau) || 20) * 1e-6, nmax = Math.min(5 / tau, 1e7), np = [], pp = [], id = [];
+      const tau = val('tau') * 1e-6; if (!(tau > 0)) { e.dash(); two.dash(); twoNote.textContent = ''; blank(ch4); return; }
+      const nmax = Math.min(5 / tau, 1e7), np = [], pp = [], id = [];
       for (let i = 0; i <= 150; i++) { const n = nmax * i / 150 * 0.6; np.push([n, CT.nonPar(n, tau)]); pp.push([n, CT.par(n, tau)]); id.push([n, n]); }
       ch4.set({ x: { label: 'true rate', name: 'true rate', unit: 's⁻¹' }, y: { label: 'measured rate', unit: 's⁻¹', min: 0 }, series: [{ name: 'No dead time', color: '--ink-3', pts: id, dash: [3, 3] }, { name: 'Non-paralysable', color: '--s1', pts: np }, { name: 'Paralysable', color: '--s4', pts: pp }], legendAlways: true, label: 'Measured against true count rate for two dead-time models' });
-      const n = num(o.nTrue), mnp = CT.nonPar(n, tau), mp = CT.par(n, tau);
+      const n = val('nTrue'), mnp = CT.nonPar(n, tau), mp = CT.par(n, tau);
       e([ro('Measured rate, non-paralysable', fmt.int(mnp), 's⁻¹'), ro('Loss, non-paralysable', fmt.pct(1 - mnp / n, 2)), ro('Measured rate, paralysable', fmt.int(mp), 's⁻¹'), ro('Loss, paralysable', fmt.pct(1 - mp / n, 2)), ro('Highest measurable rate, paralysable', fmt.int(1 / (Math.E * tau)), 's⁻¹')]);
       // two-source method with a simulated measurement
-      const R = S.rng(o.seed + 99), t = Math.max(1, num(o.tcount) || 20), sim = n0 => CT.nonPar(n0, tau) * t, draw = n0 => R.poisson(sim(n0)) / t;
-      const nb0 = num(o.nb), m1 = draw(num(o.n1) + nb0), m2 = draw(num(o.n2) + nb0), m12 = draw(num(o.n1) + num(o.n2) + nb0), mb = draw(nb0);
+      if (lacks(o, ['n1', 'n2', 'nb', 'tcount']).length) { two.dash(); twoNote.textContent = ''; return; }
+      const R = S.rng(o.seed + 99), t = o.tcount, sim = n0 => CT.nonPar(n0, tau) * t, draw = n0 => R.poisson(sim(n0)) / t;
+      const nb0 = o.nb, m1 = draw(o.n1 + nb0), m2 = draw(o.n2 + nb0), m12 = draw(o.n1 + o.n2 + nb0), mb = draw(nb0);
       const tauHat = CT.twoSource(m1, m2, m12, mb);
       two([ro('m₁', fmt.int(m1), 's⁻¹'), ro('m₂', fmt.int(m2), 's⁻¹'), ro('m₁₂ (both)', fmt.int(m12), 's⁻¹'), ro('Background {m_b}', fmt.int(mb), 's⁻¹'), ro('Dead time found', fmt.fix(tauHat * 1e6, 1), 'µs'), ro('Dead time used in the model', fmt.fix(tau * 1e6, 1), 'µs')]);
       twoNote.textContent = 'The rates are simulated from the model above (counting time ' + t + ' s each, Poisson counts), so the result scatters about the true value; try counting longer. The method needs the two sources and both together to be measured with the same geometry.';
     }
-    const inp = (id, key, label) => numF(id, label, o[key], v => { o[key] = v; refresh(); });
+    const inp = key => { const q = CT_BOX[key]; return boxF(o, q[0], q[1], key, q[2], q[3], refresh); };
     function refresh() { showA(); showB(); showC(); showD(); drawStrip(); }
     const aSeg = (id, key, label) => ui.seg({ id: id, label: label, items: [[0.1, '0.10'], [0.05, '0.05'], [0.01, '0.01']], value: o[key], block: true, onChange: v => { o[key] = +v; refresh(); } });
     const grp = (id, title, kids, open) => wb.rail.appendChild(ui.group(title, kids, { id: id, collapsible: true, open: open }));
-    grp('un-ct-g1', 'Net count rate', [inp('un-ct-ng', 'Ng', 'Gross counts (sample + background)'), inp('un-ct-tg', 'tg', 'Gross counting time, s'), inp('un-ct-nb', 'Nb', 'Background counts'), inp('un-ct-tb', 'tb', 'Background counting time, s')], true);
-    grp('un-ct-g3', 'Detection limit', [inp('un-ct-b', 'B', 'Background counts in the sample time'), inp('un-ct-r', 'r', 'Sample time / background time'), aSeg('un-ct-alpha', 'alpha', 'False positive rate α'), aSeg('un-ct-beta', 'beta', 'False negative rate β')], true);
-    grp('un-ct-g2', 'The Poisson distribution', [inp('un-ct-mu', 'mu', 'Mean counts per interval')], true);
-    grp('un-ct-g4', 'Dead time', [inp('un-ct-tau', 'tau', 'Dead time τ, µs'), inp('un-ct-ntrue', 'nTrue', 'True rate, s⁻¹'), inp('un-ct-n1', 'n1', 'Source 1, s⁻¹'), inp('un-ct-n2', 'n2', 'Source 2, s⁻¹'), inp('un-ct-nbk', 'nb', 'Background, s⁻¹'), inp('un-ct-tcount', 'tcount', 'Counting time, s')], true);
-    wb.own(runButton('un-ct-draw', 'Draw again', () => { o.seed++; showB(); drawStrip(); P.see(2); ui.announce('New counts drawn: variance over mean ' + lead.b[0].value + '.'); }, { title: 'Draw new counts for the Poisson distribution' }));
+    grp('un-ct-g1', 'Net count rate', [inp('Ng'), inp('tg'), inp('Nb'), inp('tb')], true);
+    grp('un-ct-g3', 'Detection limit', [inp('B'), inp('r'), aSeg('un-ct-alpha', 'alpha', 'False positive rate α'), aSeg('un-ct-beta', 'beta', 'False negative rate β')], true);
+    grp('un-ct-g2', 'The Poisson distribution', [inp('mu')], true);
+    grp('un-ct-g4', 'Dead time', [inp('tau'), inp('nTrue'), inp('n1'), inp('n2'), inp('nb'), inp('tcount')], true);
+    wb.own(runButton('un-ct-draw', 'Draw again', () => { o.seed++; showB(); drawStrip(); P.see(2); if (!lacks(o, ['mu']).length) ui.announce('New counts drawn: variance over mean ' + lead.b[0].value + '.'); }, { title: 'Draw new counts for the Poisson distribution' }));
     const P = stagePanes(wb, [{ id: 'net', title: 'Time split', name: 'Time split: u of the net rate', el: c1, pic: ch1, axes: 'Across: share of the total time spent on the sample + background count. Up: u of the net rate, s⁻¹.' },
       { id: 'limit', title: 'Detection limit', name: 'Detection limit against background', el: c3, pic: ch3, axes: 'Across: background counts B in the sample counting time. Up: counts.' },
       { id: 'poisson', title: 'Poisson', name: 'Poisson: counts in one interval', el: c2, pic: ch2, axes: 'Across: counts in one interval. Up: probability.' },
@@ -1463,9 +1588,24 @@
     order.forEach((i, rank) => { if (stop) return; if (ps[i] <= alpha / (m - rank)) holm[i] = true; else stop = true; });
     return { ps: ps, order: order, raw: ps.filter(p => p < alpha).length, bonf: ps.filter(p => p < alpha / m).length, holm: holm.filter(Boolean).length };
   }
-  BL.uncert.compare = { data: cmpData, multipleNull: multipleNull };
+  /* Two columns of a table as a comparison. A row belongs together, so a gap takes the whole row out of a paired comparison (left says
+   * how many). Where one column only ends before the other they are two groups, each with its own values. */
+  function pairUp(a, b) {
+    const fin = v => typeof v === 'number' && isFinite(v), A = numsOf(a), B = numsOf(b), rows = a.map((v, i) => i).filter(i => fin(a[i]) && fin(b[i]));
+    const whole = (v, n) => v.slice(0, n).every(fin);       // all n numbers stand at the top: no gap between them
+    if ((A.length !== B.length && whole(a, A.length) && whole(b, B.length)) || rows.length < 3) return { mode: 'unpaired', a: A, b: B, left: 0 };
+    return { mode: 'paired', a: rows.map(i => a[i]), b: rows.map(i => b[i]), left: a.length - rows.length };
+  }
+  // the first line of a column that is empty or not a number (0: none), without the empty lines at the end
+  function lineWithout(txt) {
+    const L = String(txt).trimEnd().split(/\r?\n/);
+    for (let i = 0; i < L.length; i++) { const t = L[i].trim().split(/[\s,;]+/).filter(Boolean); if (!t.length || t.some(q => !isFinite(num(q)))) return i + 1; }
+    return 0;
+  }
+  BL.uncert.compare = { data: cmpData, multipleNull: multipleNull, pairUp: pairUp };
 
   function pageCompare(wb) {
+    const first = !ST.cm;
     if (!ST.cm) { ST.cm = { set: 'paired', mode: 'paired', m: 20, seed: 8 }; Object.assign(ST.cm, (d => ({ ta: d.a, tb: d.b }))(cmpData('paired'))); }
     const o = ST.cm, strip = stripOf(wb), more = tileRow(), mtRow = tileRow(), c1 = h('div', { class: 'un-pic' }), c2 = h('div', { class: 'un-pic' }), c3 = h('div'), g2 = x => fmt.sig(x, 2);
     const baPlot = stagePlot(c1, 'un-cm-ba'), scPlot = stagePlot(c2, 'un-cm-sc'), mtPlot = paperPlot(c3, 'un-cm-mt');
@@ -1478,12 +1618,14 @@
       P = stagePanes(wb, o.mode === 'paired' ? [{ id: 'ba', title: 'Bland-Altman plot', el: c1, pic: baPlot }, { id: 'sc', title: 'B against A', el: c2, pic: scPlot }] : [{ id: 'ba', title: 'The two groups', el: c1, pic: baPlot }]);
       wb.trace(o.mode === 'paired' ? { chart: baPlot } : null);
     }
-    const stop = (text, id) => { problem(wb, strip, text, id, [ta, tb]); more.clear(); baPlot.set({ x: {}, y: {}, layers: [], empty: 'Nothing to compare yet.' }); scPlot.set({ x: {}, y: {}, layers: [], empty: 'Nothing to compare yet.' }); };
+    const stop = (text, id, fields) => { problem(wb, strip, text, id, fields || [ta, tb]); more.clear(); baPlot.set({ x: {}, y: {}, layers: [], empty: 'Nothing to compare yet.' }); scPlot.set({ x: {}, y: {}, layers: [], empty: 'Nothing to compare yet.' }); };
     function show() {
       lay();
       const A = parseNums(o.ta), B = parseNums(o.tb);
       if (A.length < 3 || B.length < 3) { stop('Each column needs at least three numbers.', 'un-cm-few'); return; }
       if (o.mode === 'paired') {
+        const la = lineWithout(o.ta), lb = lineWithout(o.tb);
+        if (la || lb) { stop('Line ' + (la || lb) + ' of column ' + (la ? 'A' : 'B') + ' is empty or not a number. Correct it, or take that row out of both columns, so that every pair stays together.', 'un-cm-error', [la ? ta : null, lb ? tb : null]); return; }
         if (A.length !== B.length) { stop('A paired comparison needs the same number of values in both columns (row i of A is paired with row i of B). Now ' + A.length + ' and ' + B.length + '.', 'un-cm-error'); return; }
         const n = A.length, d = A.map((v, i) => v - B[i]), tp = S.tPaired(d), wx = S.wilcoxonSigned(d), ba = S.blandAltman(A, B), r = S.correlation(A, B), ccc = S.concordance(A, B);
         strip([ro('Mean difference A − B', g4(tp.mean), '', '95% interval ' + g3(tp.lo) + ' to ' + g3(tp.hi)), ro('{p}, paired t test', pv(tp.p), '', 'If nothing differed'),
@@ -1510,7 +1652,7 @@
     function setMode(mode) { o.mode = mode; modeSeg.set(mode); show(); }
     const modeSeg = ui.seg({ id: 'un-cm-mode', label: 'Kind of comparison', items: [['paired', 'Paired'], ['unpaired', 'Unpaired']], value: o.mode, block: true, hint: 'Paired: same items measured twice. Unpaired: two separate groups.', onChange: setMode });
     const SETS = [['paired', 'Two detectors'], ['unpaired', 'Two linacs'], ['agree', 'High r, poor agreement']], OWN = [['own', 'Your own data']];
-    const markSet = id => { o.set = id; setSel.setItems(id === 'own' ? SETS.concat(OWN) : SETS); setSel.set(id); };
+    const markSet = id => { o.set = id; if (id !== 'own') { o.own = false; own.sync(); } setSel.setItems(id === 'own' ? SETS.concat(OWN) : SETS); setSel.set(id); };
     const fill = d => { o.ta = d.a; o.tb = d.b; ta.value = d.a; tb.value = d.b; };
     const setSel = selF({ id: 'un-cm-set', label: 'Example data (generated, editable)', items: o.set === 'own' ? SETS.concat(OWN) : SETS, value: o.set, onChange: id => { if (id === 'own') return; markSet(id); fill(cmpData(id)); setMode(id === 'unpaired' ? 'unpaired' : 'paired'); } });
     function showMulti() {
@@ -1520,10 +1662,10 @@
       mtRow([ro('Chance of at least one p < 0.05 by luck', fmt.pct(fw, 1)), ro('Bonferroni threshold α/m', fmt.fix(al / m, 4)), ro('Tests with p < 0.05 in this run', String(mt.raw)), ro('Smallest p', pv(Math.min.apply(null, mt.ps))), ro('Rejected by Bonferroni', String(mt.bonf)), ro('Rejected by Holm', String(mt.holm))]);
       return mt.raw;
     }
-    const own = ownBar('compare', { title: 'Your two sets of measurements', intro: 'Load two columns, for example the same beams measured by two detectors, or the plan and the measurement. Row i of A is paired with row i of B.', help: 'Two columns of numbers in the same unit, one row for each item (a paired comparison) or two groups of different length (an unpaired one).',
+    const own = ownBar('compare', { state: o, title: 'Your two sets of measurements', intro: 'Load two columns, for example the same beams measured by two detectors, or the plan and the measurement. Row i of A is paired with row i of B.', help: 'Two columns of numbers in the same unit, one row for each item (a paired comparison) or two groups of different length (an unpaired one).',
       columns: [{ id: 'a', label: 'Column A', match: /^a\b|method a|plan|ref|calc/i, index: 0 }, { id: 'b', label: 'Column B', match: /^b\b|method b|meas|eval/i, index: 1 }], sample: () => 'A,B\n' + cmpData('paired').a.split('\n').map((v, i) => v + ',' + cmpData('paired').b.split('\n')[i]).join('\n'),
-      describe: r => numsOf(r.map.a.values).length + ' and ' + numsOf(r.map.b.values).length + ' values', assume: 'Each column is one method or group, in one unit. A paired comparison needs the same number of rows in both columns, with row i of A and row i of B from the same item; if the counts differ the unpaired comparison is chosen. Rows with a missing value are dropped from that column only.',
-      apply: r => { const A = numsOf(r.map.a.values), B = numsOf(r.map.b.values); if (A.length < 3 || B.length < 3) throw new Error('Each column needs at least three numbers.'); markSet('own'); fill({ a: A.join('\n'), b: B.join('\n') }); setMode(A.length === B.length ? 'paired' : 'unpaired'); },
+      describe: r => { const q = pairUp(r.map.a.values, r.map.b.values); return q.left ? q.a.length + ' pairs; ' + q.left + (q.left === 1 ? ' row with a missing value was left out' : ' rows with a missing value were left out') : q.a.length + ' and ' + q.b.length + ' values'; }, assume: 'Each column is one method or group, in one unit. In a paired comparison row i of A and row i of B are from the same item, so a row with a missing value is left out of both columns. If one column only ends before the other, the unpaired comparison is chosen.',
+      apply: r => { const q = pairUp(r.map.a.values, r.map.b.values); if (q.a.length < 3 || q.b.length < 3) throw new Error('Each column needs at least three numbers.'); markSet('own'); fill({ a: q.a.join('\n'), b: q.b.join('\n') }); setMode(q.mode); },
       restore: () => { markSet('paired'); fill(cmpData('paired')); setMode('paired'); } });
     wb.rail.appendChild(ui.group('The comparison', [setSel, modeSeg]));
     wb.rail.appendChild(ui.group('Data', [h('div', { class: 'ui-pair' }, fa, fb), note('One number per line. Paired data: row i of A and row i of B belong together, for example the same beam measured by two detectors. The example data are made by a seeded generator and are not measurements.')]));
@@ -1531,7 +1673,7 @@
     wb.panels.appendChild(panel('un-cm-tests', 'The other tests on the same data', [more.el], { span: 'all' }));
     wb.panels.appendChild(panel('un-cm-many', 'Many comparisons', [h('div', { class: 'row un-line' }, ui.seg({ id: 'un-cm-m', block: true, label: 'Number of comparisons, none of which has a real effect', items: [[5, '5'], [10, '10'], [20, '20'], [50, '50']], value: o.m, onChange: v => { o.m = +v; showMulti(); } }), ui.button({ id: 'un-cm-again', label: 'Run again', icon: 'play', size: 'small', onClick: () => { o.seed++; const n = showMulti(); ui.announce('New run: ' + n + ' of ' + o.m + ' tests with p < 0.05.'); } })), mtRow.el, c3, h('p', { text: 'Each point is a test between two groups of ten values drawn from the same distribution, so every “significant” result is a false alarm. Test enough things (beams, energies, structures, dose levels) and some will be flagged. Bonferroni divides the threshold by the number of tests; Holm does the same step by step from the smallest p and is never less powerful. Decide the comparisons before looking at the data, and report all of them.' })], { span: 'all' }));
     wb.panels.appendChild(panel('un-reading', 'Reading the charts', [note('Each point is the difference of a pair against the mean of the pair. A slope means the disagreement depends on the size of the quantity; limits of agreement are bias ± 1.96 standard deviations of the differences.'), note('The dashed line is equality. A cloud tight about a line that is not this line has a high correlation and poor agreement.')], { span: 'all' }));
-    setMode(o.mode); showMulti(); own.recall();
+    setMode(o.mode); showMulti(); own.recall(first);
     return () => { if (P) P.off(); baPlot.destroy(); scPlot.destroy(); mtPlot.destroy(); };
   }
   // =====================================================================================================
@@ -1546,6 +1688,7 @@
   }
   BL.uncert.fitData = fitData;
   function pageFit(wb) {
+    const first = !ST.ft;
     if (!ST.ft) { ST.ft = { set: 'film' }; const d = fitData('film'); Object.assign(ST.ft, { text: d.rows, deg: d.deg, weighted: d.weighted, y0: d.y0, uy0: d.uy0 }); }
     const o = ST.ft, strip = stripOf(wb), fitRow = tileRow(), rbRow = tileRow(), tab = h('div'), how = h('p', { class: 'small dim' }), rbNote = h('div'), c1 = h('div', { class: 'un-pic' }), c2 = h('div', { class: 'un-pic' });
     const p1 = stagePlot(c1, 'un-ft-plot'), p2 = stagePlot(c2, 'un-ft-res');
@@ -1571,16 +1714,21 @@
       p2.set({ x: { label: 'x', min: xmin - 0.03 * (xmax - xmin), max: xmax + 0.03 * (xmax - xmin) }, y: { label: o.weighted ? 'residual / σ' : 'residual' }, layers: [{ t: 'hline', y: 0, c: '--ink-3' }, { t: 'pts', pts: rs, c: '--s4', r: 3.8 }], label: 'Residuals against x' });
       const model = ['Line', 'Quadratic', 'Cubic'][o.deg - 1] + ' through ' + fit.n + ' points' + (o.weighted ? ', weighted by 1/σ²' : ', equal weights') + '.';
       // read back
-      const y0 = num(o.y0), uy = Math.abs(num(o.uy0)) || 0, rbk = isFinite(y0) ? S.readBack(fit, y0, uy, xmin, xmax) : null;
+      const gap = lacks(o, ['y0', 'uy0']), y0 = o.y0, uy = o.uy0, rbk = gap.length ? null : S.readBack(fit, y0, uy, xmin, xmax);
       BL.clear(rbNote);
       if (rbk && rbk.inside) {
         let extra = '';
-        if (fit.deg === 1) { const sxx = x.reduce((s, v) => s + Math.pow(v - S.mean(x), 2), 0), cl = Math.sqrt((uy * uy + fit.s * fit.s * (1 / fit.n + Math.pow(rbk.x - S.mean(x), 2) / sxx)) / (fit.beta[1] * fit.beta[1])); extra = ' For a straight line with equal scatter the classical inverse-prediction formula gives ' + g3(cl) + ', the same number.'; }
+        if (fit.deg === 1 && !fit.weighted) { const sxx = x.reduce((s, v) => s + Math.pow(v - S.mean(x), 2), 0), cl = Math.sqrt((uy * uy + fit.s * fit.s * (1 / fit.n + Math.pow(rbk.x - S.mean(x), 2) / sxx)) / (fit.beta[1] * fit.beta[1])); extra = ' For a straight line with equal scatter the classical inverse-prediction formula gives ' + g3(cl) + ', the same number.'; }
         strip([ro('Value read back {x₀}', g5(rbk.x), '', 'The curve inverted at y₀'), ro('Uncertainty {u(x₀)}', g3(rbk.u), '', 'Reading and fit'), ro('Relative {u(x₀)}', fmt.pct(Math.abs(rbk.u / rbk.x), 2), '', 'Share of x₀'), quality[1]]);
         fitRow([quality[0]].concat(facts));
         rbRow([ro('From the reading', g3(rbk.uReading)), ro('From the fit', g3(rbk.uFit))]);
         rbNote.appendChild(note('u²(x₀) = [u²(y₀) + uncertainty of the curve at x₀ squared] / slope².' + extra + ' The uncertainty of the fit is smallest near the centre of the data and grows towards the ends; outside the range of the calibration points there is no valid read-back at all.'));
         say(wb, model + ' y₀ = ' + g4(y0) + ' reads back x₀ = ' + g5(rbk.x) + SEP + g3(rbk.u) + '.');
+      } else if (gap.length) {
+        strip([ro('Value read back {x₀}', '–', '', 'The curve inverted at y₀'), ro('Uncertainty {u(x₀)}', '–', '', 'Reading and fit'), ro('Relative {u(x₀)}', '–', '', 'Share of x₀'), quality[1]]);
+        fitRow([quality[0]].concat(facts)); rbRow.dash();
+        rbNote.appendChild(note('Give y₀ and its standard uncertainty as numbers to read a value back.'));
+        say(wb, model + ' No value is read back.', { text: 'Check the inputs', kind: 'warn' });
       } else {
         strip(quality); fitRow(facts); rbRow.clear();
         rbNote.appendChild(ui.callout('warn', 'That reading is outside the range the calibration covers (the fitted curve does not reach it between the first and last x), so no value is read back. Extrapolating a calibration curve is not justified.', { id: 'un-ft-outside' }));
@@ -1588,18 +1736,19 @@
       }
     }
     const SETS = [['film', 'Film: net density against dose'], ['linear', 'Linear response'], ['hetero', 'Weights matter']], OWN = [['own', 'Your own data']];
-    const y0F = numF('un-ft-y0', 'Measured y₀ (for film, the net density)', o.y0, v => { o.y0 = v; show(); }), uyF = numF('un-ft-uy0', 'Standard uncertainty of y₀', o.uy0, v => { o.uy0 = v; show(); }), y0in = y0F.input, uyin = uyF.input;
-    function apply(id) { const d = fitData(id); o.set = id; o.text = d.rows; o.deg = d.deg; o.weighted = d.weighted; o.y0 = d.y0; o.uy0 = d.uy0; tx.value = d.rows; y0in.value = String(d.y0); uyin.value = String(d.uy0); sync(); show(); }
+    const y0F = boxF(o, 'un-ft-y0', 'Measured y₀ (for film, the net density)', 'y0', ANY, '', show), uyF = boxF(o, 'un-ft-uy0', 'Standard uncertainty of y₀', 'uy0', v => v >= 0, 'Give zero or more.', show), y0in = y0F.input, uyin = uyF.input;
+    const setBack = () => { o.raw = {}; y0in.value = String(o.y0); uyin.value = String(o.uy0); y0in.recheck(); uyin.recheck(); };
+    function apply(id) { const d = fitData(id); o.set = id; o.text = d.rows; o.deg = d.deg; o.weighted = d.weighted; o.y0 = d.y0; o.uy0 = d.uy0; tx.value = d.rows; setBack(); o.own = false; own.sync(); sync(); show(); }
     const setSel = selF({ id: 'un-ft-set', label: 'Example data (generated, editable)', items: o.set === 'own' ? SETS.concat(OWN) : SETS, value: o.set, onChange: id => { if (id !== 'own') apply(id); } });
     const degSeg = ui.seg({ id: 'un-ft-deg', label: 'Model', items: [[1, 'Line'], [2, 'Quadratic'], [3, 'Cubic']], value: o.deg, block: true, onChange: v => { o.deg = +v; show(); } });
     const wChk = ui.toggle({ id: 'un-ft-w', label: 'Weighted by 1/σ² (third column)', check: true, value: o.weighted, onChange: v => { o.weighted = v; show(); } });
     function sync() { degSeg.set(o.deg); setSel.setItems(o.set === 'own' ? SETS.concat(OWN) : SETS); setSel.set(o.set); wChk.set(!!o.weighted); }
-    const own = ownBar('fit', { title: 'Your calibration or measurement points', intro: 'Load x and y (and, if you have it, the standard uncertainty of y), for example the dose and the net optical density of calibration film pieces, or a chamber reading against dose.', help: 'Columns: x, y, and optionally the uncertainty of y (then the weighted fit is switched on).',
+    const own = ownBar('fit', { state: o, title: 'Your calibration or measurement points', intro: 'Load x and y (and, if you have it, the standard uncertainty of y), for example the dose and the net optical density of calibration film pieces, or a chamber reading against dose.', help: 'Columns: x, y, and optionally the uncertainty of y (then the weighted fit is switched on).',
       columns: [{ id: 'x', label: 'x', match: /^x|dose|gy|depth/i, index: 0 }, { id: 'y', label: 'y', match: /^y|read|od|signal|value/i, index: 1 }, { id: 'u', label: 'Uncertainty of y (optional)', required: false, match: /^u|unc|sigma|sd|err/i, index: 2 }], sample: () => 'Dose (Gy),Net OD\n' + fitData('film').rows.split('\n').map(r => r.split(/\s+/).join(',')).join('\n'),
       describe: r => numsOf(r.map.x.values).length + ' points' + (r.map.u ? ' with uncertainties' : ''), assume: 'x is taken as exact and y carries all the scatter. With uncertainties given, the weighted fit uses 1/σ² as weights and takes them as correct. Rows that are not all numbers are dropped.',
       apply: r => { const rows = []; r.map.x.values.forEach((x, i) => { const y = r.map.y.values[i], u = r.map.u ? r.map.u.values[i] : null; if (typeof x === 'number' && typeof y === 'number' && isFinite(x) && isFinite(y)) rows.push(r.map.u && typeof u === 'number' && u > 0 ? [x, y, u] : [x, y]); });
         if (rows.length < 4) throw new Error('At least four points with numbers in both columns are needed.'); const withU = !!r.map.u && rows.every(q => q.length === 3), ys = rows.map(q => q[1]);
-        o.set = 'own'; o.text = rows.map(q => q.join('  ')).join('\n'); tx.value = o.text; o.weighted = withU; o.y0 = (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2; o.uy0 = (Math.max.apply(null, ys) - Math.min.apply(null, ys)) / 100; y0in.value = String(o.y0); uyin.value = String(o.uy0); sync(); show(); },
+        o.set = 'own'; o.text = rows.map(q => q.join('  ')).join('\n'); tx.value = o.text; o.weighted = withU; o.y0 = (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2; o.uy0 = (Math.max.apply(null, ys) - Math.min.apply(null, ys)) / 100; setBack(); sync(); show(); },
       restore: () => apply('film') });
     wb.rail.appendChild(ui.group('The fit', [setSel, degSeg, wChk]));
     wb.rail.appendChild(ui.group('Reading a value back', [y0F, uyF]));
@@ -1609,7 +1758,7 @@
     wb.panels.appendChild(panel('un-ft-fit', 'Fit', [fitRow.el, tab, how], { span: 'all' }));
     wb.panels.appendChild(panel('un-ft-back', 'Reading a value back from the calibration', [rbRow.el, rbNote]));
     wb.panels.appendChild(panel('un-reading', 'Reading the charts', [note('Residuals should scatter at random about zero with no pattern. A curve or a fan shape says the model or the weights are wrong, whatever R² says.'), note('In the film example x is dose in Gy and y the net optical density; the points come from a seeded generator, not from a measurement.')]));
-    sync(); show(); wb.trace({ chart: p1 }); own.recall();
+    sync(); show(); wb.trace({ chart: p1 }); own.recall(first);
     return () => { P.off(); p1.destroy(); p2.destroy(); };
   }
   // =====================================================================================================
@@ -1670,14 +1819,20 @@
   BL.uncert.spc = { generate: spcGenerate, analyse: spcAnalyse, arl: spcArl };
 
   function pageSpc(wb) {
-    if (!ST.sp) { ST.sp = { n: 60, mu: 100, sd: 0.3, start: 36, rate: 0.03, seed: 5, base: 20, lsl: 98, usl: 102, k: 0.5, h: 5, lam: 0.2, L: 3, arl: null }; ST.sp.text = spcGenerate(ST.sp).join('\n'); }
+    const fresh = !ST.sp;
+    if (!ST.sp) { ST.sp = { n: 60, mu: 100, sd: 0.3, start: 36, rate: 0.03, seed: 5, base: 20, lsl: 98, usl: 102, k: 0.5, h: 5, lam: 0.2, L: 3, arl: null, gen: true }; ST.sp.text = spcGenerate(ST.sp).join('\n'); }
     const o = ST.sp, strip = stripOf(wb), more = tileRow(), rules = h('div'), capBox = h('p', { class: 'small', id: 'un-sp-cap' }), arlBox = h('div', { id: 'un-sp-arlbox' }), baseNote = h('p', { class: 'small dim' }), boxes = [0, 1, 2, 3].map(() => h('div', { class: 'un-pic' }));
     const pl = boxes.map((b, i) => stagePlot(b, 'un-sp-' + ['ind', 'mr', 'cusum', 'ewma'][i]));
-    const data = areaF('un-sp-data', 'Values', o.text, v => { o.text = v; show(); }, 7, 'One value per line. Edit freely; the charts use whatever is here.'), tx = data.input;
-    function regen() { o.text = spcGenerate(o).join('\n'); tx.value = o.text; show(); }
+    const data = areaF('un-sp-data', 'Values', o.text, v => { o.text = v; o.gen = false; show(); }, 7, 'One value per line. Edit freely; the charts use whatever is here.'), tx = data.input;
+    // o.gen: the values come from the generator (nothing typed, no file), so its boxes are needed and its drift can be named
+    const GEN = ['n', 'sd', 'start', 'rate'], SET = ['base', 'k', 'h', 'lam', 'L', 'lsl', 'usl'];
+    function regen() { if (!lacks(o, GEN).length) { o.text = spcGenerate(o).join('\n'); o.gen = true; o.own = false; tx.value = o.text; } own.sync(); show(); }
     function show() {
-      const x = parseNums(o.text);
-      if (x.length < 10) { problem(wb, strip, 'Enter at least ten values (one per day or session).', 'un-sp-error', [tx]); more.clear(); BL.clear(rules); capBox.textContent = ''; pl.forEach(p => p.set({ x: {}, y: {}, layers: [], empty: 'Enter at least ten values.' })); return; }
+      const x = parseNums(o.text), gap = lacks(o, (o.gen ? GEN : []).concat(SET));
+      if (x.length < 10 || gap.length) {
+        if (gap.length) problem(wb, strip, 'Fill in the boxes marked in the set-up.', 'un-sp-error', gap.map(k => BL.$('un-sp-' + k))); else problem(wb, strip, 'Enter at least ten values (one per day or session).', 'un-sp-error', [tx]);
+        more.dash(); baseNote.textContent = ''; BL.clear(rules); capBox.textContent = ''; pl.forEach(p => p.set({ x: {}, y: {}, layers: [], empty: gap.length ? 'Nothing to chart yet.' : 'Enter at least ten values.' })); return;
+      }
       const A = spcAnalyse(x, o), idx = x.map((v, i) => i + 1);
       const first = i => (i >= 0 ? 'point ' + (i + 1) : 'no signal');
       const pts = x.map((v, i) => [i + 1, v]), cols = A.flag.map(f => (f ? '--bad' : '--s1'));
@@ -1696,42 +1851,46 @@
       more([ro('Sigma from the moving range', fmt.fix(A.sigma, 3)), ro('Standard deviation of all points', fmt.fix(A.sdAll, 3)), ro('Individuals chart limits', fmt.fix(A.imrL, 2) + ' to ' + fmt.fix(A.imrU, 2))]);
       BL.clear(rules); rules.appendChild(statTable('un-sp-rules', 'Rules on the individuals chart', [['1: a point beyond 3σ', A.rules[0].length ? A.rules[0].map(i => i + 1).join(', ') : 'none', first(A.firstRule[0])], ['2: two of three beyond 2σ, same side', A.rules[1].length ? A.rules[1].map(i => i + 1).join(', ') : 'none', first(A.firstRule[1])],
         ['3: four of five beyond 1σ, same side', A.rules[2].length ? A.rules[2].map(i => i + 1).join(', ') : 'none', first(A.firstRule[2])], ['4: eight in a row on one side', A.rules[3].length ? A.rules[3].map(i => i + 1).join(', ') : 'none', first(A.firstRule[3])]], ['Rule on the individuals chart', 'Points that trigger it', 'First after the baseline']));
-      const drift = o.start < o.n ? 'the injected drift starts at point ' + (o.start + 1) + ' and adds ' + o.rate + ' per point' : 'no drift is injected';
+      const drift = !o.gen ? '' : o.start < o.n && o.rate !== 0 ? 'the injected drift starts at point ' + (o.start + 1) + ' and adds ' + o.rate + ' per point' : 'no drift is injected';
       capBox.textContent = o.usl > o.lsl ? 'Against the limits ' + fmt.fix(o.lsl, 2) + ' to ' + fmt.fix(o.usl, 2) + ': C' + 'ₚ = ' + fmt.fix(A.cap.cp, 2) + ' (the width of the limits over 6σ) and Cₚₖ = ' + fmt.fix(A.cap.cpk, 2) + ' (which also counts how far the centre sits from the nearer limit). A process well inside its limits has Cₚₖ above about 1.33; below 1, a fair share of results fall outside even while the process is stable. The overall performance index using all points, which includes the drift, is Pₚₖ = ' + fmt.fix(A.ppk, 2) + '.' : 'Enter a lower limit below the upper limit to see capability.';
       const any = [A.firstAny, A.cusum.first, A.ewma.first].some(i => i >= 0);
-      baseNote.textContent = 'The baseline is the first ' + A.nb + ' points (' + drift + '). Limits drawn from points that already contain a drift would hide it, so fix the baseline before the process changes, and recompute only for a reason you can state.';
-      say(wb, 'Baseline: the first ' + A.nb + ' points; ' + drift + '.', any ? { text: 'Signal found', kind: 'warn' } : { text: 'No signal', kind: 'good' });
+      baseNote.textContent = 'The baseline is the first ' + A.nb + ' points' + (drift ? ' (' + drift + ')' : '') + '. Limits drawn from points that already contain a drift would hide it, so fix the baseline before the process changes, and recompute only for a reason you can state.';
+      say(wb, 'Baseline: the first ' + A.nb + ' points' + (drift ? '; ' + drift : '') + '.', any ? { text: 'Signal found', kind: 'warn' } : { text: 'No signal', kind: 'good' });
     }
     function showArl() {
       BL.clear(arlBox);
       if (!o.arl) { arlBox.appendChild(h('p', { class: 'small dim', text: 'Press the button to simulate how many points each chart needs, on average, to signal a shift (about a second).' })); return; }
-      arlBox.appendChild(statTable('un-sp-arltab', 'Average run length by shift of the mean', o.arl.map(r => [fmt.fix(r.d, 1) + ' σ', fmt.fix(r.v.shew, 1), fmt.fix(r.v.cusum, 1), fmt.fix(r.v.ewma, 1)]), ['Shift of the mean', ['Shewhart 3σ (rule 1 only)', 1], ['CUSUM (k, h as set)', 1], ['EWMA (λ, L as set)', 1]]));
+      arlBox.appendChild(statTable('un-sp-arltab', 'Average run length by shift of the mean', o.arl.map(r => [fmt.fix(r.d, 1) + ' σ', fmt.fix(r.v.shew, 1), fmt.fix(r.v.cusum, 1), fmt.fix(r.v.ewma, 1)]), ['Shift of the mean', ['Shewhart 3σ (rule 1 only)', 1], ['CUSUM (k, h = ' + o.arlOf.k + ', ' + o.arlOf.h + ')', 1], ['EWMA (λ, L = ' + o.arlOf.lam + ', ' + o.arlOf.L + ')', 1]]));
     }
-    const par = (id, key, label, regenAfter) => numF(id, label, o[key], v => { const x = num(v); o[key] = isFinite(x) ? x : o[key]; if (regenAfter) regen(); else show(); });
+    const FIT = { n: [v => v >= 10 && WHOLE(v), 'Give a whole number, 10 or more.'], sd: [v => v > 0, 'Give a spread above zero.'], start: [WHOLE, WHOLE_TEXT], base: [v => v >= 3 && WHOLE(v), 'Give a whole number, 3 or more.'],
+      k: [v => v >= 0, 'Give zero or more.'], h: [v => v > 0, 'Give a limit above zero.'], lam: [v => v > 0 && v <= 1, 'Give a weight above 0, up to 1.'], L: [v => v > 0, 'Give a limit above zero.'] };
+    const par = (id, key, label, regenAfter) => { const q = FIT[key] || [ANY, '']; return boxF(o, id, label, key, q[0], q[1], () => { if (regenAfter) regen(); else show(); }); };
     const lim = { base: par('un-sp-base', 'base', 'Baseline length, points'), lsl: par('un-sp-lsl', 'lsl', 'Lower tolerance limit'), usl: par('un-sp-usl', 'usl', 'Upper tolerance limit') };
-    const own = ownBar('spc', { title: 'Your daily readings', intro: 'Load a column of daily readings (output, a constancy check, any quantity you track), in time order. They are charted exactly as the generated values are.', help: 'One column of readings in time order; a date column is not needed. Use values as percent of the baseline, or any unit (the chart is in that unit).',
+    const own = ownBar('spc', { state: o, title: 'Your daily readings', intro: 'Load a column of daily readings (output, a constancy check, any quantity you track), in time order. They are charted exactly as the generated values are.', help: 'One column of readings in time order; a date column is not needed. Use values as percent of the baseline, or any unit (the chart is in that unit).',
       columns: [{ id: 'value', label: 'Readings', match: /read|value|output|%|dose|nc/i, index: 0 }], sample: () => 'Output (%)\n' + spcGenerate({ n: 60, mu: 100, sd: 0.3, start: 36, rate: 0.03, seed: 5 }).join('\n'),
       describe: r => numsOf(r.map.value.values).length + ' values', assume: 'The values are in time order, one for each day or session, with the process in control during the baseline (the first points, as set under “Settings of the charts”). Sigma comes from the mean moving range. The specification limits for capability are the ones set under “Settings of the charts”, in the unit of your data: change them to suit.',
-      apply: r => { const v = numsOf(r.map.value.values); if (v.length < 10) throw new Error('At least ten numeric values are needed.'); o.text = v.join('\n'); tx.value = o.text; const m = S.mean(v.slice(0, Math.min(20, v.length))); if (Math.abs(m) > 1e-9 && (o.lsl > m || o.usl < m)) { o.lsl = +(m * 0.98).toPrecision(5); o.usl = +(m * 1.02).toPrecision(5); } o.base = Math.min(o.base, Math.floor(v.length / 2)); for (const k in lim) lim[k].input.value = String(o[k]); show(); }, restore: () => regen() });
-    wb.rail.appendChild(ui.group('The process', [par('un-sp-n', 'n', 'Points', true), par('un-sp-sd', 'sd', 'Random spread, %', true), par('un-sp-start', 'start', 'Drift starts at point', true), par('un-sp-rate', 'rate', 'Drift per point, %', true)]));
+      apply: r => { const v = numsOf(r.map.value.values); if (v.length < 10) throw new Error('At least ten numeric values are needed.'); o.text = v.join('\n'); o.gen = false; tx.value = o.text; const m = S.mean(v.slice(0, Math.min(20, v.length))); if (Math.abs(m) > 1e-9 && (o.lsl > m || o.usl < m)) { o.lsl = +(m * 0.98).toPrecision(5); o.usl = +(m * 1.02).toPrecision(5); } o.base = Math.min(o.base, Math.floor(v.length / 2)); for (const k in lim) { if (o.raw) delete o.raw[k]; lim[k].input.value = String(o[k]); lim[k].input.recheck(); } show(); }, restore: () => { o.text = ''; tx.value = ''; o.gen = true; regen(); } });
+    wb.rail.appendChild(ui.group('The process', [par('un-sp-n', 'n', 'Points', true), par('un-sp-sd', 'sd', 'Random spread, %', true), par('un-sp-start', 'start', 'Points before the drift', true), par('un-sp-rate', 'rate', 'Drift per point, %', true)]));
     wb.rail.appendChild(ui.group('Settings of the charts', [lim.base, par('un-sp-k', 'k', 'CUSUM reference k, in σ'), par('un-sp-h', 'h', 'CUSUM limit h, in σ'), par('un-sp-lam', 'lam', 'EWMA weight λ'), par('un-sp-L', 'L', 'EWMA limit L, in σ'), lim.lsl, lim.usl]));
     wb.rail.appendChild(ui.group('Data', [data]));
     wb.rail.appendChild(own.el);
-    wb.own(runButton('un-sp-new', 'New data', () => { o.seed++; regen(); ui.announce('New data. First signal: Shewhart rules, ' + o.first[0] + '; CUSUM, ' + o.first[1] + '; EWMA, ' + o.first[2] + '.'); }));
+    wb.own(runButton('un-sp-new', 'New data', () => { o.seed++; o.gen = true; regen(); if (!F.text) ui.announce('New data. First signal: Shewhart rules, ' + o.first[0] + '; CUSUM, ' + o.first[1] + '; EWMA, ' + o.first[2] + '.'); }));
     // the simulation of the run lengths, one shift a slice: about a second in all, with the run line moving
     let stopArl = null;
     const arlBtn = ui.button({ id: 'un-sp-arl', label: 'Simulate', icon: 'play', size: 'small', onClick: () => {
       if (stopArl) return;
-      const D = [0, 0.5, 1, 2], job = function* () { const out = []; for (const d of D) { out.push({ d: d, v: spcArl(d, 1000, 17, o) }); yield out.length; } return out; };
+      if (lacks(o, ['k', 'h', 'lam', 'L']).length) { ui.announce('Fill in the settings of the charts first.'); return; }
+      // the settings at the press: a change while it runs belongs to the next table, and the heads name the ones used
+      const of = { k: o.k, h: o.h, lam: o.lam, L: o.L }, D = [0, 0.5, 1, 2], job = function* () { const out = []; for (const d of D) { out.push({ d: d, v: spcArl(d, 1000, 17, of) }); yield out.length; } return out; };
       wb.busy(true, { label: 'Run-length simulation', value: 0, max: D.length, by: arlBtn }); arlBtn.setAttribute('aria-busy', 'true');
-      stopArl = drive(job(), v => { stopArl = null; o.arl = v; arlBtn.removeAttribute('aria-busy'); showArl(); wb.busy(false, { done: false }); ui.announce('Run-length simulation finished: the table of run lengths is filled in.'); }, r => { if (!r.done) wb.busy(true, { value: r.value, max: D.length }); });
+      stopArl = drive(job(), v => { stopArl = null; o.arl = v; o.arlOf = of; arlBtn.removeAttribute('aria-busy'); showArl(); wb.busy(false, { done: false }); ui.announce('Run-length simulation finished: the table of run lengths is filled in.'); }, r => { if (!r.done) wb.busy(true, { value: r.value, max: D.length }); });
     } });
     const P = stagePanes(wb, [{ id: 'ind', title: 'Individuals', el: boxes[0], pic: pl[0] }, { id: 'cusum', title: 'CUSUM', el: boxes[2], pic: pl[2] }, { id: 'ewma', title: 'EWMA', el: boxes[3], pic: pl[3] }, { id: 'mr', title: 'Moving range', el: boxes[1], pic: pl[1] }], { layout: 'two' });
     wb.panels.appendChild(panel('un-sp-out', 'Rules on the individuals chart', [more.el, rules, baseNote], { span: 'all' }));
     wb.panels.appendChild(panel('un-sp-capab', 'Process capability', [capBox]));
     wb.panels.appendChild(panel('un-sp-run', 'How quickly each chart notices a shift (average run length)', [h('div', { class: 'row' }, arlBtn), arlBox, note('Run length counts points until the first signal. At a shift of zero it is the time between false alarms: the 3σ rule gives about 370. A small shift of half a sigma takes the 3σ rule a couple of hundred points, and the CUSUM or EWMA a few tens.')]));
     wb.panels.appendChild(panel('un-reading', 'Reading the charts', [note('Red diamonds break a rule. Dashed lines are the limits centre ± 2.66 times the mean moving range, equivalent to 3σ. The shaded span is the baseline.'), note('Each point adds the departure from the centre, less an allowance k; the sum resets at zero. A small steady drift piles up and crosses h long before one point leaves the limits.'), note('A weighted average that favours recent points. The limits narrow at first and settle. It reacts like the CUSUM to small shifts and is easy to explain.'), note('Large jumps from one point to the next (a step, a mis-set reading). The mean moving range is also what sets sigma.'), h('p', { class: 'dim', text: 'Daily output constancy as a percentage of the reference output. The generator adds a small drift part-way through; the charts differ in how soon they notice it. The numbers are synthetic and the spread (0.3%) is a typical figure.' })], { span: 'all' }));
-    show(); showArl(); wb.trace({ chart: pl[0] }); own.recall();
+    show(); showArl(); wb.trace({ chart: pl[0] }); own.recall(fresh);
     return () => { if (stopArl) stopArl(); P.off(); pl.forEach(p => p.destroy()); };
   }
   // =====================================================================================================
@@ -1808,7 +1967,7 @@
 
   function pageMcStats(wb) {
     if (!ST.ms) ST.ms = { total: 100000, nb: 10, seed: 17, field: 4, res: null, lat: null };
-    const o = ST.ms, strip = stripOf(wb), more = tileRow(), stat = h('span', { id: 'un-ms-status', text: 'Nothing has run yet.' });
+    const o = ST.ms, strip = stripOf(wb), more = tileRow(), stat = h('span', { id: 'un-ms-status', text: o.res ? 'Last run: ' + fmt.count(o.res.N) + ' histories in ' + fmt.fix(o.res.sec, 1) + ' s.' : 'Nothing has run yet.' });
     const cA = h('div'), cB = h('div'), cC = h('div'), tabBox = h('div'), latBox = h('div', { class: 'stack' });
     const chA = stageChart(cA), chB = paperChart(cB), chC = paperChart(cC);
     let stop = null, stopLat = null;
@@ -1821,12 +1980,14 @@
     stopBtn.hidden = true;
     const hold = () => { stopBtn.hidden = false; for (const b of [runBtn, latBtn]) b.setAttribute('aria-disabled', 'true'); };
     const idle = () => { stopBtn.hidden = true; for (const b of [runBtn, latBtn]) b.removeAttribute('aria-disabled'); latBtn.removeAttribute('aria-busy'); };
+    const noSeed = () => { if (!lacks(o, ['seed']).length) return false; stat.textContent = 'The seed must be a whole number, 0 or more.'; ui.announce(stat.textContent); return true; };
     function start() {
-      if (stop || stopLat) return;
-      const set = MCS.setup({ field: o.field }), gen = MCS.run(set, { total: o.total, seed: o.seed, nb: o.nb }), t0 = performance.now(); let n = 0;
+      if (stop || stopLat || noSeed()) return;
+      // the settings at the press: a change while it runs belongs to the next run, and the result keeps the batches it was made with
+      const run = { total: o.total, seed: o.seed, nb: o.nb }, set = MCS.setup({ field: o.field }), gen = MCS.run(set, run), t0 = performance.now(); let n = 0;
       stat.textContent = 'Running...'; wb.busy(true, { label: 'Monte Carlo run', value: 0, max: 100, by: runBtn }); hold();
-      stop = drive(gen, v => { stop = null; o.res = v; stat.textContent = 'Done: ' + fmt.count(v.N) + ' histories in ' + fmt.fix((performance.now() - t0) / 1000, 1) + ' s.'; idle(); draw(); wb.busy(false, { say: stat.textContent }); },
-        r => { if (!r.done) { n = r.value; wb.busy(true, { value: 100 * n / o.total, max: 100, text: '' }); stat.textContent = 'Running: ' + fmt.count(n) + ' of ' + fmt.count(o.total) + ' histories'; } });
+      stop = drive(gen, v => { stop = null; o.res = Object.assign(v, { nb: run.nb, sec: (performance.now() - t0) / 1000 }); stat.textContent = 'Done: ' + fmt.count(v.N) + ' histories in ' + fmt.fix(v.sec, 1) + ' s.'; idle(); draw(); wb.busy(false, { say: stat.textContent }); },
+        r => { if (!r.done) { n = r.value; wb.busy(true, { value: 100 * n / run.total, max: 100, text: '' }); stat.textContent = 'Running: ' + fmt.count(n) + ' of ' + fmt.count(run.total) + ' histories'; } });
     }
     function draw() {
       BL.clear(tabBox);
@@ -1834,7 +1995,7 @@
       const sn = r.snaps, last = sn[sn.length - 1], ok = f => sn.filter(s => isFinite(f(s)) && f(s) > 0);
       const s0 = sn[0], ref = sn.map(s => [s.N, s0.blkHbh * Math.sqrt(s0.N / s.N)]);
       chA.set({ x: { label: 'histories', name: 'histories', log: true }, y: { label: 'relative standard uncertainty', unit: '', log: true, decades: 3 }, series: [
-        { name: '1 cm block, history by history', color: '--s1', pts: ok(s => s.blkHbh).map(s => [s.N, s.blkHbh]) }, { name: '1 cm block, ' + o.nb + ' batches', color: '--s4', pts: ok(s => s.blkBatch).map(s => [s.N, s.blkBatch]), dash: [5, 3] },
+        { name: '1 cm block, history by history', color: '--s1', pts: ok(s => s.blkHbh).map(s => [s.N, s.blkHbh]) }, { name: '1 cm block, ' + r.nb + ' batches', color: '--s4', pts: ok(s => s.blkBatch).map(s => [s.N, s.blkBatch]), dash: [5, 3] },
         { name: 'one 2 mm cell, history by history', color: '--s3', pts: ok(s => s.voxHbh).map(s => [s.N, s.voxHbh]) }, { name: 'ideal 1/√N from the first point', color: '--ink-3', pts: ref, dash: [2, 3] }], legendAlways: true, label: 'Relative uncertainty against histories on log axes' });
       // log-log slope of the block uncertainty
       const lp = ok(s => s.blkHbh); let slope = NaN; if (lp.length > 2) { const xs = lp.map(s => Math.log(s.N)), ys = lp.map(s => Math.log(s.blkHbh)), mx = S.mean(xs), my = S.mean(ys); let a = 0, b = 0; for (let i = 0; i < xs.length; i++) { a += (xs[i] - mx) * (ys[i] - my); b += (xs[i] - mx) * (xs[i] - mx); } slope = a / b; }
@@ -1844,7 +2005,7 @@
       chB.set({ x: { label: 'dose relative to the target mean', name: 'dose', min: 0.5, max: 1.6 }, y: { label: 'target volume receiving at least this dose', unit: '%', min: 0, max: 105 }, series: series, legendAlways: true, label: 'Cumulative dose-volume histograms of the target at several numbers of histories' });
       chC.set({ x: { label: 'histories', name: 'histories', log: true }, y: { label: 'maximum dose / mean dose in the target', min: 1 }, series: [{ name: 'D max / D mean', color: '--s1', pts: sn.map(s => [s.N, s.dmax]) }], legendAlways: true, label: 'Maximum dose in the target against histories' });
       strip([ro('1 {cm} block, history by history', fmt.pct(last.blkHbh, 2), '', 'Relative standard uncertainty'), ro('1 {cm} block, batches', fmt.pct(last.blkBatch, 2), '', 'The rougher estimate'), ro('One 2 {mm} cell', fmt.pct(last.voxHbh, 1), '', 'History by history'), ro('Slope of log {s}', fmt.fix(slope, 2), '', 'Ideal −0.5 in log N')]);
-      more([ro('Efficiency 1/(s² T), block', fmt.sig(last.eff, 3), 's⁻¹'), ro('Histories', fmt.count(last.N)), ro('Time', fmt.fix(last.T, 1), 's'), ro('Uncertainty of a batch estimate', fmt.pct(1 / Math.sqrt(2 * (o.nb - 1)), 0))]);
+      more([ro('Efficiency 1/(s² T), block', fmt.sig(last.eff, 3), 's⁻¹'), ro('Histories', fmt.count(last.N)), ro('Time', fmt.fix(last.T, 1), 's'), ro('Uncertainty of a batch estimate', fmt.pct(1 / Math.sqrt(2 * (r.nb - 1)), 0))]);
       tabBox.appendChild(statTable('un-ms-table', 'The run at each number of histories', sn.map(s => [fmt.count(s.N), fmt.fix(s.T, 2), fmt.pct(s.voxHbh, 1), fmt.pct(s.voxBatch, 1), fmt.pct(s.blkHbh, 2), fmt.pct(s.blkBatch, 2), fmt.sig(s.eff, 3), fmt.fix(s.dmax, 3)]),
         ['Histories', ['Time, s', 1], ['Cell, h-by-h', 1], ['Cell, batch', 1], ['Block, h-by-h', 1], ['Block, batch', 1], ['ε = 1/(s² T)', 1], ['Dmax / Dmean', 1]]));
     }
@@ -1855,7 +2016,7 @@
         ['Each stored particle used', ['Error if every use is independent', 1], ['Error with the stored particle as the history', 1], ['Actual scatter of repeated experiments', 1], ['Actual / naive', 1]]));
     }
     function startLatent() {
-      if (stop || stopLat) return;
+      if (stop || stopLat || noSeed()) return;
       const set = MCS.setup({ field: o.field }), gen = MCS.latent(set, { K: 100, reuse: [1, 20, 100], reps: 12, seed: o.seed });
       stat.textContent = 'Running the reuse test...'; wb.busy(true, { label: 'Reuse test', by: latBtn }); hold(); latBtn.setAttribute('aria-busy', 'true'); BL.clear(latBox); latBox.appendChild(note('Running...'));
       stopLat = drive(gen, v => { stopLat = null; o.lat = v; showLatent(); stat.textContent = 'The reuse test is done: its table is filled in.'; wb.busy(false, { done: false }); idle(); ui.announce('Reuse test finished: the table is filled in.'); });
@@ -1863,7 +2024,7 @@
     const latBtn = ui.button({ id: 'un-ms-lat', label: 'Run the reuse test', icon: 'play', size: 'small', onClick: startLatent });
     const segs = (id, label, items, key) => ui.seg({ id: id, label: label, items: items, value: o[key], block: true, onChange: v => { o[key] = +v; } });
     wb.rail.appendChild(ui.group('The simulation', [segs('un-ms-total', 'Histories', [[20000, '20 000'], [100000, '100 000'], [400000, '400 000']], 'total'), segs('un-ms-field', 'Field width', [[2, '2 cm'], [4, '4 cm'], [8, '8 cm']], 'field'), segs('un-ms-nb', 'Batches for the batch estimate', [[5, '5'], [10, '10'], [20, '20']], 'nb'),
-      numF('un-ms-seed', 'Seed', o.seed, v => { o.seed = Math.max(0, Math.floor(num(v)) || 0); })]));
+      boxF(o, 'un-ms-seed', 'Seed', 'seed', WHOLE, WHOLE_TEXT, () => {})]));
     wb.notice(h('p', { class: 'small dim un-notice' }, ui.icon('info', { size: 16 }), h('span', { text: 'A change is used at the next Run.' })));
     wb.own(runBtn); wb.own(stopBtn);
     const P = stagePanes(wb, [{ id: 'unc', title: 'Uncertainty against histories', el: cA, pic: chA, axes: 'Across: histories. Up: relative standard uncertainty.' }]);
@@ -1913,9 +2074,13 @@
     let rocNow = NaN;
     const guess = predictFirst(wb, 'rcTold', { id: 'un-pred-ppv', prompt: 'At the action level and prevalence chosen under “Set up”, what share of the plans the check flags really have an error?', unit: '%', tolerance: 10, format: v => fmt.fix(v, 0) },
       () => rocNow, (v, a) => { W3.pred.roc = { v: v, a: a }; W3.step('uncert-roc-flags', 0); }, () => show());
-    const params = () => ({ m0: num(o.m0), s0: Math.max(0.05, num(o.s0)), m1: num(o.m1), s1: Math.max(0.05, num(o.s1)), prev: Math.min(100, Math.max(0, num(o.prev))) });
+    const params = () => ({ m0: o.m0, s0: o.s0, m1: o.m1, s1: o.s1, prev: o.prev });
     function show() {
-      const p = params(); if (![p.m0, p.m1, p.s0, p.s1, p.prev].every(isFinite) || !(p.m0 > p.m1)) { problem(wb, strip, 'The mean pass rate of plans without an error must be higher than that of plans with one.', 'un-rc-error', [BL.$('un-rc-m0'), BL.$('un-rc-m1')]); more.clear(); BL.clear(tab); chA.set({ x: {}, y: {}, series: [], empty: 'No distributions to draw.' }); plB.set({ x: {}, y: {}, layers: [], empty: 'No curve to draw.' }); return; }
+      const p = params(), gap = lacks(o, ['m0', 's0', 'm1', 's1', 'prev']);
+      if (gap.length || !(p.m0 > p.m1)) {
+        rocNow = NaN; if (gap.length) problem(wb, strip, 'Fill in the boxes marked in the set-up.', 'un-rc-error', gap.map(k => BL.$('un-rc-' + k))); else problem(wb, strip, 'The mean pass rate of plans without an error must be higher than that of plans with one.', 'un-rc-error', [BL.$('un-rc-m0'), BL.$('un-rc-m1')]);
+        more.dash(); BL.clear(tab); chA.set({ x: {}, y: {}, series: [], empty: 'No distributions to draw.' }); plB.set({ x: {}, y: {}, layers: [], empty: 'No curve to draw.' }); return;
+      }
       const thr = num(o.thr), r = RC.rates(p, thr), auc = RC.auc(p), best = RC.bestThreshold(p), t95 = RC.threshold(p, 0.95), smp = RC.sample(p, o.n0, o.n1, o.seed);
       rocNow = 100 * r.ppv;
       if (Math.abs(thr - ROC0.thr) > 1e-9) W3.step('uncert-roc-flags', 1);       // the action level has left its starting value
@@ -1935,7 +2100,8 @@
       const N = 1000, f1 = N * p.prev / 100, f0 = N - f1;
       BL.clear(tab); tab.appendChild(guess.held() ? note('The count of 1000 plans comes with the answer to the prediction.') : statTable('un-rc-table', 'What happens to 1000 plans', [['Plan has an error', String(Math.round(f1 * r.sens)), String(Math.round(f1 * (1 - r.sens))), String(Math.round(f1))], ['Plan has no relevant error', String(Math.round(f0 * (1 - r.spec))), String(Math.round(f0 * r.spec)), String(Math.round(f0))], ['Total', String(Math.round(N * r.flagged)), String(N - Math.round(N * r.flagged)), String(N)]], ['Of ' + N + ' plans, with this prevalence', ['Flagged (below the level)', 1], ['Not flagged', 1], ['Total', 1]]));
     }
-    const par = (id, key, label) => numF(id, label, o[key], v => { const x = num(v); if (isFinite(x)) o[key] = x; show(); });
+    const FIT = { s0: [v => v >= 0.05, 'Give 0.05 or more.'], s1: [v => v >= 0.05, 'Give 0.05 or more.'], prev: [v => v >= 0 && v <= 100, 'Give a number from 0 to 100.'] };
+    const par = (id, key, label) => { const q = FIT[key] || [ANY, '']; return boxF(o, id, label, key, q[0], q[1], show); };
     const thrOut = h('output', { class: 'un-out num', id: 'un-rc-thrv', 'for': 'un-rc-thr', text: fmt.fix(o.thr, 1) + '%' });
     const range = h('input', { type: 'range', class: 'ui-range', id: 'un-rc-thr', min: '80', max: '100', step: '0.1', value: String(o.thr), 'aria-label': 'Action level for the gamma pass rate', 'aria-describedby': 'un-rc-thr-hint' });
     const paintThr = () => { thrOut.textContent = fmt.fix(o.thr, 1) + '%'; range.style.setProperty('--fill', (Math.max(0, Math.min(1, (o.thr - 80) / 20)) * 100).toFixed(2) + '%'); range.setAttribute('aria-valuetext', fmt.fix(o.thr, 1) + '%'); };
@@ -2005,9 +2171,9 @@
 h('p', { html: 'Open the <a href="#uncert-montecarlo">Propagation page</a> to propagate the distributions themselves and see where the law of propagation fails.' }), refList(['jcgm100', 'jcgm101', 'welch47'])],
     montecarlo: () => [
         h('h3', { text: 'What this shows' }),
-        h('p', { html: 'Each trial draws every input from its own distribution (a scaled and shifted <i>t</i> distribution for a type A input), evaluates the equation, and keeps the result. After many trials the histogram is the distribution of the measurand, and the coverage interval is read from it directly, with no assumption about its shape (JCGM 101:2008). The curve is the normal distribution the law of propagation implies.' }),
-        h('p', { text: 'For a linear equation with comparable inputs the two agree. For a strongly non-linear one (try the square, or the inverse-square law with a poorly known distance) the law of propagation, which uses only the slope at the estimate, misses the skew and the shift of the mean, and its interval can be wrong at both ends. That is the case for Monte Carlo propagation. Where the budget is small and the equation smooth, the quicker law of propagation is fine, and the two methods are a check on each other.' }),
-h('p', { text: 'The result is reproducible: the same seed gives the same histogram. Change the seed with Run again to see the scatter from the finite number of trials. A type A input with three or fewer readings has a t distribution with too few degrees of freedom for its variance to exist at all, and the Monte Carlo spread then becomes large and erratic.' }), refList(['jcgm100', 'jcgm101'])],
+        h('p', { html: 'Each trial draws every input from its own distribution (a scaled and shifted <i>t</i> distribution for a type A input, and for a normal type B input with finite degrees of freedom), evaluates the equation, and keeps the result. After many trials the histogram is the distribution of the measurand, and the coverage interval is read from it directly, with no assumption about its shape (JCGM 101:2008). The curve is the normal distribution the law of propagation implies.' }),
+        h('p', { text: 'For a linear equation with comparable inputs and many degrees of freedom the two agree. For a strongly non-linear one (try the square, or the inverse-square law with a poorly known distance) the law of propagation, which uses only the slope at the estimate, misses the skew and the shift of the mean, and its interval can be wrong at both ends. That is the case for Monte Carlo propagation. Where the budget is small and the equation smooth, the quicker law of propagation is fine, and the two methods are a check on each other.' }),
+h('p', { text: 'The result is reproducible: the same seed gives the same histogram. Change the seed with Run again to see the scatter from the finite number of trials. A type A input with three or fewer readings, or a normal type B input with two or fewer degrees of freedom, has a t distribution with too few degrees of freedom for its variance to exist at all, and the Monte Carlo spread then becomes large and erratic.' }), refList(['jcgm100', 'jcgm101'])],
     readings: () => [
         h('h3', { text: 'The reasoning' }),
         h('p', { html: 'The standard deviation <i>s</i> describes the scatter of single readings and does not fall as you take more. The standard error of the mean, <i>s</i>/√<i>n</i>, describes how well the mean is known and does fall. A confidence interval is mean ± <i>t</i> <i>s</i>/√<i>n</i> with <i>t</i> from the Student distribution for <i>n</i> − 1 degrees of freedom, because <i>s</i> is itself estimated. The type A standard uncertainty in a budget is the standard error.' }),
@@ -2087,8 +2253,7 @@ h('p', { html: '<b>Sensitivity</b> is the share of plans with a real error that 
 
   // which keys of ST belong to a page: "Reset set-up" clears them, so the page opens as it was written
   const KEYS = { budget: ['bud', 'budTold'], montecarlo: ['mc', 'mcOpt'], readings: ['rd'], counting: ['ct'], compare: ['cm'], fit: ['ft'], spc: ['sp'], mcstats: ['ms'], roc: ['rc', 'rcTold'] };
-  const OPENED = new Set();
-  let cleanup = null;
+  let cleanup = null, resetFor = null;
   BL.views.uncert = {
     enter(root, arg) {
       // an unknown address opens the first page, and one line under its head says so
@@ -2096,15 +2261,17 @@ h('p', { html: '<b>Sensitivity</b> is the share of plans with a real error that 
       ST.tab = cur; fault(null, '');
       const tab = TABS.find(t => t[0] === cur);
       W3.add(MISSIONS);
-      const wb = ui.workbench({ id: 'un', section: 'uncert', eyebrow: 'Reference', title: 'Uncertainty and statistics', purpose: HEAD[cur], presets: { view: 'uncert', current: cur }, missions: true, stage: 'screen', stageTitle: SHORT[cur] || tab[1], limits: LIMITS[cur], about: ABOUT[cur]() });
+      const presets = { view: 'uncert', current: cur };
+      const wb = ui.workbench({ id: 'un', section: 'uncert', eyebrow: 'Reference', title: 'Uncertainty and statistics', purpose: HEAD[cur], presets: presets, missions: true, stage: 'screen', stageTitle: SHORT[cur] || tab[1], limits: LIMITS[cur], about: ABOUT[cur]() });
       wb.tiles.classList.add('readouts');
-      // picking a set-up keeps what the trainee entered on that page (section 10 of the build notes); only "Reset set-up", which
-      // applies the same history entry a second time, clears it
-      wb.setup(cur, () => {
-        let key = cur; try { key = ((history.state || {}).bl || '') + '|' + cur; } catch (e) { /* no history here */ }
-        if (OPENED.has(key) && key !== '|' + cur) for (const k of KEYS[cur]) delete ST[k];
-        OPENED.add(key);
-      });
+      // picking a set-up keeps what the trainee entered on that page (section 10 of the build notes); only "Reset set-up" clears it. The
+      // kit opens the page again for it, under a new history entry when the address did not name the page (#uncert), so the press itself is
+      // noted here. The kit would then put back the values the dock had when this visit began, which can be the trainee's own from
+      // an earlier visit; this page starts again by itself, so the kit is told that there is nothing to put back
+      let chips = wb.root.querySelector('[id$="-setup-reset"]'); while (chips && typeof chips.onReset !== 'function') chips = chips.parentElement;
+      if (chips) { const kit = chips.onReset; chips.onReset = () => { resetFor = { page: cur, seq: BL.navSeq }; presets.current = null; try { kit(); } finally { presets.current = cur; } }; }
+      wb.setup(cur, () => { if (resetFor && resetFor.page === cur && BL.navSeq === resetFor.seq + 1) for (const k of KEYS[cur]) delete ST[k]; });
+      resetFor = null;
       wb.topics(ui.tabs({ id: 'un-tab', label: 'Topics', items: TABS.map(t => [t[0], SHORT[t[0]] || t[1]]), value: cur, onChange: v => BL.go('uncert-' + v) }));
       const tl = TRY[cur] || '', q = wb.hint(tl ? 'Try this: ' + tl.charAt(0).toLowerCase() + tl.slice(1) : null); if (q) q.id = 'un-try';
       root.appendChild(wb.root);

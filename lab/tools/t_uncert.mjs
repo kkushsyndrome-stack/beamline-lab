@@ -85,7 +85,7 @@ const mkIn = (sym, x, dist, a, extra) => Object.assign({ sym: sym, x: x, type: '
   const ws = U.budget({ eq: 'y = a + b', cover: 0.95, inputs: [{ sym: 'a', x: 1, type: 'A', a: 0.2, n: 5 }, { sym: 'b', x: 1, type: 'A', a: 0.1, n: 10 }] });
   const u1 = 0.2 / Math.sqrt(5), u2 = 0.1 / Math.sqrt(10), uc = Math.sqrt(u1 * u1 + u2 * u2), nu = Math.pow(uc, 4) / (Math.pow(u1, 4) / 4 + Math.pow(u2, 4) / 9);
   near('Welch-Satterthwaite d.o.f.', ws.nuEff, nu, 1e-6); near('expanded uncertainty uses t at floor(nu_eff)', ws.k, S.tInv(0.975, Math.floor(nu)), 1e-9);
-  const ov = U.budget({ eq: '', cover: 0.95, inputs: [mkIn('a', 1, 'norm', 0.1, { c: 4 })] }); near('no equation: y = sum c x, own sensitivity coefficient', ov.y, 4, 1e-12);
+  const ov = U.budget({ cover: 0.95, inputs: [mkIn('a', 1, 'norm', 0.1, { c: 4 })] }); near('no equation: y = sum c x, own sensitivity coefficient', ov.y, 4, 1e-12);
   ok('bad equation is reported, not thrown', !U.budget({ eq: 'y = a +', cover: 0.95, inputs: [mkIn('a', 1, 'norm', 0.1)] }).ok);
   // worked budgets all evaluate; each is labelled typical and each input is editable (has a number)
   for (const id of Object.keys(U.BUDGETS)) {
@@ -393,6 +393,115 @@ const showAnswer = (a, id) => { const b = a.document.getElementById(id + '-skip'
   fresh.visit('uncert-budget'); const px0 = fresh.BL.ui.px(12); document_text('150'); const px1 = fresh.BL.ui.px(12); document_text(null);
   ok('at 150 % text a 12 px label of a picture is 1.5 times as large', Math.abs(px1 / px0 - 1.5) < 0.001, px0 + ' to ' + px1);
   function document_text(v) { const e = fresh.document.documentElement; if (v) e.setAttribute('data-text', v); else e.removeAttribute('data-text'); try { fresh.BL.store.set('text', v || '100'); } catch (x) { /* the attribute is enough */ } fresh.pump(2); }
+}
+
+// ---------------------------------------------------------------- 15. entries that are empty or impossible, own data, and settings kept with their results
+{
+  const app = boot({ mods: ['mods/uncert.js'], quiet: true }), BL = app.BL, S = BL.stats, U = BL.uncert, $ = id => app.document.getElementById(id), T = id => app.text('#' + id);
+  // every check stands alone: one that throws is a failure of its own and does not stop the rest
+  const check = (name, f) => { let r = false, d; try { r = f(); } catch (e) { d = String(e && e.message || e); } if (Array.isArray(r)) { d = r[1]; r = r[0]; } ok(name, !!r, d); };
+  const pick = id => { const op = $(id), s = op.parentNode; s.value = op.value; app.fire(s, 'change'); };
+  const strip = () => Array.from($('view').querySelectorAll('.wb-tiles .ui-tile-num')).map(e => e.textContent.trim()), dashed = () => strip().length > 0 && strip().every(t => t === '–');
+  const page = id => { app.visit('uncert-' + id); app.pump(2); }, say = () => T('view').replace(/\s+/g, ' ');
+  const inp = (sym, x, a, extra) => Object.assign({ sym: sym, x: x, type: 'B', dist: 'norm', a: a, rel: false, n: '', nu: '', c: '' }, extra || {});
+  const mission = () => BL.missions.state('uncert-budget-halve');
+  // a file of the trainee, given to the page as the import window gives it
+  const load = (id, map, name) => { const imp = BL.importer, open = imp.open; let use = null; imp.open = o => { use = o.onData; }; try { app.click('#un-own-' + id); } finally { imp.open = open; } const m = {}; for (const k in map) m[k] = { values: map[k], label: k, index: 0 }; use({ kind: 'table', name: name || 'my.csv', map: m }); app.pump(2); };
+
+  // the number of readings
+  check('readings needed for the interval: a spread of 5 % is worked out at once, and is the smallest number that will do', () => { const t0 = performance.now(), n = U.readings.nForCI(5, 0.1, 0.95), ms = performance.now() - t0, hw = k => S.tInv(0.975, k - 1) * 5 / Math.sqrt(k); return [ms < 100 && hw(n) <= 0.1 && hw(n - 1) > 0.1, n + ' readings in ' + ms.toFixed(0) + ' ms']; });
+  check('readings needed: the same numbers as a search from 2', () => [[0.05, 0.95], [0.171, 0.95], [0.4, 0.99], [0.8, 0.95]].every(([cv, lv]) => { let n = 2; while (S.tInv(0.5 + lv / 2, n - 1) * cv / Math.sqrt(n) > 0.1) n++; return U.readings.nForCI(cv, 0.1, lv) === n; }));
+  check('readings needed: a very large spread and none at all', () => U.readings.nForCI(50, 0.1, 0.95) > 1e5 && isFinite(U.readings.nForCI(50, 0.1, 0.95)) && U.readings.nForCI(0, 0.1, 0.95) === 2 && Number.isNaN(U.readings.nForCI(NaN, 0.1, 0.95)));
+  check('t for a very large number of degrees of freedom is the normal value', () => Math.abs(S.tInv(0.975, 1e12) - 1.959964) < 1e-5 && Math.abs(S.tInv(0.975, 1e6) - 1.959966) < 1e-5);
+
+  // numbers as they are typed
+  check('a number is read whole: thousands, decimal comma, true minus', () => { const c = [['20 000', 20000], ['1 234 567.5', 1234567.5], ['52\u00a0000', 52000], ['100\u2009000', 100000], ['0,5', 0.5], ['12,75', 12.75], ['1,234.5', 1234.5], ['−3', -3], ['2e-10', 2e-10], ['0.0', 0], ['.5', 0.5], ['5.', 5]]; const bad = c.filter(q => U.num(q[0]) !== q[1]); return [!bad.length, bad.map(q => q[0]).join(' | ')]; });
+  check('and never in part: empty, words and unclear numbers are no number', () => { const c = ['', '  ', 'abc', '12abc', '1.2.3', '20,000', '1 2', '5 %']; const bad = c.filter(q => !Number.isNaN(U.num(q))); return [!bad.length, bad.join(' | ')]; });
+
+  // the budget says what is missing
+  const one = (extra, x, a) => U.budget({ eq: 'y = q', cover: 0.95, inputs: [inp('q', x === undefined ? 1 : x, a === undefined ? 0.1 : a, extra)] });
+  check('budget: an uncertainty that is empty or a word gives no result and is named', () => ['', 'abc', undefined].every(a => { const g = U.budget({ eq: 'y = q', cover: 0.95, inputs: [Object.assign(inp('q', 1, ''), { a: a })] }); return !g.ok && /q: the uncertainty is/.test(g.error); }));
+  check('budget: a typed 0 is an exact input; a negative uncertainty is refused', () => one({}, 1, '0').ok && one({}, 1, '0').uc === 0 && !one({}, 1, '-0.1').ok);
+  check('budget: a type A input needs two readings or more', () => ['', '0', '1', '2.5'].every(n => !one({ type: 'A', n: n }).ok) && one({ type: 'A', n: '2' }).ok);
+  check('budget: degrees of freedom of 0, below 0 or a word are refused; empty and ∞ are infinite', () => ['0', '-3', 'many'].every(v => !one({ nu: v }).ok) && ['', undefined, '∞', Infinity].every(v => one({ nu: v }).ok && one({ nu: v }).nuEff === Infinity) && one({ nu: '4' }).nuEff === 4);
+  check('budget: an own sensitivity coefficient that cannot be read is refused', () => !one({ c: 'x' }).ok && one({ c: '2' }).rows[0].c === 2);
+  check('budget and propagation: an empty equation is asked for, not taken as a sum', () => { const m = { eq: '', cover: 0.95, inputs: [inp('a', 1, 0.1), inp('b', 2, 0.1)] }; return !U.budget(m).ok && !U.mc(m, 1000, 1).ok; });
+  check('the propagation refuses the same entries', () => !U.mc({ eq: 'y = q', cover: 0.95, inputs: [inp('q', 1, '')] }, 1000, 1).ok && !U.mc({ eq: 'y = q', cover: 0.95, inputs: [inp('q', 1, 0.1, { nu: '0' })] }, 1000, 1).ok);
+  check('a ratio of charges of 1e-10 C has the uncertainty of the hand calculation', () => { const g = U.budget({ eq: 'k = M1 / M2', cover: 0.95, inputs: [inp('M1', 2e-10, 2e-12), inp('M2', 2e-10, 2e-12)] }); return [rel(g.uc, 0.01 * Math.SQRT2) < 1e-5, g.uc]; });
+
+  // the Monte Carlo side
+  const lin4 = { eq: 'y = a + b', cover: 0.95, inputs: [inp('a', 1, 0.1, { nu: '6' })].concat(inp('b', 1, 0, {})) };
+  check('propagation: a type B input with 6 degrees of freedom is drawn from the t distribution', () => { const m = U.mc(lin4, 400000, 3), h = (m.shortest95[1] - m.shortest95[0]) / 2; return [Math.abs(h - 0.1 * S.tInv(0.975, 6)) < 0.003 && rel(m.sd, 0.1 * Math.sqrt(6 / 4)) < 0.02 && U.validate(U.budget(lin4), m).dLow < 0.003, 'half-width ' + h.toFixed(4) + ', t gives ' + (0.1 * S.tInv(0.975, 6)).toFixed(4)]; });
+  check('propagation: infinite degrees of freedom stay normal, number for number', () => { const m = { eq: 'y = q', cover: 0.95, inputs: [inp('q', 0, 1)] }, R = S.rng(8); let s = 0; for (let i = 0; i < 2000; i++) s += R.n(); return Math.abs(U.mc(m, 2000, 8).mean - s / 2000) < 1e-12; });
+  check('propagation: the intervals have the coverage chosen, and that one is compared', () => { const m = { eq: 'y = q', cover: 0.9545, inputs: [inp('q', 0, 1)] }, r = U.mc(m, 400000, 4), g = U.budget(m), v = U.validate(g, r); return [Math.abs(r.shortest[1] - r.shortest[0] - 4) < 0.03 && Math.abs(r.central[1] - r.central[0] - 4) < 0.03 && Math.abs(v.dLow - Math.abs(g.y - g.U - r.shortest[0])) < 1e-12 && r.shortest95[1] - r.shortest95[0] < 3.96, (r.shortest[1] - r.shortest[0]).toFixed(3)]; });
+
+  // the budget page
+  page('budget'); if ($('un-pred-bud-skip')) app.click('#un-pred-bud-skip'); app.pump(2);
+  { const a0 = $('un-bud-a-0').value; app.input('#un-bud-a-0', '');
+    check('budget page: with an empty uncertainty every result is a dash', () => [dashed(), strip().join(' ')]);
+    check('budget page: the row and its box say what is missing', () => /is missing/.test(T('un-bud-miss-0')) && !$('un-bud-miss-0').hidden && $('un-bud-a-0').getAttribute('aria-invalid') === 'true' && /is missing/.test(T('un-bud-error')));
+    app.input('#un-bud-a-0', a0); check('budget page: and the result is back with the number', () => !dashed() && $('un-bud-miss-0').hidden && !$('un-bud-error') && !$('un-bud-a-0').hasAttribute('aria-invalid')); }
+  { const eq = $('un-bud-eq').value; app.input('#un-bud-eq', ''); check('budget page: an empty equation gives dashes and marks the equation', () => dashed() && $('un-bud-eq').getAttribute('aria-invalid') === 'true'); app.input('#un-bud-eq', eq); }
+
+  // the mission is not completed by a box on its way to a number, nor by another equation
+  const begin = () => { if (BL.missions.reset) BL.missions.reset(); BL.missions.start('uncert-budget-halve'); app.pump(2); if ($('un-pred-bud-skip')) app.click('#un-pred-bud-skip'); app.pump(2); }, n = () => U.cloneModel('refdos').inputs.length;
+  begin(); for (let i = 0; i < n(); i++) app.input('#un-bud-a-' + i, ''); check('mission: empty boxes complete nothing', () => !mission().done);
+  for (let i = 0; i < n(); i++) app.input('#un-bud-a-' + i, '0.'); check('mission: boxes at 0 complete nothing', () => !mission().done && mission().progress < 0.5);
+  begin(); app.input('#un-bud-eq', 'D = g'); check('mission: another equation completes nothing', () => !mission().done);
+  begin(); for (let i = 0; i < n(); i++) app.input('#un-bud-a-' + i, '0.0001'); check('mission: smaller uncertainties complete it', () => mission().done);
+
+  // Reset set-up, from the address without a page name
+  check('Reset set-up at #uncert gives the first inputs back', () => { app.visit('uncert'); app.pump(2); app.input('#un-bud-a-0', '0.7'); app.click('#un-bud-del-1'); const was = $('un-bud-a-0').value; app.click('#un-setup-reset'); app.pump(4); const m = U.cloneModel('refdos'); return [was === '0.7' && $('un-bud-a-0').value === String(m.inputs[0].a) && !!$('un-bud-sym-' + (m.inputs.length - 1)) && $('un-bud-sym-1').value === m.inputs[1].sym, $('un-bud-a-0').value]; });
+  check('Reset set-up at #uncert-budget too, also after another visit', () => { page('budget'); app.input('#un-bud-a-0', '0.7'); page('readings'); page('budget'); const was = $('un-bud-a-0').value; app.click('#un-setup-reset'); app.pump(4); return was === '0.7' && $('un-bud-a-0').value === String(U.cloneModel('refdos').inputs[0].a); });
+  check('and the inputs of the other pages stay', () => { page('counting'); app.input('#un-ct-ng', '1999'); page('budget'); app.click('#un-setup-reset'); app.pump(4); page('counting'); return $('un-ct-ng').value === '1999'; });
+  check('a second new input never takes a symbol that is in use', () => { page('budget'); let k = 0; while ($('un-bud-sym-' + k)) k++; app.click('#un-bud-add'); app.click('#un-bud-add'); app.click('#un-bud-del-' + k); app.click('#un-bud-add'); const s = []; for (let i = 0; $('un-bud-sym-' + i); i++) s.push($('un-bud-sym-' + i).value); return [new Set(s).size === s.length, s.join(' ')]; });
+  page('budget'); app.click('#un-setup-reset'); app.pump(4);
+
+  // the copy of the budget follows the budget
+  page('montecarlo'); pick('un-mc-case-budget'); app.pump(2);
+  check('propagation: a copy that was not touched is made again when the budget has changed, and the page says so', () => { page('budget'); app.input('#un-bud-a-0', '0.77'); page('montecarlo'); return $('un-mc-a-0').value === '0.77' && !$('un-mc-old').hidden && /copied again/.test(T('un-mc-old')); });
+  check('propagation: a copy the trainee changed stays, with a way to copy again', () => { app.input('#un-mc-a-1', '0.33'); page('budget'); app.input('#un-bud-a-0', '0.55'); page('montecarlo'); const kept = $('un-mc-a-0').value === '0.77' && $('un-mc-a-1').value === '0.33' && /has changed since/.test(T('un-mc-old')); app.click('#un-mc-recopy'); app.pump(2); return kept && $('un-mc-a-0').value === '0.55' && $('un-mc-old').hidden; });
+  app.input('#un-mc-a-0', '');
+  await new Promise(q => setTimeout(q, 900)); app.pump(2); check('propagation: an empty uncertainty gives dashes and is named', () => [dashed() && /is missing/.test(T('un-mc-error')), strip().join(' ')]);
+  pick('un-mc-case-lin'); app.input('#un-mc-eq', 'y = sqrt(a - 9.5)'); await new Promise(q => setTimeout(q, 900)); app.pump(2);
+  check('propagation: trials without a finite result are counted on the page', () => { const m = say().match(/([\d\s]+) trials gave no finite result and are left out/); return [!!m, m && m[0]]; });
+
+  // readings
+  page('readings'); app.input('#un-rd-cv', ''); check('readings page: an empty spread gives dashes and is named', () => dashed() && /missing/.test(T('un-rd-cv-miss')));
+  app.input('#un-rd-cv', '0.15'); app.input('#un-rd-setarget', ''); check('readings page: no target, no number of readings', () => { const t = Array.from($('un-rd-need').querySelectorAll('.ui-tile-num')).map(e => e.textContent.trim()); return [t[0] === '–' && /^\d+$/.test(t[1]), t.join(' ')]; }); app.input('#un-rd-setarget', '0.05');
+  const mine = [20, 20.02, 19.98, 20.04, 19.96, 20.6];
+  check('own readings: what was changed in the box is still there after another page', () => { load('readings', { reading: mine }); app.input('#un-rd-data', '20\n20.02\n19.98\n20.04\n19.96'); page('budget'); page('readings'); return [$('un-rd-data').value.split('\n').length === 5 && /Your data: my\.csv/.test(T('un-own-note-readings')), T('un-own-note-readings').slice(0, 60)]; });
+  check('own readings: after new readings the page says that the file is kept but not shown', () => { app.click('#un-rd-new'); return /kept but not shown/.test(T('un-own-note-readings')) && !$('un-own-show-readings').hidden && !$('un-own-clear-readings').hidden; });
+  check('own readings: another visit leaves the new readings, and Show my data gives the file back', () => { const t = $('un-rd-data').value; page('budget'); page('readings'); const same = $('un-rd-data').value === t; app.click('#un-own-show-readings'); return same && $('un-rd-data').value.split('\n').length === 6 && /Your data: my\.csv/.test(T('un-own-note-readings')); });
+
+  // counting
+  page('counting'); app.input('#un-ct-ntrue', '20 000'); const spaced = say(); app.input('#un-ct-ntrue', '20000'); check('counting: a rate of 20 000 is the same with and without the space', () => spaced === say());
+  for (const [id, name] of [['un-ct-ng', 'gross counts'], ['un-ct-mu', 'mean counts'], ['un-ct-tau', 'dead time'], ['un-ct-b', 'background']]) check('counting: an empty box for the ' + name + ' is named and gives a dash', () => { const v = $(id).value; app.input('#' + id, ''); const r = /missing/.test(T('un-ct-error')) && /missing/.test(T(id + '-miss')) && Array.from($('view').querySelectorAll('.ui-tile-num')).some(e => e.textContent.trim() === '–'); app.input('#' + id, v); return r && !$('un-ct-error'); });
+
+  // comparing
+  check('pairs: a row with a gap leaves both columns; a column that ends early is another group', () => { const a = [1, 2, null, 4, 5, 6, 7, 8], b = [11, 12, 13, 14, 15, 16, null, 18], p = U.compare.pairUp(a, b), q = U.compare.pairUp([1, 2, 3, 4, 5], [1, 2, 3, null, null]); return p.mode === 'paired' && p.left === 2 && p.a.join() === '1,2,4,5,6,8' && p.b.join() === '11,12,14,15,16,18' && q.mode === 'unpaired' && q.a.length === 5 && q.b.length === 3; });
+  check('own comparison: the pairs stay together and the page says how many rows were left out', () => { page('compare'); load('compare', { a: [1, 2, null, 4, 5, 6, 7, 8], b: [11, 12, 13, 14, 15, 16, null, 18] }); return [$('un-cm-a').value.split('\n').join() === '1,2,4,5,6,8' && $('un-cm-b').value.split('\n').join() === '11,12,14,15,16,18' && /2 rows with a missing value were left out/.test(T('un-own-note-compare')), $('un-cm-b').value.split('\n').join()]; });
+  check('comparison: a line without a number is named in a paired comparison', () => { app.input('#un-cm-a', '1\n2\nx\n4\n5\n6'); return [/Line 3 of column A/.test(T('un-cm-error')) && dashed(), $('un-cm-error') && T('un-cm-error')]; });
+
+  // fitting
+  page('fit'); pick('un-ft-set-linear'); app.pump(2); check('fit: the classical formula is named for a line with equal weights', () => /the same number/.test(say()));
+  pick('un-ft-set-hetero'); app.pump(2); check('fit: and not for a weighted line', () => !/the same number/.test(say()));
+  app.input('#un-ft-y0', ''); check('fit: without y₀ nothing is read back, and it is not called outside the range', () => strip()[0] === '–' && !$('un-ft-outside'));
+
+  // control charts
+  page('spc'); check('control charts: the box counts the points before the drift', () => /Points before the drift/.test(say()) && /drift starts at point 37/.test(say()));
+  app.input('#un-sp-rate', '0'); check('control charts: no drift is named when none is added', () => !/injected drift starts/.test(say())); app.input('#un-sp-rate', '0.03');
+  check('control charts: no drift is named in the data of the trainee', () => { const v = Array.from({ length: 40 }, (q, i) => 100 + 0.1 * Math.sin(i * 1.7)); load('spc', { value: v }); return !/injected drift starts|no drift is injected/.test(say()) && /Baseline/.test(say()); });
+  app.input('#un-sp-h', ''); check('control charts: an empty limit gives dashes and is named', () => dashed() && /missing/.test(T('un-sp-h-miss'))); app.input('#un-sp-h', '5');
+  app.click('#un-sp-arl'); await app.until(() => /EWMA \(λ, L = /.test(say()), 60000); app.input('#un-sp-h', '4'); check('control charts: the run lengths keep the settings they were made with', () => /CUSUM \(k, h = 0\.5, 5\)/.test(say()));
+
+  // Monte Carlo dose
+  page('mcstats'); app.click('#un-ms-total-20000'); app.click('#un-ms-run'); app.click('#un-ms-total-400000');
+  await app.until(() => /^Done/.test(T('un-ms-status')), 60000); page('budget'); page('mcstats'); check('Monte Carlo dose: a result keeps its number of histories, and the line names the last run', () => [/^Last run: 20/.test(T('un-ms-status')), T('un-ms-status')]);
+
+  // diagnostic tests
+  page('roc'); app.click('#un-pred-ppv-skip'); app.pump(2); app.input('#un-rc-prev', ''); check('diagnostic tests: an empty prevalence gives dashes and is named', () => dashed() && /missing/.test(T('un-rc-prev-miss')));
+  ok('this tour left no error', app.errors.length === 0 && app.consoleErrors.length === 0, String(app.errors[0] || app.consoleErrors[0] || ''));
 }
 
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
