@@ -9,7 +9,7 @@ let bad = 0, n = 0;
 const ok = (c, m, x) => { n++; if (!c) { bad++; console.log('FAIL  ' + m + (x ? ' (' + x + ')' : '')); } else console.log('ok    ' + m + (x ? ' (' + x + ')' : '')); };
 app.visit('bench-pdd'); app.pump(3);
 ok(app.errors.length === 0, 'the page opens without errors', JSON.stringify(app.errors).slice(0, 200));
-for (const id of ['bench', 'scene-select', 'bench-run', 'bench-clear', 'bench-show-tracks', 'bench-show-dose', 'bench-show-iso', 'bench-show-live', 'bench-scale', 'bench-canvas', 'bench-legend', 'bench-guide', 'bench-tile-n', 'palette', 'mat-water', 'tool-erase', 'seg-brush', 'btn-undo', 'btn-redo', 'btn-reset-bench', 'tg-mirror', 'bench-ins-depth', 'bench-ins-profile', 'profile-depth'])
+for (const id of ['bench', 'scene-select', 'bench-run', 'bench-clear', 'bench-show-tracks', 'bench-show-dose', 'bench-show-iso', 'bench-show-live', 'bench-scale', 'bench-canvas', 'bench-legend', 'bench-notes', 'bench-tile-n', 'palette', 'mat-water', 'tool-erase', 'seg-brush', 'btn-undo', 'btn-redo', 'btn-reset-bench', 'tg-mirror', 'bench-ins-depth', 'bench-ins-profile', 'profile-depth'])
   ok(!!app.$('#' + id), '#' + id + ' exists');
 ok(BL.PRESETS.bench && BL.PRESETS.bench.some(p => p.id === 'pdd') && BL.PRESETS.bench.some(p => p.id === 'lung-field'), 'every experiment is a set-up (base and second catalogue)');
 // run a measurement through the real run button and wait for it

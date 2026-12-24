@@ -14,8 +14,8 @@
     ops: [['mat', 'lead', 12, 13, 6, 19], ['mat', 'collector', 38.5, 40, 11.75, 13.25]], regions: [{ id: 3, name: 'collector' }],
     source: { q: 0, E: 0.662, geom: 'pencil', width: 0.3, y: 12.5 }, sourceEdit: ['E'], edit: [[4, 34, 2, 23]], tools: SHIELD, magnets: null,
     instruments: ['regions', 'spectrum', 'ledger'], target: 300000,
-    guide: 'A thin beam, a slab and a small collector a long way behind it: almost nothing that scatters in the slab reaches the collector, so its reading is the primary beam alone. That is <b>narrow-beam</b> (good) geometry, and it is how attenuation coefficients are defined.',
-    tries: ['Read the share of beam energy at the collector with the 1 cm lead slab, then with none (erase it). The ratio is the transmission <i>T</i>.', 'μ = −ln(<i>T</i>) ÷ thickness, and the half-value layer is ln 2 ÷ μ. Compare with the Data page.', 'Rebuild the slab in aluminium or water and change the energy. Which interaction dominates each time?'] });
+    guide: 'A thin beam, a slab and a small collector a long way behind it: almost nothing that Compton scatters in the slab reaches the collector, so its reading is nearly the primary beam alone. That is <b>narrow-beam</b> (good) geometry, and it is how attenuation coefficients are defined. One part still gets through: photons that scatter coherently keep their energy and turn only a little, and most of them reach the collector.',
+    tries: ['Read the share of beam energy at the collector with the 1 cm lead slab, then with none (erase it). The ratio is the transmission <i>T</i>.', 'μ = −ln(<i>T</i>) ÷ thickness, and the half-value layer is ln 2 ÷ μ. Compare with the Data page, whose value counts coherent scattering too: in lead you find about 6% less.', 'Rebuild the slab in aluminium or water and change the energy. Which interaction dominates each time?'] });
   S.push({ id: 'broad', group: 'Photon interactions', title: 'Broad beam and build-up factor',
     blurb: 'See why a wide beam through a thick shield delivers more than exp(−μx).',
     ops: [['mat', 'water', 8, 18, 0, 25]], regions: [{ id: 3, name: 'collector' }],
@@ -72,7 +72,7 @@
     fill: 'water', source: { q: 0, spec: mv('mv6'), E: 2, geom: 'point', ssd: 100, y: 12.5, width: 5, x: 0.01, spot: 0, scd: 0 }, sourceEdit: ['E', 'width', 'ssd', 'spot', 'y'], tools: TISSUE,
     depth: { y0: 11.75, y1: 13.25, x0: 0 }, profile: { x: 10 }, instruments: ['depth', 'profile'], target: 6000000, show: { tracks: false },
     guide: 'A water phantom whose surface is the left edge of the bench, and a point source 100 cm away. The beam is a strip 5 cm wide, which scatters roughly like an 8.5 × 8.5 cm² field. The depth-dose curve is taken along the dashed band and the profile along the dashed line.',
-    tries: ['Read the depth of maximum and the dose at 10 cm for each beam. A typical 6 MV beam gives about 67% at 10 cm for a 10 × 10 cm² field; cobalt-60 about 59% (IAEA handbook, table 6.4).', 'Beam quality: TPR<sub>20,10</sub> ≈ 1.2661 × (ratio of the doses at 20 and 10 cm) − 0.0595. Work it out for each beam.', 'Change the source distance to 80 cm and to 400 cm. The dose at depth changes although the beam is the same: that is the inverse-square part of percentage depth dose (the Mayneord factor).', 'Widen and narrow the field. More scatter reaches the axis from a wider field, so the dose at depth rises.', 'Give the source a size of 0.2 cm with the collimator 40 cm from it and look at the penumbra.'] });
+    tries: ['Read the depth of maximum and the dose at 10 cm for each beam. A typical 6 MV beam gives about 67% at 10 cm for a 10 × 10 cm² field; cobalt-60 about 59% (IAEA handbook, table 6.4).', 'Beam quality: TPR<sub>20,10</sub> ≈ 1.2661 × (ratio of the doses at 20 and 10 cm) − 0.0595 for a beam with a flattening filter. Work it out for each beam.', 'Change the source distance to 80 cm and to 400 cm. The dose at depth changes although the beam is the same: that is the inverse-square part of percentage depth dose (the Mayneord factor).', 'Widen and narrow the field. More scatter reaches the axis from a wider field, so the dose at depth rises.', 'Give the source a size of 0.2 cm with the collimator 40 cm from it and look at the penumbra.'] });
   S.push({ id: 'hetero', group: 'Photon beams in water', title: 'Lung and bone in the beam',
     blurb: 'Loss of lateral equilibrium in lung, and the shadow behind bone.',
     fill: 'water', variants: [{ key: 'lung', label: 'Lung slab', ops: [['mat', 'lung', 4, 14, 0, 25]] }, { key: 'bone', label: 'Bone slab', ops: [['mat', 'bone', 4, 7, 0, 25]] }, { key: 'none', label: 'Water only', ops: [] }],
@@ -173,7 +173,7 @@
   const LIMITS = 'The bench is a two-dimensional slice through an experiment that is uniform in the third direction, with three-dimensional particle directions: at 10 cm depth a strip of photons scatters like a square field about 1.7 times its width with cobalt-60 and 6 MV, and 1.4 to 1.6 times at 18 MV (see D-05 in the Validation centre). Scattering without energy loss (coherent or Rayleigh scattering) is sampled as a change of direction with no energy transfer, but its angles are approximate because atomic form factors are not carried. Fluorescence is not followed, so in heavy elements the energy absorbed near an interaction is too high: the K X-ray stays where the photon was absorbed. The size of that excess has not been remeasured since coherent scattering was added. Bremsstrahlung photons, and the electron and positron of a pair, leave on one fixed cone instead of the real angular spread. Electron backscatter may be low: for 1 MeV electrons on a thick slab the engine gives 0.009, 0.062, 0.181 and 0.37 backscattered electrons per electron on graphite, aluminium, copper and lead, and these have not been compared with a published table. Electron and proton physics is otherwise approximate; the Data page gives the rest. Doses are per source particle; uncertainties are one standard deviation from the spread between batches of histories.';
   const ABOUT = () => [
     h('p', { text: 'Every particle is followed from the source through the materials you can see, one interaction at a time. The coloured tracks are those histories: amber photons, cyan electrons, pink positrons, violet protons. The colour wash is the energy they leave in each cell, shown as a share of the largest value (on the logarithmic scale it spans three decades), so the faint outer regions are readable too; the isodose lines are at 90, 70, 50, 30 and 10% of that maximum.' }),
-    h('p', { text: 'Press Run for a full measurement: the instruments below the picture fill in as histories accumulate and their shaded bands narrow roughly with the square root of the count. The live trickle only gives a first impression. To compare with your own measurement, load a table of depth or position and dose into the depth or profile panel: the same analysis is run on both curves and the difference is shown.' }),
+    h('p', { text: 'Press Run for a full measurement: the instruments below the picture fill in as histories accumulate and their shaded bands narrow roughly with the square root of the count. The live preview only gives a first impression. To compare with your own measurement, load a table of depth or position and dose into the depth or profile panel: the same analysis is run on both curves and the difference is shown.' }),
     h('p', { text: 'Materials and their densities are in the build tools; the engine’s cross-sections are from published tables, listed on the Data page.' })];
 
   // ---------- missions and predictions (wave 3) ----------
@@ -336,30 +336,39 @@
       const shapeG = U.group('Shape and undo', [], { id: 'bench-g-shape', collapsible: true, open: false });
       wb.rail.appendChild(srcG); wb.rail.appendChild(buildG); wb.rail.appendChild(shapeG);
       // the picture and its toolbar
-      bench.mount(wb.stage, { toolbar: wb.toolbar, footHost: wb.stageEl, wb: wb, counters: false,         // the read-out strip shows both numbers
+      bench.mount(wb.stage, { toolbar: wb.toolbar, footHost: wb.stageEl, wb: wb, counters: false, under: true,         // the read-out strip shows the counts; a flat scene has its curve under it
         doneText: () => { const pk = bench.peakDose(); return 'Run finished: ' + fmt.int(bench.W.nPrim) + ' histories' + (isFinite(pk) ? '; peak dose ' + fmt.sig(pk, 3) + ' pGy per particle.' : '.'); } });
       BL.calmL2.tidy(wb, 'bench', { ids: ['bench-clear', 'bench-png'] });       // Run stays first; resetting the counts and saving the picture go to More
       // tiles: what the run has done
-      const tN = U.tile({ id: 'bench-tile-n', label: 'Histories' }), tR = U.tile({ id: 'bench-tile-rate', label: 'Run rate', unit: 'per s' }), tP = U.tile({ id: 'bench-tile-peak', label: 'Peak dose', unit: 'pGy per particle', help: 'The largest dose in any cell, per source particle: 100% on the colour bar.' }), tS = U.tile({ id: 'bench-tile-src', label: 'Source' });
-      for (const t of [tN, tR, tP, tS]) wb.tiles.appendChild(t);
+      const tN = U.tile({ id: 'bench-tile-n', label: 'Histories' }), tL = U.tile({ id: 'bench-tile-lead', label: 'Result' }), tP = U.tile({ id: 'bench-tile-peak', label: 'Peak dose', unit: 'pGy', help: 'The largest dose in any cell, per source particle: 100% on the colour bar.' }), tS = U.tile({ id: 'bench-tile-src', label: 'Source' });
+      wb.strip.set([tL, tN, tP, tS], { lead: 0 });
+      // the scene's own number stands first: the panel that measures it hands it over
+      const leadLabel = tL.querySelector('#bench-tile-lead-label');
+      // before a full run it is an estimate, and the small line says so (one that comes with its uncertainty says it by that)
+      let head = null;
+      function lead(x) {
+        if (x) head = x; else if (!(x = head)) return;
+        const early = !x.sure && /\d/.test(x.value) && bench.W.nPrim < ((bench.scene && bench.scene.target) || 500000);
+        if (leadLabel.textContent !== x.label) leadLabel.textContent = x.label;
+        tL.update({ value: x.value, unit: x.unit, sub: early ? 'still settling' + (bench.running ? '' : ': press Run') : x.sub || 'this experiment’s main result' });
+      }
       function tiles() {
         const W = bench.W; if (!W) return;
-        const r = bench.running ? BL.sim.rate() : 0, e = BL.sourceEnergy(bench.src), pk = bench.peakDose();
+        const e = BL.sourceEnergy(bench.src), pk = bench.peakDose();
         tN.update({ value: fmt.int(W.nPrim), sub: bench.scene && bench.scene.target ? 'a full run adds ' + fmt.count(bench.scene.target) : '' });
-        tR.update({ value: r > 0 ? fmt.count(r) : '–', sub: bench.running ? 'beam on' : 'beam off' });
-        tP.update({ value: isFinite(pk) ? fmt.sig(pk, 3) : '–', sub: bench.show.lin ? 'linear colour scale' : 'logarithmic colour scale' });
+        tP.update({ value: isFinite(pk) ? fmt.sig(pk, 3) : '–', sub: 'per source particle' });
         tS.update({ value: BL.QNAME[String(bench.src.q)], sub: bench.src.spec ? BL.SPECTRA[bench.src.spec].name + ', mean ' + fmt.fix(e.mean, 2) + ' MeV' : fmt.energy(bench.src.E) });
       }
-      const offT = [bench.on('update', tiles), bench.on('state', tiles), bench.on('scene', tiles)];
+      const offT = [bench.on('update', tiles), bench.on('state', tiles), bench.on('state', () => lead()), bench.on('scene', tiles)];
       // the guide, as a reading panel
       const guide = U.panel('Guide', [h('p', { class: 'prose', html: sc.guide }), h('h4', { class: 'bench-h4', text: 'Things to try' }), h('ol', { class: 'prose' }, (sc.tries || []).map(x => h('li', { html: x }))),
-        h('p', { class: 'small dim', text: 'Press Run for a full measurement. The live trickle only gives a first impression.' })], { id: 'bench-guide', span: 'all' });
+        h('p', { class: 'small dim', text: 'Press Run for a full measurement. The live preview only gives a first impression.' })], { id: 'bench-notes', span: 'all' });
       wb.panels.appendChild(guide);
       const instr = h('div', { class: 'wb-slot', id: 'bench-instruments' });
       wb.panels.appendChild(instr);
       // wave 3: one line saying what to do first, a prediction on the key number, and the missions' hook on a finished run
       try {
-        const tt = sc.try || TRY[sc.id] || 'Press Run for a full measurement, then read the panels below the picture. The beam is already live.';
+        const tt = sc.try || TRY[sc.id] || 'Press Run for a full measurement, then read the results under the picture. The beam is already live.';
         BL.calmL2.hint(wb, 'bench-try', tt.charAt(0).toLowerCase() + tt.slice(1));
       } catch (e) { /* the page works without the line */ }
       const pd = PREDICT[sc.id];
@@ -384,7 +393,7 @@
         if (offInstr) offInstr();
         bench.profileX = undefined;
         bench.load(eff);
-        offInstr = BL.instruments(bench, instr, eff.instruments);
+        offInstr = BL.instruments(bench, instr, eff.instruments, lead);
         BL.clear(variantBox);
         if (sc.variants) variantBox.appendChild(U.seg({ id: 'seg-variant', label: 'Variant', items: sc.variants.map(v => [v.key, v.label]), value: eff.variant, size: 'small', onChange: k => load(k) }));
         const st = BL.store.get('lab', {});

@@ -9,7 +9,8 @@
  * The picture is drawn with the stage kit (BL.ui.stage): material, dose and field layers are kept at cell resolution and
  * scaled onto the canvas, the particle tracks are drawn at the screen's own resolution into a layer that fades, and the
  * labels, axes, colour bar and isodose lines are drawn crisp on top. mount(el, opts) builds the toolbar and the stage:
- * with opts.toolbar (a workbench toolbar) and opts.footHost the page supplies the places; without them it builds its own. */
+ * with opts.toolbar (a workbench toolbar) and opts.footHost the page supplies the places; without them it builds its own.
+ * With opts.under a flat scene takes only the height its shape needs and its main curve stands under it (BL.benchStage). */
 (function () {
   'use strict';
   const BL = window.BL, B = BL.B, h = BL.h, fmt = BL.fmt, MATS = B.MATS;
@@ -36,7 +37,42 @@
     '.bench-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(160,175,195,.45)}.bench-legend i.ln{height:3px;border:0;border-radius:2px;width:16px}' +
     '.lab-run-strip progress{-webkit-appearance:none;appearance:none;border:0;border-radius:2px;overflow:hidden;background:var(--screen-3)}.lab-run-strip progress::-webkit-progress-bar{background:var(--screen-3)}.lab-run-strip progress::-webkit-progress-value{background:var(--screen-accent)}.lab-run-strip progress::-moz-progress-bar{background:var(--screen-accent)}' +
     '.bench-legend .gap{width:1px;height:14px;background:var(--screen-line)}.bench-tb-group{display:inline-flex;gap:2px;flex-wrap:wrap;align-items:center}' +
-    '.bench-h4{font-family:var(--font-d);font-size:var(--t-s);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:14px 0 4px}.bench-variants{display:flex;flex-wrap:wrap;align-items:flex-end}.wb-head-actions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}.bench-nums{display:inline-flex;gap:4px 14px;flex-wrap:wrap;font-family:var(--font-m);font-size:calc(12.5px * var(--ts));color:var(--screen-dim)}.bench-nums b{color:var(--screen-ink);font-weight:500}');
+    '.bench-h4{font-family:var(--font-d);font-size:var(--t-s);font-weight:600;color:var(--ink-3);margin:14px 0 4px}.bench-variants{display:flex;flex-wrap:wrap;align-items:flex-end}.wb-head-actions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}.bench-nums{display:inline-flex;gap:4px 14px;flex-wrap:wrap;font-family:var(--font-m);font-size:calc(12.5px * var(--ts));color:var(--screen-dim)}.bench-nums b{color:var(--screen-ink);font-weight:500}');
+
+  // ---------- the layout of the stage with a curve under a flat picture ----------
+  // Pure functions of the width, the shape of the scene, the room and the text size, so the heights settle in one pass and are tested
+  // without a browser (tools/t_bench_stage.mjs).
+  const LEAST = 190, HEAD = 44, HEAD2 = 62, MOST = 380, MOST_FULL = 520, FLAT = 0.43, CHARTED = ['depth', 'profile', 'spectrum', 'plane', 'fluence', 'pulse'];
+  const stageRule = BL.benchStage = {
+    // the height of the picture at the full width: the scene and its margins, 120 px at least
+    natural(cw, pad, ratio) { return Math.max(120, Math.ceil((cw - pad.l - pad.r) * ratio + pad.t + pad.b - 1e-6)); },
+    // { cw (width), pad { l, r, t, b }, ratio (height by width of the scene), room (what the stage has), ts (text size), full (the full window),
+    // phone } gives the heights { pic, curve } and spare, the width that picture and curve leave free at the right. curve 0: the picture stays as
+    // it was. A flat scene that would leave the curve less than its least gives up some of its width, less than half of it. phone: the height
+    // of the curve's own head on a phone (its key and its tools: HEAD, or HEAD2 where the key takes two rows), for flat scenes only. The least of a desk holds there too; in a window of
+    // 812 px and more (first) the plot is the first picture of the page and has 240 px without its head.
+    flat(ratio) { return ratio <= FLAT; },
+    fit(o) {
+      const ts = Math.max(1, o.ts || 1), least = Math.ceil(o.phone ? Math.max(LEAST * ts + Math.max(0, o.phone - HEAD * ts), o.first ? 240 + o.phone : 0) : LEAST * ts), most = Math.round((o.full ? MOST_FULL : MOST) * ts), room = Math.floor(o.room), none = { pic: 0, curve: 0, spare: 0 };
+      if (!isFinite(room) || !(room > 0) || !(o.ratio > 0) || (o.phone && o.ratio > FLAT)) return none;
+      const pic = stageRule.natural(o.cw, o.pad, o.ratio);
+      if (room - pic >= least) return { pic: pic, curve: Math.min(room - pic, most), spare: 0 };
+      if (o.phone || o.ratio > FLAT) return none;
+      const all = o.cw - o.pad.l - o.pad.r, wide = Math.floor((room - least - o.pad.t - o.pad.b) / o.ratio);
+      return wide >= 0.55 * all && room - least >= 120 ? { pic: room - least, curve: least, spare: Math.max(0, all - wide) } : none;
+    },
+    // the curve a scene is about: its depth curve, else the first of its results that is a chart
+    curveOf(list) { list = list || []; return list.indexOf('depth') >= 0 ? 'depth' : list.find(k => CHARTED.indexOf(k) >= 0) || null; },
+    // the numbers of an axis: per is the pixels of one unit, need(values) the pixels from one number to the next. The step grows until the
+    // numbers stand apart; where only one has room, the largest stays.
+    ticks(from, to, per, need) {
+      const nice = BL.ui.nice, at = s => { const a = []; for (let v = Math.ceil(from / s - 1e-9) * s; v <= to + 1e-9; v += s) a.push(+v.toFixed(10)); return a; };
+      if (!(to > from)) return [];
+      const first = nice((to - from) / 5);
+      for (let s = first, i = 0; i < 12; i++, s = nice(s * 2.5000001)) { const a = at(s); if (a.length < 2) break; if (s * per >= need(a)) return a; }
+      const a = at(first); return a.length ? [a[a.length - 1]] : [];
+    },
+  };
 
   // ---------- building a world from a scene ----------
   function eachRect(W, x0, x1, y0, y1, fn) {
@@ -114,6 +150,7 @@
       this.dirty = true; this.lastDose = 0; this.lastEmit = 0; this.k = 1; this.mounted = false; this.rest = null; this._nd = true; this._ch = false;
       this.trAlive = 0; this.stat = null;
       this.wb = null; this.wbOn = false; this.endTok = 0; this.runFrom = 0; this.runAsk = 1; this._desc = ''; this.nums = null; this.offKeys = [];
+      this.curve = null; this.curveKind = null; this.curveH = 0; this.curveSpec = null; this.mark = null; this.linked = false; this.flat = false; this.kept = null; this.sheetMo = null; this.rateLine = null;
       this.segs = { '0': [], '-1': [], '1': [], '2': [] };
       this.addSeg = (q, x0, y0, x1, y1) => {
         this.segs[q].push(x0, y0, x1, y1);
@@ -142,13 +179,15 @@
       this.wb = opts.wb || null;
       if (!this.wb && opts.toolbar) { try { const now = ux.workbenchNow && ux.workbenchNow(); if (now && now.wb && now.wb.toolbar === opts.toolbar) this.wb = now.wb; } catch (e) { this.wb = null; } }
       const wbm = !!this.wb;
+      this.touch = (() => { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } })();
       this.nums = h('span', { class: 'bench-nums' }, h('span', null, 'Histories ', this.nOut), h('span', null, 'Rate ', this.rateOut), this.extra);
-      const group = h('span', { class: 'bench-tb-group', role: 'group', 'aria-label': 'What the picture shows' }, mk('live', 'Live trickle', 'beam', 'Score preview histories between requested runs. These contribute to the cumulative dose.'), mk('tracks', 'Tracks', 'scan', 'Particle tracks'), mk('dose', 'Dose', 'layers', 'Dose wash'), mk('iso', 'Isodose', 'target', 'Isodose lines at 90, 70, 50, 30 and 10% of the maximum'));
+      const group = h('span', { class: 'bench-tb-group', role: 'group', 'aria-label': 'What the picture shows' }, mk('live', 'Live preview', 'beam', 'Fires a few histories by itself between runs. They are added to the result.'), mk('tracks', 'Tracks', 'scan', 'Particle tracks'), mk('dose', 'Dose', 'layers', 'Dose wash'), mk('iso', 'Isodose', 'target', 'Isodose lines at 90, 70, 50, 30 and 10% of the maximum'));
       const items = wbm ? [this.btnRun, this.btnClear, h('span', { class: 'vr' }), group, this.scaleSeg, h('span', { class: 'sep' })]
         : [this.btnRun, this.btnClear, h('span', { class: 'wb-status' }, this.lamp), this.nums, h('span', { class: 'sep' })];
       this.sk = null;
       this.canvas = this.stage = h('canvas', { class: 'bench-cv', id: 'bench-canvas', 'aria-label': 'The bench, a slice through the experiment' });
-      this.probe = h('span', { class: 'probe', id: 'bench-probe', text: 'Move over the bench to read the material and dose.' });
+      this.probe = h('span', { class: 'probe', id: 'bench-probe', 'data-ask': '' });
+      this.ask();
       this.legend = h('div', { class: 'bench-legend', id: 'bench-legend' });
       this.foot = h('div', { class: 'wb-stage-foot bench-foot', id: 'bench-foot' }, this.probe, this.legend);
       const box = h('div', { class: 'bench-box' }, this.canvas);
@@ -156,10 +195,11 @@
       const toolbar = this.toolbar = opts.toolbar || h('div', { class: 'wb-toolbar', role: 'toolbar', 'aria-label': 'Bench tools' });
       // the margins follow the text size (the stage reads them at every measure, once it knows its size): the tick numbers on the left, the
       // names of the axes above and below, and on the right the colour key, where the height is what limits the picture and leaves room there
-      const PAD = { get l() { return 12 + ux.px(28); }, get t() { return ux.px(12) + 12; }, get b() { return ux.px(24) + 21; },
-        get r() { const st = self.sk, W = self.W, key = ux.px(228) + 24; return st && W && st.w - PAD.l - (st.h - PAD.t - PAD.b) * W.nx / W.ny >= key ? key : 14; } };
+      // over a depth curve they are the margins of its plot, so one scale serves both
+      const PAD = this.pad = { get l() { const p = self.plotPad(); return p ? p.l : 12 + ux.px(28); }, get t() { return ux.px(12) + 12; }, get b() { return ux.px(24) + 21; },
+        get r() { const p = self.plotPad(); if (p) return p.r; const st = self.sk, W = self.W, key = ux.px(228) + 24; return st && W && st.w - PAD.l - (st.h - PAD.t - PAD.b) * W.nx / W.ny >= key ? key : 14; } };
       this.sk = ux.stage(this.canvas, { world: { x0: 0, x1: 16, y0: 0, y1: 10 }, pad: PAD, minH: 180, maxH: opts.toolbar ? 4000 : 760, zoom: true, pan: false, maxZoom: 10,
-        height: cw => { const W = self.W; if (!W) return cw * 0.6; return (cw - PAD.l - 14) * (W.ny / W.nx) + PAD.t + PAD.b; },
+        height: cw => { const W = self.W; if (!W) return cw * 0.6; return self.layout(cw) || (cw - PAD.l - 14) * (W.ny / W.nx) + PAD.t + PAD.b; },
         describe: () => self._desc, onPointer: (kind, wp, ev) => self.pointer(kind, wp, ev), onKey: ev => self.key(ev), draw: (c, st) => self.paint(c, st) });
       const tools = this.sk.tools('bench');
       const png = ux.button({ id: 'bench-png', icon: 'download', kind: 'quiet', size: 'small', ariaLabel: 'Save the picture as a PNG file', title: 'Save the picture as a PNG file', onClick: () => this.savePng() });
@@ -172,15 +212,21 @@
         this.root = h('div', { class: 'screen bench-screen' }, toolbar, box, this.foot); el.appendChild(this.root); this.parts = [this.root];
       } else {
         this.root = box; el.appendChild(box); (opts.footHost || el).appendChild(this.foot); this.parts = [box, this.foot];
+        if (opts.under) this.mountCurve(el, box);
       }
       if (wbm && opts.counters !== false) this.wb.status(this.nums);
+      // a phone's sheet has the status line read aloud at every change: the counts wait and are written once when it closes
+      if (wbm && window.MutationObserver) { this.sheetMo = new MutationObserver(() => { if (!this.held()) this.writeCounts(); }); this.sheetMo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-sheet'] }); }
       if (ux.keys && ux.keys.describe) {
         this.offKeys.push(ux.keys.describe({ id: 'bench-cursor', keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], label: 'Move the cell cursor on the bench (with Shift, five cells)', where: 'Monte Carlo bench' }),
           ux.keys.describe({ id: 'bench-paint', keys: ['Enter', 'Delete', 'Escape'], label: 'Paint with the chosen tool, erase, or cancel a shape', where: 'Monte Carlo bench' }));
       }
       if (ux.benchInspection) this.releaseInspector = ux.benchInspection(this, this.foot.parentNode);
+      // the page's read-outs hold the counts: the status line says how fast the run goes, and nothing at rest
+      if (wbm && opts.under) { const line = this.wb.root.querySelector('.wb-statusline .txt'); if (line) { this.rateLine = h('span', { class: 'bench-nums bench-rate-now', id: 'bench-rate-now', hidden: true }); line.appendChild(this.rateLine); } }
       this.ctx = this.canvas.getContext('2d');
       this.canvas.addEventListener('contextmenu', ev => ev.preventDefault());
+      this.canvas.addEventListener('blur', () => this.pointCurve(null));
       this.mounted = true;
       this.syncToggles();
       if (this.W) { this.makeLayers(); this.fitWorld(); }
@@ -199,6 +245,10 @@
         if (this.wbOn) { this.wbOn = false; try { this.wb.busy(false, { done: false }); } catch (e) { /* the page is going */ } }
         if (this.nums && this.nums.parentNode) this.nums.parentNode.removeChild(this.nums);
       }
+      if (this.sheetMo) { this.sheetMo.disconnect(); this.sheetMo = null; }
+      if (this.rateLine) { this.rateLine.remove(); this.rateLine = null; }
+      if (this.curve) { this.curve.chart.destroy(); this.curve = null; }
+      this.curveH = 0; this.curveSpec = null; this.mark = null; this.linked = false; this.kept = null;
       this.wb = null; this.nums = null;
       for (const f of this.offKeys.splice(0)) { try { f(); } catch (e) { /* already gone */ } }
       if (this.releaseInspector) { this.releaseInspector(); this.releaseInspector = null; }
@@ -208,6 +258,129 @@
       this.tbItems = null;
       if (this.parts) for (const p of this.parts) if (p.parentNode) p.parentNode.removeChild(p);
       this.parts = null; this.root = null; this.tcan = null; this.tctx = null; this.trSig = '';
+    }
+    // ---------- the curve under a flat picture ----------
+    // the frame's place for it: a second chart, fed by the panel that owns the curve (giveCurve); nothing is moved
+    mountCurve(el, box) {
+      const room = h('div', { class: 'bench-room', 'aria-hidden': 'true' }), host = h('div', { id: 'bench-curve-chart' }), pane = h('div', { class: 'wb-pane bench-curve', id: 'bench-curve', hidden: true }, host);
+      const name = h('span', { class: 'bench-curve-name', id: 'bench-curve-name' });
+      el.appendChild(pane); el.appendChild(room); this.parts.push(pane, room);
+      const chart = new BL.Chart(host, { screen: true, fill: true, minH: 120, maxH: 4000 });
+      chart.top.insertBefore(name, chart.top.firstChild);
+      // a cursor placed from the picture (chart.byCode) stays the picture's when new data come in: only the chart's own marks the picture
+      chart.onCursor(r => { if (chart.byCode) return; this.linked = false; this.mark = r && isFinite(r.x) ? r.x : null; this.needDraw = true; });
+      this.curve = { box, room, pane, host, name, chart, pic: 0, spare: 0 };
+      // a depth curve and the picture have one scale, so the curve's own zoom (its buttons, its keys, a drag) zooms the picture and followView brings
+      // the curve along. Any other curve zooms by itself.
+      const own = BL.Chart.prototype, both = () => !!(this.sk && this.curveH && this.curveKind === 'depth' && chart.geo && chart.geo.ok);
+      const tell = () => { this.sk.drawNow(); const z = chart.zoomX; chart.say(z ? 'Zoomed: depth from ' + fmt.sig(z[0], 4) + ' to ' + fmt.sig(z[1], 4) + ' cm' : 'Zoom reset: the whole x range is shown'); };
+      chart.zoomBy = (f, px) => {
+        if (!both()) { own.zoomBy.call(chart, f, px); return; }
+        const g = chart.geo, st = this.sk; if (f > 1 && !st.zoomed()) return;
+        st.zoomAt(1 / f, px === undefined || px === null ? g.L + g.pw / 2 : px, st.h / 2); tell();
+      };
+      chart.zoomTo = (a, b) => {
+        if (!both()) { own.zoomTo.call(chart, a, b); return; }
+        const g = chart.geo, st = this.sk, l = Math.max(g.L, Math.min(a, b)), r = Math.min(g.L + g.pw, Math.max(a, b)), k = Math.min(g.pw / Math.max(1, r - l), (st.opts.maxZoom || 12) / st.view.k);
+        if (k > 1.001) { st.zoomAt(k, (l * k - g.L) / (k - 1), st.h / 2); tell(); }
+        chart.draw();
+      };
+      chart.resetZoom = () => {
+        if (!both()) { own.resetZoom.call(chart); return; }
+        if (!this.sk.zoomed()) return;
+        if (document.activeElement === chart.resetBtn) chart.zoomInBtn.focus();
+        this.sk.fit(); tell();
+      };
+    }
+    // The height of the picture where a curve stands under it, else 0. It reads the budget and the width only.
+    layout(cw) {
+      const C = this.curve; if (!C) return 0;
+      const W = this.W, kind = this.curveKind, ux = BL.ui, ts = Math.max(1, ux.px(1));
+      let got = { pic: 0, curve: 0, spare: 0 };
+      if (kind && W) {
+        const p = kind === 'depth' ? this.guessPad(cw) : { l: 12 + ux.px(28), r: 14 };
+        got = stageRule.fit({ cw: cw, pad: { l: p.l, r: p.r, t: this.pad.t, b: this.pad.b }, ratio: W.ny / W.nx, room: C.room.offsetHeight, ts,
+          full: document.documentElement.getAttribute('data-focus') === 'stage', phone: ux.tier && ux.tier() === 'compact' ? Math.ceil((this.manyLines() ? HEAD2 : HEAD) * ts) : 0, first: (window.innerHeight || 0) >= 812 });
+      }
+      const spare = kind === 'depth' ? got.spare : 0;      // the plot is as wide as the scene over it
+      if (got.curve !== this.curveH || (got.curve && (got.pic !== C.pic || spare !== C.spare))) {
+        const was = this.curveH; this.curveH = got.curve; C.pic = got.pic; C.spare = spare; C.host.style.marginRight = spare ? spare + 'px' : '';
+        if (got.curve) { C.box.style.setProperty('--stage-h', got.pic + 'px'); C.pane.style.setProperty('--stage-h', got.curve + 'px'); C.pane.style.height = got.curve + 'px'; }
+        else { C.box.style.removeProperty('--stage-h'); this.mark = null; }
+        if (!!was !== !!got.curve) this.curveFlip(!!got.curve); else { this.drawCurve(); C.chart.soon(); }
+      }
+      return got.pic;
+    }
+    // the curve comes to the stage or leaves it: its panel shows its own chart or says where the curve is, and the focus stays on the curve
+    curveFlip(on) {
+      const C = this.curve, has = C.pane.contains(document.activeElement);
+      C.pane.hidden = !on;
+      if (on) this.drawCurve();
+      this.emit('curve', { on: on, focus: has });
+    }
+    // more than one line in the key of the curve: on a phone the key then takes two rows
+    manyLines() { const q = this.curveSpec && this.curveSpec.spec.series; return !!q && q.length > 1; }
+    // does the stage show the curve of this instrument?
+    stageCurve(kind) { return !!(this.curve && this.curveH && kind === this.curveKind); }
+    // the panel hands over what its chart would show; the stage draws the same data
+    giveCurve(kind, title, spec) { if (!this.curve || kind !== this.curveKind) return; this.curveSpec = { title, spec }; if (this.curveH) this.drawCurve(); }
+    // the plot's margins, as the chart lays them out before it has data (left: the widest number; a narrow plot carries the unit there)
+    guessPad(cw) {
+      const px = BL.ui.px, ts = Math.max(1, px(1)), r = Math.round(16 * ts), least = Math.round(42 * ts), lean = cw - least - r < 420 * ts;
+      let l = least;
+      if (lean && this.sk) l = Math.max(l, Math.ceil(this.sk.textWidth('100%', { mono: true })) + Math.round(14 * ts));
+      return { l, r, lean };
+    }
+    plotPad() {
+      if (!this.curve || !this.curveH || this.curveKind !== 'depth') return null;
+      const st = this.sk, C = this.curve, g = C.chart.geo, cw = (st && st.w) || C.box.clientWidth || 640;
+      if (g && g.ok && C.chart.lastW === cw - C.spare) return { l: g.L, r: cw - g.L - g.pw };
+      const p = this.guessPad(cw - C.spare); return { l: p.l, r: p.r + C.spare };
+    }
+    drawCurve() {
+      const C = this.curve, S = this.curveSpec, W = this.W; if (!C || !S || !W) return;
+      let spec = S.spec;
+      if (this.curveKind === 'depth') {
+        const x0 = this.scene.depth ? this.scene.depth.x0 : 0, lean = this.guessPad(C.host.clientWidth || 640).lean;
+        spec = Object.assign({}, spec, { x: Object.assign({}, spec.x, { min: -x0, max: W.nx * W.h - x0 }), y: Object.assign({}, spec.y, lean ? { unit: '%' } : null) });
+      }
+      if (spec.diff && this.curveH < 340 * Math.max(1, BL.ui.px(1))) { spec = Object.assign({}, spec); delete spec.diff; }
+      if (C.name.textContent !== S.title) C.name.textContent = S.title;
+      C.pane.classList.toggle('has-key', this.manyLines());
+      const old = C.chart.geo && C.chart.geo.L;
+      C.chart.set(spec);
+      if (C.chart.geo && C.chart.geo.L !== old) this.needDraw = true;
+    }
+    // zoomed in, the picture fills its margins too: the plot under it shows the depths that stand over it
+    followView(st) {
+      const C = this.curve; if (!C || !this.curveH || this.curveKind !== 'depth') return;
+      const g = C.chart.geo, x0 = this.scene.depth ? this.scene.depth.x0 : 0, z = st.zoomed() && g && g.ok, a = z ? st.toWorld(g.L, 0)[0] - x0 : 0, b = z ? st.toWorld(g.L + g.pw, 0)[0] - x0 : 0;
+      const now = C.chart.zoomX;
+      if (z ? now && Math.abs(now[0] - a) < 1e-6 && Math.abs(now[1] - b) < 1e-6 : !now) return;
+      C.chart.zoomX = z ? [a, b] : null; C.chart.zoomed(!!z); C.chart.sumStale = true; C.chart.draw();
+      if (g && C.chart.geo && (C.chart.geo.L !== g.L || C.chart.geo.pw !== g.pw)) this.needDraw = true;      // its numbers took another width
+    }
+    // pointing at the picture moves the cursor of the curve (wp null: it goes). The chart says nothing for a cursor that is placed.
+    pointCurve(wp) {
+      const C = this.curve; if (!C) return;
+      const W = this.W, k = this.curveKind; let x = NaN;
+      if (wp && W && this.curveH && wp[0] >= 0 && wp[1] >= 0 && wp[0] < W.nx * W.h && wp[1] < W.ny * W.h) x = k === 'depth' && this.scene.depth ? wp[0] - this.scene.depth.x0 : k === 'profile' ? wp[1] : NaN;
+      const g = C.chart.geo; if (!(g && g.ok && x >= Math.max(g.x0, k === 'depth' ? 0 : -Infinity) && x <= g.x1)) x = NaN;
+      const on = isFinite(x); if (!on && !this.linked) return;
+      if (on) { C.chart.cursorTo(x); C.chart.dropLayer(); this.mark = null; } else C.chart.clearCursor();
+      this.linked = on;
+    }
+    // ---------- the counts in the status line ----------
+    held() { return !!(this.wb && document.documentElement.hasAttribute('data-sheet') && BL.ui.tier && BL.ui.tier() === 'compact'); }
+    writeCounts() {
+      const W = this.W; if (!W || !this.nOut) return;
+      const r = this.running ? BL.sim.rate() : 0, t = r > 0 ? fmt.count(r) + '/s' + (this.wb && BL.sim.cur && BL.sim.cur.threaded ? ' on ' + (BL.sim.threads + 1) + ' threads' : '') : '';
+      this.nOut.textContent = fmt.int(W.nPrim); this.rateOut.textContent = t || '–';
+      if (this.rateLine) {
+        const phone = BL.ui.tier && BL.ui.tier() === 'compact';
+        this.rateLine.textContent = !(r > 0) ? '' : fmt.count(r) + (phone ? ' histories/s' : ' histories per second' + (BL.sim.cur && BL.sim.cur.threaded ? ', ' + (BL.sim.threads + 1) + ' threads' : ''));
+        this.rateLine.hidden = !(r > 0);
+      }
     }
     syncToggles() {
       if (!this.tg) return;
@@ -228,7 +401,7 @@
     savePng() {
       if (!this.W || this.changed || this.drag) { BL.toast('Finish the edit before saving the transport figure.'); return; }
       this.renderDose();
-      this.sk.drawNow();
+      this.mark = null; this.sk.drawNow();
       const figure = document.createElement('canvas'), c = figure.getContext('2d');
       const dpr = this.sk.dpr, width = this.sk.w, height = this.sk.h, pad = 15, items = [];
       const add = (label, colour, line) => items.push({label, colour, line});
@@ -268,7 +441,10 @@
       this.stop();
       const g = scene.grid || [160, 100, 0.25], wo = scene.world || {};
       const W = this.W = B.createWorld(g[0], g[1], g[2], { kerma: !!wo.kerma, plane: !!wo.plane });
-      this.scene = scene; this.N = g[0] * g[1]; this.kb = null; this.kbShape = false;
+      this.scene = scene; this.N = g[0] * g[1]; this.kb = null;
+      this.flat = !!(this.curve && stageRule.flat(g[1] / g[0])); if (this.foot) this.foot.classList.toggle('is-flat', this.flat);
+      this.curveKind = stageRule.curveOf(scene.instruments); this.curveSpec = null; this.mark = null; this.kept = null; this.ask();
+      if (this.curve) { const ch = this.curve.chart; this.linked = false; ch.zoomX = null; ch.zoomed(false); ch.hidden.clear(); if (ch.spec) ch.clearCursor(); } this.kbShape = false;
       this.fillId = ID[scene.fill || 'air'];
       W.mat.fill(this.fillId);
       applyOps(W, scene.ops);
@@ -289,7 +465,7 @@
       this.emit('scene', scene);
     }
     setSource(src, quiet) {
-      this.src = src;
+      this.src = src; if (this.flat) this.matDirty = true;
       this.beams = this.scene && this.scene.beams ? this.scene.beams : makeBeams(src);
       const W = this.W, wo = (this.scene && this.scene.world) || {};
       if (W) {
@@ -324,6 +500,7 @@
       this.prepareRegions();
       B.resetTallies(this.W); this.clearTracks(); this.stat = null;
       this.matDirty = this.fieldDirty = this.dirty = true; this.lastDose = 0; this.outlines = null; this.needDraw = true;
+      if (this.kept) this.probeText(this.kept);
       if (!first) this.emit('edit');
       this.emit('update');
     }
@@ -340,7 +517,7 @@
       this.syncRun(); this.emit('state');
     }
     stop() { if (!this.running) return; BL.sim.stop(); this.running = false; this.syncRun('stop'); this.emit('state'); }
-    clearTallies() { const was = this.running; this.stop(); B.resetTallies(this.W); this.emit('resetCounts'); this.clearTracks(); this.stat = null; this.dirty = true; this.lastDose = 0; this.needDraw = true; this.emit('update'); if (was) this.run(); }
+    clearTallies() { const was = this.running; this.stop(); B.resetTallies(this.W); if (this.kept) this.probeText(this.kept); this.emit('resetCounts'); this.clearTracks(); this.stat = null; this.dirty = true; this.lastDose = 0; this.needDraw = true; this.emit('update'); if (was) this.run(); }
     // The run state on the frame: it starts at once and ends one microtask later, so a page that starts the next run from its done
     // handler (or an edit that stops and restarts one) shows one long run and not a flicker of Done and Running.
     syncBusy(how) {
@@ -380,8 +557,8 @@
       if (!this.root) return;
       this.lamp.className = 'lamp' + (this.running ? ' on' : '');
       this.lamp.lastChild.textContent = this.running ? 'Beam on' : 'Beam off';
-      this.btnRun.setLabel(this.running ? 'Stop' : 'Run');
-      try { const old = this.btnRun.querySelector('svg'); if (old) { const ic = BL.ui.icon(this.running ? 'stop' : 'play', { size: 18 }); old.parentNode.replaceChild(ic, old); } } catch (e) { /* the label says it */ }
+      this.btnRun.setLabel(this.running ? 'Stop' : 'Run', this.running ? 'stop' : 'play');
+      if (!this.running && !this.held()) this.writeCounts();
       if (this.running && this.rest) this.rest.wake(); else this.needDraw = true;   // a run draws at its end only when the picture is not being watched
     }
 
@@ -405,9 +582,7 @@
       if (draw) { if (this.drawSegs()) moved = true; } else for (const q in this.segs) this.segs[q].length = 0;   // nothing is drawn, so no tracks are kept
       if (this.dirty && ts - this.lastDose > 220) {
         this.renderDose(); this.lastDose = ts; this.dirty = false; moved = true;
-        this.nOut.textContent = fmt.int(W.nPrim);
-        const r = this.running ? BL.sim.rate() : 0;
-        this.rateOut.textContent = r > 0 ? fmt.count(r) + '/s' + (this.wb && BL.sim.cur && BL.sim.cur.threaded ? ' on ' + (BL.sim.threads + 1) + ' threads' : '') : '–';
+        if (!this.held()) this.writeCounts();
         this.refreshDesc();
         if (this.wb && this.running) this.wb.busy(true, { value: W.nPrim - this.runFrom, max: this.runAsk });
         this.statTick();
@@ -432,7 +607,9 @@
       const pk = Object.keys(seen).map(Number).sort((a, b) => a - b);
       for (const m of pk) { const i = h('i'); i.style.background = rgb(KEYS[m]); this.legend.appendChild(h('span', null, i, MATS[m].name)); }
       if (pk.length) this.legend.appendChild(h('span', { class: 'gap', 'aria-hidden': 'true' }));
-      for (const q of ['0', '-1', '1', '2']) { const i = h('i', { class: 'ln' }); i.style.background = QCOL[q]; this.legend.appendChild(h('span', { title: 'Track colour' }, i, BL.QNAME[q])); }
+      // a flat scene has little room under it: it names the particles its source can make
+      const E = this.src ? BL.sourceEnergy(this.src).max : 0, made = q => !this.flat || q === '0' || q === '-1' || (q === '2' ? this.src.q === 2 : E > 2 * B.ME || this.src.q === 1);
+      for (const q of ['0', '-1', '1', '2']) if (made(q)) { const i = h('i', { class: 'ln' }); i.style.background = QCOL[q]; this.legend.appendChild(h('span', { title: 'Track colour' }, i, BL.QNAME[q])); }
     }
     // outlines in cell units: the stage scales them
     outline(test) {
@@ -577,8 +754,11 @@
       const P = (x, y) => st.toScreen(x, y);
       c.save();
       c.fillStyle = col; c.strokeStyle = col; c.lineWidth = 1.5;
+      const top = P(0, 0)[1], high = this.W.ny * this.W.h * PX, tip = Math.min(6, Math.max(2.5, high / 2 - 1));     // a thin scene has a smaller arrow
+      if (high < 56 && !st.zoomed()) { c.beginPath(); c.rect(0, top, st.w, high); c.clip(); }
       if (b.pt) {
         const half = (b.width || 0) * PX / 2, o = P(b.x, b.y), L = (b.x - b.pt.x) * PX, sy = P(0, b.pt.y)[1], end = st.toScreen(this.W.nx * this.W.h, 0)[0];
+        if (!st.zoomed()) { c.beginPath(); c.rect(0, top, st.w, high); c.clip(); }      // the edges of the field end where the scene ends
         c.globalAlpha = 0.6; c.setLineDash([5, 4]); c.beginPath();
         for (const s of [-1, 1]) { const ye = o[1] + s * half, slope = (ye - sy) / L; c.moveTo(o[0], ye); c.lineTo(end, ye + slope * (end - o[0])); }
         c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
@@ -593,7 +773,7 @@
           c.rotate(b.angle || 0);
           const w = Math.max(3, (b.width || 0) * PX);
           c.fillRect(-3, -w / 2, 4, w);
-          c.beginPath(); c.moveTo(4, -6); c.lineTo(14, 0); c.lineTo(4, 6); c.closePath(); c.fill();
+          c.beginPath(); c.moveTo(4, -tip); c.lineTo(4 + tip * 10 / 6, 0); c.lineTo(4, tip); c.closePath(); c.fill();
         }
       }
       c.restore();
@@ -718,12 +898,44 @@
       }
       c.restore();
       c.strokeStyle = T('--screen-line') || '#243046'; c.lineWidth = 1; c.strokeRect(p0[0] + 0.5, p0[1] + 0.5, rw - 1, rh - 1);
-      // Place labels away from one another and keep their leaders attached to a scored cell.
-      const nameW = st.textWidth('y (cm)'), nameX = Math.max(4, p0[0] - 8 - nameW), nameY = Math.max(10 + BL.ui.px(6), p0[1] - 2 - BL.ui.px(6));      // the y name, above its axis
-      const kb = this.keyPlan(c, st, p0, p1, nameX + nameW + 8, nameY), occupied = kb ? [{ x: kb.x, y: kb.y, w: kb.w, h: kb.h }] : [];      // the colour key's place is taken
-      const clear = (x, y, w, hh) => !(kb && x < kb.x + kb.w + 3 && x + w + 3 > kb.x && y < kb.y + kb.h + 3 && y + hh + 3 > kb.y);
-      const small = st.w < 500;
-      const ux = BL.ui, bh = ux.px(12) + 6, gap = 3;
+      if (this.mark !== null && this.curveH) {                                             // the place the cursor of the curve stands on
+        const across = this.curveKind === 'profile', m = across ? st.toScreen(0, this.mark)[1] : this.curveKind === 'depth' && dp ? st.toScreen(this.mark + dp.x0, 0)[0] : NaN;
+        if (across ? m >= p0[1] && m <= p1[1] : m >= p0[0] && m <= p1[0]) {
+          const q = Math.round(m) + 0.5; c.beginPath(); if (across) { c.moveTo(p0[0], q); c.lineTo(p1[0], q); } else { c.moveTo(q, p0[1]); c.lineTo(q, p1[1]); }
+          for (const [col, w] of [['--screen', 3], ['--screen-datum', 1]]) { c.strokeStyle = T(col); c.lineWidth = w; c.stroke(); }      // a dark edge: high doses are pale
+        }
+      }
+      this.followView(st);
+      // The words of the picture: every box is worked out before it is drawn and none lies on another. The colour key, the numbers of the axes
+      // and the sources have their places; the names of the regions, the dose lines, "build here" and the scale bar take what is free, or go.
+      const ux = BL.ui, fs = ux.px(12), dim = T('--screen-dim'), X1 = W.nx * hh, Y1 = W.ny * hh, high = p1[1] - p0[1], zoomed = st.zoomed();
+      const nameW = st.textWidth('y (cm)'), nameX = Math.max(4, p0[0] - 8 - nameW), nameY = Math.max(10 + ux.px(6), p0[1] - 2 - ux.px(6));      // the y name, above its axis
+      const kb = this.keyPlan(c, st, p0, p1, nameX + nameW + 8, nameY), taken = kb ? [{ x: kb.x, y: kb.y, w: kb.w, h: kb.h }] : [];
+      const take = (x, y, w, hgt) => { taken.push({ x: x, y: y, w: w, h: hgt }); }, gap = 3;
+      const hit = (x, y, w, hgt) => taken.find(b => x < b.x + b.w + gap && x + w + gap > b.x && y < b.y + b.h + gap && y + hgt + gap > b.y);
+      const clear = (x, y, w, hgt) => !hit(x, y, w, hgt);
+      // the axes (the visible part): a number only where it stands clear of the next one, the largest where only one has room. Zoomed in, the
+      // y axis is out of view and so is its name
+      const wa = st.toWorld(0, 0), wb = st.toWorld(st.w, st.h), say = v => fmt.sig(v, 4), wide = v => st.textWidth(say(v), { mono: true });
+      const xs = stageRule.ticks(Math.max(0, wa[0]), Math.min(X1, wb[0]), PX, l => Math.max(...l.map(wide)) + ux.px(8));
+      const ys = stageRule.ticks(Math.max(0, wa[1], st.toWorld(0, ux.px(12) + 11.5)[1]), Math.min(Y1, wb[1]), PX, () => 1.25 * fs);
+      const num = { size: 12, mono: true, color: dim, halo: false };
+      c.save(); c.strokeStyle = dim; c.lineWidth = 1;
+      for (const v of xs) {
+        const x = st.toScreen(v, 0)[0], w = wide(v);
+        c.beginPath(); c.moveTo(Math.round(x) + 0.5, p1[1]); c.lineTo(Math.round(x) + 0.5, p1[1] + 5); c.stroke();
+        st.text(say(v), x, p1[1] + 9, Object.assign({ align: 'center', baseline: 'top' }, num)); take(x - w / 2, p1[1] + 9, w, fs);
+      }
+      for (const v of ys) {
+        const y = st.toScreen(0, v)[1], w = wide(v);
+        c.beginPath(); c.moveTo(p0[0], Math.round(y) + 0.5); c.lineTo(p0[0] - 5, Math.round(y) + 0.5); c.stroke();
+        st.text(say(v), p0[0] - 8, y, Object.assign({ align: 'right', baseline: 'middle' }, num)); take(p0[0] - 8 - w, y - fs / 2, w, fs);
+      }
+      c.restore();
+      if (xs.length) { const w = st.textWidth('x (cm)'), x = (st.toScreen(xs[0], 0)[0] + st.toScreen(xs[xs.length - 1], 0)[0]) / 2, y = p1[1] + 17 + fs; st.text('x (cm)', x, y, { align: 'center', baseline: 'top', color: dim, halo: false }); take(x - w / 2, y, w, fs); }
+      if (p0[0] > 8) { st.text('y (cm)', nameX, nameY, { align: 'left', baseline: 'bottom', halo: false, color: dim }); take(nameX, nameY - fs, nameW, fs); }
+      for (const b of this.beams) if (!b.pt && !b.fano) { const o = st.toScreen(b.x, b.y); take(o[0] - 3, o[1] - 6, 14, 12); }
+      const small = st.w < 500, bh = fs + 6;
       c.save();
       for (const R of this.outlines) {
         if (!R.name) continue;
@@ -731,46 +943,54 @@
         if (ax < 0 || ax > st.w || ay < 0 || ay > st.h) continue;
         const name = small ? 'R' + R.id : R.name;
         const tpad = ux.px(5), width = Math.ceil(st.textWidth(name, { mono: true })) + 2 * tpad;
-        const left = Math.max(2, Math.min(st.w - width - 2, ax + ux.px(9)));
-        let top = Math.max(3, ay - bh - 4);
-        for (const box of occupied.slice().sort((a,b)=>a.y-b.y)) {
-          if (left < box.x + box.w + gap && left + width + gap > box.x && top < box.y + box.h + gap && top + bh + gap > box.y) top = box.y + box.h + gap;
+        // beside its first cell and down past whatever is there; else to the left of it; else over the picture; else not at all
+        let left = 0, top = 0, found = false;
+        for (const want of [ax + ux.px(9), ax - width - ux.px(9), ax - width / 2]) for (const from of [ay - bh - 4, p0[1] - bh - 3]) {
+          if (found) break;
+          left = Math.max(2, Math.min(st.w - width - 2, want)); top = Math.max(3, from);
+          for (let i = 0, b; i < 40 && (b = hit(left, top, width, bh)); i++) top = b.y + b.h + gap;
+          found = top + bh <= st.h - 2 && Math.abs(top + bh / 2 - ay) <= Math.max(90, high * 0.75);
         }
-        if (top + bh > st.h) continue;
-        occupied.push({x:left,y:top,w:width,h:bh});
+        if (!found) continue;
+        take(left, top, width, bh);
         c.strokeStyle = R.color; c.lineWidth = 1; c.beginPath();
-        c.moveTo(ax,ay); c.lineTo(left,top+bh/2); c.stroke();
+        c.moveTo(ax,ay); c.lineTo(Math.max(left, Math.min(left + width, ax < left ? left : ax)), ax < left || ax > left + width ? top + bh / 2 : top > ay ? top : top + bh); c.stroke();
         c.fillStyle = T('--screen'); c.fillRect(left,top,width,bh);
         c.fillStyle = R.color; c.fillRect(left,top,2,bh);
         st.text(name,left+tpad,top+bh/2,{color:R.color,size:12,mono:true,baseline:'middle',halo:false});
       }
       c.restore();
       if (Array.isArray(sc.edit)) {
-        const z = sc.edit[0], a = st.toScreen(z[0], z[2]), b = st.toScreen(z[1], z[3]), bw = st.textWidth('build here', { mono: true }), bx = a[0] + BL.ui.px(6);
-        let by = a[1] + BL.ui.px(15);
-        if (!clear(bx, by - BL.ui.px(12), bw, BL.ui.px(12))) by = b[1] - BL.ui.px(6);       // under the colour key: the foot of the zone
-        st.text('build here', bx, by, { color: 'rgba(223,231,243,0.7)', mono: true }); }
+        // in the zone at its head, at its foot or at its other end; over it with a leader where it is too low; else the cursor and the build tools tell
+        const z = sc.edit[0], a = st.toScreen(z[0], z[2]), b = st.toScreen(z[1], z[3]), bw = st.textWidth('build here', { mono: true }), l = Math.max(a[0], 2) + ux.px(6), r = Math.min(b[0], st.w - 2) - ux.px(6) - bw;
+        const inside = b[1] - a[1] >= fs + ux.px(6) && r >= l, head = a[1] + ux.px(3), foot = b[1] - ux.px(6) - fs, over = p0[1] - ux.px(5) - fs, under = p1[1] + ux.px(26);
+        // the leader of a name over the picture, from under the name to the zone: it crosses nothing either
+        const lead = q => { const x = Math.round(Math.max(a[0], Math.min(b[0], q[0] + bw / 2))) + 0.5; return { x: x, y: q[1] + fs + 1, end: a[1] + Math.min(6, (b[1] - a[1]) / 2) }; }, free = q => { if (q[1] >= a[1]) return true; const s = lead(q); return clear(s.x - 1, s.y + gap, 2, Math.max(0, a[1] - s.y - gap)); };
+        const at = (inside ? [[l, head], [l, foot], [r, head], [r, foot]] : []).concat(high < 80 ? [[l, over], [r, over], [l, over - bh]] : []).find(q => q[0] >= 2 && q[0] + bw <= st.w - 2 && q[1] >= 2 && q[1] < under && clear(q[0], q[1], bw, fs) && free(q));
+        if (at) {
+          const ink = 'rgba(223,231,243,0.7)'; take(at[0], at[1], bw, fs);
+          if (at[1] < a[1]) { const s = lead(at); c.strokeStyle = ink; c.lineWidth = 1; c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(s.x, s.end); c.stroke(); }
+          st.text('build here', at[0], at[1] + fs * 0.8, { color: ink, mono: true });
+        }
+      }
       if (this.isoSegs && this.show.iso) {
-        const isoFs = BL.ui.px(12), placed = [], xl = Math.max(p0[0], 0) + 2, xr = Math.min(p1[0], st.w) - 2;      // a label stays on the visible picture, clear of the axis numbers
+        const xl = Math.max(p0[0], 0) + 2, xr = Math.min(p1[0], st.w) - 2;                // a label stays on the visible picture, clear of the axis numbers
         for (const L of this.isoSegs) if (L.lab) {
-          const txt = Math.round(L.level * 100) + '%', tw = st.textWidth(txt, { mono: true }), ax = p0[0] + L.lab[0] * cell, x = Math.max(xl + tw / 2, Math.min(xr - tw / 2, ax)), y = Math.max(p0[1] + isoFs, p0[1] + L.lab[1] * cell - 5);
+          const txt = Math.round(L.level * 100) + '%', tw = st.textWidth(txt, { mono: true }), ax = p0[0] + L.lab[0] * cell, x = Math.max(xl + tw / 2, Math.min(xr - tw / 2, ax)), y = Math.max(p0[1] + fs, p0[1] + L.lab[1] * cell - 5);
           if (ax < xl - 3 || ax > xr + 3) continue;                                          // its line is out of view
-          const rx = x - tw / 2, ry = y - isoFs;                                           // the box of the label (centred, on its baseline)
-          if (placed.some(q => rx < q[0] + q[2] + 2 && rx + tw + 2 > q[0] && ry < q[1] + q[3] + 2 && ry + isoFs + 2 > q[1]) || !clear(rx, ry, tw, isoFs)) continue;
-          placed.push([rx, ry, tw, isoFs]);
+          if (!clear(x - tw / 2, y - 0.8 * fs, tw, fs)) continue;
+          take(x - tw / 2, y - 0.8 * fs, tw, fs);
           st.text(txt, x, y, { color: BL.ui.isoColor(L.level * 100), mono: true, size: 12, align: 'center' });
         }
       }
       this.beams.forEach(b => this.drawSource(c, st, b));
-      // axes (the visible part), a scale bar and the colour bar
-      const wa = st.toWorld(0, 0), wb = st.toWorld(st.w, st.h), X1 = W.nx * hh, Y1 = W.ny * hh;
-      // x: the name is centred under its tick row (the stage does that for an axis given its own mapping). y: the name stands above the
-      // top end of the axis, in the top margin, and its ticks start under it
-      const padTop = BL.ui.px(12) + 12;
-      st.axis({ edge: 'bottom', from: Math.max(0, wa[0]), to: Math.min(X1, wb[0]), at: Y1, label: 'x', unit: 'cm', world: v => st.toScreen(v, Y1) });
-      st.axis({ edge: 'left', from: Math.max(0, wa[1], st.toWorld(0, padTop - 0.5)[1]), to: Math.min(Y1, wb[1]), at: 0 });
-      if (p0[0] > 8) st.text('y (cm)', nameX, nameY, { align: 'left', baseline: 'bottom', halo: false, color: T('--screen-dim') });      // zoomed in, the axis is out of view and so is its name
-      st.scaleBar({ x: Math.max(p0[0], 0) + 14, y: Math.min(p1[1], st.h) - 14, maxPx: 90 });      // in view when zoomed in, too: the axes are not
+      // the scale bar, in view when zoomed in, too: the axes are not. A low scene has none: its x axis says the same
+      if (high >= 56 || zoomed) {
+        const L = ux.nice(90 / PX), len = L * PX, w = Math.max(len, st.textWidth(L < 1 ? fmt.sig(L * 10, 2) + ' mm' : fmt.sig(L, 3) + ' cm', { mono: true })), hgt = fs + 12, off = (w - len) / 2;
+        const l = Math.max(p0[0], 0) + 14, r = Math.min(p1[0], st.w) - 14 - len, foot = Math.min(p1[1], st.h) - 14, top = Math.max(p0[1], 0) + 14 + fs;
+        const at = [[l, foot], [l + 22, foot], [r, foot], [(l + r) / 2, foot], [l, foot - 26], [r, top], [l + 22, top]].find(q => clear(q[0] - off, q[1] - 8 - fs, w, hgt));
+        if (at) st.scaleBar({ x: at[0], y: at[1], maxPx: 90 });
+      }
       if (kb) kb.draw();
       // what the pointer would do
       const d = this.drag;
@@ -834,17 +1054,21 @@
     // pointer events from the stage kit: world coordinates in cm
     pointer(kind, wp, ev) {
       if (!this.W) return false;
-      const cl = this.cellAt(wp);
+      const cl = this.cellAt(wp), finger = !!(ev && ev.pointerType === 'touch');
+      if (kind === 'hover' || kind === 'move' || (finger && kind === 'down')) this.pointCurve(wp);
+      // a finger reads where it is put down, and what it read stays when it lifts
+      if (kind === 'hover' || kind === 'move' || kind === 'down') this.kept = finger && cl[0] >= 0 && cl[1] >= 0 && cl[0] < this.W.nx && cl[1] < this.W.ny ? cl : null;
       if (kind === 'hover') { this.hover = cl; this.probeText(); this.needDraw = true; return false; }
-      if (kind === 'leave') { this.hover = null; if (this.probe) this.probe.textContent = ''; this.needDraw = true; return false; }
+      if (kind === 'leave') { this.hover = null; this.pointCurve(null); if (!this.kept) this.ask(); this.needDraw = true; return false; }
       if (kind === 'down') {
+        if (finger) this.probeText(cl);
         if (this.scene && this.scene.edit === 'none') return false;
         if (this.running) { BL.toast('Stop the beam before changing the bench.'); return false; }
         if (ev && ev.preventDefault) ev.preventDefault();
         this.kbShape = false;
         this.pushUndo();
         this.drag = { tool: ev && ev.button === 2 ? { kind: 'erase' } : this.currentTool(), start: cl, end: cl, last: null, changed: false, shape: this.shape };
-        if (this.shape === 'brush') this.strokeTo(cl);
+        if (this.shape === 'brush') { this.strokeTo(cl); if (finger) this.probeText(cl); }
         this.needDraw = true;
         return true;
       }
@@ -865,6 +1089,7 @@
     key(ev) {
       const W = this.W, k = ev.key;
       if (!W || ev.ctrlKey || ev.metaKey || ev.altKey) return false;
+      if (k === 'Escape' && this.linked) this.pointCurve(null);
       const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k], paint = k === 'Enter' || k === ' ', erase = k === 'Delete' || k === 'Backspace';
       if (!arrow && !paint && !erase && !(k === 'Escape' && this.kbShape)) return false;
       if (this.scene && this.scene.edit === 'none') { if (arrow || paint || erase) { BL.ui.announce('This bench cannot be edited.'); return true; } return false; }
@@ -875,7 +1100,7 @@
       if (arrow) {
         if (!this.kb) { const hv = this.hover; this.kb = hv && hv[0] >= 0 && hv[1] >= 0 && hv[0] < W.nx && hv[1] < W.ny ? hv.slice() : [Math.floor(W.nx / 2), Math.floor(W.ny / 2)]; }
         else { const n = ev.shiftKey ? 5 : 1; this.kb = [Math.max(0, Math.min(W.nx - 1, this.kb[0] + arrow[0] * n)), Math.max(0, Math.min(W.ny - 1, this.kb[1] + arrow[1] * n))]; }
-        this.hover = this.kb.slice(); this.probeText(); this.needDraw = true;
+        this.hover = this.kb.slice(); this.probeText(); this.pointCurve([(this.kb[0] + 0.5) * W.h, (this.kb[1] + 0.5) * W.h]); this.needDraw = true;
         if (this.drag && this.kbShape) this.drag.end = this.kb.slice();
         say(cellText(this.kb) + (this.drag && this.kbShape ? '. Press Enter to finish the shape.' : ''));
         return true;
@@ -909,14 +1134,21 @@
       if (!d.changed) this.undo.pop();
       this.drag = null; this.needDraw = true;
     }
-    probeText() {
-      const hv = this.hover, W = this.W;
+    // what the line under the picture says while nothing is read: on a bench that can be changed, a finger builds as well
+    ask() {
       if (!this.probe) return;
-      if (!hv || hv[0] < 0 || hv[1] < 0 || hv[0] >= W.nx || hv[1] >= W.ny) { this.probe.textContent = ''; return; }
+      const t = !this.touch ? 'Point at the bench to read material and dose.' : this.scene && this.scene.edit === 'none' ? 'Touch the bench to read material and dose.' : 'A touch reads material and dose; it also builds.';
+      this.probe.classList.remove('is-reading'); this.probe.setAttribute('data-ask', t); this.probe.textContent = t;
+    }
+    probeText(cell) {
+      const hv = cell || this.hover, W = this.W;
+      if (!this.probe) return;
+      if (!hv || hv[0] < 0 || hv[1] < 0 || hv[0] >= W.nx || hv[1] >= W.ny) { this.ask(); return; }
+      this.probe.classList.add('is-reading');
       const i = hv[1] * W.nx + hv[0], m = MATS[W.mat[i]], b = W.bz[i], dg = W.h < 0.1 ? 2 : 1;
       let t = ((hv[0] + 0.5) * W.h).toFixed(dg) + ', ' + ((hv[1] + 0.5) * W.h).toFixed(dg) + ' cm · ' + m.name;
       if (b) t += ' · ' + Math.abs(b) + ' T ' + (b > 0 ? '⊗' : '⊙');
-      if (m.rho && W.nPrim && W.edep[i] > 0) t += ' · ' + fmt.sig(W.edep[i] / (m.rho * W.h * W.h) * PGY / W.nPrim, 3) + ' pGy per particle';
+      if (m.rho && W.nPrim && W.edep[i] > 0 && !this.changed) t += ' · ' + fmt.sig(W.edep[i] / (m.rho * W.h * W.h) * PGY / W.nPrim, 3) + ' pGy per particle';
       this.probe.textContent = t;
     }
 

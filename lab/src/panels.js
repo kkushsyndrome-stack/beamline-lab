@@ -5,6 +5,7 @@
   'use strict';
   const BL = window.BL, B = BL.B, h = BL.h, fmt = BL.fmt, M = BL.metrics, MATS = B.MATS;
   const ux = () => BL.ui;
+  const coarse = () => { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };      // a finger has no right button
   // the older helpers other sections still use
   const card = (title, body, extra) => h('section', { class: 'panel' }, h('header', null, h('span', { class: 'legend', text: title }), extra || null), h('div', { class: 'body stack' }, body));
   const readout = (label, value, unit) => h('div', { class: 'readout' }, h('span', { class: 'legend', text: label }), h('b', null, value, unit ? h('small', { text: unit }) : null));
@@ -21,9 +22,29 @@
       box.sig = sig;
     }
     for (const x of list) box.tiles[x[0]].update({ value: x[2], unit: x[3] || '', sub: x[4] || '' });
+    const x = list[0]; return x ? { label: x[1], value: x[2], unit: x[3] || '', sub: x[4] || '' } : null;
   }
   const tileBox = () => h('div', { class: 'ui-tiles dense' });
   const num = (v, d) => (isFinite(v) ? fmt.fix(v, d) : '–');
+  // the first number of a result, for the read-out strip: { label, value, unit, sub }
+  const headOf = (r, sub) => ({ label: r.label, value: num(r.v, r.dec), unit: r.unit, sub: sub || '' });
+
+  // A panel's chart that the stage may take: under a flat picture the bench draws the same data (bench.giveCurve), the panel hides its own chart
+  // and says in one line where the curve is. The focus stays on the curve when it changes place.
+  function stageChart(bench, kind, title, box, opts) {
+    const chart = new BL.Chart(box, opts), line = h('p', { class: 'small dim', id: 'bench-' + kind + '-where', hidden: true, text: 'The curve is on the stage, under the picture.' });
+    let last = null, stale = false;
+    const there = () => !!(bench.stageCurve && bench.stageCurve(kind));
+    function show(focus) {
+      const on = there(), mine = box.contains(document.activeElement);
+      if (box.hidden !== on) { box.hidden = on; line.hidden = !on; }
+      if (!on && stale && last) { stale = false; chart.set(last); }
+      const to = on ? bench.curve && bench.curve.chart.canvas : chart.canvas;
+      if ((on ? mine : focus) && to) to.focus({ preventScroll: true });
+    }
+    const off = bench.on('curve', e => { if (kind === bench.curveKind) show(e.focus); });
+    return { line: line, set: spec => { last = spec; stale = true; if (bench.giveCurve) bench.giveCurve(kind, title, spec); show(false); }, destroy: () => { off(); chart.destroy(); } };
+  }
 
   // ---------- analysis of a depth curve and a profile (the same functions run on simulated and on the trainee's data) ----------
   // dose: [[depth, value]] in any unit; q: particle charge code of the source; sc: the scene. Returns rows and the marks for the chart.
@@ -155,15 +176,18 @@
   const INSTR = {};
   const CHART_X = { depth: { label: 'Depth', name: 'depth', unit: 'cm', min: 0 } };
   INSTR.depth = function (bench) {
-    const box = h('div'), tiles = tileBox(), chart = new BL.Chart(box, { aspect: 0.5, maxH: 340, minH: 220 });
+    const box = h('div'), tiles = tileBox(), chart = stageChart(bench, 'depth', 'Dose along the beam', box, { aspect: 0.5, maxH: 340, minH: 220 });
     const note = h('p', { class: 'small dim', id: 'bench-depth-note' }), st = {};
     const own = ownBlock(bench, 'depth', st, () => update());
-    const el = ux().panel('Dose along the beam', [box, tiles, note, own.el], { id: 'bench-ins-depth', help: 'Dose averaged over the dashed band on the bench, normalised to its maximum. The shaded band is one standard uncertainty (k = 1), from the spread between batches of histories; it appears after a few thousand histories.' });
+    const me = { update: update, destroy: () => chart.destroy() };
+    const el = me.el = ux().panel('Dose along the beam', [box, chart.line, tiles, note, own.el], { id: 'bench-ins-depth', help: 'Dose averaged over the dashed band on the bench, normalised to its maximum. The shaded band is one standard uncertainty (k = 1), from the spread between batches of histories; it appears after a few thousand histories.' });
     function update() {
       bench.statTick();
       const sc = bench.scene, W = bench.W, c = bench.depthCurve(), q = bench.src.q, enough = W.nPrim > 3000;
       const D = depthRows(c.dose, q, sc, enough), norm = D.norm, scale = pts => pts.map(p => [p[0], p[1] * norm]);
       const un = bench.uncert('depth'), main = scale(c.dose);
+      const key = q === 0 ? 'dmax' : q === 2 ? 'peak' : 'r50';
+      me.lead = headOf(D.rows.find(r => r.key === key), key === 'r50' ? 'dose down to half' : 'along the beam');
       const band = un && norm ? c.dose.map((p, i) => { const v = p[1] * norm, e = isFinite(un[i]) ? Math.min(un[i], 0.5) * v : 0; return [p[0], Math.max(0, v - e), v + e]; }) : null;
       const series = [{ name: 'Monte Carlo', color: '--s1', pts: main, fill: !c.kerma && !band, band: band || undefined }];
       if (c.kerma) { series.push({ name: 'Kerma', color: '--s2', pts: scale(c.kerma), dash: [5, 4] }); series.push({ name: 'Collision kerma', color: '--s3', pts: scale(c.kcol) }); }
@@ -191,17 +215,19 @@
       note.textContent = (W.pt ? 'Point-source geometry: intensity falls with the inverse square of distance from the source. ' : (W.mirrorY ? 'The top and bottom edges are mirrors, so this is an infinitely wide beam. ' : 'Parallel beam: no inverse-square fall-off. ')) + (W.nPrim ? fmt.count(W.nPrim) + ' histories' + (band ? '; band is ±1 standard uncertainty.' : '.') : '');
     }
     const pk0 = D => D.pk && D.pk.v > 0;
-    return { el: el, update: update, destroy: () => chart.destroy() };
+    return me;
   };
   INSTR.profile = function (bench) {
-    const box = h('div'), tiles = tileBox(), chart = new BL.Chart(box, { aspect: 0.5, maxH: 320, minH: 220 }), st = {};
+    const box = h('div'), tiles = tileBox(), chart = stageChart(bench, 'profile', 'Dose across the beam', box, { aspect: 0.5, maxH: 320, minH: 220 }), st = {};
     const own = ownBlock(bench, 'profile', st, () => update());
     const pf0 = bench.profileSpec(), x0 = bench.scene.depth ? bench.scene.depth.x0 : 0;
     const depthIn = ux().number({ id: 'profile-depth', label: 'At depth', unit: 'cm', min: 0, max: 1000, step: 0.5, value: +(pf0.x - x0).toFixed(2), onChange: v => { bench.profileX = Math.max(0, Math.min(bench.W.nx * bench.W.h - bench.W.h, v + x0)); bench.needDraw = true; update(); } });
-    const el = ux().panel('Dose across the beam', [h('div', { class: 'row' }, depthIn), box, tiles, own.el], { id: 'bench-ins-profile', help: 'Dose across the beam at the depth you choose (the amber line on the bench), averaged over three columns of cells and normalised to its central value. The shaded band is one standard uncertainty.' });
+    const me = { update: update, destroy: () => { chart.destroy(); bench.profileX = undefined; } };
+    const el = me.el = ux().panel('Dose across the beam', [h('div', { class: 'row' }, depthIn), box, chart.line, tiles, own.el], { id: 'bench-ins-profile', help: 'Dose across the beam at the depth you choose (the amber line on the bench), averaged over three columns of cells and normalised to its central value. The shaded band is one standard uncertainty.' });
     function update() {
       bench.statTick();
       const p = bench.lateralProfile(), enough = bench.W.nPrim > 3000, P = profileRows(p, enough), norm = P.norm || 1;
+      me.lead = Object.assign(headOf(P.rows[0], 'at half height'), { label: 'Field width' });
       const un = bench.uncert('prof'), main = p.map(q => [q[0], q[1] * norm]);
       const band = un && P.norm ? p.map((q, i) => { const v = q[1] * norm, e = isFinite(un[i]) ? Math.min(un[i], 0.5) * v : 0; return [q[0], Math.max(0, v - e), v + e]; }) : null;
       const series = [{ name: 'Monte Carlo', color: '--s1', pts: main, fill: !band, band: band || undefined }];
@@ -227,34 +253,41 @@
       if (diff) spec.diff = diff;
       chart.set(spec);
     }
-    return { el: el, update: update, destroy: () => { chart.destroy(); bench.profileX = undefined; } };
+    return me;
   };
   INSTR.regions = function (bench) {
     const body = h('div');
-    const el = ux().panel('Detectors and scoring regions', [body], { id: 'bench-ins-regions', help: 'Each region painted as a detector, a crystal or a collector scores the energy deposited in it. The uncertainty is one standard deviation of the mean, from the spread between batches of 500 histories.' });
+    const me = { update: update, destroy() {} };
+    const el = me.el = ux().panel('Detectors and scoring regions', [body], { id: 'bench-ins-regions', help: 'Each region painted as a detector, a crystal or a collector scores the energy deposited in it. The uncertainty is one standard deviation of the mean, from the spread between batches of 500 histories.' });
     function update() {
       const W = bench.W, ids = [], names = {};
       for (const R of (bench.scene.regions || [])) names[R.id] = R.name;
       const seen = new Uint8Array(16);
       for (let i = 0; i < W.reg.length; i++) seen[W.reg[i]] = 1;
       for (let r = 1; r <= B.NREG; r++) if (seen[r]) ids.push(r);
-      BL.clear(body);
+      BL.clear(body); me.lead = { label: 'Share of beam energy', value: '–', unit: '', sub: 'nothing is scored', none: true };
       if (!ids.length) { body.appendChild(h('p', { class: 'small dim', text: 'Nothing is being scored. Paint a detector or a collector on the bench.' })); return; }
       const rows = ids.map(r => {
         const a = bench.regionReading(r), ideal = B.MATS[W.mat[W.reg.indexOf(r)]].ideal;
         return { name: names[r] || (r === 1 ? 'Detector' : r === 2 ? 'Crystal' : r === 3 ? 'Collector' : 'Region ' + r), dose: ideal || !a.mass ? '–' : fmt.sig(a.dose, 4), unc: isFinite(a.rel) ? '±' + fmt.fix(100 * a.rel, a.rel < 0.02 ? 2 : 1) + '%' : '–', share: W.pt ? '–' : fmt.pct(a.share), rid: r };
       });
+      // the first region: its share of the beam energy, or its dose where the readings are weighted for distance (three figures, two where
+      // it is known to no better than 5%; the table keeps four)
+      const first = rows[0], some = W.nPrim > 3000, a0 = bench.regionReading(first.rid);
+      me.lead = W.pt ? { label: first.name, value: some && first.dose !== '–' ? fmt.sig(a0.dose, a0.rel < 0.05 ? 3 : 2) : '–', unit: 'pGy per particle', sub: some && first.unc !== '–' ? first.unc : 'dose', sure: some && first.unc !== '–' } : { label: first.name, value: some ? first.share : '–', unit: '', sub: 'share of the beam energy' };
       body.appendChild(ux().table({ id: 'bench-regions-table', columns: [{ key: 'name', label: 'Region' }, { key: 'dose', label: 'Dose, pGy per particle', num: true, cellId: r => 'bench-reg-dose-' + r.rid }, { key: 'unc', label: 'Uncertainty (k = 1)', num: true }, { key: 'share', label: 'Share of beam energy', num: true }], rows: rows }));
       body.appendChild(h('p', { class: 'small dim', text: (W.pt ? 'With a point source the readings are weighted for distance, so shares of the beam energy are not shown. ' : '') + fmt.count(W.nPrim) + ' histories.' }));
     }
-    return { el: el, update: update, destroy() {} };
+    return me;
   };
   INSTR.ledger = function (bench) {
     const bar = h('div', { class: 'bench-ledger-bar', role: 'img', 'aria-label': 'Share of the beam energy deposited in each material' }), list = h('dl', { class: 'kv small' });
     bar.style.cssText = 'display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--well)';
-    const el = ux().panel('Where the energy went', [bar, list], { id: 'bench-ins-ledger', help: 'The energy of every source particle is accounted for: what each material absorbed, what left the bench, and, for protons, what went to neutrons and gammas that are not followed.' });
+    const me = { update: update, destroy() {} };
+    const el = me.el = ux().panel('Where the energy went', [bar, list], { id: 'bench-ins-ledger', help: 'The energy of every source particle is accounted for: what each material absorbed, what left the bench, and, for protons, what went to neutrons and gammas that are not followed.' });
     function update() {
       const L = bench.ledger();
+      me.lead = { label: L.length ? L[0].name : 'Energy absorbed', value: L.length && bench.W.nPrim > 3000 ? fmt.fix(100 * L[0].share, 1) : '–', unit: '%', sub: 'share of the beam energy' };
       BL.clear(bar); BL.clear(list);
       if (!L.length) { list.appendChild(h('dt', { text: 'Run the beam to fill this in.' })); return; }
       for (const p of L) {
@@ -263,11 +296,12 @@
         list.appendChild(h('dt', null, sw, p.name)); list.appendChild(h('dd', { text: fmt.fix(100 * p.share, 1) + '%' }));
       }
     }
-    return { el: el, update: update, destroy() {} };
+    return me;
   };
   INSTR.spectrum = function (bench) {
-    const box = h('div'), tiles = tileBox(), chart = new BL.Chart(box, { aspect: 0.5, maxH: 320, minH: 200 });
-    const el = ux().panel('Spectrum of photons reaching the collector', [box, tiles], { id: 'bench-ins-spectrum' });
+    const box = h('div'), tiles = tileBox(), chart = stageChart(bench, 'spectrum', 'Spectrum of photons', box, { aspect: 0.5, maxH: 320, minH: 200 });
+    const me = { update: update, destroy: () => chart.destroy() };
+    const el = me.el = ux().panel('Spectrum of photons reaching the collector', [box, chart.line, tiles], { id: 'bench-ins-spectrum' });
     function update() {
       const W = bench.W, regs = (bench.scene.spectrumRegions || [3]).filter(r => W.reg.indexOf(r) >= 0), cols = ['--s2', '--s1', '--s3'];
       const names = {}; for (const R of (bench.scene.regions || [])) names[R.id] = R.name;
@@ -277,34 +311,36 @@
         list.push(['mean' + r, 'Mean energy' + (regs.length > 1 ? ', ' + (names[r] || 'region ' + r) : ''), s.nPhoton > 50 ? fmt.fix(s.meanPhoton, 2) : '–', 'MeV', s.nPhoton > 0 ? fmt.count(s.nPhoton) + ' photons' : '']);
         return { name: names[r] || 'Photons', color: cols[k % 3], type: 'step', pts: s.photons.map(p => [p[0], p[1] / tot / bw]) };
       });
-      setTiles(tiles, 'bench-spectrum', list);
+      me.lead = setTiles(tiles, 'bench-spectrum', list);
       chart.set({ x: { label: 'Photon energy', name: 'energy', unit: 'MeV', min: 0 }, y: { label: 'Share of photons per MeV', min: 0 }, series: series, legendAlways: regs.length > 1, file: 'bench-spectrum', label: 'Photon spectrum', empty: 'Run the beam: photons reaching the collector are counted by energy.' });
     }
-    return { el: el, update: update, destroy: () => chart.destroy() };
+    return me;
   };
   INSTR.pulse = function (bench) {
-    const box = h('div'), tiles = tileBox(), chart = new BL.Chart(box, { aspect: 0.5, maxH: 300, minH: 200 });
-    const el = ux().panel('Energy left in the detector, particle by particle', [box, tiles], { id: 'bench-ins-pulse' });
+    const box = h('div'), tiles = tileBox(), chart = stageChart(bench, 'pulse', 'Energy left in the detector', box, { aspect: 0.5, maxH: 300, minH: 200 });
+    const me = { update: update, destroy: () => chart.destroy() };
+    const el = me.el = ux().panel('Energy left in the detector, particle by particle', [box, chart.line, tiles], { id: 'bench-ins-pulse' });
     function update() {
       const W = bench.W, r = bench.scene.pulseRegion || (W.reg.indexOf(2) >= 0 ? 2 : 1), n = B.NSPEC, pts = [];
       for (let i = 0; i < n; i++) pts.push([(i + 0.5) / n * W.specMax, W.spec[r * n + i]]);
       chart.set({ x: { label: 'Energy deposited', name: 'energy', unit: 'MeV', min: 0 }, y: { label: 'Counts, log scale', log: true, decades: 3 }, series: [{ name: 'Counts', color: '--s1', type: 'bars', pts: pts }], file: 'bench-pulse', label: 'Pulse-height spectrum' });
-      setTiles(tiles, 'bench-pulse', [['some', 'Left some energy', W.nPrim ? fmt.pct(W.hits[r] / W.nPrim) : '–', '', ''], ['all', 'Left all of it', W.nPrim ? fmt.pct(W.full[r] / W.nPrim) : '–', '', '']]);
+      me.lead = setTiles(tiles, 'bench-pulse', [['some', 'Left some energy', W.nPrim ? fmt.pct(W.hits[r] / W.nPrim) : '–', '', ''], ['all', 'Left all of it', W.nPrim ? fmt.pct(W.full[r] / W.nPrim) : '–', '', '']]);
     }
-    return { el: el, update: update, destroy: () => chart.destroy() };
+    return me;
   };
   INSTR.fluence = function (bench) {
-    const box = h('div'), tiles = tileBox(), chart = new BL.Chart(box, { aspect: 0.5, maxH: 300, minH: 200 });
-    const el = ux().panel('Electron fluence in the marked region', [box, tiles], { id: 'bench-ins-fluence', help: 'The electron fluence scored in the marked region, and the mean stopping-power ratio it gives: restricted is the Spencer-Attix form that cavity theory uses.' });
+    const box = h('div'), tiles = tileBox(), chart = stageChart(bench, 'fluence', 'Electron fluence', box, { aspect: 0.5, maxH: 300, minH: 200 });
+    const me = { update: update, destroy: () => chart.destroy() };
+    const el = me.el = ux().panel('Electron fluence in the marked region', [box, chart.line, tiles], { id: 'bench-ins-fluence', help: 'The electron fluence scored in the marked region, and the mean stopping-power ratio it gives: restricted is the Spencer-Attix form that cavity theory uses.' });
     function update() {
       const f = bench.fluence(), top = bench.W.specMax || 10;
       const pts = f.electrons.filter(p => p[0] >= 0.02 && p[0] <= top).map(p => [p[0], p[1] * p[0]]);
       chart.set({ x: { label: 'Electron energy', name: 'energy', unit: 'MeV', log: true, min: 0.02, max: top }, y: { label: 'Fluence per logarithmic interval', min: 0 }, series: [{ name: 'Electrons', color: '--s1', pts: pts, fill: true }], file: 'bench-fluence', label: 'Electron fluence spectrum' });
       const pair = bench.scene.sprPair || ['water', 'air'];
-      setTiles(tiles, 'bench-fluence', [['mean', 'Mean electron energy', f.nE > 0 ? fmt.fix(f.meanE, 2) : '–', 'MeV', ''], ['spr', 'Stopping-power ratio', f.nE > 0 ? fmt.fix(bench.stoppingRatio(pair[0], pair[1], false), 3) : '–', '', pair.join(' / ')],
+      me.lead = setTiles(tiles, 'bench-fluence', [['mean', 'Mean electron energy', f.nE > 0 ? fmt.fix(f.meanE, 2) : '–', 'MeV', ''], ['spr', 'Stopping-power ratio', f.nE > 0 ? fmt.fix(bench.stoppingRatio(pair[0], pair[1], false), 3) : '–', '', pair.join(' / ')],
         ['sprr', 'Restricted ratio', f.nE > 0 ? fmt.fix(bench.stoppingRatio(pair[0], pair[1], true), 3) : '–', '', 'cut-off ' + B.DCUT * 1000 + ' keV']]);
     }
-    return { el: el, update: update, destroy: () => chart.destroy() };
+    return me;
   };
   // The field measured at the exit plane of a head scene (the same numbers as the plane panel): { f, norm } or null until there are histories.
   BL.benchPlane = function (bench) {
@@ -317,8 +353,9 @@
     return f ? { f: f, pts: sm } : null;
   };
   INSTR.plane = function (bench) {
-    const box = h('div'), tiles = tileBox(), chart = new BL.Chart(box, { aspect: 0.5, maxH: 320, minH: 200 });
-    const el = ux().panel('Photon energy fluence across the exit plane', [box, tiles], { id: 'bench-ins-plane' });
+    const box = h('div'), tiles = tileBox(), chart = stageChart(bench, 'plane', 'Photon fluence at the exit', box, { aspect: 0.5, maxH: 320, minH: 200 });
+    const me = { update: update, destroy: () => chart.destroy() };
+    const el = me.el = ux().panel('Photon energy fluence across the exit plane', [box, chart.line, tiles], { id: 'bench-ins-plane' });
     function update() {
       const W = bench.W, nx = W.nx, pts = [];
       if (W.colE) for (let iy = 0; iy < W.ny; iy++) { let e = 0; for (let ix = 0; ix < nx; ix++) e += W.colE[iy * nx + ix]; pts.push([(iy + 0.5) * W.h, e]); }
@@ -330,15 +367,18 @@
       const sc = bench.scene, mag = sc.planeScale || 1, list = [['w', 'Field width', cm(f ? f.width : NaN, 1), 'cm', 'at the exit plane']];
       if (mag !== 1) list.push(['w100', 'Projected to 100 cm', cm(f ? f.width * mag : NaN, 1), 'cm', '']);
       list.push(['flat', 'Flatness', f ? fmt.fix(100 * f.flat, 1) : '–', '%', 'central 80%'], ['sym', 'Asymmetry', f ? fmt.fix(100 * f.sym, 1) : '–', '%', '']);
-      setTiles(tiles, 'bench-plane', list);
+      me.lead = setTiles(tiles, 'bench-plane', list);
     }
-    return { el: el, update: update, destroy: () => chart.destroy() };
+    return me;
   };
-  // Builds the instruments a scene asks for, keeps them updated, and returns a function that removes them.
-  BL.instruments = function (bench, box, list) {
-    const made = (list || []).filter(k => INSTR[k]).map(k => INSTR[k](bench));
+  // Builds the instruments a scene asks for, keeps them updated, and returns a function that removes them. onLead hears the scene's own number
+  // after every update: the first of its depth result, else of the first result that is not the energy account. One that has nothing to give (no
+  // region is painted) leaves the place to the next.
+  BL.instruments = function (bench, box, list, onLead) {
+    const keys = (list || []).filter(k => INSTR[k]), made = keys.map(k => INSTR[k](bench));
     for (const i of made) box.appendChild(i.el);
-    const refresh = () => { for (const i of made) i.update(); };
+    const main = made[Math.max(0, keys.indexOf('depth') >= 0 ? keys.indexOf('depth') : keys.findIndex(k => k !== 'ledger'))];
+    const refresh = () => { for (const i of made) i.update(); if (onLead && main) { const from = [main].concat(made).find(i => i.lead && !i.lead.none) || main; onLead(from.lead || null); } };
     const off = bench.on('update', refresh);
     refresh();
     return () => { off(); for (const i of made) { i.destroy(); i.el.remove(); } };
@@ -442,7 +482,7 @@
         const sw = h('span', { class: 'swatch' }); sw.style.background = bg;
         pal.appendChild(h('button', { type: 'button', id: id, 'aria-pressed': String(pressed), title: name + ', ' + small, on: { click: () => { pick(); render(); } } }, sw, h('span', { class: 'nm', text: name }), h('small', { text: small })));
       };
-      item('tool-erase', bench.tool.kind === 'erase', 'repeating-linear-gradient(45deg,#33415a 0 4px,#0a0f1a 4px 8px)', 'Erase', 'or right-drag', () => { bench.tool = { kind: 'erase' }; });
+      item('tool-erase', bench.tool.kind === 'erase', 'repeating-linear-gradient(45deg,#33415a 0 4px,#0a0f1a 4px 8px)', 'Erase', coarse() ? 'back to the background' : 'or right-drag', () => { bench.tool = { kind: 'erase' }; });
       for (const k of (sc.tools || ALL)) {
         const m = MATS[BL.ID[k]];
         const dens = !m.rho ? (m.ideal ? 'counts everything' : 'empty') : (m.rho >= 10 ? m.rho.toFixed(1) : m.rho < 0.01 ? m.rho.toFixed(4) : m.rho.toFixed(2)) + ' g/cm³';
@@ -463,7 +503,7 @@
         U.button({ id: 'btn-undo', label: 'Undo', icon: 'reset', size: 'small', onClick: () => bench.swapHistory(bench.undo, bench.redo) }),
         U.button({ id: 'btn-redo', label: 'Redo', size: 'small', onClick: () => bench.swapHistory(bench.redo, bench.undo) }),
         U.button({ id: 'btn-reset-bench', label: 'Put it back', kind: 'quiet', size: 'small', onClick: () => bench.resetScene() })));
-      sbox.appendChild(h('p', { class: 'small dim', text: 'Drag on the bench to build; right-drag erases. One grid square is 1 cm; one cell is ' + fmt.sig(bench.W.h * 10, 2) + ' mm. Ctrl+Z undoes.' }));
+      sbox.appendChild(h('p', { class: 'small dim', text: (coarse() ? 'Draw on the bench to build; choose Erase to rub out.' : 'Drag on the bench to build; right-drag erases.') + ' One grid square is 1 cm; one cell is ' + fmt.sig(bench.W.h * 10, 2) + (coarse() ? ' mm.' : ' mm. Ctrl+Z undoes.') }));
     }
     render();
     return bench.on('scene', render);
