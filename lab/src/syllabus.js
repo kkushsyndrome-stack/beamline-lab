@@ -710,7 +710,8 @@
       BL.setRole(r, all);
       BL.go('home');
       // the first time: a short tour of the shell, a simulator and its missions (re-opened from the help menu)
-      if (BL.ui && BL.ui.tour && !BL.store.get('tourDone', false)) setTimeout(() => { try { if (!BL.ui.tour.isOpen()) BL.ui.tour.start(); } catch (e) { console.error(e); } }, 450);
+      // it starts only while Home is still open: who has gone on to a lab is not brought back
+      if (BL.ui && BL.ui.tour && !BL.store.get('tourDone', false)) setTimeout(() => { try { if (!BL.ui.tour.isOpen() && !BL.store.get('tourDone', false) && BL.route().name === 'home') BL.ui.tour.start(); } catch (e) { console.error(e); } }, 450);
     };
   }
   function chooserRows() {

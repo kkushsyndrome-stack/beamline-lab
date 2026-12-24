@@ -22,6 +22,7 @@ The workbench
 - The Monte Carlo bench, the linac and the nine parts of MR physics are drawn anew for this frame. The linac shows the machine and its head side by side, with the ten stages from the pulse to the isocentre under them.
 - Where a window is too narrow for every tool, the rest goes into More. On a phone the pictures of a page are chosen from one switch or list, the controls open as a sheet, and the main key of the page stands in the bar at the foot.
 - Reset set-up puts the controls back. MR and PET offers none. Survey and field lab keeps your readings and runs. A "changed" mark shows from your first change and goes when nothing differs from the set-up.
+- The short tour after your first choice of a pathway starts only while Home is open. Before, it could take you back from a lab you had just opened.
 - The tests of Machine QA, the 31 experiments of the Detector lab and the four of the Chamber lab are set-ups with their own addresses.
 - `Ctrl+Enter` runs. Trace (`t`) reads a chart under a crosshair. Full window (`f`) fills the window with the stage. In the Water tank, Run scan becomes Stop while it runs.
 - Work done in two windows is kept. One window no longer wipes what another saved.

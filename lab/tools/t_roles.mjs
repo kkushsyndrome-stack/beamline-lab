@@ -197,6 +197,16 @@ ok(!!$('#top-due') && app.text('#top-due') === '2 due', 'the top bar shows a cou
 delete BL.plan; app.visit('home');
 ok(!$('#home-due'), 'without BL.plan nothing is shown');
 
+// ---- a pathway chosen for the first time opens the tour, but only while Home is still open
+for (const leave of [true, false]) {
+  if (BL.ui.tour.isOpen()) BL.ui.tour.end();
+  BL.setRole(null, false); BL.store.set('roleSkip', false); BL.store.set('tourDone', false); app.visit('home'); $('#role-pick-romp').click(); app.pump(2);
+  if (leave) app.visit('tank'); await app.sleep(700); app.pump(2);
+  if (leave) ok(!BL.ui.tour.isOpen() && BL.route().name === 'tank', 'a lab opened right after choosing a pathway stays open: the tour does not lead back to Home');
+  else ok(BL.ui.tour.isOpen(), 'a first choice of a pathway opens the tour when Home stays open');
+}
+if (BL.ui.tour.isOpen()) BL.ui.tour.end();
+
 // ---- the tour of every pathway ends on a lab whose main button runs something
 for (const [role, lab, label] of [['romp', 'tank', 'Run scan'], ['dimp', 'ct-water', 'Scan'], ['hp', 'hpfield-slab', 'Run Monte Carlo'], [null, 'tank', 'Run scan']]) {
   BL.setRole(role, !role); app.visit('home'); BL.ui.tour.start();
