@@ -117,7 +117,8 @@ mission('uncert-roc-flags', () => { app.visit('uncert-roc'); app.input('#un-rc-t
   const iH = kids.indexOf(head), iT = head && head.contains(tabs) ? (hAll.length === 2 && hAll[0].tagName === 'H1' ? iH + 1 : -1) : kids.indexOf(tabs);
   ok(iH >= 0 && iT > iH, 'hpfield: the page head comes before the page tabs', 'head ' + iH + ', tabs ' + iT);
   app.visit('hpdose-motc');
-  const w2 = BL.$('hpdose-decay'), k2 = Array.from(w2.children), j = k2.indexOf(BL.$('hpdose-tabs')), jh = k2.findIndex(k => /wb-head/.test(k.getAttribute('class') || ''));
+  const w2 = BL.$('hpdose-decay'), k2 = Array.from(w2.children), head2 = k2.find(k => /wb-head/.test(k.getAttribute('class') || '')), tabs2 = BL.$('hpdose-tabs'), hAll2 = head2 ? Array.from(head2.querySelectorAll('h1, #hpdose-tabs')) : [];
+  const jh = k2.indexOf(head2), j = head2 && head2.contains(tabs2) ? (hAll2.length === 2 && hAll2[0].tagName === 'H1' ? jh + 1 : -1) : k2.indexOf(tabs2);
   ok(jh >= 0 && j > jh, 'hpdose: the page head comes before the page tabs', 'head ' + jh + ', tabs ' + j);
   app.click('#hpdose-tabs-emerg'); ok(!!BL.$('hpdose-em') && !!BL.$('hpdose-tabs'), 'hpdose: the tabs follow the page to another tab');
   // BL.ui.tabs is a tab list while its panel is in the page, else a group of pressed buttons; the row is the kit's either way

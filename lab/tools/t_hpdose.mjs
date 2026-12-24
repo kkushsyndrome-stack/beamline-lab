@@ -1,10 +1,45 @@
 // Tests of the health physics page "Dose assessment and emergencies": node tools/t_hpdose.mjs
-import { boot } from './dom.mjs';
+import { existsSync } from 'node:fs'; import { join } from 'node:path';
+import { boot } from './dom.mjs'; import { lab } from './files.mjs';
+let bad = 0;
+const check = (name, ok, info) => { console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (info ? '   ' + info : '')); if (!ok) bad++; };
+
+// ---- 0. in a real browser on the built page, first, because the harness replaces globals the browser needs: where a page opens, what the dock shows, what Back and the tabs keep
+if (!process.argv.includes('--no-browser')) {
+  const page = join(lab, 'beamline-lab.html');
+  let B = null; try { const b = await import('./browser.mjs'); if (b.findBrowser() && existsSync(page)) B = b; } catch (e) { /* no browser module */ }
+  if (!B) console.log('skip  the browser part: no Edge or Chrome, or no built page');
+  else {
+    const S = await B.launch({ width: 1440, height: 900, dpr: 1 });
+    try {
+      const J = async x => JSON.parse(await S.eval(`(async () => JSON.stringify(await (async () => { ${x} })()))()`)), go = async r => { await S.eval(`location.hash = '${r}'`); await S.wait(1500); };
+      await S.open(page, 'hpdose-motc'); await S.wait(2500);
+      const o = await J(`const g = Array.from(document.querySelectorAll('.wb-rail .ui-group')).filter(e => !e.hidden).map(e => [e.querySelector('.ui-group-title').textContent.trim(), !e.classList.contains('is-closed') && (e.tagName !== 'DETAILS' || e.open)]); return { y: scrollY, g, rail: document.querySelector('.wb-rail-body').scrollHeight, n: document.querySelectorAll('#hpdose-d-n-field').length, c: document.querySelectorAll('#hpdose-d-count-field').length };`);
+      check('browser: a fresh load of hpdose-motc stays at the top of the page', o.y === 0, 'scrollY ' + o.y);
+      check('browser: the dock opens with its first group open and the later ones closed', o.g.length === 3 && o.g[0][1] === true && o.g.slice(1).every(x => x[1] === false), JSON.stringify(o.g) + ', ' + o.rail + ' px');
+      check('browser: one hpdose-d-n-field and one hpdose-d-count-field', o.n === 1 && o.c === 1, o.n + ' ' + o.c);
+      // the trainee's own half-life stands after another page of the lab, after Back, and goes with Reset set-up only
+      const set = await J(`BL.calmL2.reveal('hpdose-d-hl0', { scroll: false }); document.getElementById('hpdose-d-hl0').focus(); const n0 = history.length, e = document.getElementById('hpdose-d-hl0'); e.value = '9'; e.dispatchEvent(new Event('change', { bubbles: true })); document.getElementById('hpdose-tabs-decay').focus(); document.getElementById('hpdose-tabs-internal').click(); await new Promise(r => setTimeout(r, 400)); const at = location.hash, title = document.title, n1 = history.length, f = document.activeElement && document.activeElement.id; document.getElementById('hpdose-tabs-decay').click(); await new Promise(r => setTimeout(r, 400)); return { at, title, n: n1 - n0, f, back: location.hash, hl: BL.hpdose.state.decay.hl[0][0], shown: document.getElementById('hpdose-d-hl0').value };`);
+      check('browser: a page tab writes its address with no new history entry, names the page in the title and keeps the focus', set.at === '#hpdose-internal' && set.n === 0 && /^Internal dosimetry/.test(set.title) && set.f === 'hpdose-tabs-internal', JSON.stringify(set));
+      check('browser: a tab goes back to the set-up left there, with the trainee\'s value', set.back === '#hpdose-motc' && set.hl === 9 && set.shown === '9', set.back + ' ' + set.hl);
+      await go('hpdose-tcs'); await S.eval('history.back()'); await S.wait(1500);
+      const b = await J(`return { at: location.hash, hl: BL.hpdose.state.decay.hl[0][0] };`);
+      check('browser: Back keeps the trainee\'s value', b.at === '#hpdose-motc' && b.hl === 9, b.at + ' ' + b.hl);
+      await go('hpdose-srsec'); await go('hpdose-motc');
+      const f = await J(`return { hl: BL.hpdose.state.decay.hl[0][0] };`);
+      check('browser: a set-up picked again puts its own values back', f.hl === 2.7479, String(f.hl));
+      // the responder is placed from the keyboard, with the focus on the picture
+      await go('hpdose-eloss');
+      const k = await J(`const c = document.getElementById('hpdose-e-canvas'); c.focus(); const st = BL.hpdose.state.emerg, a = [st.px, st.py]; for (const o of [{ key: 'ArrowRight' }, { key: 'ArrowUp', shiftKey: true }]) c.dispatchEvent(new KeyboardEvent('keydown', Object.assign({ bubbles: true, cancelable: true }, o))); await new Promise(r => setTimeout(r, 200)); return { a, b: [st.px, st.py], box: document.getElementById('hpdose-e-px').value, say: document.getElementById('hpdose-e-canvas-state').textContent, tab: c.tabIndex };`);
+      check('browser: the arrow keys move the responder (Shift: 10 m), and the picture says where', k.b[0] === k.a[0] + 1 && k.b[1] === k.a[1] + 10 && +k.box === k.b[0] && k.tab === 0 && /^Responder at x -19 m, y 18 m/.test(k.say), k.say.slice(0, 90));
+      check('browser: no error on these pages', S.errors().length === 0, S.errors().slice(0, 2).join(' | '));
+    } finally { await S.close(); }
+  }
+}
+
 const app = boot({ mods: ['mods/hpdose.js'], content: 'all' });
 if (app.errors.length) { console.log(app.errors); process.exit(1); }
 const BL = app.BL, H = BL.hpdose;
-let bad = 0;
-const check = (name, ok, info) => { console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (info ? '   ' + info : '')); if (!ok) bad++; };
 const near = (a, b, rel) => Math.abs(a - b) <= rel * Math.max(Math.abs(a), Math.abs(b), 1e-300);
 const T = id => app.text(id);
 const num = s => { const m = String(s).match(/[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?/); return m ? parseFloat(m[0]) : NaN; };
@@ -136,6 +171,8 @@ const DAY = 86400, HOUR = 3600;
   }
   check('all 22 presets open without an error', app.errors.length === 0, app.errors.slice(0, 2).join(' | '));
   app.visit('hpdose-motc');
+  check('decay tab: the time of the peak is kept back until it is predicted or asked for', T('#hpdose-d-tile-tmax-value') === '–' && /predict it below/.test(T('#hpdose-d-tile-tmax')), T('#hpdose-d-tile-tmax'));
+  if (BL.$('hpdose-pred-tmax-skip')) app.click('#hpdose-pred-tmax-skip');
   check('decay tab: tiles show the transient type, 0.95 d to the maximum and ratio 0.964', /Transient/.test(T('#hpdose-d-tile-kind')) && near(tileNum('hpdose-d-tile-tmax'), 0.952, 0.005) && near(tileNum('hpdose-d-tile-lim'), 0.964, 0.002), T('#hpdose-d-tile-tmax'));
   app.click('#hpdose-d-mode-gen'); app.pump(2);
   check('decay tab: switching to the generator mode shows two elution tiles and the elution table', near(tileNum('hpdose-d-tile-e1'), 0.85 * 0.9638, 0.02) || tileNum('hpdose-d-tile-e1') > 0, T('#hpdose-d-tile-e1'));
@@ -228,5 +265,133 @@ const DAY = 86400, HOUR = 3600;
   app.visit('hpdose-tir'); const viaTile3 = tileNum('hpdose-t-tile-ti');
   check('the tiles show the numbers the tutorials ask for', within(ask('hpdoselost', 0, 0), viaTile) && within(ask('hpdoseint', 0, 0), viaTile2) && within(ask('hpdosetrans', 2, 1), viaTile3), viaTile + ' ' + viaTile2 + ' ' + viaTile3);
 }
+// ---- 8. the frame: one head, the page tabs in it, every set-up in the switcher, one of each id
+{
+  const all = (root, sel) => Array.from(root.querySelectorAll(sel)), twice = [];
+  for (const p of BL.PRESETS.hpdose) {
+    app.visit('hpdose-' + p.id); app.pump(2);
+    const ids = all(BL.$('view'), '[id]').map(e => e.id), d = ids.filter((x, i) => ids.indexOf(x) !== i); if (d.length) twice.push(p.id + ': ' + d.join(' '));
+  }
+  check('no id occurs twice on any of the 22 set-ups (one hpdose-d-n-field, one hpdose-d-count-field)', twice.length === 0, twice.slice(0, 3).join(' | '));
+  check('frame: the h1 is the name of the section on every page', ['motc', 'iinhal', 'tcs', 'eloss'].every(a => { app.visit('hpdose-' + a); const h1 = all(BL.$('view'), 'h1'); return h1.length === 1 && h1[0].textContent === 'Dose assessment and emergencies'; }));
+  app.visit('hpdose-motc');
+  const wb = BL.$('hpdose-decay'), tabs = BL.$('hpdose-tabs');
+  check('frame: the page tabs stand in the head, in its topic row', !!wb && !!tabs && !!tabs.closest('.wb-topics') && !!tabs.closest('.wb-head'));
+  app.click('#hpdose-decay-presets-open');
+  const g = all(BL.$('hpdose-decay-setup-list') || BL.$('view'), '.setup-g').map(e => all(e, '.setup-opt').length);
+  check('switcher: all 22 set-ups, in the four pages\' groups', g.join(' ') === '6 5 5 6', g.join(' '));
+  app.visit('hpdose-tcs'); const nuc0 = BL.$('hpdose-t-nuc'); app.click('#hpdose-t-ex-load'); app.pump(2);
+  const c1 = H.transportCase(H.state.transport.seed);
+  check('transport tab: "Load this case" sets the controls in place', BL.$('hpdose-t-nuc') === nuc0 && H.state.transport.act === c1.act && H.state.transport.nuc === c1.nuc && BL.$('hpdose-t-nuc').value === c1.nuc && near(tileNum('hpdose-t-tile-ti'), H.transportAnswer(c1, true, H.CONV).TI, 0.01));
+}
+
+// ---- 9. what a review found: units in capitals, the trainee's own data, a finger on the map, predictions and answers that stay
+{
+  const all = (root, sel) => Array.from(root.querySelectorAll(sel)), view = () => BL.$('view');
+  const T = q => (view().querySelector(q) ? app.text(q) : ''), say = () => T('.wb-statusline .txt'), press = q => { if (view().querySelector(q)) app.click(q); };       // what is not there reads as nothing
+  // a history with entries, as a browser keeps one: a set-up is put in place once for each entry
+  const G = globalThis, L = [{ s: null, h: G.location.hash }]; let at0 = 0;
+  const hash = u => (/#.*$/.exec(u || '') || [L[at0].h])[0];
+  Object.defineProperty(G, 'history', { configurable: true, writable: true, value: { scrollRestoration: 'auto', get state() { return L[at0].s; }, get length() { return L.length; }, forward() {},
+    pushState(st, t, u) { const h = hash(u); L.length = at0 + 1; L.push({ s: st, h: h }); at0++; }, replaceState(st, t, u) { L[at0] = { s: st, h: hash(u) }; G.location._hash = L[at0].h; }, back() { if (at0) { at0--; G.location.hash = L[at0].h; } } } });
+  const visit = r => { if (G.location.hash !== '#' + r) { L.length = at0 + 1; L.push({ s: null, h: '#' + r }); at0++; } app.visit(r); }, back = () => { G.history.back(); app.pump(3); };
+  const sets = new Map(), set0 = BL.Chart.prototype.set; BL.Chart.prototype.set = function (sp) { sets.set(sp.label || (sp.y && sp.y.label), sp); return set0.call(this, sp); };
+  const UNIT = /\((?:[mµn]?Sv(?:\/h)?|GBq|MBq|Bq|cm|m|min|h|d|sd)\)|[A-Z][a-z]?-\d+m?\b|\b[\d.]+ (?:[mµn]?Sv(?:\/h)?|cm|m)\b/g, loose = [];
+  const outside = html => html.replace(/<span[^>]*class="sym"[^>]*>[^<]*<\/span>/g, '').replace(/<[^>]*>/g, ' ');
+  for (const p of BL.PRESETS.hpdose) {
+    visit('hpdose-' + p.id); app.pump(3);
+    for (const e of all(view(), 'thead th').concat(all(view(), '.wb-strip .ui-tile-label'))) { const m = outside(e.innerHTML).match(UNIT); if (m) loose.push(p.id + ': ' + m.join(' ')); }
+  }
+  check('every unit and nuclide in a column head or a strip label keeps its case (22 set-ups)', loose.length === 0, loose.length + ' ' + loose.slice(0, 3).join(' | '));
+
+  // own readings, the sample and the nuclide
+  const until = f => app.until(() => { try { return !!f(); } catch (e) { return false; } }, 3000), rd = () => H.live.emerg.readings();
+  const mine = n => ({ name: 'mine', map: { x: { values: [10, 20, 30, 10, 20, 30].slice(0, n) }, y: { values: [5, 5, 5, -8, -8, -8].slice(0, n) }, v: { values: [0.2, 0.1, 0.05, 0.3, 0.1, 0.04].slice(0, n) } } });
+  BL.importer.forget('hpdose-fit');
+  visit('hpdose-eloc'); await until(() => H.live.emerg.fit());
+  const ns = rd().length;
+  check('locate: the status line names the fitted source and whose contours these are', /^Fitted source at x [\d.]+ m, y .*The contours belong to the source in Set up/.test(say()), say());
+  check('locate: its panel comes first on its own set-up', all(view(), '.ui-panel').map(e => e.id).filter(x => /^hpdose-e-p/.test(x))[0] === 'hpdose-e-p-fit');
+  check('locate: the sample is not kept as the trainee\'s own data', !BL.importer.mem['hpdose-fit']);
+  visit('hpdose-eloss'); app.pump(3);
+  check('locate: the sample does not show on the other set-ups of the page', !rd());
+  visit('hpdose-eloc'); await until(() => rd());
+  app.click('#hpdose-tabs-decay'); app.pump(2); app.click('#hpdose-tabs-emerg'); await until(() => rd());
+  check('locate: the untouched sample is there again after another tab', !!rd() && rd().length === ns);
+  H.useReadings(mine(6)); app.input('#hpdose-e-fnuc', 'Co-60'); app.pump(2);
+  app.click('#hpdose-tabs-decay'); app.pump(2); app.click('#hpdose-tabs-emerg'); await app.until(() => false, 60);
+  check('locate: own readings and the nuclide chosen stand after another tab', rd() && rd().length === 6 && H.state.emerg.fit.nuc === 'Co-60', (rd() || []).length + ' readings, ' + H.state.emerg.fit.nuc);
+  visit('hpdose-tcs'); app.pump(2); back(); await app.until(() => false, 60);
+  check('locate: they stand after Back as well', G.location.hash === '#hpdose-eloc' && rd() && rd().length === 6 && H.state.emerg.fit.nuc === 'Co-60', G.location.hash + ' ' + (rd() || []).length + ' ' + H.state.emerg.fit.nuc);
+  visit('hpdose-eloss'); app.pump(3); visit('hpdose-eloc'); await until(() => rd());
+  press('#hpdose-e-unload'); app.pump(2);
+  check('locate: the sample taken away brings the trainee\'s own readings back', !!BL.importer.mem['hpdose-fit'] && rd() && rd().length === 6, String(rd() && rd().length));
+  BL.importer.forget('hpdose-fit');
+
+  // a finger that scrolls does not move the responder; a tap does; the mouse still drags
+  visit('hpdose-eloss'); app.pump(2);
+  const P = H.live.emerg.point, S = H.state.emerg, at = () => S.px + ' ' + S.py, a0 = at(), touch = t => ({ pointerType: 'touch', type: t });
+  if (P) { P('down', [5, 5], touch('pointerdown'), [100, 100]); P('move', [5, 20], touch('pointermove'), [100, 140]); P('up', [5, 20], touch('pointercancel'), [100, 140]); }
+  const a1 = at(); if (P) { P('down', [5, 5], touch('pointerdown'), [100, 100]); P('up', [5, 5], touch('pointerup'), [102, 101]); }
+  const a2 = at(); if (P) { P('down', [9, 9], { pointerType: 'mouse', type: 'pointerdown' }, [1, 1]); P('move', [12, 9], { pointerType: 'mouse', type: 'pointermove' }, [50, 1]); }
+  check('map: a scrolling finger leaves the responder, a tap places it, the mouse drags it', !!P && a1 === a0 && a2 === '5 5' && at() === '12 9', [a0, a1, a2, at()].join(' | '));
+  const g = 50 / H.makeRate(Object.assign({}, S, { shield: { on: false }, wall: { on: false } }))(12, 9) * 60;
+  check('map: the lead tile is guidance over dose rate, in minutes', near(tileNum('hpdose-e-tile-stay'), g, 0.01), T('#hpdose-e-tile-stay'));
+  app.input('#hpdose-e-px', '-900'); app.pump(2);
+  check('map: a very long stay is said in days too', /about [\d.]+ days; guidance 50 mSv/.test(T('#hpdose-e-tile-stay')), T('#hpdose-e-tile-stay'));
+  const sx = (sets.get('Time to reach the dose guidance against distance from the source') || {}).x || {};
+  check('stay time: the axis names its unit', /\(m\)$/.test(sx.label || ''), sx.label);
+
+  // the prediction of the peak
+  const CH = 'Activity or atoms of each member of the chain against time', diamond = () => (sets.get(CH).series || []).find(q => q.prediction);
+  visit('hpdose-srsec'); visit('hpdose-motc'); app.pump(2);
+  const inp = all(BL.$('hpdose-pred-tmax-card'), 'input')[0]; inp.id = inp.id || 'hpdose-pred-tmax-input'; app.input('#' + inp.id, '30'); app.click('#hpdose-pred-tmax-check'); app.pump(2);
+  const d = diamond(), y = H.chainState([H.halfSec('Mo-99'), H.halfSec('Tc-99m')], [0.876], [H.state.decay.a0[0] * 1e9, 0], 30 * HOUR).A[1] / 1e9;
+  check('prediction: the diamond stands on the daughter\'s curve at the time guessed', !!d && near(d.pts[0][1], y, 0.01), d ? d.pts[0].join(' ') + ' against ' + y.toFixed(4) : 'none');
+  app.click('#hpdose-tabs-internal'); app.pump(2); app.click('#hpdose-tabs-decay'); app.pump(2);
+  check('prediction: it stays after another tab', !!diamond());
+  app.input('#hpdose-d-hl0', '9'); app.pump(2);
+  check('prediction: it goes when the half-life changes', !diamond());
+  const m = sets.get('Activity ratio of the first daughter to the parent against time'), q = m && m.series[0].pts[40], hs = [H.state.decay.hl[0][0] * DAY, H.halfSec('Tc-99m')];
+  const scale = { h: HOUR, d: DAY, min: 60, s: 1 }[m && m.x.unit] || DAY, e = q && H.chainState(hs, [0.876], [1, 0], q[0] * scale).A;
+  check('ratio chart: a point is the ratio of the two activities', !!q && near(q[1], e[1] / e[0], 0.01), q ? q.join(' ') : 'none');
+
+  // the exercise
+  visit('hpdose-tex'); app.pump(2);
+  check('exercise: its panel comes first and the number starts empty', all(view(), '.ui-panel').map(x => x.id).filter(x => /^hpdose-t-p/.test(x))[0] === 'hpdose-t-p-ex' && BL.$('hpdose-t-ex-ti').value === '', BL.$('hpdose-t-ex-ti').value);
+  app.click('#hpdose-t-ex-lab-WHITE-I'); app.click('#hpdose-t-ex-check'); app.pump(1);
+  const f1 = T('#hpdose-t-ex-fb');
+  check('exercise: a question left open is said so and not answered', (f1.match(/no answer given/g) || []).length === 3 && !/The transport index is/.test(f1), f1.slice(0, 90));
+  app.input('#hpdose-t-ex-ti', '3.3'); app.click('#hpdose-tabs-decay'); app.pump(2); app.click('#hpdose-tabs-transport'); app.pump(2);
+  check('exercise: the answers and their marks stand after another tab', BL.$('hpdose-t-ex-ti').value === '3.3' && T('#hpdose-t-ex-fb').length > 0, BL.$('hpdose-t-ex-ti').value);
+  app.click('#hpdose-t-ex-load'); app.pump(2);
+  check('exercise: a loaded case says so beside its button', /^Loaded\. Dose rate at 1 m: /.test(T('#hpdose-t-ex-in-text') || ''));
+  visit('hpdose-tcs'); app.input('#hpdose-t-cm', '30'); app.pump(2);
+  check('transport: a shield thicker than its box is said to be impossible', /The shield does not fit/.test(T('#hpdose-t-p-req')));
+  const PR = BL.PRESETS.hpdose.find(p => p.id === 'tco');
+  check('transport: the Co-60 set-up is named after the shield it has', /lead/.test(PR.title) && !/steel/.test(PR.title), PR.title);
+
+  // a series of one's own, and the groups a set-up is about
+  visit('hpdose-ibio'); app.pump(2);
+  BL.importer.parse(H.sampleBio(), ['table']).then(r => { r.map = { t: { values: r.rows.map(z => z[0]) }, y: { values: r.rows.map(z => z[1]) } }; H.useBioassay(r); });
+  await until(() => H.live.internal.ownFit()); const I0 = H.live.internal.ownFit().I;
+  app.click('#hpdose-tabs-decay'); app.pump(2); app.click('#hpdose-tabs-internal'); app.pump(2);
+  const of = H.live.internal.ownFit(); check('own series: the same intake is fitted after another tab', !!of && of.I === I0, of ? of.I.toPrecision(6) : 'none');
+  BL.importer.forget('hpdose-bio');
+  const open = id => { visit('hpdose-' + id); app.pump(2); return all(view(), '.wb-rail .ui-group').filter(x => x.localName !== 'details' || x.open).map(x => all(x, '.ui-group-title')[0].textContent); };
+  const want = { ibio: 'A bioassay result', motcgen: 'Generator', ereact: 'Responder', epublic: 'Public' }, got = Object.keys(want).map(k => open(k)[0]);
+  check('set-up: a set-up about one group opens with that group', Object.keys(want).every((k, i) => got[i] === want[k]), got.join(' | '));
+  // after the page is left nothing of it draws or listens
+  visit('about'); app.pump(2);
+  const made = new Set(), gone = new Set(), del0 = BL.Chart.prototype.destroy, on0 = BL.onTheme; let subs = 0;
+  BL.Chart.prototype.set = function (sp) { made.add(this); return set0.call(this, sp); }; BL.Chart.prototype.destroy = function () { gone.add(this); return del0.apply(this, arguments); };
+  BL.onTheme = f => { const off = on0(f); let on = true; subs++; return () => { if (on) { on = false; subs--; } return off(); }; };
+  visit('hpdose-eloss'); app.pump(2); app.click('#hpdose-tabs-decay'); app.pump(2); const during = subs; visit('about'); app.pump(2);
+  check('leaving: every chart is destroyed and every listener to the colours has ended', made.size >= 3 && Array.from(made).every(c => gone.has(c)) && subs === 0 && during > 0, made.size + ' charts, ' + gone.size + ' destroyed, ' + during + ' then ' + subs + ' listeners');
+  BL.Chart.prototype.set = set0; BL.Chart.prototype.destroy = del0; BL.onTheme = on0;
+  visit('about');
+  check('no error in all of this', app.errors.length === 0, app.errors.slice(0, 2).join(' | '));
+}
+
 console.log(bad ? bad + ' check(s) FAILED' : 'all checks passed');
 process.exit(bad ? 1 : 0);
