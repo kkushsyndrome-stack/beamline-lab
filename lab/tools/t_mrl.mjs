@@ -51,7 +51,7 @@ if (run('page')) {
     const view = app.document.getElementById('view');
     check('page #' + r + ' opens and has content', ok && app.errors.length === before && app.consoleErrors.length === cb && view.childNodes.length > 0);
   }
-  check('presets registered', (BL.PRESETS.mrl || []).length === 9);
+  check('presets registered', (BL.PRESETS.mrl || []).length === 11 && ['gyro', 'ere', 'cavity', 'lung', 'opposed', 'profile', 'streaming', 'chamber', 'distortion', 'inline', 'qa'].every(p => BL.PRESETS.mrl.some(q => q.id === p)));
   app.visit('mrl-gyro');
   app.input('#mrl-T', '1');
   app.click('#mrl-B button[data-v="1.5"]');
@@ -61,6 +61,21 @@ if (run('page')) {
   app.visit('mrl-distortion');
   app.input('#mrl-d-B', '5.25'); app.input('#mrl-d-G', '5');
   check('distortion page shows 1.05 mm', /1\.05/.test(app.text('#mrl-dist-out')));
+  // ---- the name of the set-up, the mark and "Reset set-up" when values are kept: with a history that keeps the state of its entries, as in a browser (a new entry has none)
+  { const real = globalThis.history; const H = { pushState() { H.state = null; }, replaceState(s) { if (s && s.bl !== undefined) H.state = s; }, back() {}, forward() {}, state: null, length: 1 };
+    Object.defineProperty(globalThis, 'history', { value: H, configurable: true, writable: true });
+    const $ = id => app.document.getElementById(id), val = id => { const e = $(id); return e ? e.value : 'absent'; }, rest = async () => { for (let i = 0; i < 12; i++) { app.pump(8); await new Promise(r => setTimeout(r, 15)); } };
+    const go = async r => { H.state = null; app.visit(r); await rest(); }, tab = async id => { H.state = null; app.click('#' + id); await rest(); };
+    const buttons = () => Array.from(app.document.querySelectorAll('#view button')), named = () => buttons().map(b => b.getAttribute('aria-label') || '').find(t => /^Set-up: /.test(t)) || '';
+    const reset = async () => { const b = buttons().find(x => /Reset set-up/.test(x.textContent || '')); if (!b || b.hidden) return false; b.click(); await rest(); return true; };
+    const T = id => { const b = app.document.querySelector('#' + id + ' [aria-checked="true"]'); return b ? b.getAttribute('data-v') : ''; };
+    await go('mrl-chamber'); app.click('#mrl-ch-b [data-v="3"]'); await rest(); await tab('mrl-tab-gyro'); await tab('mrl-tab-chamber');
+    check('mrl-chamber: opened by its page name it keeps the field and claims no set-up', T('mrl-ch-b') === '3' && named() === '', T('mrl-ch-b') + ' ' + named());
+    await go('mrl'); check('#mrl: the bare address does the same', T('mrl-ch-b') === '3' && named() === '', T('mrl-ch-b') + ' ' + named());
+    await go('mrl-chamber'); check('mrl-chamber: the list or a link starts it afresh', T('mrl-ch-b') === '1.5' && /chamber/.test(named()), T('mrl-ch-b') + ' ' + named());
+    await go('mrl-lung'); app.click('#mrl-ere-b [data-v="3"]'); await rest(); await go('mrl-cavity'); await tab('mrl-tab-gyro'); await tab('mrl-tab-ere');
+    check('mrl-cavity: a field left on another experiment does not take its name', /cavity/.test(named()), named());
+    Object.defineProperty(globalThis, 'history', { value: real, configurable: true, writable: true }); }
   app.visit('mrl-chamber'); app.visit('mrl');
   app.visit('mrl-ere');
   // the run buttons: tiny runs through the page's own runner, to see that every tab fills in
@@ -69,11 +84,12 @@ if (run('page')) {
     ['mrl-profile', '#mrl-prof-run', '#mrl-prof-status', 'profile'], ['mrl-streaming', '#mrl-str-run', '#mrl-str-status', 'streaming'], ['mrl-chamber', '#mrl-ch-run', '#mrl-ch-status', 'chamber'], ['mrl-chamber', '#mrl-gap-run', '#mrl-gap-status', 'air gap']];
   for (const r of runs) {
     app.visit(r[0]); app.click(r[1]);
-    const ok = await app.until(() => /Done/.test(app.text(r[2])), 120000);
+    const ok = await app.until(() => /histories per run/.test(app.text(r[2])), 120000), end = app.text(r[2]);
+    if (r[0] === 'mrl-ere' || r[0] === 'mrl-streaming') check('the end of the run gives the result with its uncertainty, and no word twice', /: [\d.]+ ± [\d.]+%?\.$/.test(end) && !/Done/.test(end), end);
     check('run on page ' + r[0] + ' (' + r[3] + ') finishes and fills in', ok && app.errors.length === 0 && app.consoleErrors.length === 0, app.text(r[2]));
   }
   app.visit('mrl-profile'); app.click('#mrl-ker-run');
-  check('kernel run finishes', await app.until(() => /Done/.test(app.text('#mrl-ker-status')), 120000));
+  check('kernel run finishes', await app.until(() => /histories per run/.test(app.text('#mrl-ker-status')), 120000));
   M.nOverride = 0;
   app.visit('mrl-ere'); app.click('#mrl-ere-run'); app.visit('mrl-gyro');
   check('leaving a page in the middle of a run leaves nothing running', !BL.sim.cur);

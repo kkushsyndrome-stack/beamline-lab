@@ -30,6 +30,19 @@ app.input('#mrl-T', '1');
 ok('tile shows the radius', /3\.16/.test(app.text('#mrl-tile-r')), app.text('#mrl-tile-r'));
 ok('stage canvas present', !!app.document.getElementById('mrl-orbit'));
 for (const r of ['mrl-gyro', 'mrl-ere', 'mrl-profile', 'mrl-chamber', 'mrl-distortion', 'mrl']) { app.visit(r); app.pump(3); }
+// the page on the workbench: every set-up has its picture on the stage, one main button at most, a line under every number of the strip
+for (const p of BL.PRESETS.mrl.map(q => q.id)) {
+  app.visit('mrl-' + p); app.pump(3);
+  const v = app.document.getElementById('view'), q = s => Array.from(v.querySelectorAll(s)), tiles = q('.wb-tiles .ui-tile');
+  ok('mrl-' + p + ': the stage holds a picture', q('.wb-stage canvas').length > 0);
+  ok('mrl-' + p + ': at most one main button in the toolbar and none in the dock', q('.wb-toolbar .btn.primary').filter(b => !b.closest('.wb-panels')).length <= 1 && q('.wb-rail .btn.primary').length === 0);
+  ok('mrl-' + p + ': every number of the strip has its line', tiles.length > 0 && tiles.every(t => { const s = t.querySelector('.ui-tile-sub'); return s && s.textContent.trim().length > 0; }), tiles.map(t => (t.querySelector('.ui-tile-sub') || { textContent: '-' }).textContent).join(' | '));
+  ok('mrl-' + p + ': the page named in the row is the page shown', q('#mrl-tab button').filter(b => b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-selected') === 'true').length === 1);
+}
+app.visit('mrl-distortion'); app.input('#mrl-d-B', '7'); app.click('#mrl-tab-qa'); app.pump(3); app.click('#mrl-tab-mr'); app.pump(3);
+ok('a page named in the row opens with the values left there', +app.document.getElementById('mrl-d-B').value === 7, app.document.getElementById('mrl-d-B').value);
+app.visit('mrl-distortion'); ok('a link opens the page with its starting values', +app.document.getElementById('mrl-d-B').value === 3, app.document.getElementById('mrl-d-B').value);
+app.visit('mrl-nothing'); ok('a set-up that does not exist opens the page and says so', !!app.document.getElementById('unknown-arg') && !!app.document.getElementById('mrl-tab'));
 ok('no errors while visiting', app.errors.length === 0 && app.consoleErrors.length === 0);
 console.log(bad ? 'FAILED: ' + bad : 'all checks passed');
 process.exit(bad ? 1 : 0);

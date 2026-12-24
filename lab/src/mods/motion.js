@@ -429,43 +429,38 @@
     done(id, o) { try { if (BL.missions && BL.missions.complete) BL.missions.complete(id, o || {}); } catch (e) { /* ignore */ } },
     prog(id, f, note) { try { if (BL.missions && BL.missions.progress) BL.missions.progress(id, f, note); } catch (e) { /* ignore */ } },
     step(id, i) { try { if (BL.missions && BL.missions.step) BL.missions.step(id, i); } catch (e) { /* ignore */ } },
-    // a prediction card: the trainee types a number, presses the button and sees the live value; after(v, actual) records it
+    // a prediction: the trainee types a number and locks it in; the value the page has computed is then shown at once, and
+    // after(v, actual) records it
     predict(o, actual, after) {
-      if (!BL.ui || !BL.ui.predict) return null;
       let p = null;
-      try { p = BL.ui.predict(o); } catch (e) { return null; }
+      try { p = U.predict(Object.assign({}, o, { onReveal: r => { if (r && r.predicted !== null && r.predicted !== undefined && after) after(r.predicted, r.actual); } })); } catch (e) { return null; }
       if (!p || !p.el) return null;
-      const btn = U.button({ id: o.id + '-check', label: 'Check my prediction', kind: 'primary', size: 'small', onClick: () => {
-        const a = actual();
-        if (!isFinite(a)) return;
-        let r = null;
-        try { r = p.reveal(a); } catch (e) { /* the card still shows the number */ }
-        if (!r || r.predicted === null || r.predicted === undefined) { BL.toast('Type your prediction first.'); return; }   // reveal takes a typed number as the prediction
-        if (after) after(r.predicted, a);
-      } });
-      return h('div', { class: 'stack', id: o.id + '-card' }, p.el, btn);
+      const show = () => { if (p.state() !== 'locked') return; const a = actual(); if (isFinite(a)) { try { p.reveal(a); } catch (e) { /* the card keeps the number */ } } };      // the kit's own listener has locked the number by now
+      p.el.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#' + o.id + '-lock')) show(); });
+      p.el.addEventListener('keydown', ev => { if (ev.key === 'Enter') show(); });
+      return p.el;
     },
     miss(v, a) { return Math.abs(v - a) / Math.max(Math.abs(a), 1e-9); },   // relative miss of a prediction: 0 is exact
   };
   const MISSIONS = [
-    { id: 'motion-margin90', section: 'motion', title: 'Margin for 90 % of patients', level: 1, preset: 'population',
-      goal: 'On the population page, set the margin so that at least 90 % of the simulated patients get 95 % of the dose to the whole CTV, using no more margin than you need (within 1 mm of the least).',
-      steps: ['Predict the margin, then check it', 'Change the margin until coverage reaches 90 %', 'Stop when more margin buys nothing'],
+    { id: 'motion-margin90', section: 'motion', title: 'Margin for 90% of patients', level: 1, preset: 'population',
+      goal: 'On the population page, set the margin so that at least 90% of the simulated patients get 95% of the dose to the whole CTV, using no more margin than you need (within 1 mm of the least).',
+      steps: ['Predict the margin, then check it', 'Change the margin until coverage reaches 90%', 'Stop when more margin buys nothing'],
       hint: 'Systematic error costs about 2.5 times its standard deviation; random error costs far less.',
       learn: 'A systematic error moves the whole dose for the entire course, so the margin has to hold its 90th percentile. A random error only blurs the dose, which is why the same size of random error costs about a third of the margin.',
-      stars: ['At least 90 % covered', 'Prediction within 15 %', 'Margin within 0.5 mm of the least'] },
+      stars: ['At least 90% covered', 'Prediction within 15%', 'Margin within 0.5 mm of the least'] },
     { id: 'motion-gate', section: 'motion', title: 'Choose a gating window', level: 2, preset: 'gating',
-      goal: 'On the breathing page, pick a gate window and mode that keeps the beam on for at least 40 % of the time with the residual motion no more than 5 mm.',
-      steps: ['Show the gating option', 'Predict the ITV margin, then check it', 'Choose a window with duty at least 40 % and range 5 mm or less'],
+      goal: 'On the breathing page, pick a gate window and mode that keeps the beam on for at least 40% of the time with the residual motion no more than 5 mm.',
+      steps: ['Show the gating option', 'Predict the ITV margin, then check it', 'Choose a window with duty at least 40% and range 5 mm or less'],
       hint: 'A wider window treats faster and lets more motion through; compare gating on phase and on amplitude.',
       learn: 'Gating trades treatment time for smaller residual motion: the narrower the window, the smaller the margin and the longer the session. Gating on amplitude holds the position, phase holds the timing.',
-      stars: ['Duty at least 40 %, range at most 5 mm', 'Duty at least 50 %', 'Duty at least 50 % with range at most 4.2 mm'] },
+      stars: ['Duty at least 40%, range at most 5 mm', 'Duty at least 50%', 'Duty at least 50% with range at most 4.2 mm'] },
     { id: 'motion-interplay', section: 'motion', title: 'Tame the interplay effect', level: 3, preset: 'interplay',
-      goal: 'On the interplay page, with the breathing amplitude at 10 mm or more, change the delivery so that the single-fraction dose error falls below 20 %.',
-      steps: ['Note the single-fraction error', 'Change the aperture speed or gap', 'Reach under 20 % with 10 mm of motion'],
+      goal: 'On the interplay page, with the breathing amplitude at 10 mm or more, change the delivery so that the single-fraction dose error falls below 20%.',
+      steps: ['Note the single-fraction error', 'Change the aperture speed or gap', 'Reach under 20% with 10 mm of motion'],
       hint: 'The error depends on how long each point sits under the aperture compared with the breathing period.',
       learn: 'Interplay between a moving aperture and a moving target gives hot and cold spots in one fraction, but the start phase is random, so the error averages out over many fractions. It matters most for few-fraction treatments.',
-      stars: ['Single fraction under 20 %', 'Single fraction under 15 %', 'Also under 3 % after the full course'] },
+      stars: ['Single fraction under 20%', 'Single fraction under 15%', 'Also under 3% after the full course'] },
   ];
   W3.add(MISSIONS);
 
@@ -485,20 +480,23 @@
     fourd: { tab: 'fourd' }, rotation: { tab: 'rot' }, adaptive: { tab: 'adapt' }, own: { tab: 'own' } };
   const TABS = [['pop', 'Population'], ['recipe', 'Recipe'], ['combine', 'Combine'], ['igrt', 'Guidance'], ['breath', 'Breathing'], ['inter', 'Interplay'], ['fourd', '4D CT'], ['rot', 'Rotations'], ['adapt', 'Adaptive'], ['own', 'My trace']];
   // one line under the tabs: where to start on each page
-  const TRY = { pop: 'Raise the margin until 90 % of the patients are covered, then see how much of it is the systematic error.', recipe: 'Switch to one fraction and see where the 2.5 Σ + 0.7 σ recipe stops being safe.',
+  const TRY = { pop: 'Raise the margin until 90% of the patients are covered, then see how much of it is the systematic error.', recipe: 'Switch to one fraction and see where the 2.5 Σ + 0.7 σ recipe stops being safe.',
     combine: 'Edit the uncertainty table and watch the margin for each axis combine in quadrature.', igrt: 'Compare no imaging, off-line correction and on-line correction on the same population.',
     breath: 'Choose Gating and narrow the window: the residual motion falls and the beam-on time grows.', inter: 'Make the aperture faster or narrower and watch the single-fraction error against the average.',
     fourd: 'Switch the sorting between phase and amplitude and look for the artefacts on the sphere.', rot: 'Add a small rotation and see how far it moves a target 60 mm from the isocentre.',
     adapt: 'Move the drift and see when a re-plan pays for itself.', own: 'Load your own breathing trace, or the sample, and see its density, gating trade-off and margins.' };
   const IMG = { kv: ['kV planar pair', 1], cbct: ['kV cone-beam CT', 10], mv: ['MV portal pair', 30] };    // typical dose per imaging session, mGy: order of magnitude only
 
-  BL.addStyle('motion', '.mo-note{font-size:var(--t-s);color:var(--ink-2)}.mo-in{max-width:104px}.mo-cmb td{padding:4px 6px}.mo-cmb input{width:68px}.mo-hl td{background:var(--tint)}');
+  // the numbers of a page: the ones "Reset set-up", a link or the list of set-ups puts back
+  const KEYS = { pop: /^p/, recipe: /^c[A-Z]/, combine: /^c(Sp|mb)$/, igrt: /^i/, breath: /^b/, inter: /^l/, fourd: /^f/, rot: /^r/, adapt: /^a/, own: /^$/ };
+  // the set-up that a press on a page's name opens
+  const ROUTE = { pop: 'population', recipe: 'recipe', combine: 'combine', igrt: 'igrt', breath: 'breathing', inter: 'interplay', fourd: 'fourd', rot: 'rotation', adapt: 'adaptive', own: 'own' };
 
-  let st = null, tab = 'pop', charts = [], body = null, tabsEl = null, tryEl = null;
+  let st = null, tab = 'pop', charts = [], P = null;
   // The lab's numbers are kept under 'motionLab'. Up to 3.0.2 they stood under 'motion', the key of the Motion setting (system or
   // reduce), so opening the lab wiped that choice. A store saved like that is put right on loading: the numbers move, and the choice is
   // read back from its letters, which stand among them as 0, 1, 2 and so on.
-  const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), clone = o => JSON.parse(JSON.stringify(o));
   {
     const was = BL.store.get('motion', undefined);
     if (isObj(was)) {
@@ -510,268 +508,423 @@
   }
   const save = () => BL.store.set('motionLab', st);
   const clampv = (v, a, b) => Math.max(a, Math.min(b, v));
-  function numIn(key, label, min, max, step, unit) {
-    return U.number({ id: 'mo-' + key, label: label, value: st[key], min: min, max: max, step: step, unit: unit, onChange: v => { st[key] = v; save(); redraw(); } });
-  }
-  function segIn(key, label, items) {
-    const num = typeof items[0][0] === 'number';
-    return U.seg({ id: 'mo-' + key, label: label, items: items, value: st[key], onChange: v => { st[key] = num ? +v : v; save(); redraw(); } });
-  }
-  const RD = (label, value, unit, sub) => U.tile({ label: label, value: value, unit: unit || '', sub: sub || '' });
-  function mkChart(parent, opts) { const d = h('div'); parent.appendChild(d); const c = new BL.Chart(d, opts || { aspect: 0.5, maxH: 300 }); charts.push(c); return c; }
   const para = (t, c) => h('p', { class: c || 'prose', text: t });
   const limits = t => h('p', { class: 'small muted', text: 'Limits of this model. ' + t });
   const f1 = v => fmt.fix(v, 1), f2 = v => fmt.fix(v, 2);
   const pc = v => fmt.fix(100 * v, 0);
   function penBeam() { const p = beamPenumbra('x6', 5, 10); return p ? p.sigma : 3; }
-  function penButtons(key) {
-    const set = v => () => { st[key] = +v.toFixed(1); save(); redraw(); };
-    return h('div', { class: 'row' }, h('span', { class: 'small muted', text: 'Penumbra:' }),
-      h('button', { class: 'btn small quiet', type: 'button', id: 'mo-pen-sharp-' + key, text: 'Sharp edge', on: { click: set(0) } }),
-      h('button', { class: 'btn small quiet', type: 'button', id: 'mo-pen-beam-' + key, text: 'This 6 MV beam model, 5 cm depth', on: { click: set(penBeam()) } }),
-      h('button', { class: 'btn small quiet', type: 'button', id: 'mo-pen-lung-' + key, text: 'Lung, about twice as wide', on: { click: set(2 * penBeam()) } }));
-  }
   const line = (x0, x1, f, n) => Array.from({ length: n }, (_, i) => { const x = x0 + (x1 - x0) * i / (n - 1); return [x, f(x)]; });
+  const fill = (el, kids) => { BL.clear(el); for (const k of [].concat(kids)) if (k) el.appendChild(k); return el; };
+  // a symbol keeps its case where labels are set in capitals: 'Recipe {2.5 Σ + 0.7 σ}'
+  const lab = t => (typeof t === 'string' && t.indexOf('{') >= 0 ? t.split(/[{}]/).map((q, i) => (i % 2 ? h('span', { class: 'sym', text: q }) : q)) : t);
+  const symHtml = t => String(t).replace(/σp|[Σσ]|mGy|\bmm\b/g, '<span class="sym">$&</span>');
+  // table(id, caption, heads, rows, { text: the columns that hold words, stack }): the first column names the row; rows are arrays, or { cells, on } for a marked row
+  const table = (id, caption, head, rows, o) => {
+    o = o || {};
+    return U.table({ id: id, caption: caption, stack: o.stack, rows: rows.map(r => (Array.isArray(r) ? r : Object.assign({ cls: r.on ? 'mo-hl' : null }, r.cells.reduce((m, v, i) => { m['c' + i] = v; return m; }, {})))).map(r => (Array.isArray(r) ? r.reduce((m, v, i) => { m['c' + i] = v; return m; }, {}) : r)),
+      columns: head.map((t, k) => ({ key: 'c' + k, label: t, labelHtml: symHtml(t), num: k > 0 && !(o.text || []).includes(k), rowHeader: k === 0 })) });
+  };
+  // ---- read-outs: ro() describes one; readouts(put) draws a list of them and, while the labels stay, only writes what changed
+  const ro = (label, value, unit, sub) => ({ label: label, value: typeof value === 'string' ? value.replace(/^-(?=0(\.0+)?$)/, '').replace(/^-/, '−') : value, unit: unit || '', sub: sub || '' });
+  function readouts(put) {
+    let key = null, els = [];
+    return list => {
+      list = (list || []).filter(Boolean);
+      const k = list.map(t => t.label).join('|');
+      if (k === key) { list.forEach((t, i) => els[i].update({ value: t.value, unit: t.unit, sub: t.sub })); return; }
+      key = k; els = list.map(t => U.tile({ label: lab(t.label), value: t.value, unit: t.unit, sub: t.sub })); put(els);
+    };
+  }
+  const compact = () => !!(U.tier && U.tier() === 'compact');
+  /* A picture of bars, for pages whose result is a few numbers to compare: rows of named groups, each with one bar per item, drawn
+   * from values the page has already computed. set({ label, unit, axis, items: [{ name, c }], groups: [{ name, v: [..], t: [..], on }] }):
+   * c is a stage colour token, v the lengths, t the words at the ends of the bars (left out: the value to one decimal), on: the
+   * group the trainee has chosen, marked by a triangle and a bold name, keep: a group that stays when a small picture has no room
+   * for all of them. */
+  class Bars {
+    constructor(el, o) {
+      this.spec = null; const cv = h('canvas', { id: o.id || null }); el.appendChild(cv);
+      this.S = U.stage(cv, { label: o.name, zoom: false, height: w => this.tall(w), minH: 200, maxH: 1400, describe: () => this.describe(), draw: (c, S) => this.paint(c, S) });
+    }
+    set(spec) { this.spec = spec; this.S.redraw(); this.S.say(); }
+    destroy() { this.S.destroy(); }
+    tall(w) { const s = this.spec, n = s ? s.items.length : 1; return compact() ? Math.max(250, w * 0.72, U.px(90) + (s ? s.groups.length : 1) * U.px(26 + 17 * n)) : 1400; }
+    word(g, i) { return g.t && g.t[i] !== undefined ? g.t[i] : fmt.fix(g.v[i], 1); }
+    // the rows there is room for: all of them, or first the chosen one, then those marked keep, then the rest, in their own order
+    rows(m) { const g = this.spec.groups, rank = q => (q.on ? 0 : q.keep ? 1 : 2); return g.length <= m ? g : g.map((q, i) => [q, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).slice(0, m).sort((a, b) => a[1] - b[1]).map(q => q[0]); }
+    // words cut to the room they have
+    cut(t, room, o) { if (this.S.textWidth(t, o) <= room) return t; let k = t.length; while (k > 1 && this.S.textWidth(t.slice(0, k).trim() + '…', o) > room) k--; return t.slice(0, k).trim() + '…'; }
+    describe() { const s = this.spec; return s ? s.label + '. ' + s.groups.map(g => g.name + ': ' + s.items.map((q, i) => (isFinite(g.v[i]) ? (s.items.length > 1 ? q.name + ' ' : '') + this.word(g, i) : '')).filter(Boolean).join(', ')).join('. ') + (s.unit ? ', in ' + s.unit : '') + '.' : 'Nothing to show yet.'; }
+    paint(c, S) {
+      const s = this.spec; if (!s) return;
+      const px = U.px, fs = px(12), w = S.w, hh = S.h, ink = BL.css('--screen-ink'), dim = BL.css('--screen-dim'), n = s.items.length;
+      let x = 16, y = px(20);
+      if (n > 1) for (const q of s.items) {                           // the key, in rows across the top
+        const tw = 26 + S.textWidth(q.name);
+        if (x > 16 && x + tw > w - 12) { x = 16; y += px(20); }
+        c.fillStyle = BL.css(q.c); c.fillRect(x, y - 5, 18, 10); S.text(q.name, x + 26, y, { baseline: 'middle', weight: 400, color: ink, halo: false }); x += tw + 20;
+      }
+      const wrap = (t, m) => { const out = []; let cur = ''; for (const q of t.split(' ')) { const z = cur ? cur + ' ' + q : q; if (cur && S.textWidth(z, { size: 13, weight: 600 }) > m) { out.push(cur); cur = q; } else cur = z; } if (cur) out.push(cur); return out; };
+      // a row needs its name and bars of a few pixels; where the stage is too low for every row (a phone with large text) some are left to the table
+      const top = n > 1 ? y + px(18) : px(14), bottom = hh - px(30) - fs, side = w > px(560), head = side ? 0 : fs + 6, thin = px(4), G = this.rows(Math.max(1, Math.floor((bottom - top) / (side ? fs + 6 : head + n * thin + px(2))))), names = G.map(g => (side ? wrap(g.name, w * 0.3) : [g.name])), all = [].concat.apply([], G.map(g => g.v)).filter(v => isFinite(v));
+      const max = Math.max.apply(null, all.concat([1e-9])), L = side ? Math.max.apply(null, names.map(q => Math.max.apply(null, q.map(t => S.textWidth(t, { size: 13, weight: 600 }))))) + 36 : 16;
+      const step = (bottom - top) / G.length, gap = Math.max(px(2), Math.min(px(8), step - head - n * thin)), bh = Math.max(px(3), Math.min(px(30), (step - head - gap) / n)), tight = (n > 1 || !side) && bh < px(14), num = { mono: true, size: 13 }, both = g => s.items.map((q, i) => (isFinite(g.v[i]) ? this.word(g, i) : '')).filter(Boolean).join('  ');      // bars too thin for a number each share one line, in the order of the key (beside the name on a phone)
+      const endW = Math.max.apply(null, G.map(g => (tight ? (side ? S.textWidth(both(g), { mono: true, size: 13 }) : 0) : Math.max.apply(null, g.v.map((v, i) => (isFinite(v) ? S.textWidth(this.word(g, i), { mono: true, size: 13 }) : 0)))))) + 14, pw = Math.max(40, w - L - endW - 10), sx = v => L + pw * Math.max(0, v) / max;
+      const step0 = U.nice(max / Math.max(2, Math.floor(pw / px(90))));
+      c.lineWidth = 1;
+      for (let v = 0; v <= max * 1.0001; v += step0) { const gx = Math.round(sx(v)) + 0.5; c.strokeStyle = BL.css(v ? '--screen-grid' : '--screen-line'); c.beginPath(); c.moveTo(gx, top); c.lineTo(gx, bottom); c.stroke(); S.text(fmt.sig(v, 3), gx, bottom + 6, { baseline: 'top', align: 'center', mono: true, weight: 400, color: dim, halo: false }); }
+      if (s.unit) S.text(s.axis || s.unit, L + pw, bottom + 8 + fs, { baseline: 'top', align: 'right', weight: 400, color: dim, halo: false });
+      if (G.length < s.groups.length) S.text(G.length + ' of ' + s.groups.length + ' shown', 16, bottom + 8 + fs, { baseline: 'top', weight: 400, color: dim, halo: false });
+      G.forEach((g, j) => {
+        const y0 = top + j * step, yb = y0 + head + (step - head - bh * n) / 2, nl = names[j].length, to = { baseline: 'middle', size: 13, weight: g.on ? 600 : 500, color: ink, halo: false };
+        if (side) names[j].forEach((t, q) => S.text(t, L - 14, y0 + step / 2 + (q - (nl - 1) / 2) * (fs + 4), Object.assign({ align: 'right' }, to))); else { const nx = g.on ? 30 : 16; S.text(this.cut(g.name, w - 12 - nx - (tight ? S.textWidth(both(g), num) + 12 : 0), to), nx, yb - 4 - fs / 2, to); }
+        if (g.on) { const tx = side ? L - 10 : 16, ty = side ? y0 + step / 2 : yb - 4 - fs / 2; c.fillStyle = ink; c.beginPath(); c.moveTo(tx, ty - 5); c.lineTo(tx + 8, ty); c.lineTo(tx, ty + 5); c.closePath(); c.fill(); }
+        for (let i = 0; i < n; i++) {
+          if (!isFinite(g.v[i])) continue;
+          const by = yb + i * bh, x1 = sx(g.v[i]);
+          c.fillStyle = BL.css(s.items[i].c); c.fillRect(L + 1, by + bh * 0.12, Math.max(1, x1 - L - 1), bh * 0.76);
+          if (!tight) S.text(this.word(g, i), x1 + 8, by + bh / 2, { baseline: 'middle', mono: true, size: 13, color: ink });
+        }
+        if (tight && !side) S.text(both(g), w - 12, yb - 4 - fs / 2, { align: 'right', baseline: 'middle', mono: true, size: 13, color: ink });
+        else if (tight) S.text(both(g), sx(Math.max.apply(null, g.v.filter(v => isFinite(v)).concat(0))) + 8, yb + bh * n / 2, { baseline: 'middle', mono: true, size: 13, color: ink });
+      });
+    }
+  }
+  // ---- a page places its parts through P (see page()). It builds its controls once; a change recomputes and rewrites the
+  // pictures, the read-outs and the tables (P.update), so the focus stays on the control in use
+  function page(wb) {
+    const p = { wb: wb, f: {}, update: null };
+    p.rail = (title, kids, o) => { const g = U.group(title, kids, o); wb.rail.appendChild(g); return g; };
+    p.panel = (title, body, o) => { const q = U.panel(title, body, o); wb.panels.appendChild(q); return q; };
+    p.all = (title, body, id) => p.panel(title, body, { span: 'all', id: id });
+    p.stage = (list, layout) => {
+      const out = [], panes = list.map(q => {
+        const el = h('div', { id: 'mo-pic-' + q[0] }), c = q[2] === 'bars' ? new Bars(el, { id: 'mo-cv-' + q[0], name: q[1] }) : new BL.Chart(el, { screen: true, fill: true, aspect: 0.6, minH: 160, maxH: 1400 });
+        charts.push(c); out.push(c); return { id: q[0], title: q[1], short: q[4], el: el, caption: q[3] };
+      });
+      wb.panes(panes, layout ? { layout: layout } : undefined);
+      const curve = out.find(c => c instanceof BL.Chart); if (curve) wb.trace({ chart: curve });      // the page's first curve is the one the Trace button walks
+      return out;
+    };
+    p.strip = readouts(els => { if (els.length) wb.strip.set(els, { lead: 0 }); else wb.strip.clear(); });
+    p.more = id => { const el = U.tiles([], { dense: true, id: id || null }); p.panel('More read-outs', [el]); return readouts(els => fill(el, els)); };
+    p.say = (text, chip) => wb.status(h('span', { id: 'mo-status', text: text }), chip ? { chip: chip } : null);
+    return p;
+  }
+  const changed = () => { save(); if (P && P.pen) P.pen(); if (P && P.update) P.update(); };
+  function numIn(key, label, min, max, step, unit) { return (P.f[key] = U.number({ id: 'mo-' + key, label: label, value: st[key], min: min, max: max, step: step, unit: unit, onChange: v => { st[key] = v; changed(); } })); }
+  function segIn(key, label, items) { const num = typeof items[0][0] === 'number'; return U.seg({ id: 'mo-' + key, label: label, items: items, value: st[key], block: true, onChange: v => { st[key] = num ? +v : v; changed(); } }); }
+  // three widths of the dose edge, as a list that fills the penumbra box; a width typed there shows as the trainee's own
+  function penList(key) {
+    const W = { sharp: 0, beam: +penBeam().toFixed(1), lung: +(2 * penBeam()).toFixed(1) }, now = () => Object.keys(W).find(k => W[k] === st[key]) || 'own';
+    const el = U.select({ id: 'mo-pen-' + key, label: 'Take the penumbra from', value: now(), items: [['own', 'The value typed above'], ['sharp', 'Sharp edge'], ['beam', '6 MV beam model, 5 cm deep'], ['lung', 'Lung, about twice as wide']], onChange: v => { if (v in W) { st[key] = W[v]; P.f[key].value = st[key]; } changed(); } });
+    P.pen = () => { if (el.value !== now()) el.value = now(); };
+    return el;
+  }
+  const pick = (name, color, x, y, marker) => ({ name: name, color: color, markers: marker || 'circle', markerSize: marker === 'diamond' ? 6.5 : 5.5, width: 0.001, pts: [[x, y]] });
 
-  // ---------- tab: population ----------
-  function drawPop(box) {
-    const o = { P: st.pP, N: st.pN, Sigma: st.pSig, sigma: st.pSigma, seed: 11 }, co = { R: st.pR, sigp: st.pSp };
-    const pop = population(o), cov = coverage(pop, st.pM, co), M90 = marginFor(pop, co, 0.9), rc = recipe(st.pSig, st.pSigma, st.pSp, { N: st.pN });
-    box.appendChild(h('div', { class: 'row' }, numIn('pSig', 'Systematic error Σ', 0, 10, 0.5, 'mm'), numIn('pSigma', 'Random error σ', 0, 10, 0.5, 'mm'), numIn('pM', 'Margin', 0, 30, 0.5, 'mm'), numIn('pN', 'Fractions', 1, 40, 1), numIn('pSp', 'Penumbra σp', 0, 10, 0.5, 'mm'), numIn('pP', 'Patients', 100, 2000, 100)));
-    box.appendChild(penButtons('pSp'));
+  // ---------- page: population ----------
+  function drawPop() {
+    const [cCov, cDay, cDose] = P.stage([['cover', 'Patients covered', '', '', 'Covered'], ['daily', 'Four patients', '', 'Daily position of four patients along one axis', 'Daily'], ['dose', 'Dose, one patient', '', 'Dose across the CTV for one patient', 'Dose']], 'two');
+    let guess = null;                                 // the prediction, a diamond on the 90% line until a value other than the margin changes
+    const was = {};
+    P.rail('Margin', [numIn('pM', 'Margin', 0, 30, 0.5, 'mm')]);
+    P.rail('Errors', [numIn('pSig', 'Systematic error Σ', 0, 10, 0.5, 'mm'), numIn('pSigma', 'Random error σ', 0, 10, 0.5, 'mm'), numIn('pN', 'Fractions', 1, 40, 1)]);
+    P.rail('Dose edge', [numIn('pSp', 'Penumbra σp', 0, 10, 0.5, 'mm'), penList('pSp')]);
+    P.rail('Patients', [numIn('pP', 'Patients', 100, 2000, 100), segIn('pSel', 'Patient shown', [[0, '1'], [1, '2'], [2, '3'], [3, '4']])]);
+    let now = null;
     const popCheck = () => {
       W3.step('motion-margin90', 1);
-      if (cov.frac >= 0.9 && st.pM <= M90 + 1) { const pr = W3.pred.pop, m = pr ? W3.miss(pr.v, pr.a) : 1; W3.done('motion-margin90', { stars: 1 + (m <= 0.15 ? 1 : 0) + (st.pM <= M90 + 0.5 ? 1 : 0), value: st.pM, unit: 'mm' }); }
+      if (now.cov.frac >= 0.9 && st.pM <= now.M90 + 1) { const pr = W3.pred.pop, m = pr ? W3.miss(pr.v, pr.a) : 1; W3.done('motion-margin90', { stars: 1 + (m <= 0.15 ? 1 : 0) + (st.pM <= now.M90 + 0.5 ? 1 : 0), value: st.pM, unit: 'mm' }); }
     };
-    const pcPop = W3.predict({ id: 'mo-pred-pop', prompt: 'What margin (mm) will give 90 % of these patients 95 % of the dose to the whole CTV?', unit: 'mm', relative: true, tolerance: 0.15, format: v => fmt.fix(v, 1) },
-      () => M90, (v, a) => { W3.pred.pop = { v: v, a: a }; W3.step('motion-margin90', 0); popCheck(); });
-    if (pcPop) box.appendChild(pcPop);
-    popCheck();
-    box.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'ui-tiles dense' },
-      RD('Patients with minimum CTV dose of at least 95%', pc(cov.frac), '%'), RD('Margin for 90% of patients (simulated)', f1(M90), 'mm'),
-      RD('Recipe 2.5 Σ + 0.7 σ', f1(rc.simple), 'mm'), RD('Recipe with this penumbra', f1(rc.withPenumbra), 'mm'), RD('Same, allowing for ' + st.pN + ' fractions', f1(rc.fewFractions), 'mm')),
-      h('p', { class: 'small dim', id: 'mo-few-note', text: 'The fractions row is an approximation: it treats the mean of ' + st.pN + ' random errors as an extra systematic error of σ / √' + st.pN + ' and still adds the whole penumbra term. It is larger than the simulated margin only at one or two fractions, where the blur has not averaged out (by up to about 17 mm at one fraction and 9 mm at two over the ranges offered here). From three fractions it is usually smaller than the simulated margin, by up to about 2 mm when σ is 3 mm or less and by several millimetres when σ is 6 mm or more, so it is not a safe-side margin; for these settings it differs from the simulated margin by ' + (rc.fewFractions - M90 >= 0 ? '+' : '−') + f1(Math.abs(rc.fewFractions - M90)) + ' mm.' }),
-      h('div', { class: 'callout' + (cov.frac >= 0.9 ? '' : ' warn') }, h('p', { text: cov.frac >= 0.9 ? 'This margin protects at least 90% of the simulated patients. The margin that just reaches 90% is ' + f1(M90) + ' mm.' : 'Only ' + pc(cov.frac) + '% of patients get 95% of the dose to the whole CTV. A margin of about ' + f1(M90) + ' mm reaches 90%.' }))));
-    const g = h('div', { class: 'grid' }); box.appendChild(g);
-    // daily positions of four patients (first axis)
-    const c1 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Daily position of four patients along one axis' })); g.appendChild(c1);
+    P.wb.predictSlot(W3.predict({ id: 'mo-pred-pop', prompt: 'What margin will give 90% of these patients 95% of the dose to the whole CTV?', unit: 'mm', relative: true, tolerance: 0.15, format: v => fmt.fix(v, 1) },
+      () => now.M90, (v, a) => { W3.pred.pop = { v: v, a: a }; W3.step('motion-margin90', 0); popCheck(); guess = v; P.update(); }));
+    const call = h('div'), note = h('p', { class: 'small', id: 'mo-few-note' }), minDose = para('', 'small'), lim = h('div');
+    P.panel('What to look for', [
+      para('Set the random error to zero and the sharp edge: the margin for 90% of patients is 2.5 Σ, because the systematic error in three dimensions is distributed as a chi distribution with three degrees of freedom and its 90th percentile is 2.50 standard deviations. Now set Σ to zero and raise σ: the margin needed is far smaller than for the same size of systematic error, because a random error only blurs the dose and the CTV edge does not sit in the cold region for long. This is why a systematic error costs about three times as much margin as a random one.'),
+      para('Try one fraction: the random errors then act as a second systematic error and the recipe, which assumes many fractions, underestimates the margin (see the next tab).'),
+      lim]);
+    P.panel('The margin and the recipe', [call, note]);
+    P.panel('Reading the pictures', [
+      para('Each patient has one systematic error for the whole course (the level the line sits at) and a new random error every day (the scatter about that level).', 'small'), minDose]);
+    P.update = () => {
+    const o = { P: st.pP, N: st.pN, Sigma: st.pSig, sigma: st.pSigma, seed: 11 }, co = { R: st.pR, sigp: st.pSp };
+    const pop = population(o), cov = coverage(pop, st.pM, co), M90 = marginFor(pop, co, 0.9), rc = recipe(st.pSig, st.pSigma, st.pSp, { N: st.pN });
+      const sg = [st.pSig, st.pSigma, st.pN, st.pSp, st.pP].join('|'); if (was.sg !== undefined && was.sg !== sg) guess = null; was.sg = sg;
+      now = { cov: cov, M90: M90 };
+      popCheck();
+      P.strip([ro('Patients with minimum CTV dose of at least 95%', pc(cov.frac), '%', 'With a margin of ' + st.pM + ' mm'), ro('Margin for 90% of patients (simulated)', f1(M90), 'mm', 'In ' + st.pP + ' patients'),
+        ro('Recipe {2.5 Σ + 0.7 σ}', f1(rc.simple), 'mm', 'Σ ' + st.pSig + ' mm, σ ' + st.pSigma + ' mm'), ro('Recipe with this penumbra', f1(rc.withPenumbra), 'mm', 'σp ' + st.pSp + ' mm'), ro('Same, allowing for ' + st.pN + ' fractions', f1(rc.fewFractions), 'mm', 'An approximation')]);
+      note.textContent = 'The fractions row is an approximation: it treats the mean of ' + st.pN + ' random errors as an extra systematic error of σ / √' + st.pN + ' and still adds the whole penumbra term. It is larger than the simulated margin only at one or two fractions, where the blur has not averaged out (by up to about 17 mm at one fraction and 9 mm at two over the ranges offered here). From three fractions it is usually smaller than the simulated margin, by up to about 2 mm when σ is 3 mm or less and by several millimetres when σ is 6 mm or more, so it is not a safe-side margin; for these settings it differs from the simulated margin by ' + (rc.fewFractions - M90 >= 0 ? '+' : '−') + f1(Math.abs(rc.fewFractions - M90)) + ' mm.';
+      const good = cov.frac >= 0.9, words = good ? 'This margin protects at least 90% of the simulated patients. The margin that just reaches 90% is ' + f1(M90) + ' mm.' : 'Only ' + pc(cov.frac) + '% of patients get 95% of the dose to the whole CTV. A margin of about ' + f1(M90) + ' mm reaches 90%.';
+      fill(call, U.callout(good ? 'good' : 'warn', words)); P.say(words, { text: good ? '90% reached' : 'Below 90%', kind: good ? 'good' : 'warn' });
+      fill(lim, limits('The CTV is a sphere of ' + st.pR + ' mm radius inside a concentric spherical dose region, and the errors are independent and Gaussian in three dimensions. A real plan has gradients, shapes and anisotropic errors. The population is ' + st.pP + ' virtual patients, so percentages carry a sampling uncertainty of about ' + f1(100 * Math.sqrt(0.09 / st.pP)) + ' percentage points near 90%.'));
+      // daily positions of four patients (first axis)
     const ser = [], cols = ['--s1', '--s2', '--s3', '--s4'];
     for (let p = 0; p < 4; p++) { const pts = []; for (let i = 0; i < pop.N; i++) pts.push([i + 1, pop.x[(p * pop.N + i) * 3]]); ser.push({ name: 'Patient ' + (p + 1), color: cols[p], pts: pts, type: 'step', dash: p > 1 ? [4, 3] : null, width: 1.5 }); }
-    mkChart(c1, { aspect: 0.55, maxH: 280 }).set({ x: { label: 'fraction', name: 'fraction' }, y: { label: 'CTV position error, mm', unit: 'mm', name: 'error' }, series: ser, label: 'Daily position errors of four virtual patients' });
-    c1.appendChild(para('Each patient has one systematic error for the whole course (the level the line sits at) and a new random error every day (the scatter about that level).', 'small muted'));
-    // dose profile for the selected patient
-    const sel = st.pSel, c2 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Dose across the CTV for one patient' }), BL.field('Patient', BL.seg('mo-pSel', [[0, '1'], [1, '2'], [2, '3'], [3, '4']], sel, v => { st.pSel = +v; save(); redraw(); }))); g.appendChild(c2);
+      cDay.set({ x: { label: 'fraction', name: 'fraction', whole: true }, y: { label: 'CTV position error, mm', unit: 'mm', name: 'error' }, series: ser, label: 'Daily position errors of four virtual patients' });
+      // dose profile for the selected patient
+      const sel = st.pSel;
     const R = st.pR, hf = R + st.pM + (st.pSp > 0 ? Z95 * st.pSp : 0), E = edge(st.pSp), xs = line(-R - 20, R + 20, x => x, 161).map(p => p[0]);
     const stat = xs.map(x => [x, 100 * E(Math.abs(x) - hf)]);
     const dd = xs.map(x => { let a = 0; for (let i = 0; i < pop.N; i++) { const b = (sel * pop.N + i) * 3; a += E(Math.hypot(x + pop.x[b], pop.x[b + 1], pop.x[b + 2]) - hf); } return [x, 100 * a / pop.N]; });
-    mkChart(c2, { aspect: 0.55, maxH: 280 }).set({ x: { label: 'position along the axis, mm', name: 'position', unit: 'mm' }, y: { label: 'dose, % of prescription', unit: '%', min: 0, max: 105 }, series: [{ name: 'Planned (static)', color: '--s1', pts: stat }, { name: 'Delivered to this patient', color: '--s2', pts: dd }], marks: [{ x: -R, label: 'CTV edge' }, { x: R }], label: 'Planned and delivered dose profiles through the CTV' });
-    c2.appendChild(para('Minimum dose on the CTV surface for this patient: ' + pc(cov.mins[sel]) + '% (the 3D surface, not only this axis). The delivered dose is the planned dose shifted by the systematic error and blurred by the random errors.', 'small muted'));
-    // coverage against margin
+      cDose.set({ x: { label: 'position along the axis, mm', name: 'position', unit: 'mm' }, y: { label: 'dose, % of prescription', unit: '%', min: 0, max: 105 }, series: [{ name: 'Planned (static)', color: '--s1', pts: stat }, { name: 'Delivered to patient ' + (sel + 1), color: '--s2', pts: dd }], marks: [{ x: -R, label: 'CTV edge' }, { x: R }], label: 'Planned and delivered dose profiles through the CTV' });
+      minDose.textContent = 'Minimum dose on the CTV surface for this patient: ' + pc(cov.mins[sel]) + '% (the 3D surface, not only this axis). The delivered dose is the planned dose shifted by the systematic error and blurred by the random errors.';
+      // coverage against margin
     const top = Math.max(10, 1.4 * Math.max(rc.simple, rc.withPenumbra, M90)), ms = Array.from({ length: 13 }, (_, i) => top * i / 12);
-    const c3 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Patients adequately covered against margin' })); g.appendChild(c3);
-    mkChart(c3, { aspect: 0.55, maxH: 280 }).set({ x: { label: 'margin, mm', name: 'margin', unit: 'mm' }, y: { label: 'patients with minimum dose of at least 95%, %', unit: '%', min: 0, max: 100 }, series: [{ name: 'Simulated population, with 95% sampling band', color: '--s1', pts: ms.map(m => [m, 100 * coverage(pop, m, co).frac]), band: ms.map(m => { const p = coverage(pop, m, co).frac, e = 1.96 * Math.sqrt(Math.max(p * (1 - p), 1e-4) / st.pP); return [m, 100 * Math.max(0, p - e), 100 * Math.min(1, p + e)]; }) }, { name: '90% line', color: '--s3', dash: [4, 3], pts: [[0, 90], [top, 90]], width: 1 }], marks: [{ x: M90, label: 'simulated' }, { x: rc.simple, label: 'recipe', color: '--s2' }], label: 'Fraction of patients covered against margin' });
-    box.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'What to look for' }),
-      para('Set the random error to zero and the sharp edge: the margin for 90% of patients is 2.5 Σ, because the systematic error in three dimensions is distributed as a chi distribution with three degrees of freedom and its 90th percentile is 2.50 standard deviations. Now set Σ to zero and raise σ: the margin needed is far smaller than for the same size of systematic error, because a random error only blurs the dose and the CTV edge does not sit in the cold region for long. This is why a systematic error costs about three times as much margin as a random one.'),
-      para('Try one fraction: the random errors then act as a second systematic error and the recipe, which assumes many fractions, underestimates the margin (see the next tab).'),
-      limits('The CTV is a sphere of ' + st.pR + ' mm radius inside a concentric spherical dose region, and the errors are independent and Gaussian in three dimensions. A real plan has gradients, shapes and anisotropic errors. The population is ' + st.pP + ' virtual patients, so percentages carry a sampling uncertainty of about ' + f1(100 * Math.sqrt(0.09 / st.pP)) + ' percentage points near 90%.')));
+      const series = [{ name: 'Simulated, 95% band', color: '--s1', pts: ms.map(m => [m, 100 * coverage(pop, m, co).frac]), band: ms.map(m => { const p = coverage(pop, m, co).frac, e = 1.96 * Math.sqrt(Math.max(p * (1 - p), 1e-4) / st.pP); return [m, 100 * Math.max(0, p - e), 100 * Math.min(1, p + e)]; }) }, { name: '90% line', color: '--s3', dash: [4, 3], pts: [[0, 90], [top, 90]], width: 1 }];
+      series.push(pick('Simulated, ' + f1(M90) + ' mm', '--s1', M90, 90), pick('Recipe, ' + f1(rc.simple) + ' mm', '--s2', rc.simple, 90, 'square'));
+      if (st.pM <= top) series.push(pick('This margin', '--s3', st.pM, 100 * cov.frac, 'triangle'));
+      if (guess !== null && guess >= 0 && guess <= top) series.push(pick('Your prediction', '--s4', guess, 90, 'diamond'));
+      cCov.set({ x: { label: 'margin, mm', name: 'margin', unit: 'mm' }, y: { label: 'patients with minimum dose of at least 95%, %', unit: '%', min: 0, max: 100 }, series: series, marks: [{ x: M90, color: '--s1' }, { x: rc.simple, color: '--s2' }], label: 'Fraction of patients covered against margin' });
+    };
   }
 
-  // ---------- tab: the recipe and where it breaks ----------
-  function drawRecipe(box) {
-    box.appendChild(h('div', { class: 'row' }, numIn('cSig', 'Systematic error Σ', 0, 10, 0.5, 'mm'), numIn('cSigma', 'Random error σ', 0, 10, 0.5, 'mm'), numIn('cN', 'Fractions', 1, 40, 1), numIn('cSp', 'Penumbra σp', 0, 10, 0.5, 'mm')));
-    box.appendChild(penButtons('cSp'));
-    const base = { Sig: st.cSig, sg: st.cSigma, N: st.cN, sp: st.cSp };
-    const cases = [['Your settings', base], ['Sharp-edged dose (σp = 0)', Object.assign({}, base, { sp: 0 })], ['Five fractions', Object.assign({}, base, { N: 5 })], ['One fraction', Object.assign({}, base, { N: 1 })],
-      ['Large random error, σ = 8 mm', Object.assign({}, base, { sg: 8 })], ['Lung penumbra (twice as wide)', Object.assign({}, base, { sp: Math.max(2 * st.cSp, 6) })], ['No systematic error, σ = 5 mm, 10 fractions', Object.assign({}, base, { Sig: 0, sg: 5, N: 10 })]];
-    const tb = h('tbody');
-    cases.forEach((c, k) => {
-      const v = c[1], pop = population({ P: 700, N: v.N, Sigma: v.Sig, sigma: v.sg, seed: 21 + k }), co = { R: 20, sigp: v.sp }, sim = marginFor(pop, co, 0.9), rc = recipe(v.Sig, v.sg, v.sp, { N: v.N });
-      const dv = rc.simple - sim, bad = Math.abs(dv) > 1.0;
-      tb.appendChild(h('tr', { class: bad ? 'mo-hl' : '' }, h('td', { text: c[0] }), h('td', { class: 'n', text: f1(v.Sig) + ' / ' + f1(v.sg) + ' / ' + v.N + ' / ' + f1(v.sp) }), h('td', { class: 'n', text: f1(sim) }), h('td', { class: 'n', text: f1(rc.simple) }), h('td', { class: 'n', text: f1(rc.withPenumbra) }), h('td', { class: 'n', text: f1(rc.fewFractions) }),
-        h('td', null, h('span', { class: 'chip ' + (dv < -1 ? 'bad' : dv > 1 ? 'warn' : 'good'), text: dv < -1 ? 'recipe too small by ' + f1(-dv) : dv > 1 ? 'recipe generous by ' + f1(dv) : 'agrees within 1 mm' }))));
-    });
-    box.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Margin for 90% of patients to receive at least 95% of the dose to the whole CTV (mm)' }),
-      h('div', { class: 'scroll-x' }, h('table', { class: 'tbl', id: 'mo-recipe-table' }, h('thead', null, h('tr', null, ['Case', 'Σ / σ / N / σp (mm)', 'Simulated', '2.5 Σ + 0.7 σ', 'With penumbra', 'With penumbra and N', 'Verdict'].map((t, i) => h('th', { class: i > 0 && i < 6 ? 'n' : '', text: t })))), tb))));
-    box.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'Where the recipe comes from' }),
+  // ---------- page: the recipe and where it breaks ----------
+  function drawRecipe() {
+    const [ch] = P.stage([['bars', 'Simulated margin and recipe', 'bars']]);
+    P.rail('Errors', [numIn('cSig', 'Systematic error Σ', 0, 10, 0.5, 'mm'), numIn('cSigma', 'Random error σ', 0, 10, 0.5, 'mm'), numIn('cN', 'Fractions', 1, 40, 1)]);
+    P.rail('Dose edge', [numIn('cSp', 'Penumbra σp', 0, 10, 0.5, 'mm'), penList('cSp')]);
+    const box = h('div');
+    P.all('Margin for 90% of patients to receive at least 95% of the dose to the whole CTV (mm)', [box]);
+    P.all('Where the recipe comes from', [
       para('van Herk and co-workers (Int J Radiat Oncol Biol Phys 2000;47:1121) asked for the margin that gives 90% of a population a minimum CTV dose of at least 95%. For a large number of fractions, a typical photon penumbra and a 95% isodose that encloses the PTV, the answer is M = 2.5 Σ + 0.7 σ, with Σ the standard deviation of the systematic error and σ that of the random error (both per axis, in the same units).'),
       para('The structure has a plain explanation, which is what the third column of the table uses. (1) A systematic error shifts the whole dose by the same vector for the entire course, so the margin must hold the 90th percentile of its three-dimensional size: 2.50 Σ, because the length of a three-dimensional Gaussian vector follows a chi distribution with three degrees of freedom. (2) Random errors blur the dose. The edge profile has a standard deviation of about σp, and blurring turns it into √(σ² + σp²). The 95% point of the blurred edge sits 1.64 times that distance from its 50% point, against 1.64 σp in the static plan, so the extra margin is 1.64 (√(σ² + σp²) − σp). This is a derivation made for this page, not a quotation: it gives about 0.7 σ for σ near the penumbra width, and it shows that the 0.7 is a property of the typical penumbra and not a constant of nature.'),
       para('Where it breaks. Few fractions: the mean of N random errors does not vanish; it behaves like an extra systematic error of size σ / √N, so the effective Σ rises to √(Σ² + σ² / N) (the last column). That column is an approximation, not an exact result: it still adds the whole penumbra term, so at one or two fractions it is larger than the simulated margin (by up to about 17 mm and 9 mm over the ranges this page offers), and from three fractions it is usually smaller, by up to about 2 mm when σ is 3 mm or less and by up to about 8 mm when σ is 10 mm. The simulation is the better guide. Large σ against the penumbra: the blur then dominates and the margin grows nearly in proportion to σ with a coefficient of 1.64, not 0.7. Lung: the electron range is long in low-density tissue, the penumbra is wider, the same σ costs less margin from blurring, but the dose to the CTV edge also falls from the loss of lateral electron equilibrium, which this geometric model does not contain. Anisotropic errors: the 2.5 Σ applies to an isotropic error; a patient with one large axis needs a margin that is not the same on every side.'),
-      limits('Spherical CTV of 20 mm radius, Gaussian errors, a Gaussian dose edge and a minimum-dose criterion on the CTV surface. A row is highlighted when the recipe differs from the simulation by more than 1 mm. Sampling uncertainty of each simulated margin is about 0.2 mm.')));
+      limits('Spherical CTV of 20 mm radius, Gaussian errors, a Gaussian dose edge and a minimum-dose criterion on the CTV surface. A row is highlighted when the recipe differs from the simulation by more than 1 mm. Sampling uncertainty of each simulated margin is about 0.2 mm.')]);
+    P.update = () => {
+    const base = { Sig: st.cSig, sg: st.cSigma, N: st.cN, sp: st.cSp };
+    const cases = [['Your settings', base], ['Sharp-edged dose (σp = 0)', Object.assign({}, base, { sp: 0 })], ['Five fractions', Object.assign({}, base, { N: 5 })], ['One fraction', Object.assign({}, base, { N: 1 })],
+      ['Large random error, σ = 8 mm', Object.assign({}, base, { sg: 8 })], ['Lung penumbra (twice as wide)', Object.assign({}, base, { sp: Math.max(2 * st.cSp, 6) })], ['No systematic error, σ = 5 mm, 10 fractions', Object.assign({}, base, { Sig: 0, sg: 5, N: 10 })]];
+      const rows = cases.map((c, k) => {
+      const v = c[1], pop = population({ P: 700, N: v.N, Sigma: v.Sig, sigma: v.sg, seed: 21 + k }), co = { R: 20, sigp: v.sp }, sim = marginFor(pop, co, 0.9), rc = recipe(v.Sig, v.sg, v.sp, { N: v.N });
+        const dv = rc.simple - sim;
+        return { name: c[0], v: v, sim: sim, rc: rc, dv: dv, word: dv < -1 ? 'recipe too small by ' + f1(-dv) : dv > 1 ? 'recipe generous by ' + f1(dv) : 'agrees within 1 mm', kind: dv < -1 ? 'bad' : dv > 1 ? 'warn' : 'good' };
+      });
+      fill(box, table('mo-recipe-table', 'The simulated margin and the recipe in seven cases', ['Case', 'Σ / σ / N / σp (mm)', 'Simulated', '2.5 Σ + 0.7 σ', 'With penumbra', 'With penumbra and N', 'Verdict'], rows.map(r => ({ on: Math.abs(r.dv) > 1, cells: [r.name, f1(r.v.Sig) + ' / ' + f1(r.v.sg) + ' / ' + r.v.N + ' / ' + f1(r.v.sp), f1(r.sim), f1(r.rc.simple), f1(r.rc.withPenumbra), f1(r.rc.fewFractions), U.badge(r.word, r.kind)] })), { text: [6] }));
+      ch.set({ label: 'Margin for 90% of patients, simulated and from the recipe, in seven cases', unit: 'mm', axis: 'margin, mm', items: [{ name: 'Simulated', c: '--ss1' }, { name: 'Recipe 2.5 Σ + 0.7 σ', c: '--ss2' }], groups: rows.map((r, k) => ({ name: r.name, on: k === 0, keep: Math.abs(r.dv) > 1, v: [r.sim, r.rc.simple] })) });
+      const a = rows[0];
+      P.strip([ro('Your settings: simulated margin', f1(a.sim), 'mm', 'Σ ' + st.cSig + ', σ ' + st.cSigma + ' mm, ' + st.cN + (st.cN === 1 ? ' fraction' : ' fractions')), ro('Recipe {2.5 Σ + 0.7 σ}', f1(a.rc.simple), 'mm', (a.dv >= 0 ? '+' : '−') + f1(Math.abs(a.dv)) + ' mm from simulated'), ro('With penumbra', f1(a.rc.withPenumbra), 'mm', 'σp ' + st.cSp + ' mm'), ro('With penumbra and {N}', f1(a.rc.fewFractions), 'mm', 'An approximation')]);
+      const bad = rows.filter(r => Math.abs(r.dv) > 1).length;
+      P.say('For your settings the ' + a.word.replace(/^agrees/, 'recipe agrees') + (/by/.test(a.word) ? ' mm' : '') + '. It is more than 1 mm out in ' + bad + ' of the ' + rows.length + ' cases.', { text: a.kind === 'good' ? 'Agrees' : a.kind === 'bad' ? 'Too small' : 'Generous', kind: a.kind });
+    };
   }
 
-  // ---------- tab: combining ----------
-  function drawCombine(box) {
-    const rows = st.cmb;
-    box.appendChild(h('div', { class: 'row' }, numIn('cSp', 'Penumbra σp', 0, 10, 0.5, 'mm')));
-    const names = ['LR Σ', 'SI Σ', 'AP Σ', 'LR σ', 'SI σ', 'AP σ'], tb = h('tbody');
+  // ---------- page: combining ----------
+  function drawCombine() {
+    const [ch, cs] = P.stage([['axis', 'Margin per axis', 'bars', '', 'Margin'], ['parts', 'Systematic parts, Σ', 'bars', '', 'Parts, Σ']], 'two');
+    P.rail('Uncertainties', [h('p', { class: 'small', text: 'The table under the pictures holds the components on each axis. Edit any cell there.' })]);
+    P.rail('Dose edge', [numIn('cSp', 'Penumbra σp', 0, 10, 0.5, 'mm')]);
+    const edited = () => { if (P.wb.changed) P.wb.changed(); changed(); };      // the cells are not in the dock, where the frame looks
+    const rows = st.cmb, names = ['LR Σ', 'SI Σ', 'AP Σ', 'LR σ', 'SI σ', 'AP σ'], tb = h('tbody'), tot = h('tr', { class: 'mo-hl', id: 'mo-cmb-total' });
     rows.forEach((r, i) => {
-      const tr = h('tr', null, h('td', null, h('input', { class: 'input', id: 'mo-cmb-name-' + i, type: 'text', value: r[0], style: 'min-width:170px', on: { change: ev => { r[0] = ev.target.value; save(); } } })));
+      const cells = [], tag = () => cells.forEach((inp, k) => inp.setAttribute('aria-label', (r[0] || 'Component ' + (i + 1)) + ', ' + names[k] + ', mm'));
+      const tr = h('tr', null, h('td', null, h('input', { class: 'input', id: 'mo-cmb-name-' + i, type: 'text', value: r[0], 'aria-label': 'Name of component ' + (i + 1), on: { change: ev => { r[0] = ev.target.value; tag(); edited(); } } })));
       for (let k = 0; k < 6; k++) {
-        const inp = h('input', { class: 'input num', id: 'mo-cmb-' + i + '-' + k, type: 'number', min: 0, max: 30, step: 0.1, inputmode: 'decimal' }); inp.value = String(r[k + 1]);
-        inp.addEventListener('change', () => { const v = parseFloat(String(inp.value).replace(',', '.')); r[k + 1] = isFinite(v) ? clampv(v, 0, 30) : 0; save(); redraw(); });
+        const inp = h('input', { class: 'input num', id: 'mo-cmb-' + i + '-' + k, type: 'text', inputmode: 'decimal', autocomplete: 'off' }); inp.value = String(r[k + 1]); cells.push(inp);
+        inp.addEventListener('change', () => { const v = parseFloat(String(inp.value).replace(',', '.')); r[k + 1] = isFinite(v) ? clampv(v, 0, 30) : 0; inp.value = String(r[k + 1]); edited(); });
         tr.appendChild(h('td', null, inp));
       }
-      tb.appendChild(tr);
+      tag(); tb.appendChild(tr);
     });
-    const res = combine(rows.map(r => ({ Sig: [r[1], r[2], r[3]], sig: [r[4], r[5], r[6]] })), st.cSp);
-    const tot = h('tr', { class: 'mo-hl', id: 'mo-cmb-total' }, h('td', null, h('b', { text: 'In quadrature' })));
-    for (const v of res.Sigma.concat(res.sigma)) tot.appendChild(h('td', { class: 'n', text: f2(v) }));
     tb.appendChild(tot);
-    box.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Components, standard deviations in mm. LR left-right, SI superior-inferior, AP anterior-posterior' }),
-      h('div', { class: 'scroll-x' }, h('table', { class: 'tbl mo-cmb' }, h('thead', null, h('tr', null, [h('th', { text: 'Component' })].concat(names.map(t => h('th', { class: 'n', text: t }))))), tb)),
-      h('p', { class: 'small muted', text: 'The values are illustrative, chosen to be of a typical size for a pelvic target; replace them with the values from your own department\'s audit. Edit any cell.' })));
-    box.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Margin per axis' }), h('div', { class: 'ui-tiles dense' },
-      ['LR', 'SI', 'AP'].map((a, i) => [RD(a + ': 2.5 Σ + 0.7 σ', f1(res.margin[i]), 'mm'), RD(a + ': with this penumbra', f1(res.marginPen[i]), 'mm')]).reduce((p, q) => p.concat(q), [])),
+    P.all('Components, standard deviations in mm. LR left-right, SI superior-inferior, AP anterior-posterior', [
+      h('div', { class: 'scroll-x', tabindex: '0', role: 'region', 'aria-label': 'Table of the components' }, h('table', { class: 'tbl mo-cmb' }, h('thead', null, h('tr', null, [h('th', { scope: 'col', text: 'Component' })].concat(names.map(t => h('th', { class: 'n', scope: 'col', html: symHtml(t) }))))), tb)),
+      h('p', { class: 'small muted', text: 'The values are illustrative, chosen to be of a typical size for a pelvic target; replace them with the values from your own department\'s audit. Edit any cell.' })], 'mo-cmb-panel');
+    P.all('How they combine', [
       para('Independent components add in quadrature: the total Σ is the square root of the sum of the squares of the systematic components, and the same for σ. Add the delineation error to Σ only, since a contouring error is the same on every fraction. An intrafraction drift contributes mostly to σ but its mean over the fraction can also be a small Σ. Try removing the largest component and see how much margin it was costing: the largest one dominates, and halving a small one changes almost nothing.'),
-      limits('Quadrature assumes the components are independent and Gaussian. Delineation uncertainty is a variance between observers, not a daily error, and some groups combine it differently. Each axis is treated alone; a margin is not applied as a sphere here.')));
+      limits('Quadrature assumes the components are independent and Gaussian. Delineation uncertainty is a variance between observers, not a daily error, and some groups combine it differently. Each axis is treated alone; a margin is not applied as a sphere here.')]);
+    P.update = () => {
+    const res = combine(rows.map(r => ({ Sig: [r[1], r[2], r[3]], sig: [r[4], r[5], r[6]] })), st.cSp);
+      fill(tot, [h('th', { scope: 'row' }, h('b', { text: 'In quadrature' }))].concat(res.Sigma.concat(res.sigma).map(v => h('td', { class: 'n', text: f2(v) }))));
+      const ax = ['LR', 'SI', 'AP'], full = ['Left-right', 'Superior-inferior', 'Anterior-posterior'], lead = res.margin.indexOf(Math.max.apply(null, res.margin)), order = [lead].concat([0, 1, 2].filter(i => i !== lead));
+      ch.set({ label: 'Margin on each axis', unit: 'mm', axis: 'margin, mm', items: [{ name: '2.5 Σ + 0.7 σ', c: '--ss1' }, { name: 'With this penumbra', c: '--ss2' }], groups: full.map((t, i) => ({ name: t, v: [res.margin[i], res.marginPen[i]] })) });
+      cs.set({ label: 'The systematic components on each axis', unit: 'mm', axis: 'Σ, mm', items: ax.map((t, i) => ({ name: t, c: '--ss' + (i + 1) })), groups: rows.map((r, i) => ({ name: r[0] || 'Component ' + (i + 1), v: [r[1], r[2], r[3]] })) });
+      P.strip(order.map((i, k) => ro(ax[i] + ': {2.5 Σ + 0.7 σ}', f1(res.margin[i]), 'mm', (k ? '' : 'The largest margin: ') + 'Σ ' + f1(res.Sigma[i]) + ', σ ' + f1(res.sigma[i]))));
+      more(ax.map((t, i) => ro(t + ': with this penumbra', f1(res.marginPen[i]), 'mm', full[i])));
+      P.say('The ' + full[lead].toLowerCase() + ' axis needs the largest margin, ' + f1(res.margin[lead]) + ' mm.');
+    };
+    const more = P.more();
   }
 
-  // ---------- tab: image guidance ----------
+  // ---------- page: image guidance ----------
   const STRATS = [['none', 'No imaging'], ['nal', 'Off-line NAL'], ['enal', 'Off-line eNAL'], ['online', 'On-line daily']];
-  function drawIgrt(box) {
-    box.appendChild(h('div', { class: 'row' }, numIn('iSig', 'Systematic error Σ', 0, 10, 0.5, 'mm'), numIn('iSigma', 'Random error σ', 0, 10, 0.5, 'mm'), numIn('iIntra', 'Intrafraction σ', 0, 5, 0.5, 'mm'), numIn('iMeas', 'Measurement error', 0, 3, 0.1, 'mm'), numIn('iN', 'Fractions', 5, 40, 1)));
-    box.appendChild(h('div', { class: 'row' }, numIn('iK', 'NAL: images before the first correction', 1, 6, 1), numIn('iAlpha', 'NAL action level', 0, 8, 0.5, 'mm'), numIn('iThr', 'On-line threshold', 0, 8, 0.5, 'mm'), numIn('iSp', 'Penumbra σp', 0, 10, 0.5, 'mm'), segIn('iMod', 'Imaging', [['kv', 'kV pair'], ['cbct', 'kV CBCT'], ['mv', 'MV pair']])));
-    const co = { R: 20, sigp: st.iSp }, rows = [], cur = [];
-    const tb = h('tbody');
-    STRATS.forEach((s, k) => {
-      const pop = population({ P: 500, N: st.iN, Sigma: st.iSig, sigma: st.iSigma, intra: st.iIntra, meas: st.iMeas, strategy: s[0], k: st.iK, alpha: st.iAlpha, thr: st.iThr, every: 5, seed: 31 }), rs = residual(pop), M = marginFor(pop, co, 0.9), rc = recipe(rs.Sigma, rs.sigma, st.iSp, { N: st.iN });
-      rows.push({ s: s, pop: pop, rs: rs, M: M });
-      const dose = pop.images * IMG[st.iMod][1];
-      tb.appendChild(h('tr', null, h('td', { text: s[1] }), h('td', { class: 'n', text: f2(rs.Sigma) }), h('td', { class: 'n', text: f2(rs.sigma) }), h('td', { class: 'n', text: f1(M) }), h('td', { class: 'n', text: f1(rc.simple) }), h('td', { class: 'n', text: f1(pop.images) }), h('td', { class: 'n', text: s[0] === 'none' ? '0' : fmt.sig(dose, 2) })));
-    });
-    box.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Strategies on the same 500 virtual patients' }),
-      h('div', { class: 'scroll-x' }, h('table', { class: 'tbl', id: 'mo-igrt-table' }, h('thead', null, h('tr', null, ['Strategy', 'Residual Σ, mm', 'Residual σ, mm', 'Margin for 90%, mm', '2.5 Σ + 0.7 σ, mm', 'Images per course', 'Imaging dose per course, mGy (typical)'].map((t, i) => h('th', { class: i ? 'n' : '', text: t })))), tb)),
-      para('Imaging dose per session, typical order of magnitude only: kV planar pair about 1 mGy, kV cone-beam CT about 10 mGy, MV portal pair about 30 mGy. Real values depend on the protocol, the anatomy and the system; use your own measured values.', 'small muted')));
-    const g = h('div', { class: 'grid' }); box.appendChild(g);
-    const c1 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Patients adequately covered against margin' })); g.appendChild(c1);
-    const top = Math.max(8, 1.15 * rows[0].M), ms = Array.from({ length: 11 }, (_, i) => top * i / 10), cols = ['--s1', '--s2', '--s3', '--s4'];
-    mkChart(c1, { aspect: 0.55, maxH: 300 }).set({ x: { label: 'margin, mm', name: 'margin', unit: 'mm' }, y: { label: 'patients with minimum dose of at least 95%, %', unit: '%', min: 0, max: 100 }, series: rows.map((r, i) => ({ name: r.s[1], color: cols[i], dash: i > 1 ? [4, 3] : null, pts: ms.map(m => [m, 100 * coverage(r.pop, m, co).frac]) })), label: 'Coverage against margin for four image-guidance strategies' });
-    const c2 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Margin needed for 90% of patients' })); g.appendChild(c2);
-    mkChart(c2, { aspect: 0.55, maxH: 300 }).set({ x: { label: 'strategy (1 none, 2 NAL, 3 eNAL, 4 on-line)', name: 'strategy' }, y: { label: 'margin, mm', unit: 'mm', min: 0 }, series: [{ name: 'Margin', color: '--s1', type: 'bars', pts: rows.map((r, i) => [i + 1, r.M]) }], label: 'Margin needed by each strategy' });
-    box.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'How the strategies differ' }),
+  function drawIgrt() {
+    const [c1, c2] = P.stage([['cover', 'Patients covered', '', 'Patients adequately covered against margin', 'Covered'], ['need', 'Margin for 90% of patients', 'bars', 'Margin needed by each strategy', 'Margin']], 'two');
+    P.rail('Imaging', [segIn('iMod', 'Imaging', [['kv', 'kV pair'], ['cbct', 'kV CBCT'], ['mv', 'MV pair']]), numIn('iMeas', 'Measurement error', 0, 3, 0.1, 'mm')]);
+    P.rail('Correction', [numIn('iThr', 'On-line threshold', 0, 8, 0.5, 'mm'), numIn('iAlpha', 'NAL action level', 0, 8, 0.5, 'mm'), numIn('iK', 'NAL: images before the first correction', 1, 6, 1)]);
+    P.rail('Errors', [numIn('iSig', 'Systematic error Σ', 0, 10, 0.5, 'mm'), numIn('iSigma', 'Random error σ', 0, 10, 0.5, 'mm'), numIn('iIntra', 'Intrafraction σ', 0, 5, 0.5, 'mm'), numIn('iN', 'Fractions', 5, 40, 1), numIn('iSp', 'Penumbra σp', 0, 10, 0.5, 'mm')]);
+    const box = h('div');
+    P.all('Strategies on the same 500 virtual patients', [box,
+      para('Imaging dose per session, typical order of magnitude only: kV planar pair about 1 mGy, kV cone-beam CT about 10 mGy, MV portal pair about 30 mGy. Real values depend on the protocol, the anatomy and the system; use your own measured values.', 'small muted')]);
+    P.all('How the strategies differ', [
       para('No imaging leaves the whole of Σ and σ in the margin. The off-line protocols image the first few fractions, average the measured offsets and correct the set-up for the rest of the course. A no-action-level (NAL) protocol corrects every patient; an action level corrects only those whose mean offset exceeds it. The extended version (eNAL) keeps imaging weekly and refines the correction. They remove most of the systematic error at a small imaging cost but leave the random error untouched, and they leave a small residual systematic error because the mean of a few noisy measurements is itself uncertain (about σ divided by the square root of the number of images).'),
       para('On-line correction removes the random error as well as the systematic error, down to the measurement error and whatever moves between the image and the beam (the intrafraction σ); it costs an image every fraction. An action threshold trades imaging dose and time against residual error: with a threshold, small offsets are left alone, so the residual σ is larger than with correction every time (set the threshold to 0 and then to 5 mm to see it).'),
       para('The off-line protocols follow the no-action-level idea of de Boer and Heijmen (Int J Radiat Oncol Biol Phys, 2001); the versions here are simplified: a measured offset to the planned position with the stated error, no rotation, and a correction applied exactly.', 'small muted'),
-      limits('Translations only, independent Gaussian errors, no trends in time. The residual Σ and σ are estimated from the simulated positions the way an audit would. Image-guidance dose is shown for orientation: imaging dose is small compared with a treatment dose but it is not negligible for children, for repeated on-line CBCT or for organs close to the field.')));
+      limits('Translations only, independent Gaussian errors, no trends in time. The residual Σ and σ are estimated from the simulated positions the way an audit would. Image-guidance dose is shown for orientation: imaging dose is small compared with a treatment dose but it is not negligible for children, for repeated on-line CBCT or for organs close to the field.')]);
+    P.update = () => {
+      const co = { R: 20, sigp: st.iSp }, rows = [], tbl = [];
+      STRATS.forEach(s => {
+      const pop = population({ P: 500, N: st.iN, Sigma: st.iSig, sigma: st.iSigma, intra: st.iIntra, meas: st.iMeas, strategy: s[0], k: st.iK, alpha: st.iAlpha, thr: st.iThr, every: 5, seed: 31 }), rs = residual(pop), M = marginFor(pop, co, 0.9), rc = recipe(rs.Sigma, rs.sigma, st.iSp, { N: st.iN });
+        rows.push({ s: s, pop: pop, rs: rs, M: M });
+      const dose = pop.images * IMG[st.iMod][1];
+        tbl.push([s[1], f2(rs.Sigma), f2(rs.sigma), f1(M), f1(rc.simple), f1(pop.images), s[0] === 'none' ? '0' : fmt.sig(dose, 2)]);
+      });
+      fill(box, table('mo-igrt-table', 'What each strategy leaves and what it costs', ['Strategy', 'Residual Σ, mm', 'Residual σ, mm', 'Margin for 90%, mm', '2.5 Σ + 0.7 σ, mm', 'Images per course', 'Imaging dose per course, mGy (typical)'], tbl));
+    const top = Math.max(8, 1.15 * rows[0].M), ms = Array.from({ length: 11 }, (_, i) => top * i / 10), cols = ['--s1', '--s2', '--s3', '--s4'];
+      c1.set({ x: { label: 'margin, mm', name: 'margin', unit: 'mm' }, y: { label: 'patients with minimum dose of at least 95%, %', unit: '%', min: 0, max: 100 }, series: rows.map((r, i) => ({ name: r.s[1], color: cols[i], dash: i > 1 ? [4, 3] : null, pts: ms.map(m => [m, 100 * coverage(r.pop, m, co).frac]) })), label: 'Coverage against margin for four image-guidance strategies' });
+      c2.set({ label: 'Margin needed for 90% of patients', unit: 'mm', axis: 'margin, mm', items: [{ name: 'Margin', c: '--ss1' }], groups: rows.map(r => ({ name: r.s[1], v: [r.M] })) });
+      const m = i => rows[i].M, less = i => f1(m(0) - m(i)) + ' mm less than none';
+      P.strip([ro('Margin, on-line daily', f1(m(3)), 'mm', less(3)), ro('Off-line {eNAL}', f1(m(2)), 'mm', less(2)), ro('Off-line {NAL}', f1(m(1)), 'mm', less(1)), ro('No imaging', f1(m(0)), 'mm', 'Σ ' + st.iSig + ', σ ' + st.iSigma + ' mm'), ro('Typical daily dose', tbl[3][6], 'mGy', IMG[st.iMod][0])]);
+      P.say('On-line correction every day takes the margin for 90% of patients from ' + f1(m(0)) + ' to ' + f1(m(3)) + ' mm.');
+    };
   }
 
-  // ---------- tab: breathing ----------
+  // ---------- page: breathing ----------
   const BOPT = [['free', 'Free'], ['itv', 'ITV'], ['mid', 'Mid-vent'], ['gate', 'Gating'], ['hold', 'Hold'], ['track', 'Tracking']];
-  function drawBreath(box) {
-    box.appendChild(h('div', { class: 'row' }, numIn('bA', 'Amplitude (peak to peak)', 0, 40, 1, 'mm'), numIn('bTau', 'Period', 2, 8, 0.5, 's'), numIn('bN', 'Shape exponent n', 1, 5, 1), numIn('bIrr', 'Irregularity (relative sd)', 0, 0.4, 0.05), numIn('bDrift', 'Baseline drift', -10, 10, 1, 'mm per min'), numIn('bR', 'CTV radius', 5, 40, 1, 'mm'), numIn('bSp', 'Penumbra σp', 0, 10, 0.5, 'mm')));
-    box.appendChild(h('div', { class: 'row' }, numIn('bWin', 'Gating window', 5, 100, 5, '% of cycle or range'), segIn('bMode', 'Gate on', [['phase', 'Phase'], ['amp', 'Amplitude']]), numIn('bLat', 'Tracking latency', 0, 600, 50, 'ms'), segIn('bPred', 'Prediction', [[0, 'None'], [1, 'Linear']]), numIn('bHold', 'Breath-hold reproducibility', 0, 8, 0.5, 'mm')));
+  function drawBreath() {
+    const [c1, c3, c2] = P.stage([['trace', 'Breathing trace', '', 'Breathing trace, first 40 s', 'Trace'], ['dose', 'Dose across the CTV', '', 'Dose across the CTV, along the motion', 'Dose'], ['density', 'Position density', '', 'Probability density of the position', 'Density']], 'two');
+    P.rail('Option', [segIn('bSel', 'Show the option', BOPT)]);
+    P.rail('Gating', [numIn('bWin', 'Gating window', 5, 100, 5, '% of cycle or range'), segIn('bMode', 'Gate on', [['phase', 'Phase'], ['amp', 'Amplitude']])]);
+    P.rail('Breathing', [numIn('bA', 'Amplitude (peak to peak)', 0, 40, 1, 'mm'), numIn('bTau', 'Period', 2, 8, 0.5, 's'), numIn('bIrr', 'Irregularity (relative sd)', 0, 0.4, 0.05), numIn('bDrift', 'Baseline drift', -10, 10, 1, 'mm per min'), numIn('bN', 'Shape exponent n', 1, 5, 1)]);
+    P.rail('Tracking and breath-hold', [numIn('bLat', 'Tracking latency', 0, 600, 50, 'ms'), segIn('bPred', 'Prediction', [[0, 'None'], [1, 'Linear']]), numIn('bHold', 'Breath-hold reproducibility', 0, 8, 0.5, 'mm')]);
+    P.rail('Target and dose edge', [numIn('bR', 'CTV radius', 5, 40, 1, 'mm'), numIn('bSp', 'Penumbra σp', 0, 10, 0.5, 'mm')]);
+    let iOpt = null;
+    P.wb.predictSlot(W3.predict({ id: 'mo-pred-itv', prompt: 'How much margin (mm) does an ITV need to cover every position on this trace?', unit: 'mm', relative: true, tolerance: 0.15, format: v => fmt.fix(v, 1) },
+      () => (iOpt ? iOpt.geo : NaN), (v, a) => { W3.pred.itv = { v: v, a: a }; W3.step('motion-gate', 1); }));
+    const box = h('div'), optName = h('b'), optNote = h('span');
+    P.all('The options on this trace (2 minutes)', [box, h('p', { class: 'small' }, optName, ' ', optNote)]);
+    P.all('Reading the options', [
+      para('The target spends most of its time near end-exhale, so the density is skewed towards the exhale position. That is why the time-weighted mean sits closer to exhale than the middle of the range.'),
+      para('The trace follows the form p(t) = A sin' + '^2n (π t / τ), which is the cos' + '^2n model (z = z0 − b cos' + '^2n) written with the position measured up from end-exhale; a model of this family was used by Lujan and co-workers, Med Phys 1999;26:715, to put breathing into dose calculation by convolving a static dose with the position density. A larger n gives a longer dwell at exhale. Irregularity changes the period and amplitude of each cycle; drift moves the baseline.'),
+      para('Free breathing planned on one phase leaves the whole excursion uncovered. The ITV covers every sample (the fifth column: half the full range), and so is safe but larger than the dose needs. The sixth column asks the dose question instead: what margin leaves 95% of the dose at the CTV edge once the time spent in the extreme positions is counted. Mid-ventilation plans on the time-weighted mean position and uses that dose-based margin, which is why it is smaller than the ITV; but baseline drift and a mean position that differs from the planning scan act as a systematic error and are not in this one-trace estimate. Gating cuts the residual motion and costs treatment time: the beam is on for the duty cycle, so the treatment takes 1 / duty times longer. An amplitude window is sensitive to baseline drift (try drift of 5 mm per minute: the beam switches off as the baseline leaves the window). Breath-hold removes breathing but leaves the reproducibility of the hold. Tracking leaves what moves during the latency; prediction helps for regular breathing and not for irregular.'),
+      limits('One-dimensional motion along the axis, no hysteresis (the real inhale and exhale paths differ), the CTV is a slab of the stated size for the dose criterion, and the tracking and gating systems are idealised with no detection error other than the value entered. Breath-hold duty is a typical figure, not computed.')]);
+    P.update = () => {
     const tr = breath({ A: st.bA, tau: st.bTau, n: st.bN, irr: st.bIrr, drift: st.bDrift, dur: 120, fs: 25, seed: 5 });
     const opts = breathingOptions(tr, { R: st.bR, sigp: st.bSp, gateWin: st.bWin / 100, gateMode: st.bMode, latency: st.bLat / 1000, predict: !!st.bPred, hold: st.bHold });
     const sel = opts.find(x => x.id === st.bSel) || opts[2];
-    box.appendChild(BL.field('Show the option', BL.seg('mo-bSel', BOPT, st.bSel, v => { st.bSel = v; save(); redraw(); })));
-    const gOpt = opts.find(x => x.id === 'gate'), iOpt = opts.find(x => x.id === 'itv');
+      const gOpt = opts.find(x => x.id === 'gate'); iOpt = opts.find(x => x.id === 'itv');
     if (gOpt && st.bSel === 'gate') {
       const rg = gOpt.range[1] - gOpt.range[0];
       W3.step('motion-gate', 0);
       if (gOpt.duty >= 0.4 && rg <= 5) W3.done('motion-gate', { stars: 1 + (gOpt.duty >= 0.5 ? 1 : 0) + (gOpt.duty >= 0.5 && rg <= 4.2 ? 1 : 0), value: 100 * gOpt.duty, unit: '% duty' });
     }
-    const pcBr = W3.predict({ id: 'mo-pred-itv', prompt: 'How much margin (mm) does an ITV need to cover every position on this trace?', unit: 'mm', relative: true, tolerance: 0.15, format: v => fmt.fix(v, 1) },
-      () => (iOpt ? iOpt.geo : NaN), (v, a) => { W3.pred.itv = { v: v, a: a }; W3.step('motion-gate', 1); });
-    if (pcBr) box.appendChild(pcBr);
-    const g = h('div', { class: 'grid' }); box.appendChild(g);
-    const g1 = gate(tr, st.bWin / 100, st.bMode), nShow = Math.round(40 * tr.fs), c1 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Breathing trace, first 40 s' })); g.appendChild(c1);
-    mkChart(c1, { aspect: 0.5, maxH: 280 }).set({ x: { label: 'time, s', name: 'time', unit: 's' }, y: { label: 'position, mm', unit: 'mm', name: 'position' }, series: [{ name: 'Target position', color: '--s1', width: 1.5, pts: Array.from({ length: nShow }, (_, i) => [tr.t[i], tr.p[i]]).filter((_, i) => i % 2 === 0) }, { name: 'Beam on (gating)', color: '--s2', width: 2.5, pts: Array.from({ length: nShow }, (_, i) => [tr.t[i], g1.on[i] ? tr.p[i] : NaN]).filter((_, i) => i % 2 === 0) }], label: 'Simulated breathing trace with the gated beam-on samples' });
+      const g1 = gate(tr, st.bWin / 100, st.bMode), nShow = Math.round(40 * tr.fs);
+      c1.set({ x: { label: 'time, s', name: 'time', unit: 's' }, y: { label: 'position, mm', unit: 'mm', name: 'position' }, series: [{ name: 'Target position', color: '--s1', width: 1.5, pts: Array.from({ length: nShow }, (_, i) => [tr.t[i], tr.p[i]]).filter((_, i) => i % 2 === 0) }, { name: 'Beam on (gating)', color: '--s2', width: 2.5, pts: Array.from({ length: nShow }, (_, i) => [tr.t[i], g1.on[i] ? tr.p[i] : NaN]).filter((_, i) => i % 2 === 0) }], label: 'Simulated breathing trace with the gated beam-on samples' });
     const all = opts[0].samples, rg = rangeOf(all), nb = 30, bw = (rg[1] - rg[0] + 1e-6) / nb, hist = a => { const c = new Array(nb).fill(0); for (const v of a) c[Math.min(nb - 1, Math.floor((v - rg[0]) / bw))]++; return c.map((v, i) => [rg[0] + (i + 0.5) * bw, 100 * v / a.length / bw]); };
-    const c2 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Probability density of the position' })); g.appendChild(c2);
-    mkChart(c2, { aspect: 0.5, maxH: 280 }).set({ x: { label: 'position, mm', name: 'position', unit: 'mm' }, y: { label: 'probability density, % per mm', min: 0 }, series: [{ name: 'All the time', color: '--s1', type: 'line', fill: true, pts: hist(all) }, { name: 'Beam on (gating)', color: '--s2', pts: g1.pos.length ? hist(g1.pos) : [] }], label: 'Probability density of the target position, ungated and gated' });
-    c2.appendChild(para('The target spends most of its time near end-exhale, so the density is skewed towards the exhale position. That is why the time-weighted mean sits closer to exhale than the middle of the range.', 'small muted'));
+      c2.set({ x: { label: 'position, mm', name: 'position', unit: 'mm' }, y: { label: 'probability density, % per mm', min: 0 }, series: [{ name: 'All the time', color: '--s1', type: 'line', fill: true, pts: hist(all) }, { name: 'Beam on (gating)', color: '--s2', pts: g1.pos.length ? hist(g1.pos) : [] }], label: 'Probability density of the target position, ungated and gated' });
     const xs = line(-sel.hf - 25, sel.hf + 25, x => x, 181).map(p => p[0]), blurred = blurDose(sel.samples, sel.c, sel.hf, st.bSp, xs), E = edge(st.bSp);
-    const c3 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Dose across the CTV: ' + sel.name })); g.appendChild(c3);
-    mkChart(c3, { aspect: 0.5, maxH: 280 }).set({ x: { label: 'position in the CTV frame, mm', name: 'position', unit: 'mm' }, y: { label: 'dose, % of prescription', unit: '%', min: 0, max: 105 }, series: [{ name: 'Static field', color: '--s1', dash: [5, 4], pts: xs.map(x => [x, 100 * E(Math.abs(x - sel.c) - sel.hf)]) }, { name: 'Blurred by the motion', color: '--s2', pts: xs.map((x, i) => [x, 100 * blurred[i]]) }], marks: [{ x: -st.bR, label: 'CTV edge' }, { x: st.bR }], label: 'Static and motion-blurred dose profile' });
-    c3.appendChild(para(sel.note, 'small muted'));
-    const tb = h('tbody');
-    for (const o of opts) tb.appendChild(h('tr', { class: o.id === sel.id ? 'mo-hl' : '' }, h('td', { text: o.name }), h('td', { class: 'n', text: o.id === 'hold' ? 'about 0.5 (typical)' : f2(o.duty) }), h('td', { class: 'n', text: f1(o.sd) }), h('td', { class: 'n', text: f1(o.range[1] - o.range[0]) }), h('td', { class: 'n', text: f1(o.geo) }), h('td', { class: 'n', text: f1(o.M95) }), h('td', { class: 'n', text: f1(o.field) })));
-    box.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'The options on this trace (2 minutes)' }), h('div', { class: 'scroll-x' }, h('table', { class: 'tbl', id: 'mo-breath-table' }, h('thead', null, h('tr', null, ['Option', 'Duty cycle', 'Residual SD, mm', 'Residual range, mm', 'Margin to cover every sample, mm', 'Margin for 95% dose, mm', 'Field length for this CTV, mm'].map((t, i) => h('th', { class: i ? 'n' : '', text: t })))), tb))));
-    box.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'Reading the options' }),
-      para('The trace follows the form p(t) = A sin' + '^2n (π t / τ), which is the cos' + '^2n model (z = z0 − b cos' + '^2n) written with the position measured up from end-exhale; a model of this family was used by Lujan and co-workers, Med Phys 1999;26:715, to put breathing into dose calculation by convolving a static dose with the position density. A larger n gives a longer dwell at exhale. Irregularity changes the period and amplitude of each cycle; drift moves the baseline.'),
-      para('Free breathing planned on one phase leaves the whole excursion uncovered. The ITV covers every sample (the fifth column: half the full range), and so is safe but larger than the dose needs. The sixth column asks the dose question instead: what margin leaves 95% of the dose at the CTV edge once the time spent in the extreme positions is counted. Mid-ventilation plans on the time-weighted mean position and uses that dose-based margin, which is why it is smaller than the ITV; but baseline drift and a mean position that differs from the planning scan act as a systematic error and are not in this one-trace estimate. Gating cuts the residual motion and costs treatment time: the beam is on for the duty cycle, so the treatment takes 1 / duty times longer. An amplitude window is sensitive to baseline drift (try drift of 5 mm per minute: the beam switches off as the baseline leaves the window). Breath-hold removes breathing but leaves the reproducibility of the hold. Tracking leaves what moves during the latency; prediction helps for regular breathing and not for irregular.'),
-      limits('One-dimensional motion along the axis, no hysteresis (the real inhale and exhale paths differ), the CTV is a slab of the stated size for the dose criterion, and the tracking and gating systems are idealised with no detection error other than the value entered. Breath-hold duty is a typical figure, not computed.')));
+      c3.set({ x: { label: 'position in the CTV frame, mm', name: 'position', unit: 'mm' }, y: { label: 'dose, % of prescription', unit: '%', min: 0, max: 105 }, series: [{ name: 'Static field', color: '--s1', dash: [5, 4], pts: xs.map(x => [x, 100 * E(Math.abs(x - sel.c) - sel.hf)]) }, { name: 'Blurred by the motion', color: '--s2', pts: xs.map((x, i) => [x, 100 * blurred[i]]) }], marks: [{ x: -st.bR, label: 'CTV edge' }, { x: st.bR }], label: 'Static and motion-blurred dose profile' });
+      const duty = o => (o.id === 'hold' ? 'about 0.5 (typical)' : f2(o.duty)), word = (BOPT.find(b => b[0] === sel.id) || ['', ''])[1];
+      optName.textContent = 'Dose across the CTV: ' + sel.name + '.'; optNote.textContent = sel.note;
+      fill(box, table('mo-breath-table', 'The six ways of treating this trace', ['Option', 'Duty cycle', 'Residual SD, mm', 'Residual range, mm', 'Margin to cover every sample, mm', 'Margin for 95% dose, mm', 'Field length for this CTV, mm'], opts.map(o => ({ on: o.id === sel.id, cells: [o.name, duty(o), f1(o.sd), f1(o.range[1] - o.range[0]), f1(o.geo), f1(o.M95), f1(o.field)] }))));
+      P.strip([ro('Margin for 95% dose', f1(sel.M95), 'mm', word + ': 95% at the CTV edge'), ro('Margin to cover every sample', f1(sel.geo), 'mm', 'Every position'), ro('Residual range', f1(sel.range[1] - sel.range[0]), 'mm', 'SD ' + f1(sel.sd) + ' mm'), ro('Duty cycle', sel.id === 'hold' ? 'about 0.5' : f2(sel.duty), '', sel.id === 'hold' ? 'Typical, not computed' : sel.duty >= 0.995 ? 'Beam on all the time' : fmt.fix(1 / sel.duty, 1) + ' times as long'), ro('Field length', f1(sel.field), 'mm', 'For this CTV')]);
+      P.say(sel.name + '. ' + sel.note);
+    };
   }
 
-  // ---------- tab: interplay ----------
-  function drawInter(box) {
-    box.appendChild(h('div', { class: 'row' }, numIn('lW', 'Field width', 40, 160, 10, 'mm'), numIn('lGap', 'Aperture gap', 2, 30, 1, 'mm'), numIn('lSpeed', 'Aperture speed', 5, 40, 1, 'mm/s'), numIn('lA', 'Breathing amplitude', 0, 30, 1, 'mm'), numIn('lTau', 'Period', 2, 8, 0.5, 's'), numIn('lIrr', 'Irregularity', 0, 0.3, 0.05), numIn('lNfx', 'Fractions', 1, 35, 1)));
+  // ---------- page: interplay ----------
+  function drawInter() {
+    const [c1, c2, c3] = P.stage([['dose', 'Dose in the target', '', 'Dose at points fixed in the target', 'Dose'], ['dwell', 'Error and aperture time', '', 'Single-fraction error against the time a point is under the aperture', 'Aperture'], ['many', 'Error and fractions', '', 'Error against the number of fractions', 'Fractions']], 'two');
+    P.rail('Delivery', [numIn('lSpeed', 'Aperture speed', 5, 40, 1, 'mm/s'), numIn('lGap', 'Aperture gap', 2, 30, 1, 'mm'), numIn('lW', 'Field width', 40, 160, 10, 'mm'), numIn('lNfx', 'Fractions', 1, 35, 1)]);
+    P.rail('Breathing', [numIn('lA', 'Breathing amplitude', 0, 30, 1, 'mm'), numIn('lTau', 'Period', 2, 8, 0.5, 's'), numIn('lIrr', 'Irregularity', 0, 0.3, 0.05)]);
+    P.all('Why it averages out', [
+      para('A dynamic delivery moves a narrow aperture across the target while the target moves too. A point in the target is irradiated only for the short time the aperture takes to pass it. If that time is much shorter than the breathing period, the point receives dose at one stage of the breathing cycle and the relative speed of aperture and target changes the dose it gets: a target moving with the aperture is irradiated for longer (a hot spot), one moving against it for less (a cold spot). The error is largest when the aperture is narrow and fast and when the target speed is a large fraction of the aperture speed.'),
+      para('Over many fractions the start phase is random, so the errors are different each time and the mean tends to the dose blurred by the distribution of positions, with an error that falls as one over the square root of the number of fractions. That is why hypofractionated and single-fraction treatments are the ones to worry about. Mitigation: slower or wider delivery, several repeats of the delivery within a fraction (re-painting), a smaller gap, gating or breath-hold, and limiting the amplitude. What sets the size of the error in one pass is not the length of the whole delivery but the time each point spends under the aperture (gap divided by speed) compared with the breathing period, and the ratio of target speed to aperture speed (second chart: a wider gap, or a slower aperture that stays over each point for a whole cycle, averages the motion). The total delivery time matters when the sweep is repeated: each repeat starts at a different phase, so several passes within a fraction average like several fractions. Note that a slow aperture is not automatically safe: when the aperture speed falls below the peak speed of the target, the target overtakes it and the error becomes large.'),
+      para('Scanned particle beams have the same problem with the beam spot in place of the aperture: a spot is placed on a layer in a few milliseconds, the layer is scanned in about a second, and the target moves under it, so the dose to a layer is a pattern of hot and cold spots (interplay between spot scanning and motion). The remedies are the same in spirit (re-scanning many times so that errors average, gating, tracking the spot, and a margin for range as well as for position) and the range of a proton beam is also changed by the density along the path as the anatomy moves.'),
+      limits('One-dimensional sweep with the motion along the sweep (the worst orientation), a single aperture of constant width, hard time steps of 0.02 s, regular breathing with the stated irregularity, and a Gaussian aperture edge of ' + st.lSp + ' mm. No MLC leaf-end transmission, tongue-and-groove or dose-rate modulation. The error is relative to the ideal uniform dose; it is the rms over the part of the field at least one amplitude inside the edge.')]);
+    P.update = () => {
     const o = { W: st.lW, gap: st.lGap, speed: st.lSpeed, sigp: st.lSp, A: st.lA, tau: st.lTau, n: 2, irr: st.lIrr, seed: 4 };
     const S = interplayStats(o, st.lNfx), still = interplay(Object.assign({}, o, { A: 0 }));
     { const e1 = 100 * S.singleRms, eN = 100 * S.avgRms[S.avgRms.length - 1]; W3.step('motion-interplay', 0);
       if (st.lA >= 10 && e1 < 20) W3.done('motion-interplay', { stars: 1 + (e1 < 15 ? 1 : 0) + (e1 < 15 && eN < 3 ? 1 : 0), value: e1, unit: '%' }); }
-    box.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'ui-tiles dense' }, RD('Delivery time of one fraction', f1(S.first.Td), 's'), RD('Delivery time ÷ breathing period', f1(S.first.ratio)), RD('Single-fraction dose error (rms, inside the field)', f1(100 * S.singleRms), '%'), RD('After ' + st.lNfx + ' fractions', f1(100 * S.avgRms[S.avgRms.length - 1]), '%'))));
-    const g = h('div', { class: 'grid' }); box.appendChild(g);
-    const c1 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Dose at points fixed in the target' })); g.appendChild(c1);
-    mkChart(c1, { aspect: 0.55, maxH: 300 }).set({ x: { label: 'position in the target, mm', name: 'position', unit: 'mm' }, y: { label: 'dose, relative to the ideal uniform dose', min: 0 }, series: [{ name: 'No motion', color: '--s3', dash: [5, 4], pts: still.ys.map((y, i) => [y, still.dose[i]]) }, { name: 'One fraction', color: '--s2', pts: S.first.ys.map((y, i) => [y, S.first.dose[i]]) }, { name: 'Mean of ' + st.lNfx + ' fractions', color: '--s1', pts: S.first.ys.map((y, i) => [y, S.mean[i]]) }], label: 'Interplay: one fraction and the average over fractions' });
-    // error against delivery time / breathing period: vary the aperture speed
     const gp = [3, 5, 8, 12, 16, 20, 26, 30].filter(v => st.lW / 2 - st.lA - v / 2 > 4), pts = gp.map(v => { const q = interplayStats(Object.assign({}, o, { gap: v }), 10); return [(v / st.lSpeed) / st.lTau, 100 * q.singleRms]; }).sort((a, b) => a[0] - b[0]);
-    const c2 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Single-fraction error against the time a point is under the aperture' })); g.appendChild(c2);
-    mkChart(c2, { aspect: 0.55, maxH: 300 }).set({ x: { label: 'time under the aperture (gap ÷ speed) ÷ breathing period', name: 'ratio' }, y: { label: 'rms dose error in one fraction, %', unit: '%', min: 0 }, series: [{ name: 'Single fraction, 10 random start phases, gap varied', color: '--s2', pts: pts }], label: 'Single-fraction interplay error against the dwell time over the breathing period' });
-    const c3 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Error against the number of fractions' })); g.appendChild(c3);
-    mkChart(c3, { aspect: 0.55, maxH: 300 }).set({ x: { label: 'fractions delivered', name: 'fractions' }, y: { label: 'rms dose error, %', unit: '%', min: 0 }, series: [{ name: 'Running mean of the fractions', color: '--s1', pts: S.avgRms.map((v, i) => [i + 1, 100 * v]) }, { name: 'Single fraction (mean)', color: '--s2', dash: [4, 3], pts: S.avgRms.map((v, i) => [i + 1, 100 * S.singleRms]) }], label: 'Interplay error averages out with the number of fractions' });
-    box.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'Why it averages out' }),
-      para('A dynamic delivery moves a narrow aperture across the target while the target moves too. A point in the target is irradiated only for the short time the aperture takes to pass it. If that time is much shorter than the breathing period, the point receives dose at one stage of the breathing cycle and the relative speed of aperture and target changes the dose it gets: a target moving with the aperture is irradiated for longer (a hot spot), one moving against it for less (a cold spot). The error is largest when the aperture is narrow and fast and when the target speed is a large fraction of the aperture speed.'),
-      para('Over many fractions the start phase is random, so the errors are different each time and the mean tends to the dose blurred by the distribution of positions, with an error that falls as one over the square root of the number of fractions. That is why hypofractionated and single-fraction treatments are the ones to worry about. Mitigation: slower or wider delivery, several repeats of the delivery within a fraction (re-painting), a smaller gap, gating or breath-hold, and limiting the amplitude. What sets the size of the error in one pass is not the length of the whole delivery but the time each point spends under the aperture (gap divided by speed) compared with the breathing period, and the ratio of target speed to aperture speed (second chart: a wider gap, or a slower aperture that stays over each point for a whole cycle, averages the motion). The total delivery time matters when the sweep is repeated: each repeat starts at a different phase, so several passes within a fraction average like several fractions. Note that a slow aperture is not automatically safe: when the aperture speed falls below the peak speed of the target, the target overtakes it and the error becomes large.'),
-      para('Scanned particle beams have the same problem with the beam spot in place of the aperture: a spot is placed on a layer in a few milliseconds, the layer is scanned in about a second, and the target moves under it, so the dose to a layer is a pattern of hot and cold spots (interplay between spot scanning and motion). The remedies are the same in spirit (re-scanning many times so that errors average, gating, tracking the spot, and a margin for range as well as for position) and the range of a proton beam is also changed by the density along the path as the anatomy moves.'),
-      limits('One-dimensional sweep with the motion along the sweep (the worst orientation), a single aperture of constant width, hard time steps of 0.02 s, regular breathing with the stated irregularity, and a Gaussian aperture edge of ' + st.lSp + ' mm. No MLC leaf-end transmission, tongue-and-groove or dose-rate modulation. The error is relative to the ideal uniform dose; it is the rms over the part of the field at least one amplitude inside the edge.')));
+      const e1 = 100 * S.singleRms, eN = 100 * S.avgRms[S.avgRms.length - 1];
+      P.strip([ro('Single-fraction dose error (rms, inside the field)', f1(e1), '%', 'Gap ' + st.lGap + ' mm at ' + st.lSpeed + ' mm/s'), ro('After ' + st.lNfx + ' fractions', f1(eN), '%', 'Error of the mean dose'), ro('Delivery time of one fraction', f1(S.first.Td), 's', 'One sweep of the field'), ro('Delivery time ÷ breathing period', f1(S.first.ratio), '', 'Period ' + st.lTau + ' s')]);
+      P.say('One fraction is ' + f1(e1) + '% out; the mean of ' + st.lNfx + (st.lNfx === 1 ? ' fraction is ' : ' fractions is ') + f1(eN) + '% out.');
+      c1.set({ x: { label: 'position in the target, mm', name: 'position', unit: 'mm' }, y: { label: 'dose, relative to the ideal uniform dose', min: 0 }, series: [{ name: 'No motion', color: '--s3', dash: [5, 4], pts: still.ys.map((y, i) => [y, still.dose[i]]) }, { name: 'One fraction', color: '--s2', pts: S.first.ys.map((y, i) => [y, S.first.dose[i]]) }, { name: 'Mean of ' + st.lNfx + ' fractions', color: '--s1', pts: S.first.ys.map((y, i) => [y, S.mean[i]]) }], label: 'Interplay: one fraction and the average over fractions' });
+      c2.set({ x: { label: 'time under the aperture (gap ÷ speed) ÷ breathing period', name: 'ratio' }, y: { label: 'rms dose error in one fraction, %', unit: '%', min: 0 }, series: [{ name: 'Single fraction, 10 random start phases, gap varied', color: '--s2', pts: pts }], label: 'Single-fraction interplay error against the dwell time over the breathing period' });
+      c3.set({ x: { label: 'fractions delivered', name: 'fractions', whole: true }, y: { label: 'rms dose error, %', unit: '%', min: 0 }, series: [{ name: 'Running mean of the fractions', color: '--s1', pts: S.avgRms.map((v, i) => [i + 1, 100 * v]) }, { name: 'Single fraction (mean)', color: '--s2', dash: [4, 3], pts: S.avgRms.map((v, i) => [i + 1, 100 * S.singleRms]) }], label: 'Interplay error averages out with the number of fractions' });
+    };
   }
 
-  // ---------- tab: 4D CT ----------
-  function drawFourd(box) {
-    box.appendChild(h('div', { class: 'row' }, numIn('fA', 'Amplitude', 0, 40, 1, 'mm'), numIn('fTau', 'Period', 2, 8, 0.5, 's'), numIn('fIrr', 'Irregularity (relative sd)', 0, 0.4, 0.05), numIn('fR', 'Sphere radius', 5, 30, 1, 'mm'), segIn('fMode', 'Binning', [['phase', 'By phase'], ['amp', 'By amplitude']]), numIn('fSeed', 'Breathing record (seed)', 1, 50, 1)));
-    const F = fourd({ R: st.fR, A: st.fA, tau: st.fTau, irr: st.fIrr, mode: st.fMode, seed: st.fSeed });
-    box.appendChild(BL.field('Show bin', BL.seg('mo-fBin', F.bins.map((b, i) => [i, String(i)]), st.fBin, v => { st.fBin = +v; save(); redraw(); })));
-    const bsel = F.bins[st.fBin] || F.bins[0], rr = F.r[bsel.b], pb = F.opts.mode === 'phase' ? st.fA * Math.pow(Math.abs(Math.sin(Math.PI * bsel.b / F.opts.nb)), 2 * F.opts.n) : st.fA * (bsel.b / F.opts.nb <= 0.5 ? 2 * bsel.b / F.opts.nb : 2 * (1 - bsel.b / F.opts.nb)), tru = F.z.map(z => { const d2 = st.fR * st.fR - Math.pow(z - pb, 2); return d2 > 0 ? Math.sqrt(d2) : 0; });
-    box.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'ui-tiles dense' }, RD('True sphere length', f1(F.trueLength), 'mm'), RD('Range of motion plus sphere', f1(F.trueRange), 'mm'), RD('Length on the maximum intensity projection', f1(F.mipLength), 'mm'), RD('Bins with no matching image', String(F.missing)))));
-    const g = h('div', { class: 'grid' }); box.appendChild(g);
-    const c1 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Outline of the sphere in bin ' + bsel.b + ' (sagittal cut)' })); g.appendChild(c1);
-    mkChart(c1, { aspect: 0.8, maxH: 330 }).set({ x: { label: 'superior-inferior position, mm', name: 'position', unit: 'mm' }, y: { label: 'sphere radius in the slice, mm', unit: 'mm', min: 0 }, series: [{ name: 'Apparent sphere in this bin', color: '--s2', type: 'step', fill: true, pts: F.z.map((z, i) => [z, rr[i]]) }, { name: 'Ideal sphere at the bin position', color: '--s1', dash: [5, 4], pts: F.z.map((z, i) => [z, tru[i]]) }], label: 'Apparent outline of the moving sphere in the selected bin' });
-    c1.appendChild(para('Each slab of the scan is imaged at a different time. When breathing is irregular the image chosen for a bin in one slab comes from a different cycle from the one in the next slab, so the sphere steps in position along the table and is stretched, squashed, cut in two or duplicated.', 'small muted'));
-    const c2 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Maximum and average intensity projections' })); g.appendChild(c2);
-    mkChart(c2, { aspect: 0.8, maxH: 330 }).set({ x: { label: 'superior-inferior position, mm', name: 'position', unit: 'mm' }, y: { label: 'relative signal, cross-section area', min: 0, max: 1.05 }, series: [{ name: 'Maximum intensity (MIP)', color: '--s1', type: 'step', pts: F.z.map((z, i) => [z, F.mip[i]]) }, { name: 'Average intensity (AIP)', color: '--s2', type: 'step', pts: F.z.map((z, i) => [z, F.aip[i]]) }], label: 'Maximum and average intensity projections of the binned 4D scan' });
-    c2.appendChild(para('The MIP shows the envelope of the motion, which is what an ITV from a 4D scan is drawn on; the AIP shows where the object spends its time, which is why it is the better density for dose calculation.', 'small muted'));
-    const tb = h('tbody');
-    for (const b of F.bins) tb.appendChild(h('tr', { class: b.b === bsel.b ? 'mo-hl' : '' }, h('td', { class: 'n', text: String(b.b) }), h('td', { class: 'n', text: f1(b.length) }), h('td', { class: 'n', text: f1(b.centre) }), h('td', { class: 'n', text: fmt.fix(100 * b.volErr, 0) })));
-    box.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Apparent object in each bin' }), h('div', { class: 'scroll-x' }, h('table', { class: 'tbl', id: 'mo-fourd-table' }, h('thead', null, h('tr', null, ['Bin', 'Length, mm', 'Centre, mm', 'Volume error, %'].map(t => h('th', { class: 'n', text: t })))), tb))));
-    box.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'Why sorting fails' }),
+  // ---------- page: 4D CT ----------
+  function drawFourd() {
+    const [c1, c2] = P.stage([['bin', 'The sphere in one bin', '', 'Outline of the sphere in one bin (sagittal cut)', 'One bin'], ['mip', 'MIP and AIP', '', 'Maximum and average intensity projections', 'MIP, AIP']], 'two');
+    P.rail('Sorting', [segIn('fMode', 'Binning', [['phase', 'By phase'], ['amp', 'By amplitude']]), segIn('fBin', 'Show bin', Array.from({ length: 8 }, (_, i) => [i, String(i)]))]);
+    P.rail('Breathing', [numIn('fA', 'Amplitude', 0, 40, 1, 'mm'), numIn('fTau', 'Period', 2, 8, 0.5, 's'), numIn('fIrr', 'Irregularity (relative sd)', 0, 0.4, 0.05), numIn('fSeed', 'Breathing record (seed)', 1, 50, 1)]);
+    P.rail('Object', [numIn('fR', 'Sphere radius', 5, 30, 1, 'mm')]);
+    const box = h('div');
+    P.panel('Apparent object in each bin', [box]);
+    P.panel('Reading the pictures', [
+      para('Each slab of the scan is imaged at a different time. When breathing is irregular the image chosen for a bin in one slab comes from a different cycle from the one in the next slab, so the sphere steps in position along the table and is stretched, squashed, cut in two or duplicated.', 'small'),
+      para('The MIP shows the envelope of the motion, which is what an ITV from a 4D scan is drawn on; the AIP shows where the object spends its time, which is why it is the better density for dose calculation.', 'small')]);
+    const lim = h('div');
+    P.all('Why sorting fails', [
       para('A 4D CT is not a movie: the scanner covers a few centimetres per couch position, images each position for a little longer than one breathing cycle, and the images are sorted afterwards into bins by a signal from a belt or marker. Phase binning assumes that the same phase means the same position. When the breathing amplitude and period change from cycle to cycle that is false, and neighbouring slabs of a bin come from different cycles. Amplitude binning picks images by position instead, which reduces the steps along the table, but it can leave some bins with no suitable image in some slabs (counted above) and the bins are then filled from the nearest, again a mismatch.'),
       para('Practical points: coach the breathing before the scan, check each bin for artefacts before contouring, and be careful with small, fast-moving targets in the lower lung where amplitudes are largest. A 4D scan shows one sample of breathing, and a plan that relies on its range should be checked against the variation seen at treatment.'),
-      limits('A sphere on a rigid motion path, cine acquisition with slabs of ' + F.opts.slab + ' mm, one image every ' + F.opts.dtImg + ' s, eight bins, and no reconstruction noise or CT number. The breathing record changes with the seed, and the artefacts come from the irregularity, so try a seed with zero irregularity to see the artefact-free case.')));
+      lim]);
+    P.update = () => {
+    const F = fourd({ R: st.fR, A: st.fA, tau: st.fTau, irr: st.fIrr, mode: st.fMode, seed: st.fSeed });
+    const bsel = F.bins[st.fBin] || F.bins[0], rr = F.r[bsel.b], pb = F.opts.mode === 'phase' ? st.fA * Math.pow(Math.abs(Math.sin(Math.PI * bsel.b / F.opts.nb)), 2 * F.opts.n) : st.fA * (bsel.b / F.opts.nb <= 0.5 ? 2 * bsel.b / F.opts.nb : 2 * (1 - bsel.b / F.opts.nb)), tru = F.z.map(z => { const d2 = st.fR * st.fR - Math.pow(z - pb, 2); return d2 > 0 ? Math.sqrt(d2) : 0; });
+      P.strip([ro('Length in bin ' + bsel.b, f1(bsel.length), 'mm', 'True sphere ' + f1(F.trueLength) + ' mm'), ro('Volume error, this bin', fmt.fix(100 * bsel.volErr, 0), '%', 'Of the true sphere'), ro('Length on the {MIP}', f1(F.mipLength), 'mm', 'All eight bins'), ro('Motion plus sphere', f1(F.trueRange), 'mm', 'What it should span'), ro('No matching image', String(F.missing), '', st.fMode === 'amp' ? (F.missing ? 'Filled from the nearest' : 'Every slab matched') : 'Counted by amplitude')]);
+      more([ro('True sphere length', f1(F.trueLength), 'mm', 'Twice the radius')]);
+      P.say('Bin ' + bsel.b + ', sorted by ' + (st.fMode === 'amp' ? 'amplitude' : 'phase') + ': the sphere of ' + f1(F.trueLength) + ' mm looks ' + f1(bsel.length) + ' mm long.');
+      c1.set({ x: { label: 'superior-inferior position, mm', name: 'position', unit: 'mm' }, y: { label: 'sphere radius in the slice, mm', unit: 'mm', min: 0 }, series: [{ name: 'Apparent sphere in bin ' + bsel.b, color: '--s2', type: 'step', fill: true, pts: F.z.map((z, i) => [z, rr[i]]) }, { name: 'Ideal sphere at the bin position', color: '--s1', dash: [5, 4], pts: F.z.map((z, i) => [z, tru[i]]) }], label: 'Apparent outline of the moving sphere in the selected bin' });
+      c2.set({ x: { label: 'superior-inferior position, mm', name: 'position', unit: 'mm' }, y: { label: 'relative signal, cross-section area', min: 0, max: 1.05 }, series: [{ name: 'Maximum intensity (MIP)', color: '--s1', type: 'step', pts: F.z.map((z, i) => [z, F.mip[i]]) }, { name: 'Average intensity (AIP)', color: '--s2', type: 'step', pts: F.z.map((z, i) => [z, F.aip[i]]) }], label: 'Maximum and average intensity projections of the binned 4D scan' });
+      fill(box, table('mo-fourd-table', 'Length, centre and volume error of the sphere in each bin', ['Bin', 'Length, mm', 'Centre, mm', 'Volume error, %'], F.bins.map(b => ({ on: b.b === bsel.b, cells: [String(b.b), f1(b.length), f1(b.centre), fmt.fix(100 * b.volErr, 0)] }))));
+      fill(lim, limits('A sphere on a rigid motion path, cine acquisition with slabs of ' + F.opts.slab + ' mm, one image every ' + F.opts.dtImg + ' s, eight bins, and no reconstruction noise or CT number. The breathing record changes with the seed, and the artefacts come from the irregularity, so try a seed with zero irregularity to see the artefact-free case.'));
+    };
+    const more = P.more();
   }
 
-  // ---------- tab: rotations ----------
-  function drawRot(box) {
-    box.appendChild(h('div', { class: 'row' }, numIn('rRx', 'Roll about LR', -5, 5, 0.1, '°'), numIn('rRy', 'Pitch about SI', -5, 5, 0.1, '°'), numIn('rRz', 'Yaw about AP', -5, 5, 0.1, '°')));
-    box.appendChild(h('div', { class: 'row' }, numIn('rBx', 'Second target x', -150, 150, 5, 'mm'), numIn('rBy', 'y', -150, 150, 5, 'mm'), numIn('rBz', 'z', -150, 150, 5, 'mm'), segIn('rCorr', 'Couch corrects', [['trans', 'Translations only'], ['yaw', 'Translations and yaw'], ['six', 'All six']]), segIn('rAlign', 'Translation matches', [['iso', 'Isocentre'], ['A', 'First target']])));
+  // ---------- page: rotations ----------
+  function drawRot() {
+    const [ch] = P.stage([['dist', 'Displacement of a point against its distance from the matched point']]);
+    P.rail('Rotation', [numIn('rRx', 'Roll about LR', -5, 5, 0.1, '°'), numIn('rRy', 'Pitch about SI', -5, 5, 0.1, '°'), numIn('rRz', 'Yaw about AP', -5, 5, 0.1, '°')]);
+    P.rail('Correction', [segIn('rCorr', 'Couch corrects', [['trans', 'Translations only'], ['yaw', 'Translations and yaw'], ['six', 'All six']]), segIn('rAlign', 'Translation matches', [['iso', 'Isocentre'], ['A', 'First target']])]);
+    P.rail('Second target', [numIn('rBx', 'Second target x', -150, 150, 5, 'mm'), numIn('rBy', 'y', -150, 150, 5, 'mm'), numIn('rBz', 'z', -150, 150, 5, 'mm')]);
+    const vec = para('', 'small');
+    P.all('Rotations matter away from the isocentre', [
+      para('A rotation θ about the isocentre moves a point at a distance d, in the plane perpendicular to the axis, by 2 d sin(θ / 2), which is close to d θ (with θ in radians) for small angles. One degree at 100 mm is 1.7 mm; at 60 mm it is 1.0 mm. For a single lesion at the isocentre a rotation moves the centre by nothing, so a four-degree-of-freedom couch is often enough; for several lesions treated from one isocentre, the lesions that are far from it carry the rotation error and a lesion that is not at the isocentre can be missed by a margin set for the isocentre.'),
+      para('Choose "Translations only" and a few tenths of a degree and watch the second target: it moves by an amount that grows linearly with distance. "Translation matches: first target" shows what happens when the registration is anchored on one lesion: that lesion is then exact and the others take the full lever arm from it. A six-degree-of-freedom couch corrects the rotations too, but only within the accuracy of the couch and of the image registration, which is the residual to put in the margin.'),
+      vec,
+      limits('Rigid body, rotations about the isocentre in the order roll, pitch, yaw, small couch-correction errors not modelled, no intrafraction rotation and no deformation. Axes are x left-right, y superior-inferior, z anterior-posterior; the sign convention of your couch may differ.')]);
+    P.update = () => {
     const rot = [st.rRx, st.rRy, st.rRz], resid = st.rCorr === 'six' ? [0, 0, 0] : st.rCorr === 'yaw' ? [rot[0], rot[1], 0] : rot;
     const A = [st.rAx, st.rAy, st.rAz], B = [st.rBx, st.rBy, st.rBz], al = st.rAlign === 'A' ? A : null;
     const dA = rot6(A, resid, null, al), dB = rot6(B, resid, null, al), dBu = rot6(B, rot, null, al), dist = Math.hypot(B[0] - (al ? A[0] : 0), B[1] - (al ? A[1] : 0), B[2] - (al ? A[2] : 0));
-    box.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'ui-tiles dense' }, RD('Distance from the matched point to the second target', f1(dist), 'mm'), RD('Displacement of the first target', f2(dA.disp), 'mm'), RD('Displacement of the second target, after the couch correction', f2(dB.disp), 'mm', ), RD('Without any rotation correction', f2(dBu.disp), 'mm'), RD('Small-angle estimate: distance × angle (largest rotation)', f2(dist * Math.max(Math.abs(resid[0]), Math.abs(resid[1]), Math.abs(resid[2])) * Math.PI / 180), 'mm')),
-      para('Vector displacement of the second target (mm): x ' + f2(dB.vec[0]) + ', y ' + f2(dB.vec[1]) + ', z ' + f2(dB.vec[2]) + '.', 'small muted')));
-    const c1 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Displacement of a point against its distance from the matched point' })); box.appendChild(c1);
+      P.strip([ro('Displacement of the second target, after the couch correction', f2(dB.disp), 'mm', (st.rCorr === 'six' ? 'All six corrected' : st.rCorr === 'yaw' ? 'Translations and yaw corrected' : 'Translations only corrected') + '; with no rotation corrected, ' + f2(dBu.disp) + ' mm'), ro('First target', f2(dA.disp), 'mm', al ? 'The matched point' : 'At the isocentre'), ro('Distance from the matched point to the second target', f1(dist), 'mm', 'The lever arm')]);
+      more([ro('Small-angle estimate: distance × angle (largest rotation)', f2(dist * Math.max(Math.abs(resid[0]), Math.abs(resid[1]), Math.abs(resid[2])) * Math.PI / 180), 'mm', 'd θ, with θ in radians')]);
+      P.say('The second target, ' + f1(dist) + ' mm away, moves by ' + f2(dB.disp) + ' mm after the correction and ' + f2(dBu.disp) + ' mm without it.');
+      vec.textContent = 'Vector displacement of the second target (mm): x ' + f2(dB.vec[0]) + ', y ' + f2(dB.vec[1]) + ', z ' + f2(dB.vec[2]) + '.';
     const sers = [0.5, 1, 2].map((a, i) => ({ name: a + '° rotation', color: ['--s1', '--s2', '--s3'][i], dash: i === 2 ? [4, 3] : null, pts: line(0, 150, d => rot6([d, 0, 0], [0, 0, a]).disp, 16) }));
-    mkChart(c1, { aspect: 0.5, maxH: 300 }).set({ x: { label: 'distance from the isocentre, mm', name: 'distance', unit: 'mm' }, y: { label: 'displacement, mm', unit: 'mm', min: 0 }, series: sers, label: 'Displacement of a point against distance for three rotation angles' });
-    box.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'Rotations matter away from the isocentre' }),
-      para('A rotation θ about the isocentre moves a point at a distance d, in the plane perpendicular to the axis, by 2 d sin(θ / 2), which is close to d θ (with θ in radians) for small angles. One degree at 100 mm is 1.7 mm; at 60 mm it is 1.0 mm. For a single lesion at the isocentre a rotation moves the centre by nothing, so a four-degree-of-freedom couch is often enough; for several lesions treated from one isocentre, the lesions that are far from it carry the rotation error and a lesion that is not at the isocentre can be missed by a margin set for the isocentre.'),
-      para('Choose "Translations only" and a few tenths of a degree and watch the second target: it moves by an amount that grows linearly with distance. "Translation matches: first target" shows what happens when the registration is anchored on one lesion: that lesion is then exact and the others take the full lever arm from it. A six-degree-of-freedom couch corrects the rotations too, but only within the accuracy of the couch and of the image registration, which is the residual to put in the margin.'),
-      limits('Rigid body, rotations about the isocentre in the order roll, pitch, yaw, small couch-correction errors not modelled, no intrafraction rotation and no deformation. Axes are x left-right, y superior-inferior, z anterior-posterior; the sign convention of your couch may differ.')));
+      sers.push(pick('Second target, after the correction', '--s4', Math.min(150, dist), dB.disp, 'diamond'));
+      ch.set({ x: { label: 'distance from the isocentre, mm', name: 'distance', unit: 'mm', min: 0, max: 150 }, y: { label: 'displacement, mm', unit: 'mm', min: 0 }, series: sers, label: 'Displacement of a point against distance for three rotation angles' });
+    };
+    const more = P.more();
   }
 
-  // ---------- tab: adaptive ----------
-  function drawAdapt(box) {
-    box.appendChild(h('div', { class: 'row' }, numIn('aSig', 'Systematic error Σ', 0, 8, 0.5, 'mm'), numIn('aSigma', 'Random error σ', 0, 8, 0.5, 'mm'), numIn('aN', 'Fractions', 10, 40, 1), numIn('aM', 'Margin', 0, 20, 0.5, 'mm'), numIn('aDrift', 'Mean drift over the course', 0, 15, 0.5, 'mm'), numIn('aDriftSd', 'Spread of drift', 0, 8, 0.5, 'mm'), numIn('aF', 'Re-plan after fraction', 1, 39, 1)));
-    const r = adaptive({ P: 400, N: st.aN, Sigma: st.aSig, sigma: st.aSigma, drift: st.aDrift, driftSd: st.aDriftSd, margin: st.aM, F: Math.min(st.aF, st.aN - 1), seed: 5 });
-    box.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'ui-tiles dense' }, RD('Patients covered, no re-plan', pc(r.none), '%'), RD('Patients covered, re-plan after fraction ' + Math.min(st.aF, st.aN - 1), pc(r.replan), '%'), RD('Mean minimum dose, no re-plan', pc(r.noneMin), '%'), RD('Mean minimum dose, re-plan', pc(r.replanMin), '%'))));
-    const c1 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'What a re-plan recovers, against the time it is made' })); box.appendChild(c1);
-    mkChart(c1, { aspect: 0.5, maxH: 300 }).set({ x: { label: 'fraction after which the plan is replaced', name: 'fraction' }, y: { label: 'patients with minimum dose of at least 95%, %', unit: '%', min: 0, max: 100 }, series: [{ name: 'Re-plan', color: '--s1', pts: r.sweep.map(p => [p[0], 100 * p[1]]) }, { name: 'No re-plan', color: '--s2', dash: [5, 4], pts: [[r.sweep[0][0], 100 * r.none], [r.sweep[r.sweep.length - 1][0], 100 * r.none]] }], label: 'Coverage recovered by re-planning at different fractions' });
-    box.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'Anatomical change as a drift' }),
+  // ---------- page: adaptive ----------
+  function drawAdapt() {
+    const [ch] = P.stage([['sweep', 'What a re-plan recovers, against the time it is made']]);
+    P.rail('Drift', [numIn('aDrift', 'Mean drift over the course', 0, 15, 0.5, 'mm'), numIn('aDriftSd', 'Spread of drift', 0, 8, 0.5, 'mm')]);
+    P.rail('Plan', [numIn('aF', 'Re-plan after fraction', 1, 39, 1), numIn('aM', 'Margin', 0, 20, 0.5, 'mm'), numIn('aN', 'Fractions', 10, 40, 1)]);
+    P.rail('Errors', [numIn('aSig', 'Systematic error Σ', 0, 8, 0.5, 'mm'), numIn('aSigma', 'Random error σ', 0, 8, 0.5, 'mm')]);
+    P.all('Anatomical change as a drift', [
       para('Tumour shrinkage, weight loss, filling of a cavity and swelling move the target slowly and in one direction, so over a course they behave like a systematic error that grows with the fraction number, rather than one fixed at the start. An image-guided set-up does not remove them if the correction is made to bone. A margin set for the first week then fails in the last.'),
       para('A re-plan after fraction F re-centres the dose on the anatomy as it is then. The dose already given is unchanged, so an early re-plan gives most of the benefit and a late one little; the curve shows how much is recovered for each choice of F, and with a large spread of drift between patients a threshold-triggered policy (re-plan only those who need it) beats a fixed day. Compare the population cost: each re-plan takes physics, planning and QA time, and an adaptive workflow has to be safe in its own right.'),
-      limits('Linear drift in a random direction with a size drawn from a Gaussian, applied as a displacement of the CTV; shape change, rotation, dose accumulation by deformable registration and the dose to organs at risk are not modelled. The re-plan is assumed perfect and instantaneous.')));
+      limits('Linear drift in a random direction with a size drawn from a Gaussian, applied as a displacement of the CTV; shape change, rotation, dose accumulation by deformable registration and the dose to organs at risk are not modelled. The re-plan is assumed perfect and instantaneous.')]);
+    P.update = () => {
+    const r = adaptive({ P: 400, N: st.aN, Sigma: st.aSig, sigma: st.aSigma, drift: st.aDrift, driftSd: st.aDriftSd, margin: st.aM, F: Math.min(st.aF, st.aN - 1), seed: 5 });
+      const F = Math.min(st.aF, st.aN - 1);
+      P.strip([ro('Patients covered, re-plan after fraction ' + F, pc(r.replan), '%', 'Margin ' + st.aM + ' mm'), ro('Covered, no re-plan', pc(r.none), '%', 'Drift ' + st.aDrift + ' ± ' + st.aDriftSd + ' mm'), ro('Minimum dose, re-plan', pc(r.replanMin), '%', 'Mean, of prescription'), ro('Minimum dose, no re-plan', pc(r.noneMin), '%', 'Mean, of prescription')]);
+      P.say('A re-plan after fraction ' + F + ' takes the patients covered from ' + pc(r.none) + '% to ' + pc(r.replan) + '%.');
+      ch.set({ x: { label: 'fraction after which the plan is replaced', name: 'fraction', whole: true }, y: { label: 'patients with minimum dose of at least 95%, %', unit: '%', min: 0, max: 100 }, series: [{ name: 'Re-plan', color: '--s1', pts: r.sweep.map(p => [p[0], 100 * p[1]]) }, { name: 'No re-plan', color: '--s2', dash: [5, 4], pts: [[r.sweep[0][0], 100 * r.none], [r.sweep[r.sweep.length - 1][0], 100 * r.none]] }, pick('This re-plan', '--s3', F, 100 * r.replan)], label: 'Coverage recovered by re-planning at different fractions' });
+    };
   }
 
-  // ---------- tab: your own breathing trace ----------
+  // ---------- page: your own breathing trace ----------
   // Pure functions. A trace is { t: Float64Array (s), p: Float64Array (mm), ph: phase 0..1 from end-exhale, fs }.
   // fromTable reads two columns (time and position) from an imported table, in the units the columns state.
   const UNIT_T = { s: 1, sec: 1, ms: 0.001, min: 60 }, UNIT_P = { mm: 1, cm: 10, m: 1000 };
@@ -838,80 +991,90 @@
   }
   const OB = { tab: null, tr: null, name: '', R: 15, sigp: 3, win: 30, mode: 'phase', invert: false, keep: false, fs: 25 };
   function setTrace(tab) { OB.tab = tab; OB.tr = fromTable(tab, { invert: OB.invert, fs: OB.fs }); OB.name = tab ? tab.name : ''; }
-  function drawOwn(box) {
-    const imp = BL.importer, tr = OB.tr;
-    box.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'Your own breathing trace' }),
-      para('Load a table of time and target (or surrogate) position, for example the output of a respiratory monitor or a tracked marker. The first column is time, the second position; units come from the column headings (s or ms; mm or cm). Use data with no patient identifiers. A sample trace is built in.'),
-      h('div', { class: 'row' },
-        h('button', { type: 'button', class: 'btn primary', id: 'mo-own-load', text: 'Load a trace', on: { click: () => imp.open({ accept: ['table'], title: 'Load a breathing trace (time, position)', help: 'Two columns: time (s or ms) and position (mm or cm). Larger values are taken as inhale unless you invert the sign.', sample: () => sampleTrace(9), onData: r => { setTrace(r); redraw(); } }) } }),
-        h('button', { type: 'button', class: 'btn', id: 'mo-own-sample', text: 'Use the sample trace', on: { click: () => { setTrace(sampleTrace(9)); redraw(); } } }),
-        imp.clearButton('motion', () => { OB.tr = null; OB.tab = null; try { imp.forget('motion'); } catch (e) { /* none */ } redraw(); }),
-        h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'mo-own-keep', checked: OB.keep || null, on: { change: ev => { OB.keep = ev.target.checked; if (OB.tab) try { imp.remember('motion', OB.tab, OB.keep); } catch (e) { /* ok */ } } } }), 'Keep on this device')),
-      imp.privacyNote()));
-    if (!tr) { box.appendChild(h('div', { class: 'card pad' }, para(OB.tab ? 'That table did not give a usable trace: it needs at least 20 numeric rows over more than 5 s.' : 'No trace loaded yet.', 'small muted'))); return; }
-    box.appendChild(h('div', { class: 'row' }, F2('mo-own-R', 'CTV radius', OB.R, 3, 50, 1, 'mm', v => { OB.R = v; redraw(); }), F2('mo-own-sp', 'Penumbra σp', OB.sigp, 0, 10, 0.5, 'mm', v => { OB.sigp = v; redraw(); }), F2('mo-own-win', 'Gating window', OB.win, 5, 100, 5, '%', v => { OB.win = v; redraw(); }),
-      U.seg({ id: 'mo-own-mode', label: 'Gate on', items: [['phase', 'Phase'], ['amp', 'Amplitude']], value: OB.mode, onChange: v => { OB.mode = v; redraw(); } }),
-      U.toggle({ id: 'mo-own-invert', label: 'Smaller values are inhale (invert the sign)', value: OB.invert, onChange: v => { OB.invert = v; setTrace(OB.tab); redraw(); } })));
-    const A = analyseTrace(tr, { R: OB.R, sigp: OB.sigp, win: OB.win / 100, mode: OB.mode }), D = densityOf(tr), Dg = densityOf(tr, { mask: A.gate.on, boot: 0 }), sw = sweepGate(tr, { mode: OB.mode, sigp: OB.sigp });
-    box.appendChild(h('div', { class: 'ui-tiles dense', id: 'mo-own-tiles' }, RD('Duration', f1(A.dur), 's'), RD('Breaths found', String(A.cycles), A.period ? 'period ' + f1(A.period) + ' s' : ''), RD('Position range (5th to 95th percentile)', f1(A.p95 - A.p5), 'mm'), RD('Mean position', f1(A.mean), 'mm above end-exhale'), RD('Gating duty cycle', fmt.fix(100 * A.gate.duty, 0), '%'), RD('Residual motion while gated (SD)', f1(A.gate.sd), 'mm'),
-      RD('ITV margin (half the full range)', f1((A.range[1] - A.range[0]) / 2), 'mm'), RD('Mid-ventilation margin for 95% dose', f1(A.mid.M95), 'mm')));
-    const g = h('div', { class: 'grid' }); box.appendChild(g);
-    const c1 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Your trace, first 60 s, with the beam-on samples' })); g.appendChild(c1);
-    const nShow = Math.min(tr.t.length, Math.round(60 * tr.fs)), step = Math.max(1, Math.round(tr.fs / 10));
-    mkChart(c1, { aspect: 0.5, maxH: 280 }).set({ x: { label: 'Time (s)', name: 'time', unit: 's' }, y: { label: 'Position (mm above end-exhale)', unit: 'mm', name: 'position' }, series: [{ name: 'Target position', color: '--s1', width: 1.5, pts: Array.from({ length: nShow }, (_, i) => [tr.t[i], tr.p[i]]).filter((_, i) => i % step === 0) }, { name: 'Beam on (gating)', color: '--s2', width: 2.5, pts: Array.from({ length: nShow }, (_, i) => [tr.t[i], A.gate.on[i] ? tr.p[i] : NaN]).filter((_, i) => i % step === 0) }], label: 'Your breathing trace with the gated beam-on samples' });
-    const c2 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Probability density of the position (time-weighted)' })); g.appendChild(c2);
-    mkChart(c2, { aspect: 0.5, maxH: 280 }).set({ x: { label: 'Position (mm)', name: 'position', unit: 'mm' }, y: { label: 'Probability density (% per mm)', min: 0 }, series: [{ name: 'All the time, with 90% band', color: '--s1', pts: D.pts, band: D.band, fill: true }, { name: 'Beam on (gating)', color: '--s2', pts: A.gate.pos.length ? Dg.pts.map(p => [p[0], p[1]]) : [] }], label: 'Probability density of the target position, with a block-bootstrap band' });
-    c2.appendChild(para('Band: the 5th to 95th percentile of the density over 200 resamples of 10 s blocks of your trace, so it shows how much the density depends on which breaths happened to be recorded. A short trace gives a wide band.', 'small muted'));
-    const c3 = h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Gating: residual motion against duty cycle' })); g.appendChild(c3);
-    mkChart(c3, { aspect: 0.5, maxH: 280 }).set({ x: { label: 'Duty cycle (% of the time the beam is on)', name: 'duty', unit: '%', min: 0, max: 100 }, y: { label: 'Residual motion while gated (mm)', unit: 'mm', min: 0 }, series: [{ name: 'SD of position', color: '--s1', markers: true, pts: sw.map(r => [100 * r.duty, r.sd]) }, { name: 'Margin for 95% dose', color: '--s2', dash: [5, 3], pts: sw.filter(r => isFinite(r.M95)).map(r => [100 * r.duty, r.M95]) }], label: 'Residual motion and margin against the duty cycle' });
-    c3.appendChild(para('Each point is a gating window from 10% to 100% of the cycle. A narrower window cuts the residual motion and the margin and lengthens the treatment by 1 / duty cycle.', 'small muted'));
-    const tb = h('tbody');
-    for (const o of A.opts) tb.appendChild(h('tr', { class: o.id === 'mid' || o.id === 'itv' ? 'mo-hl' : '' }, h('td', { text: o.name }), h('td', { class: 'n', text: o.id === 'hold' ? 'about 0.5 (typical)' : f2(o.duty) }), h('td', { class: 'n', text: f1(o.sd) }), h('td', { class: 'n', text: f1(o.range[1] - o.range[0]) }), h('td', { class: 'n', text: f1(o.geo) }), h('td', { class: 'n', text: f1(o.M95) }), h('td', { class: 'n', text: f1(o.field) })));
-    box.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'The options on your trace' }), h('div', { class: 'scroll-x' }, h('table', { class: 'tbl', id: 'mo-own-table' }, h('thead', null, h('tr', null, ['Option', 'Duty cycle', 'Residual SD, mm', 'Residual range, mm', 'Margin to cover every sample, mm', 'Margin for 95% dose, mm', 'Field length for this CTV, mm'].map((t, i) => h('th', { class: i ? 'n' : '', text: t })))), tb)),
-      para('The ITV covers every sample, so its margin is half the full range of your trace (' + f1((A.range[1] - A.range[0]) / 2) + ' mm). Mid-ventilation plans on the time-weighted mean position (' + f1(A.mean) + ' mm above the lowest value in the first 10 s) and asks for the dose criterion, giving ' + f1(A.mid.M95) + ' mm: ' + f1((A.range[1] - A.range[0]) / 2 - A.mid.M95) + ' mm less on each side for this CTV and penumbra. What it assumes: motion along one axis, in the same units for the target as for the position you entered; the trace is representative of the treatment (baseline drift and a mean that differs from the planning scan are not in the estimate); the same analysis functions as the simulated breathing tab, with a 2 mm breath-hold reproducibility and 200 ms tracking latency for the other rows. Low values are taken as end-exhale.', 'small muted')));
-  }
   const F2 = (id, label, value, min, max, step, unit, on) => U.number({ id: id, label: label, value: value, min: min, max: max, step: step, unit: unit, onChange: on });
+  function drawOwn() {
+    const imp = BL.importer, [c1, c3, c2] = P.stage([['trace', 'Your trace', '', 'Your trace, first 60 s', 'Trace'], ['gating', 'Gating trade-off', '', 'Gating: residual motion against duty cycle', 'Gating'], ['density', 'Position density', '', 'Probability density of the position', 'Density']], 'two');
+    const set = (k, v) => { OB[k] = v; P.update(); };
+    P.wb.own(U.button({ id: 'mo-own-load', label: 'Load a trace', icon: 'download', kind: 'primary', size: 'small', onClick: () => imp.open({ accept: ['table'], title: 'Load a breathing trace (time, position)', help: 'Two columns: time (s or ms) and position (mm or cm). Larger values are taken as inhale unless you invert the sign.', sample: () => sampleTrace(9), onData: r => { setTrace(r); P.update(); } }) }));
+    P.wb.own(U.button({ id: 'mo-own-sample', label: 'Use the sample trace', size: 'small', onClick: () => { setTrace(sampleTrace(9)); P.update(); } }));
+    P.wb.own(imp.clearButton('motion', () => { OB.tr = null; OB.tab = null; try { imp.forget('motion'); } catch (e) { /* none */ } P.update(); }));
+    P.rail('Gating', [F2('mo-own-win', 'Gating window', OB.win, 5, 100, 5, '%', v => set('win', v)), U.seg({ id: 'mo-own-mode', label: 'Gate on', items: [['phase', 'Phase'], ['amp', 'Amplitude']], value: OB.mode, block: true, onChange: v => set('mode', v) })]);
+    P.rail('Target and dose edge', [F2('mo-own-R', 'CTV radius', OB.R, 3, 50, 1, 'mm', v => set('R', v)), F2('mo-own-sp', 'Penumbra σp', OB.sigp, 0, 10, 0.5, 'mm', v => set('sigp', v))]);
+    P.rail('Your data', [U.toggle({ id: 'mo-own-invert', label: 'Smaller values are inhale (invert the sign)', value: OB.invert, onChange: v => { OB.invert = v; if (OB.tab) setTrace(OB.tab); P.update(); } }),
+      U.toggle({ id: 'mo-own-keep', label: 'Keep on this device', check: true, value: OB.keep, onChange: v => { OB.keep = v; if (OB.tab) try { imp.remember('motion', OB.tab, OB.keep); } catch (e) { /* ok */ } } }), imp.privacyNote()]);
+    P.panel('Your own breathing trace', [
+      para('Load a table of time and target (or surrogate) position, for example the output of a respiratory monitor or a tracked marker. The first column is time, the second position; units come from the column headings (s or ms; mm or cm). Use data with no patient identifiers. A sample trace is built in.')]);
+    P.panel('Reading the pictures', [
+      para('Band: the 5th to 95th percentile of the density over 200 resamples of 10 s blocks of your trace, so it shows how much the density depends on which breaths happened to be recorded. A short trace gives a wide band.', 'small'),
+      para('Each point is a gating window from 10% to 100% of the cycle. A narrower window cuts the residual motion and the margin and lengthens the treatment by 1 / duty cycle.', 'small')]);
+    const more = P.more('mo-own-tiles'), box = h('div', { class: 'stack' });
+    P.all('The options on your trace', [box]);
+    P.update = () => {
+      const tr = OB.tr, no = 'Load a breathing trace, or use the sample, to see it here.';
+      const S0 = (dur, br, brs, rg, mn, dt, sd, itv, mid) => {
+        P.strip([ro('Mid-ventilation margin for 95% dose', mid, tr ? 'mm' : '', 'CTV radius ' + OB.R + ' mm'), ro('{ITV} margin', itv, tr ? 'mm' : '', 'Half of the full range'), ro('Gating duty cycle', dt, tr ? '%' : '', 'Window ' + OB.win + '% of ' + (OB.mode === 'amp' ? 'the range' : 'the cycle')), ro('Residual motion', sd, tr ? 'mm' : '', 'SD with the beam on')]);
+        more([ro('Duration', dur, tr ? 's' : '', 'Of the trace'), ro('Breaths found', br, '', brs), ro('Position range (5th to 95th percentile)', rg, tr ? 'mm' : '', 'Of the trace'), ro('Mean position', mn, tr ? 'mm above end-exhale' : '', 'Time-weighted')]);
+      };
+      if (!tr) {
+        S0('–', '–', 'No trace yet', '–', '–', '–', '–', '–', '–');
+        for (const c of [c1, c2, c3]) c.set({ series: [], label: 'No trace loaded', empty: no });
+        fill(box, para(OB.tab ? 'That table did not give a usable trace: it needs at least 20 numeric rows over more than 5 s.' : 'No trace loaded yet.', 'small muted'));
+        P.say(OB.tab ? 'That table did not give a usable trace: it needs at least 20 numeric rows over more than 5 s.' : 'No trace loaded yet.', OB.tab ? { text: 'Not usable', kind: 'warn' } : null);
+        return;
+      }
+    const A = analyseTrace(tr, { R: OB.R, sigp: OB.sigp, win: OB.win / 100, mode: OB.mode }), D = densityOf(tr), Dg = densityOf(tr, { mask: A.gate.on, boot: 0 }), sw = sweepGate(tr, { mode: OB.mode, sigp: OB.sigp });
+      const itv = (A.range[1] - A.range[0]) / 2;
+      S0(f1(A.dur), String(A.cycles), A.period ? 'period ' + f1(A.period) + ' s' : 'No regular period', f1(A.p95 - A.p5), f1(A.mean), fmt.fix(100 * A.gate.duty, 0), f1(A.gate.sd), f1(itv), f1(A.mid.M95));
+      P.say((OB.name || 'Your trace') + ': ' + A.cycles + ' breaths in ' + f1(A.dur) + ' s.');
+    const nShow = Math.min(tr.t.length, Math.round(60 * tr.fs)), step = Math.max(1, Math.round(tr.fs / 10));
+      c1.set({ x: { label: 'Time (s)', name: 'time', unit: 's' }, y: { label: 'Position (mm above end-exhale)', unit: 'mm', name: 'position' }, series: [{ name: 'Target position', color: '--s1', width: 1.5, pts: Array.from({ length: nShow }, (_, i) => [tr.t[i], tr.p[i]]).filter((_, i) => i % step === 0) }, { name: 'Beam on (gating)', color: '--s2', width: 2.5, pts: Array.from({ length: nShow }, (_, i) => [tr.t[i], A.gate.on[i] ? tr.p[i] : NaN]).filter((_, i) => i % step === 0) }], label: 'Your breathing trace with the gated beam-on samples' });
+      c2.set({ x: { label: 'Position (mm)', name: 'position', unit: 'mm' }, y: { label: 'Probability density (% per mm)', min: 0 }, series: [{ name: 'All the time, with 90% band', color: '--s1', pts: D.pts, band: D.band, fill: true }, { name: 'Beam on (gating)', color: '--s2', pts: A.gate.pos.length ? Dg.pts.map(p => [p[0], p[1]]) : [] }], label: 'Probability density of the target position, with a block-bootstrap band' });
+      c3.set({ x: { label: 'Duty cycle (% of the time the beam is on)', name: 'duty', unit: '%', min: 0, max: 100 }, y: { label: 'Residual motion while gated (mm)', unit: 'mm', min: 0 }, series: [{ name: 'SD of position', color: '--s1', markers: true, pts: sw.map(r => [100 * r.duty, r.sd]) }, { name: 'Margin for 95% dose', color: '--s2', dash: [5, 3], pts: sw.filter(r => isFinite(r.M95)).map(r => [100 * r.duty, r.M95]) }], label: 'Residual motion and margin against the duty cycle' });
+      fill(box, [table('mo-own-table', 'The six ways of treating your trace', ['Option', 'Duty cycle', 'Residual SD, mm', 'Residual range, mm', 'Margin to cover every sample, mm', 'Margin for 95% dose, mm', 'Field length for this CTV, mm'], A.opts.map(o => ({ on: o.id === 'mid' || o.id === 'itv', cells: [o.name, o.id === 'hold' ? 'about 0.5 (typical)' : f2(o.duty), f1(o.sd), f1(o.range[1] - o.range[0]), f1(o.geo), f1(o.M95), f1(o.field)] }))),
+      para('The ITV covers every sample, so its margin is half the full range of your trace (' + f1((A.range[1] - A.range[0]) / 2) + ' mm). Mid-ventilation plans on the time-weighted mean position (' + f1(A.mean) + ' mm above the lowest value in the first 10 s) and asks for the dose criterion, giving ' + f1(A.mid.M95) + ' mm: ' + f1((A.range[1] - A.range[0]) / 2 - A.mid.M95) + ' mm less on each side for this CTV and penumbra. What it assumes: motion along one axis, in the same units for the target as for the position you entered; the trace is representative of the treatment (baseline drift and a mean that differs from the planning scan are not in the estimate); the same analysis functions as the simulated breathing tab, with a 2 mm breath-hold reproducibility and 200 ms tracking latency for the other rows. Low values are taken as end-exhale.', 'small muted')]);
+    };
+  }
 
-  BL.addStyle('motion3', '.mo-try{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--tint);border-radius:0 var(--r-s) var(--r-s) 0;font-size:var(--t-s);color:var(--ink-2)}.mo-try b{color:var(--ink);font-family:var(--font-d)}');
-  BL.addStyle('motion2', '.mo-nav{display:flex;flex-direction:column;gap:4px}.mo-nav button{display:block;width:100%;text-align:left;padding:8px 12px;border:1px solid transparent;border-radius:var(--r-s);background:transparent;color:var(--ink-2);font:inherit;cursor:pointer}' +
-    '.mo-nav button:hover{background:var(--surface-2)}.mo-nav button[aria-selected=true]{background:var(--tint);color:var(--ink);border-color:var(--accent);font-weight:600}');
+  BL.addStyle('motion', `
+    #motion .sym { text-transform: none; letter-spacing: 0; }
+    .mo-hl > * { background: var(--tint); }
+    .mo-cmb td { padding: var(--sp-1); } .mo-cmb td .input { width: 100%; min-width: calc(72px * var(--ts)); } .mo-cmb td:first-child .input { min-width: calc(170px * var(--ts)); } .mo-cmb .input.num { text-align: right; }
+    #view[data-tier="compact"] #motion :is(.chart-top .chart-legend > button, .ui-predict .input) { min-height: 36px; }`);
   const DRAW = { pop: drawPop, recipe: drawRecipe, combine: drawCombine, igrt: drawIgrt, breath: drawBreath, inter: drawInter, fourd: drawFourd, rot: drawRot, adapt: drawAdapt, own: drawOwn };
   function destroyCharts() { for (const c of charts) { try { c.destroy(); } catch (e) { /* gone */ } } charts = []; }
-  let ctl = null;
-  function redraw() {
-    if (!body) return;
-    destroyCharts(); BL.clear(body); BL.clear(ctl);
-    if (String(tabsEl.value) !== tab) tabsEl.value = tab;
-    tryEl.say(TRY[tab] || '');
-    const tmp = h('div');
-    DRAW[tab](tmp);
-    for (const ch of Array.from(tmp.children)) { const c = (ch.getAttribute && ch.getAttribute('class')) || ''; (/(^|\s)(row|field|ui-field)(\s|$)/.test(c) ? ctl : body).appendChild(ch); }
-  }
+  // The page a press on its name opens keeps the values set there; a set-up from the list, a link or "Reset set-up" starts it
+  // afresh. A page opened by its name, or with no set-up in the address, may so hold numbers that are not the set-up's: it then
+  // claims no set-up's name (LOOSE: such a page's history entry, for Back), and the list or a link still starts one afresh.
+  let picked = null; const LOOSE = new Set();
+  const entry = () => { try { return (history.state && history.state.bl) || 0; } catch (e) { return 0; } };
+  const asSetup = id => { const want = Object.assign({}, DEF, PRE[id]), re = KEYS[PRE[id].tab]; return Object.keys(DEF).every(k => k === 'tab' || !(re.test(k) || k in PRE[id]) || JSON.stringify(st[k]) === JSON.stringify(want[k])); };
   BL.views.motion = {
     enter(root, arg) {
       W3.add(MISSIONS);
-      const kept = BL.store.get('motionLab', undefined);
-      st = Object.assign({}, DEF, isObj(kept) ? kept : null);
-      if (!Array.isArray(st.cmb) || st.cmb.length !== 4 || st.cmb.some(r => !Array.isArray(r) || r.length !== 7)) st.cmb = JSON.parse(JSON.stringify(DEF.cmb));
-      if (arg && PRE[arg]) { const base = Object.assign({}, DEF, { cmb: st.cmb }); Object.assign(st, base, PRE[arg]); }
-      if (!DRAW[st.tab]) st.tab = 'pop';
-      tab = st.tab; save();
-      const wb = U.workbench({ id: 'motion', eyebrow: 'Planning', title: 'Motion and margins',
+      const odd = arg && !PRE[arg] ? arg : ''; if (odd) arg = undefined;
+      const kept = BL.store.get('motionLab', undefined), own = !!arg && (picked === arg || (LOOSE.has(entry()) && !!BL.navKind && BL.navKind() === 'back')); picked = null;
+      st = Object.assign(clone(DEF), isObj(kept) ? kept : null);
+      if (!Array.isArray(st.cmb) || st.cmb.length !== 4 || st.cmb.some(r => !Array.isArray(r) || r.length !== 7)) st.cmb = clone(DEF.cmb);
+      const name = arg || (st.tab === 'breath' && st.bSel === 'gate' ? 'gating' : ROUTE[st.tab] || 'population'), loose = (own || !arg) && !asSetup(name);
+      if (loose && entry()) LOOSE.add(entry()); else LOOSE.delete(entry());
+      const wb = U.workbench({ id: 'motion', eyebrow: 'Planning', title: 'Motion and margins', stage: 'screen', stageTitle: 'Pictures', missions: true,
         purpose: 'Simulate the geometric errors of a course of radiotherapy, the image guidance that reduces them, and the motion management of a breathing target, then find the margin each case needs. Load your own breathing trace to see its position density, gating trade-off and margins.',
-        presets: { view: 'motion', current: arg },
+        presets: { view: 'motion', current: loose ? null : name },
         limits: 'The CTV is a sphere (or a slab in one dimension) inside a larger concentric dose region, and errors are independent and Gaussian unless a page says otherwise: results are statements about geometry and blurring, not about a particular plan. Populations are simulated, so percentages carry a sampling uncertainty (shown as a band where it matters).',
         about: [h('p', { text: 'Margins here mean the distance from the CTV surface to the 95% isodose of the static plan. The dose edge is a Gaussian (error function) of the stated penumbra width. Controls for the current topic are in the rail; the pictures and tables follow the settings.' })] });
-      BL.calmL2.setup(wb, { stageless: true });
+      if (PRE[arg] && !loose) wb.setup(arg, () => { const re = KEYS[PRE[arg].tab]; for (const k of Object.keys(DEF)) if (re.test(k)) st[k] = clone(DEF[k]); Object.assign(st, PRE[arg]); });
+      if (PRE[arg]) st.tab = PRE[arg].tab;            // Back: the page of this address, with the values the trainee left there
+      if (!DRAW[st.tab]) st.tab = 'pop';
+      tab = st.tab; save();
+      wb.topics(U.tabs({ id: 'mo-tab', label: 'Topic', items: TABS, value: tab, onChange: v => { picked = v === 'breath' && st.bSel === 'gate' ? 'gating' : ROUTE[v]; BL.go('motion-' + picked); } }));
+      const q = wb.hint('Try this: ' + TRY[tab].charAt(0).toLowerCase() + TRY[tab].slice(1)); if (q) q.id = 'mo-try';
       root.appendChild(wb.root);
-      wb.stageEl.style.display = 'none'; wb.tiles.style.display = 'none';
-      tabsEl = U.tabs({ id: 'mo-tab', label: 'Topic', items: TABS, value: tab, onChange: v => { tab = v; st.tab = tab; save(); redraw(); } });
-      tryEl = BL.calmL2.line('mo-try');
-      body = h('div', { class: 'stack', style: 'grid-column:1/-1' }); ctl = h('div', { class: 'stack' });
-      wb.rail.appendChild(U.group('Settings', ctl)); wb.panels.appendChild(h('div', { style: 'grid-column:1/-1;min-width:0' }, tabsEl, tryEl)); wb.panels.appendChild(body);
-      redraw();
+      P = page(wb);
+      DRAW[tab]();
+      P.update();
+      if (odd && BL.unknownArg) BL.unknownArg('motion', odd);
     },
-    leave() { destroyCharts(); body = null; tabsEl = null; tryEl = null; ctl = null; },
+    leave() { destroyCharts(); P = null; },
   };
   BL.motion.own = { fromTable: fromTable, resample: resampleTrace, density: densityOf, analyse: analyseTrace, sweepGate: sweepGate, sample: sampleTrace, phaseOf: phaseOf, data: OB };
-  BL.addRefs({});
 })();
