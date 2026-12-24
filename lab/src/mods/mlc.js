@@ -1252,7 +1252,7 @@
     // only the end, and rest while the page is hidden. The page also runs by itself when it opens and after a change; such a run
     // ends quietly (no move of the focus), a run the trainee started ends as every run does.
     // the icon carries the button where the bar has no room for its word
-    const label = () => { const old = runBtn.querySelector('svg'), name = running ? 'pause' : 'play'; runBtn.setLabel(running ? 'Pause' : 'Run', name); if (old && old.getAttribute('data-icon') !== name) old.parentNode.replaceChild(BL.ui.icon(name, { size: 16 }), old); };
+    const label = () => runBtn.setLabel(running ? 'Pause' : 'Run', running ? 'pause' : 'play');
     const share = () => 'Iteration ' + st.opt.iter + ' of ' + pi.iters;
     function busyNow() {
       if (job) wb.busy(true, { label: job.name, value: job.i, max: job.n, by: job.by, text: job.name + ': ' + job.i + ' of ' + job.n });
