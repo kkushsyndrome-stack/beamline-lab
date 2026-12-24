@@ -1032,7 +1032,9 @@
 
   function tabCol(X) {
     const wb = X.wb, mode = S.mode, dlgNow = () => derived().dlg * 10, ed = leafEditor(X), more = h('div', { class: 'stack' });
-    X.dock([BL.ui.group('View', [SEG('mlc-mode', 'What the page shows', [['leaf', 'Leaf end'], ['tongue', 'Tongue and groove'], ['dlg', 'Dosimetric leaf gap']], mode, v => { S.mode = v; save(); X.follow(); X.rebuild(); })], { id: 'mlc-view-group' }), leafGroup(X, update, true), machGroup(X, update)]);
+    const view = BL.ui.group('View', [SEG('mlc-mode', 'What the page shows', [['leaf', 'Leaf end'], ['tongue', 'Tongue and groove'], ['dlg', 'Dosimetric leaf gap']], mode, v => { S.mode = v; save(); X.follow(); X.rebuild(); })], { id: 'mlc-view-group' });
+    view.addEventListener('bl:control', ev => ev.stopPropagation(), true);      // it opens another set-up: that set-up is not "changed" by it, and has its Reset
+    X.dock([view, leafGroup(X, update, true), machGroup(X, update)]);
     wb.own(ed.back);
     const ch1 = mode === 'leaf' ? stageChart(X) : null, ch2 = stageChart(X);
     const tg = mode === 'tongue' ? mapStage(X, 'mlc-tgimg', 'Fluence of two abutting segments, summed') : null;
