@@ -1,7 +1,7 @@
 // Tests for the proton and ion lab (src/mods/particles.js). Run from the lab folder:  node tools/t_particles.mjs
 // Pure functions are checked against the engine's tables and Monte Carlo, then every page and preset is opened and driven.
 import { boot } from './dom.mjs';
-const app = boot({ mods: ['mods/particles.js'], quiet: true });
+const app = boot({ mods: ['mods/workspace.js', 'mods/particles.js'], quiet: true });
 // Load errors in other people's files are reported but do not stop this test; an error in particles.js does.
 if (app.errors.some(e => /particles/.test(e.file))) { console.log(app.errors); process.exit(1); }
 for (const e of app.errors) console.log('note: ' + e.file + ' failed to load (not this module): ' + String(e.error).slice(0, 80));
@@ -99,6 +99,12 @@ near('range uncertainty 3.5% + 1 mm of 15 cm', P.rangeUnc(15, 3.5, 1), 0.625, 1e
 // ---- LET and the CT calibration
 { const l = P.letCurve(150, 0), v = l.letD.filter(isFinite);
   ok('dose-averaged LET rises toward the peak (entrance < 1, maximum > 5 keV/um)', v[0] < 1 && Math.max.apply(null, v) > 5, v[0].toFixed(2) + ' -> ' + Math.max.apply(null, v).toFixed(1) + ' keV/um'); }
+// the spread of ranges summed in 4000 even steps from where a proton just stops, written out here on its own, is what the page's shorter sum must give
+for (const E of [100, 150, 200]) { const l = P.letCurve(E, 0), c = P.braggCurve(E, 0, {}), sig = Math.hypot(c.sigStrag, c.sigSpread); let worst = 0, falls = 0;
+  l.z.forEach((z, i) => { if (z < c.R - 2 || z > c.R + 3 * sig || !isFinite(l.letD[i])) return; const lo = Math.max(-4, (z - c.Rmean) / sig); let a = 0, b = 0;
+    for (let q = 0; q < 4000; q++) { const u = lo + (4 - lo) * (q + 0.5) / 4000, r = (c.Rmean + u * sig - z) * c.R / c.Rmean, g = Math.exp(-0.5 * u * u), S = P.stopping(P.energyFor(r, 'water', P.IONS.p), 'water', P.IONS.p); a += g * S; b += g * S * S; }
+    worst = Math.max(worst, Math.abs(l.letD[i] / (0.1 * b / a) - 1)); if (i && l.letD[i] < l.letD[i - 1]) falls++; });
+  ok('LET of ' + E + ' MeV protons over the last 2 cm: within 0.5% of a fine sum, and it only rises', worst < 0.005 && falls === 0, (100 * worst).toFixed(2) + '%, ' + falls + ' steps down'); }
 { const w = P.ctPoint('water'), bn = P.ctPoint('bone'), lg = P.ctPoint('lung');
   ok('water is 0 HU and relative stopping power 1', Math.abs(w.hu) < 1e-6 && Math.abs(w.rsp - 1) < 1e-12);
   ok('bone and lung relative stopping powers are sensible (1.6 to 1.8, 0.24 to 0.28)', bn.rsp > 1.6 && bn.rsp < 1.8 && lg.rsp > 0.24 && lg.rsp < 0.28, bn.rsp.toFixed(3) + ' and ' + lg.rsp.toFixed(3));
@@ -107,15 +113,122 @@ near('range uncertainty 3.5% + 1 mm of 15 cm', P.rangeUnc(15, 3.5, 1), 0.625, 1e
 
 // ---- the pages
 const errs = () => app.errors.length - baseErrors + app.consoleErrors.length;
-for (const p of ['range', 'bragg', 'sobp', 'scattering', 'scanning', 'robust', 'let', 'hu', 'carbon']) { app.visit('particles-' + p); app.pump(3); ok('preset #particles-' + p + ' opens without errors', errs() === 0 && (app.text('#pt-body') + app.text('#pt-read-col')).length > 500); }   // the analysis panels sit in the frame's read column (#pt-read-col) since b1-workbench
+for (const p of ['range', 'bragg', 'sobp', 'scattering', 'scanning', 'robust', 'let', 'hu', 'carbon']) { app.visit('particles-' + p); app.pump(3); ok('preset #particles-' + p + ' opens without errors', errs() === 0 && (app.text('#pt-main') + app.text('#pt-read-col')).length > 500); }   // the analysis panels sit in the frame's read column (#pt-read-col) since b1-workbench
 ok('all nine presets are registered', (BL.PRESETS.particles || []).length === 9);
-for (const t of ['range', 'bragg', 'sobp', 'delivery', 'robust', 'biology', 'ct', 'ions', 'dosimetry']) { app.click('#pt-tab-' + t); app.pump(2); ok('tab ' + t + ' builds', errs() === 0 && !!app.document.getElementById('pt-body').childNodes.length); }
+for (const t of ['range', 'bragg', 'sobp', 'delivery', 'robust', 'biology', 'ct', 'ions', 'dosimetry']) { app.click('#pt-tab-' + t); app.pump(2); ok('tab ' + t + ' builds', errs() === 0 && !!app.document.getElementById('pt-main').childNodes.length); }
 app.visit('particles-range'); app.input('#pt-range-E', '200'); ok('range page responds to the energy field (200 MeV: about 25.9 cm)', /25\.\d\d/.test(app.text('#pt-range-out')), app.text('#pt-range-out').slice(0, 60));
 app.visit('particles-sobp'); app.click('#pt-sobp-mode-manual'); app.pump(2); app.input('#pt-sobp-w2', '0'); app.click('#pt-sobp-equal'); app.click('#pt-sobp-fit'); ok('hand-weighted SOBP: sliders, equal weights and copy of the fit work', errs() === 0 && /Flatness/.test(app.text('#pt-sobp-out')));
 app.visit('particles-bragg'); await app.until(() => /Done/.test(app.text('#pt-bragg-status')), 90000); ok('Bragg page runs the Monte Carlo and shows its table with uncertainties', /Monte Carlo/.test(app.text('#pt-bragg-tbl')) && /±/.test(app.text('#pt-bragg-tbl')), app.text('#pt-bragg-status').slice(0, 40));
 app.visit('particles-robust'); app.click('#pt-rob-run-bone'); await app.until(() => /Done/.test(app.text('#pt-rob-mcstat')), 90000); ok('robust page runs the bone insert', /2 cm bone/.test(app.text('#pt-rob-tbl')));
 app.visit('particles-scanning'); app.input('#pt-scan-sp', '0.9'); ok('scanning page updates the ripple with spacing', /Ripple on a line/.test(app.text('#pt-scan-out')));
 app.visit('particles-hu'); app.click('#pt-ct-use-bone'); ok('CT page recalculates when a point is removed', errs() === 0 && /Largest error/.test(app.text('#pt-ct-out')));
+
+// ---- the frame: topics, stage, strip and runs belong to the workbench, and a change of topic keeps its parts
+const $ = s => app.document.querySelector(s), all = s => Array.from(app.document.querySelectorAll(s)); let addr = '';
+globalThis.history.replaceState = (s, title, url) => { addr = String(url); };      // BL.link writes the address without a page change
+app.visit('particles-range');
+ok('the topics are the topic row of the workbench', !!$('.wb-topics #pt-tab-bragg') && !$('.pt-tabs-row'));
+ok('the stage is the dark one, not the page surface', !!$('.wb-stage.screen') && !$('.wb-stage.surface'));
+const label = $('#pt-toolbar .wb-toolbar-label'), lost = [], leads = [], names = new Set();
+for (const t of ['bragg', 'sobp', 'delivery', 'robust', 'biology', 'ct', 'ions', 'dosimetry', 'range']) {
+  app.click('#pt-tab-' + t); app.pump(3);
+  if (!label || $('#pt-toolbar .wb-toolbar-label') !== label) lost.push(t);
+  const n = all('.wb-tiles .ui-tile.lead').length; if (n !== 1) leads.push(t + ' ' + n);
+  if (label) names.add(label.textContent);
+}
+ok('a change of topic keeps the parts of the toolbar', !lost.length, lost.join(', '));
+ok('each topic has one lead read-out', !leads.length, leads.join(', '));
+ok('the toolbar names what each topic shows', names.size === 9, String(names.size));
+app.click('#pt-tab-ct'); app.pump(2); ok('the address follows the topic', /#particles-hu$/.test(addr), addr);
+app.click('#pt-tab-delivery'); app.click('#pt-del-mode-scanning'); app.pump(2); ok('...and the technique', /#particles-scanning$/.test(addr), addr);
+app.visit('particles-hu'); const box = $('#pt-ct-use-bone'); app.click('#pt-ct-use-bone'); ok('a calibration point keeps its check box when the table is drawn again', $('#pt-ct-use-bone') === box);
+app.visit('particles-range'); app.click('#pt-tab-bragg'); app.pump(2);
+ok('a press on a topic starts no run', !/Running/.test(app.text('#pt-bragg-status')));
+app.click('#pt-bragg-run'); app.pump(2); const running = /Running/.test(app.text('#pt-bragg-status')) && /Stop/.test(app.text('#pt-bragg-run'));
+app.click('#pt-bragg-run'); app.pump(2); ok('Run becomes Stop, and Stop stops', running && /Stopped/.test(app.text('#pt-bragg-status')) && /Run Monte Carlo/.test(app.text('#pt-bragg-run')), app.text('#pt-bragg-status'));
+app.click('#pt-bragg-run'); await app.until(() => /Done/.test(app.text('#pt-bragg-status')), 90000); const r90 = app.text('.wb-tiles .ui-tile.lead');
+app.click('#pt-tab-sobp'); app.click('#pt-tab-bragg'); app.pump(2); ok('a finished run is still there after a look at another topic', /Done/.test(app.text('#pt-bragg-status')) && app.text('.wb-tiles .ui-tile.lead') === r90 && /±/.test(r90), r90);
+
+// ---- the read-outs: each tile against the engine, at the defaults and at one other set-up. The ids #pt-sobp-out, #pt-rob-out and
+// #pt-ct-out, which t_set2 reads, are the status line; the tiles are read here
+const shown = id => parseFloat(app.text('#' + id + ' .ui-tile-num').replace(/\u2212/g, '-').replace(/[^0-9.eE-]/g, '')), dig = id => (/\.(\d+)/.exec(app.text('#' + id + ' .ui-tile-num')) || ['', ''])[1].length;
+const tiles = (what, want) => { const bad = Object.keys(want).filter(id => !(Math.abs(shown(id) - want[id]) <= 0.5001 * Math.pow(10, -dig(id)))); ok('the tiles show the engine: ' + what, !bad.length, bad.map(id => id + ' ' + shown(id) + ' for ' + want[id]).join('; ')); };
+const open = id => { app.visit('particles-' + id); app.pump(3); };
+const wRange = (E, mat) => ({ 'pt-range-t-water': P.rangeOf(E, 'water'), 'pt-range-t-slab': P.rangeOf(E, mat), 'pt-range-t-strag': 10 * P.straggling(E, 'water'), 'pt-range-t-stop': P.stopping(E, 'water') });
+open('range'); tiles('range at 150 MeV', wRange(150, 'bone')); app.input('#pt-range-E', '200'); tiles('range at 200 MeV', wRange(200, 'bone'));
+app.visit('particles-range'); app.click('#pt-tab-bragg'); app.pump(2);
+const wBragg = m => ({ 'pt-bragg-t-r90': m.r90, 'pt-bragg-t-r80': m.r80, 'pt-bragg-t-fall': 10 * m.falloff, 'pt-bragg-t-ratio': m.ratio });
+tiles('Bragg peak, fast curve at 150 MeV', wBragg(P.braggCurve(150, 0))); app.input('#pt-bragg-E', '100'); tiles('Bragg peak, fast curve at 100 MeV', wBragg(P.braggCurve(100, 0)));
+app.input('#pt-bragg-n', '5000'); app.click('#pt-bragg-run'); await app.until(() => /Done/.test(app.text('#pt-bragg-status')), 90000);
+{ const j = P.mcJob({ E: 100, sigE: 0, h: 0.1, tune: true, seed: 7 }); j.run(5000); const r = j.result(), same = Math.abs(shown('pt-bragg-t-r80') - r.m.r80) < 0.05 && Math.abs(shown('pt-bragg-t-r90') - r.m.r90) < 0.05 && shown('pt-bragg-t-r90') < shown('pt-bragg-t-r80'); ok('the tiles show the Monte Carlo after a run', same, 'R90 ' + shown('pt-bragg-t-r90') + ', R80 ' + shown('pt-bragg-t-r80') + ' for ' + r.m.r90.toFixed(3) + ', ' + r.m.r80.toFixed(3)); }
+ok('the table says the grid and the groups of the run', /1 mm grid; \d+ groups/.test(app.text('#pt-bragg-tbl')));
+const wSobp = (r, m) => { const w = P.sobpWeights({ range: r, mod: m, spreadPct: 0 }); return { 'pt-sobp-t-flat': 100 * w.flatness, 'pt-sobp-t-ent': 100 * w.entrance, 'pt-sobp-t-mod': w.d90 - w.p90, 'pt-sobp-t-range': w.d90, 'pt-sobp-t-fall': 10 * (w.d20 - w.d80) }; };
+open('sobp'); tiles('spread-out peak 12 and 5 cm', wSobp(12, 5)); app.input('#pt-sobp-range', '20'); app.input('#pt-sobp-mod', '8'); tiles('spread-out peak 20 and 8 cm', wSobp(20, 8));
+const wPas = E => { const R = P.rangeOf(E, 'water'), p = z => 10 * P.penumbra(P.passiveSigma(E, z, { src: 0.4, La: 250, gap: 10 })); return { 'pt-del-t-pen': p(0.8 * R), 'pt-del-t-pen0': p(0), 'pt-del-t-range': R }; };
+open('scattering'); tiles('passive scattering at 150 MeV', wPas(150)); app.input('#pt-del-E', '200'); tiles('passive scattering at 200 MeV', wPas(200));
+const wScan = (E, sp) => { const s = P.pencil(E, { sig0: P.spotSigmaAir(E, 0.4, 40), shifter: ['pmma', 0.4], gap: 10 }).sig[0]; return { 'pt-scan-t-sig': 10 * s, 'pt-scan-t-line': 100 * P.ripple(s, sp).line, 'pt-scan-t-max': 10 * P.spacingFor(0.02) * s, 'pt-scan-t-n': Math.ceil(Math.PI * 9 / (sp * sp)), 'pt-scan-t-E': P.energyFor(P.rangeOf(E, 'water') - 4, 'water') }; };
+open('scanning'); tiles('scanning at 0.5 cm', wScan(150, 0.5)); ok('a ripple under 0.01% is called flat', /is flat on a line/.test(app.text('#pt-del-status')), app.text('#pt-del-status')); app.input('#pt-scan-sp', '0.9'); tiles('scanning at 0.9 cm', wScan(150, 0.9));
+const wRob = (z2, pct) => { const R = z2 + 0.5, u = P.rangeUnc(R, pct, 1), d = P.robustDepth({ z2: z2, mod: 4, margin: 0.5 }); let lo = 1e9, hi = 0; for (let z = z2 - 4; z <= z2 + 1e-9; z += 0.05) lo = Math.min(lo, d.f(z, -u)); for (let z = z2 + 0.5; z <= z2 + 2.5; z += 0.05) hi = Math.max(hi, d.f(z, u)); return { 'pt-rob-t-unc': 10 * u, 'pt-rob-t-min': 100 * lo, 'pt-rob-t-max': 100 * hi }; };
+open('robust'); tiles('range error at 12 cm', wRob(12, 3.5)); app.input('#pt-rob-z2', '20'); app.input('#pt-rob-pct', '2'); tiles('range error at 20 cm and 2%', wRob(20, 2));
+{ const g = z2 => P.passiveSigma(P.energyFor(z2, 'water'), z2 - 2, { src: 0.4, La: 250, gap: 10 }), dose = (x, s) => { let a = 0; const n = 4000, w = (8 - x / s) / n; for (let i = 0; i < n; i++) { const u = x / s + w * (i + 0.5); a += Math.exp(-0.5 * u * u); } return 100 * a * w / Math.sqrt(2 * Math.PI); }; tiles('the organ beside the edge, worst shift', { 'pt-rob-t-lat': dose(0.5 - 0.3, g(20)) }); }
+const wLet = (E, a) => ({ 'pt-let-t-ent': P.letCurve(E, 0).letD[0], 'pt-let-t-rbe': 1 + a * shown('pt-let-t-mid'), 'pt-let-t-rbed': 1 + a * shown('pt-let-t-dist') });
+open('let'); tiles('LET at the defaults', wLet(P.sobpWeights({ range: 12, mod: 5 }).basis.energies[0], 0.04)); ok('LET just beyond the peak is above that of the plateau', shown('pt-let-t-dist') > 2 * shown('pt-let-t-mid'), shown('pt-let-t-mid') + ' and ' + shown('pt-let-t-dist'));
+app.input('#pt-let-range', '20'); app.input('#pt-let-a', '0.1'); { const w = wLet(P.sobpWeights({ range: 20, mod: 5 }).basis.energies[0], 0.1); ok('LET at 20 cm and a slope of 0.1', Math.abs(shown('pt-let-t-ent') - w['pt-let-t-ent']) < 0.006 && Math.abs(shown('pt-let-t-rbe') - w['pt-let-t-rbe']) < 0.006 && Math.abs(shown('pt-let-t-rbed') - w['pt-let-t-rbed']) < 0.006); }
+const wCt = (use, err, path) => { const p = use.map(k => P.ctPoint(k, 150, 70)), cal = P.calibration(p.map(q => [q.hu, q.rsp])); let worst = 0; for (const [k, a, b] of [['lung', 0.15, 1.6], ['bone', 0.5, 1.2]]) for (let i = 0; i <= 24; i++) { const m = P.mixture([[k, 1]], 150, 70, a + (b - a) * i / 24), e = 100 * (cal(m.hu) / m.rsp - 1); if (Math.abs(e) > Math.abs(worst)) worst = e; } return { 'pt-ct-t-worst': worst, 'pt-ct-t-dr': err * path / 10, 'pt-ct-t-range': P.rangeOf(150, 'water') }; };
+open('hu'); tiles('CT calibration at the defaults', wCt(['lung', 'plastic', 'water', 'graphite', 'bone'], 1, 15)); app.click('#pt-ct-use-bone'); app.input('#pt-ct-err', '2'); app.input('#pt-ct-path', '20'); tiles('CT calibration without bone, 2% over 20 cm', wCt(['lung', 'plastic', 'water', 'graphite'], 2, 20));
+ok('the calibration points are chosen in the controls', BL.ui.workbenchNow().wb.railEl.contains($('#pt-ct-use-bone')));
+
+// ---- words of the range topic: what a depth is measured from, and the limits of the fit
+open('range'); ok('the depth behind a slab names the surface and the water', /14\.38 cm below the surface when the first 2\.0 cm are bone \(12\.38 cm of water behind it\)/.test(app.text('#pt-range-out')), app.text('#pt-range-out'));
+app.input('#pt-range-E', '10'); app.input('#pt-range-th', '50'); ok('a beam that stops in the slab is said to', /stop inside the bone, at 0\.0\d cm/.test(app.text('#pt-range-out')), app.text('#pt-range-out'));
+app.input('#pt-range-lo', '275'); ok('crossed fit limits: the other box is put right and the page says so', $('#pt-range-hi').value === '330' && /275 to 330 MeV/.test(app.text('#pt-range-note')) && /moved to 330 MeV/.test(app.text('#pt-range-out')), $('#pt-range-hi').value);
+app.input('#pt-range-hi', '5'); ok('...and the lower one', $('#pt-range-lo').value === '4' && /4 to 5 MeV/.test(app.text('#pt-range-note')), $('#pt-range-lo').value);
+
+// ---- Trace reads a chart that is in view
+{ const real = BL.trace, calls = []; BL.trace = q => { calls.push(q ? q.chart : null); return q; };
+  const inView = () => { const now = BL.ui.workbenchNow().wb.traces().slice(-1)[0]; if (!now) return 'none'; let e = now.chart.el; while (e && !(e.classList && e.classList.contains('wb-pane'))) e = e.parentNode; return e ? (e.hidden ? 'hidden ' : '') + e.id : 'no pane'; };
+  BL.store.set('panes', {}); open('scanning'); ok('scanning: Trace reads the line of spots, not the hidden penumbra', inView() === 'pt-pane-line', inView());
+  app.click('#pt-pane-switch-2'); app.pump(4); ok('...and the penumbra once that is chosen', inView() === 'pt-pane-edge', inView());
+  open('robust'); ok('two panes: Trace reads the first', inView() === 'pt-pane-depth', inView());
+  BL.store.set('panes', { particles: 'single' }); open('scanning'); ok('only the spot map in view: no Trace', inView() === 'none', inView()); app.click('#pt-pane-switch-1'); app.pump(4); ok('...and Trace comes with a curve', inView() === 'pt-pane-line', inView());
+  BL.store.set('panes', {}); BL.trace = real; }
+
+// ---- weights set by hand, and going back in the history
+let entry = null; Object.defineProperty(globalThis.history, 'state', { configurable: true, get: () => entry }); globalThis.history.replaceState = s => { entry = s; };
+const fresh = to => { entry = null; app.visit(to); app.pump(4); return entry; };
+const flat = () => shown('pt-sobp-t-flat');
+fresh('home'); let mine = fresh('particles-sobp'); app.click('#pt-sobp-mode-manual'); app.pump(2); const fitted = flat(); app.input('#pt-sobp-w3', '0.1'); const byHand = flat();
+app.click('#pt-tab-range'); app.click('#pt-tab-sobp'); app.pump(2); ok('weights set by hand are kept over a look at another topic', byHand !== fitted && flat() === byHand && $('#pt-sobp-w3').value === '0.1', fitted + ', ' + byHand + ', ' + flat());
+app.input('#pt-sobp-mod', '6'); ok('...and over another modulation', $('#pt-sobp-w3').value === '0.1'); app.input('#pt-sobp-mod', '5');
+fresh('home'); entry = mine; globalThis.location.hash = 'particles-sobp'; app.pump(6); ok('...and Back brings them back', BL.navKind() === 'back' && !!$('#pt-sobp-w3') && $('#pt-sobp-w3').value === '0.1' && flat() === byHand, String(flat()));
+app.input('#pt-sobp-n', '10'); ok('another number of peaks replaces them, and the page says so', /your weights were replaced/.test(app.text('#pt-sobp-out')));
+fresh('home'); mine = fresh('particles-range'); app.input('#pt-range-E', '200'); app.click('#pt-tab-bragg'); app.input('#pt-bragg-E', '120'); fresh('home');
+entry = mine; globalThis.location.hash = 'particles-bragg'; app.pump(6); const back = $('#pt-bragg-E').value; app.click('#pt-tab-range'); ok('Back restores the values of every topic', back === '120' && $('#pt-range-E').value === '200', back + ', ' + $('#pt-range-E').value);
+
+// ---- "changed" and Reset set-up belong to the topic, also one opened from the row
+{ const press = s => { for (const k of ['pointerdown', 'pointerup']) $(s).dispatchEvent(new Event(k, { bubbles: true })); }, mark = () => !$('.setup-changed').hidden, reset = () => !$('#pt-setup-reset').hidden;
+  fresh('home'); fresh('particles-range'); app.pump(6); press('#pt-tab-sobp'); app.click('#pt-tab-sobp'); app.pump(6); const was = mark(); press('#pt-sobp-range'); app.input('#pt-sobp-range', '20'); app.pump(6);
+  ok('a change on a topic opened from the row is marked, and Reset is there', !was && mark() && reset(), was + ', ' + mark() + ', ' + reset());
+  app.click('#pt-sobp-mode-manual'); app.pump(4); press('#pt-sobp-w3'); app.input('#pt-sobp-w3', '0.1'); app.pump(6); ok('...weights set by hand count too', mark() && reset());
+  app.click('#pt-setup-reset'); app.pump(12); ok('...and Reset puts the set-up back', $('#pt-sobp-range').value === '12' && !$('#pt-sobp-w3') && !mark(), $('#pt-sobp-range').value); }
+
+// ---- a run belongs to its topic, its settings and its set-up
+fresh('home'); fresh('particles-range'); app.click('#pt-tab-bragg'); app.pump(2); app.input('#pt-bragg-n', '5000'); app.click('#pt-bragg-run'); await app.until(() => /Done/.test(app.text('#pt-bragg-status')), 90000);
+{ const r = BL.store.get('lastRun', null); ok('a run after a press on a topic is stored under that topic', !!r && r.setup === 'bragg' && /Bragg/.test(r.title), r && r.setup + ', ' + r.title); }
+const before = app.text('#pt-bragg-t-r90'); app.click('#pt-bragg-run'); app.pump(1); app.click('#pt-bragg-run'); app.pump(2); ok('Stop brings the finished run of the same settings back', app.text('#pt-bragg-t-r90') === before && /^Stopped\. .*finished run before/.test(app.text('#pt-bragg-status')), app.text('#pt-bragg-status'));
+app.input('#pt-bragg-E', '160'); app.click('#pt-tab-sobp'); app.click('#pt-tab-bragg'); app.pump(2); ok('a finished run is not shown for other settings', /not run yet/.test(app.text('#pt-bragg-status')) && !/\u00b1/.test(app.text('#pt-bragg-t-r90')), app.text('#pt-bragg-status'));
+app.click('#pt-bragg-run'); app.pump(1); const busy = $('.wb-stage').getAttribute('aria-busy'); app.click('#pt-tab-range'); app.pump(3); ok('a press on another topic stops the run', busy === 'true' && $('.wb-stage').getAttribute('aria-busy') !== 'true', busy + ', ' + $('.wb-stage').getAttribute('aria-busy'));
+{ const real = P.mcJob, noise = console.error; app.click('#pt-tab-bragg'); app.pump(2); P.mcJob = o => { const j = real(o); j.step = () => { throw new Error('test'); }; return j; }; console.error = () => {}; app.click('#pt-bragg-run'); app.pump(3); P.mcJob = real; console.error = noise;
+  ok('a run that fails does not leave the stage busy', $('.wb-stage').getAttribute('aria-busy') !== 'true' && /error/.test(app.text('#pt-bragg-status')) && /Run Monte Carlo/.test(app.text('#pt-bragg-run')), app.text('#pt-bragg-status')); }
+app.click('#pt-tab-robust'); app.pump(2); app.click('#pt-rob-run-none'); app.pump(1); ok('a density run leaves the lamp of the stage alone', /Running/.test(app.text('#pt-rob-mcstat')) && $('.wb-stage').getAttribute('aria-busy') !== 'true');
+await app.until(() => /Done/.test(app.text('#pt-rob-mcstat')), 90000); app.click('#pt-rob-run-bone'); app.pump(1); app.click('#pt-rob-run-bone'); ok('...and after a stop the table is said to be older', /^Stopped\. The table below is from the runs before/.test(app.text('#pt-rob-mcstat')), app.text('#pt-rob-mcstat'));
+
+// ---- leaving ends what the panes listen to
+{ const doc = app.document, held = new Set(), a = doc.addEventListener, r = doc.removeEventListener;
+  doc.addEventListener = function (k, f) { if (k === 'bl:stagebudget') held.add(f); return a.apply(this, arguments); }; doc.removeEventListener = function (k, f) { if (k === 'bl:stagebudget') held.delete(f); return r.apply(this, arguments); };
+  for (const p of ['scattering', 'scanning', 'robust', 'let', 'hu']) { fresh('particles-' + p); fresh('home'); }
+  doc.addEventListener = a; doc.removeEventListener = r; ok('a page that was left holds no listener on the document', held.size === 0, String(held.size)); }
+
 app.visit('home'); ok('leaving the page raises no error', errs() === 0);
 
 console.log('\n' + (fails ? fails + ' of ' + n + ' checks FAILED' : 'all ' + n + ' checks passed'));
