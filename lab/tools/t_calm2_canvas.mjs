@@ -11,7 +11,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { boot } from './dom.mjs';
 
-const UNNAMED_ALLOWED = 27;     // raw canvases with no name, over every route, 15 Dec 2026: geom.js 25, brachy.js 1 (#br-mc-map), imaging.js 1 (#geo-grid). Lower it as they are named.
+const UNNAMED_ALLOWED = 27;     // raw canvases with no name, over every route, 24 Dec 2026: geom.js 25, qa.js 2 (#qa-wl-canvas); imaging.js 0. Lower it as they are named.
 
 const here = dirname(fileURLToPath(import.meta.url)), src = join(here, '..', 'src');
 const files = [];
@@ -33,7 +33,7 @@ for (const s of BL.SCENES || []) routes.add('bench-' + s.id);
 const named = c => {
   const el = c.el, label = (el.getAttribute('aria-label') || '').trim(), by = (el.getAttribute('aria-labelledby') || '').trim();
   const role = el.getAttribute('role');
-  return (role === 'img' || (role === 'group' && el.classList.contains('ui-stage-canvas'))) && !!(label || by);      // a stage that takes the pointer or keys is a named group, not an image
+  return (role === 'img' || (role === 'group' && (el.classList.contains('ui-stage-canvas') || el.classList.contains('img-px')))) && !!(label || by);      // a stage that takes the pointer or keys is a named group, not an image
 };
 // where a canvas is made: the files that mention its id (digits at the end are made at run time), else the section's own file
 function whereFrom(c, route) {
@@ -54,7 +54,9 @@ for (const r of routes) {
     total++;
     if (c.hidden) { hiddenN++; continue; }
     const isGl = c.kinds.some(k => /webgl/i.test(k)); if (isGl) gl++;
-    const madeByKit = c.el.classList.contains('ui-stage-canvas') || !!c.el.closest('.chart');
+    const madeByKit = c.el.classList.contains('ui-stage-canvas') || !!c.el.closest('.chart') || !!c.el.closest('.img-host');
+    // the colour bar beside a kit image (ui.stage.image) says nothing the image's own words do not: it is hidden from a screen reader, and must be
+    if (c.el.classList.contains('img-map') && c.el.getAttribute('aria-hidden') === 'true') { hiddenN++; continue; }
     if (named(c)) { if (madeByKit) ownNamed++; continue; }
     (madeByKit ? bad : own).push({ r, why: (madeByKit ? 'stage or chart canvas' : isGl ? 'WebGL canvas' : 'canvas') + ' ' + (c.id ? '#' + c.id : '(no id)') + (c.el.getAttribute('tabindex') !== null ? ', focusable' : ''), where: whereFrom(c, r) });
   }

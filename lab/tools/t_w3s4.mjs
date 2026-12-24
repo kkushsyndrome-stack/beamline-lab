@@ -36,7 +36,9 @@ app.visit('iq-edge'); ok('iq: head, then tabs', order('#iq-mtf', 'wb-head', 'iq-
 app.click('#iq-tabs-nps'); ok('iq: tab change keeps the order', order('#iq-nps', 'wb-head', 'iq-tabs'));
 app.visit('nm-cal-const'); ok('nm: head, then tabs', order('#nm-cal', 'wb-head', 'nm-tabs'));
 app.click('#nm-tabs-cam'); ok('nm: tab change keeps the order', order('#nm-cam', 'wb-head', 'nm-tabs'));
-app.visit('imaging-contrast'); ok('imaging: head, then ui.tabs, then the body', order('#imaging', 'wb-head', 'img-tabs') && !!app.$('#imaging-tab-pet') && !app.$('.img-nav'));
+app.visit('imaging-contrast'); { // the topics stand in the page head, as the frame's own row of tabs (wb.topics), and the body follows the head
+  const hd = app.$('#imaging .wb-head'), t = app.$('#imaging-tab-pet'), k = kids('#imaging');
+  ok('imaging: head, then the body, with the tabs of the topics in the head', !!hd && !!t && hd.contains(t) && t.getAttribute('role') === 'tab' && k.findIndex(c => c.indexOf('wb-head') >= 0) >= 0 && k.findIndex(c => c.indexOf('wb-head') >= 0) < k.findIndex(c => c.indexOf('wb-body') >= 0) && !app.$('.img-nav')); }
 
 // ---- 3. x-ray imaging lab
 const X = BL.xray;

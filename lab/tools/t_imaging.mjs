@@ -182,19 +182,43 @@ const rnd = (() => { let s = 12345; return () => { s = (s * 1664525 + 1013904223
   app.click('#mr-p-t2w'); app.input('#mr-te', '60'); app.pump(2); app.click('#mr-field-3'); app.pump(2); app.click('#mr-phantom-pelvis'); app.pump(2);
   app.click('#mr-seq-gre'); app.input('#mr-flip', '45'); app.click('#mr-sweep-te'); app.pump(2);
   check('MR contrast tab survives phantom, field, sequence and sweep changes', app.errors.length === 0);
-  app.visit('imaging-kspace'); for (const m of ['hole', 'edge', 'under', 'spike', 'ghost']) { app.click('#ks-mode-' + m); app.pump(1); } app.input('#ks-noise', '0.1'); app.input('#ks-fov', '300'); app.pump(1);
+  // the region opens inside one tissue on both phantoms, and its read-out names that tissue
+  const region = () => app.text('#mr-t-region').replace(/\s+/g, ' ');
+  BL.store.set('imaging', {}); app.visit('imaging-contrast'); const inHead = region(); app.click('#mr-phantom-pelvis'); app.pump(2); const inPelvis = region();
+  check('The region opens in white matter in the head and in muscle in the pelvis, and says so', /White matter, SD 0,/.test(inHead) && /Muscle or soft tissue, SD 0,/.test(inPelvis), inHead + ' | ' + inPelvis);
+  // the main button of each topic does what its label says, and its label follows
+  const main = id => app.text('#' + id), was = main('mr-act'); app.click('#mr-act'); app.pump(1);
+  check('Contrast: the main button shows FLAIR, its typical setting is the pressed one, and the button then offers the way back', /Show FLAIR/.test(was) && /Back to T1-weighted/.test(main('mr-act')) && app.$('#mr-p-flair').getAttribute('aria-pressed') === 'true' && app.$('#mr-p-t1w').getAttribute('aria-pressed') === 'false', was + ' -> ' + main('mr-act'));
+  const acts = [['imaging-kspace', 'ks-act'], ['imaging-distortion', 'geo-act'], ['imaging-pet', 'pet-act'], ['imaging-pve', 'pve-act'], ['imaging-contrastenergy', 'xr-act'], ['imaging-ultrasound', 'us-act']], dull = [];
+  for (const [r, b] of acts) { app.visit(r); const t0 = app.text('#imaging-strip'); app.click('#' + b); app.pump(2); if (app.text('#imaging-strip') === t0 || !app.$('#' + b).classList.contains('primary')) dull.push(b); }
+  for (const [p, b] of [['suv', 'suv-act'], ['ac', 'ac-act']]) { app.visit('imaging-pet'); app.click('#pet-sub-' + p); const t0 = app.text('#imaging-strip'); app.click('#' + b); app.pump(2); if (app.text('#imaging-strip') === t0) dull.push(b); }
+  check('The main button of every other topic with a picture changes its read-outs', !dull.length, dull.join(' '));
+  app.visit('imaging-kspace'); for (const m of ['hole', 'edge', 'under', 'spike', 'ghost']) { app.click('#ks-mode-' + m); app.pump(1); } app.input('#ks-noise', '10'); app.input('#ks-fov', '300'); app.pump(1);
   check('k-space tab survives every mode and the calculator', app.errors.length === 0);
   app.visit('imaging-distortion'); app.input('#geo-bw', '50'); app.click('#geo-show-bgs'); app.click('#geo-orient-sagittal'); app.input('#geo-bone', '5'); app.pump(1);
   check('Geometry tab survives changes', app.errors.length === 0);
-  app.visit('imaging-safety'); app.click('#saf-q0-b'); app.click('#saf-q1-a'); app.pump(1);
+  app.visit('imaging-safety'); for (const k of ['ArrowDown', 'ArrowDown', 'ArrowDown']) app.fire(app.$('#saf-q0').querySelector('[aria-checked="true"]') || '#saf-q0-a', 'keydown', { key: k });
+  check('Reading the answers with the arrow keys hands none in', /Answered 0 of/.test(app.text('#saf-score')) && !!app.$('#saf-q0').querySelector('[aria-checked="true"]'), app.text('#saf-score'));
+  app.click('#saf-check-2'); check('Nothing is handed in before an answer is chosen', /Answered 0 of/.test(app.text('#saf-score')));
+  app.click('#saf-q0-b'); app.click('#saf-check-0'); app.click('#saf-q1-a'); app.click('#saf-check-1'); app.pump(1);
   check('Safety scenarios record answers', /Answered 2 of/.test(app.text('#saf-score')), app.text('#saf-score'));
   app.visit('imaging-pet'); app.click('#pet-sub-suv'); app.input('#suv-dose', '300'); app.click('#pet-sub-pve'); app.input('#pve-d', '20'); app.click('#pet-sub-ac'); app.input('#ac-lung', '10'); app.click('#pet-sub-events'); app.input('#pet-dt', '300'); app.pump(1);
   check('PET tab survives every sub-page', app.errors.length === 0);
   app.visit('imaging-contrastenergy'); app.input('#xr-kev', '80'); app.click('#xr-pair-lung'); app.input('#xr-diam', '35'); app.click('#xr-lin'); app.pump(1);
   check('X-ray tab survives changes', app.errors.length === 0);
-  app.visit('imaging-registration'); app.input('#reg-dx', '3'); app.click('#reg-mi'); app.pump(1); const msgMI = app.text('#reg-msg'); app.click('#reg-new'); app.click('#reg-ssd'); app.pump(1); const msgSSD = app.text('#reg-msg'); app.click('#reg-solve'); app.pump(1);
+  app.visit('imaging-registration'); app.input('#reg-dx', '3'); app.click('#reg-mi');
+  // the search runs in slices, so the page is given frames until its sentence stands
+  const said = m => { const e = app.document.getElementById('reg-msg'); return !!e && e.textContent.indexOf('Search by ' + m) === 0; };
+  await app.until(() => said('mutual information'), 60000); const msgMI = app.text('#reg-msg');
+  app.click('#reg-new'); app.click('#reg-ssd'); await app.until(() => said('squared difference'), 60000); const msgSSD = app.text('#reg-msg'); app.click('#reg-solve'); app.pump(1);
   console.log('      ' + msgMI); console.log('      ' + msgSSD);
   check('Registration tab survives a search and a new offset', app.errors.length === 0);
+  check('Both searches end with their sentence, and the one by mutual information ends near the correct shift', /finished after \d+ evaluations/.test(msgSSD) && +(/ended ([\d.]+) mm/.exec(msgMI) || [0, 99])[1] < 4, msgMI);
+  // a change during a search ends it: its sentence never comes, and the next search starts
+  app.click('#reg-zero'); app.click('#reg-mi'); app.pump(1); app.click('#reg-new'); const after = app.document.getElementById('reg-dx').value; await app.until(() => said('mutual information'), 1500);
+  check('A new offset during a search ends the search without a result', !said('mutual information') && app.document.getElementById('reg-dx').value === after && !app.$('#imaging [aria-busy="true"]'), app.text('#reg-msg'));
+  app.click('#reg-mi'); app.pump(1); app.input('#reg-dy', '4'); app.click('#reg-ncc'); await app.until(() => said('correlation'), 60000);
+  check('A search started straight after a cancelled one runs to its own end', said('correlation'), app.text('#reg-msg'));
   app.visit('imaging-ultrasound'); app.input('#us-t', '50'); app.pump(1);
   check('Ultrasound tab survives changes', app.errors.length === 0);
   app.visit('home');

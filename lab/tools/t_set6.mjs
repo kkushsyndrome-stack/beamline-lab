@@ -66,7 +66,7 @@ function numAfter(sel, label) {
   const t = txt(sel), i = t.indexOf(label); if (i < 0) throw new Error('label not found: ' + label + ' in ' + t.slice(0, 200));
   const m = t.slice(i + label.length).replace(/(\d),(\d{3})/g, '$1$2').match(/-?\d+(?:\.\d+)?/); return parseFloat(m[0]);
 }
-const numAfterAny = (label, sel) => { const nodes = Array.from(app.document.querySelectorAll(sel || '.readouts')).concat(sel ? [] : Array.from(app.document.querySelectorAll('.ui-tiles'))); for (const nd of nodes) { const t = nd.textContent.replace(/\s+/g, ' '); const i = t.indexOf(label); if (i >= 0) { const m = t.slice(i + label.length).replace(/(\d),(\d{3})/g, '$1$2').match(/-?\d+(?:\.\d+)?/); return parseFloat(m[0]); } } throw new Error('label not found: ' + label); };
+const numAfterAny = (label, sel) => { const nodes = Array.from(app.document.querySelectorAll(sel || '.readouts')).concat(sel ? [] : Array.from(app.document.querySelectorAll('.ui-tiles'))); for (const nd of nodes) { const t = nd.textContent.replace(/\s+/g, ' '); const i = t.indexOf(label); if (i >= 0) { const m = t.slice(i + label.length).replace(/(\d),(\d{3})/g, '$1$2').replace(/−(?=\d)/g, '-').match(/-?\d+(?:\.\d+)?/); return parseFloat(m[0]); } } throw new Error('label not found: ' + label); };
 const fresh = (key, route) => { BL.store.set(key, {}); app.visit(route); app.pump(3); };
 const wait = async (cond, ms) => { try { await app.until(cond, ms || 20000); } catch (e) { /* reported by the caller */ } };
 
@@ -241,7 +241,7 @@ const wait = async (cond, ms) => { try { await app.until(cond, ms || 20000); } c
 // ---- imaging: distortion
 {
   fresh('imaging', 'imaging-distortion'); const ro = '.readouts';
-  R['mrdistortion:1.0'] = numAfterAny('Readout gradient G = bandwidth ÷ (γ × FOV)');
+  R['mrdistortion:1.0'] = numAfterAny('Readout gradient G');
   app.click('#geo-field-3'); app.pump(2); R['mrdistortion:2.0'] = numAfterAny('Displacement = field error ÷ G'); R['mrdistortion:3.0'] = numAfterAny('Fat shifted in the image');
   ok(Math.abs(numAfterAny('Pixel size') - 1.17) < 0.006, 'page pixel size 1.17 mm');
   const w = (ppm, mm) => ppm * IM.ppmToHz(1, 3) * (300 / 256) / mm;
@@ -262,11 +262,13 @@ const wait = async (cond, ms) => { try { await app.until(cond, ms || 20000); } c
 // ---- imaging: registration (page driven from the default hidden offset)
 {
   fresh('imaging', 'imaging-registration'); const ro = '.readouts';
+  // the search runs in slices, so each one is given frames until its sentence stands
+  const ended = m => app.until(() => { const e = app.document.getElementById('reg-msg'); return !!e && e.textContent.indexOf('Search by ' + m) === 0; }, 60000);
   R['mrctregistration:1.0'] = numAfterAny('Distance from the correct shift'); const mi0 = numAfterAny('Mutual information');
   app.click('#reg-solve'); app.pump(2); R['mrctregistration:1.1'] = numAfterAny('Mutual information');
-  app.click('#reg-zero'); app.pump(2); app.click('#reg-ncc'); app.pump(2); R['mrctregistration:2.0'] = numAfterAny('Distance from the correct shift'); const nccMsg = txt('#reg-msg');
-  app.click('#reg-zero'); app.pump(2); app.click('#reg-ssd'); app.pump(2); const ssdD = numAfterAny('Distance from the correct shift');
-  app.click('#reg-zero'); app.pump(2); app.click('#reg-mi'); app.pump(2); const miMsg = txt('#reg-msg'); const miD = numAfterAny('Distance from the correct shift');
+  app.click('#reg-zero'); app.pump(2); app.click('#reg-ncc'); await ended('correlation'); R['mrctregistration:2.0'] = numAfterAny('Distance from the correct shift'); const nccMsg = txt('#reg-msg');
+  app.click('#reg-zero'); app.pump(2); app.click('#reg-ssd'); await ended('squared difference'); const ssdD = numAfterAny('Distance from the correct shift');
+  app.click('#reg-zero'); app.pump(2); app.click('#reg-mi'); await ended('mutual information'); const miMsg = txt('#reg-msg'); const miD = numAfterAny('Distance from the correct shift');
   R['mrctregistration:3.0'] = parseFloat((miMsg.match(/after (\d+) evaluations/) || [0, NaN])[1]);
   ok(Math.abs(mi0 - 0.50) < 0.006 && Math.abs(ssdD - 19.6) < 0.06 && miD === 0, 'text claims: unregistered MI 0.50; squared-difference search ends 19.6 mm away; MI search ends 0.0 mm (' + mi0 + ', ' + ssdD + ', ' + miD + ')');
   ok(/does not have its best value/.test(nccMsg), 'the page says the correlation search cannot be used across modalities');

@@ -14,7 +14,8 @@
 //   3c. the first change: a choice whose page builds the dock again (linac, tank, dosimetry, beams) or a button of the page's own
 //      that sets values (mrphys, tps) marks the set-up at once, and after a second press Reset set-up puts every kit control
 //      back, at 1440 with the mouse and at 375 where the sheet's Reset is itself the next press; a press that changes nothing
-//      never marks; imaging, whose dock holds no control, offers no Reset, and shielding, which puts its own controls back, does.
+//      never marks; a topic of imaging opened by its tab offers Reset as one opened by its address does, and so does shielding,
+//      which puts its own controls back.
 //      By keys: an arrow on a choice marks at once, and Tab reaches Reset set-up in the open list. An arc the page plays is not
 //      marked, during the play or after it, but put back; the mark goes after Back and after a page's own reset button, when no
 //      value differs any more, and stays while another view hides a changed control, which is never recorded as the set-up's. A
@@ -30,9 +31,7 @@
 //      small, tps, the bench), the focus is on the same control afterwards, and a second key works; on a page made for the test
 //      the focus is not pulled back into a box the trainee has left by a press beside it, nor when another control took it. At 375
 //      the open controls sheet goes over to the new dock with the focus, folds as before, and Controls closes it with one press
-//   4. the phone bar's Controls at 375 x 812: on detectors and qa it opens the sheet with the page's own controls in it;
-//      on imaging (an empty dock, its controls in the analysis) it brings a control of the analysis into view with the focus
-//      and no empty sheet opens; on tank it still opens the sheet;
+//   4. the phone bar's Controls at 375 x 812: on detectors, qa, imaging and tank it opens the sheet with the page's own controls in it;
 //      Results with the sheet open lands on a heading, never on the analysis box
 //   5. listeners: ten simulator visits leave as many bl:guide listeners on the document as one visit does
 //   node tools/t_v4_settle.mjs [--page <file or URL>] [--only reach|keys|edge|reset|first|place|controls|listen]   (about 7 min; reset is 6 of them)
@@ -270,7 +269,8 @@ if (want('reset') || want('first')) {
   const UNFOLD = "(() => { document.querySelectorAll('.wb-rail details').forEach(d => { d.open = true; }); document.querySelectorAll('.wb-rail [aria-expanded=false]').forEach(b => { if (!b.getAttribute('aria-haspopup') && !/toggle|fold/.test(b.id)) b.click(); }); return true; })()";
   const off = (a, b) => Object.keys(Object.assign({}, a, b)).filter(k => a[k] !== b[k]).map(k => k + ': ' + a[k] + ' -> ' + b[k]);
   const REBUILD = [['linac-x6', '#linac-beam-mv10', '#linac-fff-out'], ['tank-pdd6', '#tank-type-cross', '#tank-mode-step'], ['dosimetry-photon398', '#dos-rad-electron', '#dos-proto-tg51']];
-  const WIDE = [['beams-x6pdd', '#beams-m-x6fff'], ['beams-x6pdd', '#beams-m-x10'], ['mrphys-contrast-t1w', '#mrphys-contrast-quick-pdw', '#mrphys-contrast-quick-t2w'], ['tps-lung', '#tps-beam-add']];
+  const WIDE = [['beams-x6pdd', '#beams-m-x6fff'], ['beams-x6pdd', '#beams-m-x10'], ['mrphys-contrast-t1w', '#mrphys-contrast-quick-pdw', '#mrphys-contrast-quick-t2w'], ['tps-lung', '#tps-beam-add'],
+    ['imaging-contrast', '#mr-seq-gre', '#mr-p-flair'], ['imaging-kspace', '#ks-mode-under'], ['imaging-registration', '#reg-noise-006']];
   for (const [w, hh] of [[1440, 900], [375, 812]]) {
     const s = await B.launch({ width: w, height: hh, dpr: 1 }), phone = w < 500;
     const ready = async r => { await go(s, 'about', 250); await go(s, r, 1800); if (phone) { await s.eval('window.scrollTo(0, 0)'); await tap(s, '#tab-controls'); await s.wait(700); } await s.eval(UNFOLD); await s.wait(300); };
@@ -297,13 +297,18 @@ if (want('reset') || want('first')) {
         const y = await J(s, SEEN); ok(y && !y.mark, r + ' at ' + w + ': and the next press that changes nothing leaves it unmarked', JSON.stringify(y));
       }
       if (!phone) {
-        await go(s, 'about', 250); await go(s, 'imaging-kspace', 1800);
+        await go(s, 'about', 250); await go(s, 'imaging-contrast', 1800);
+        ok(await tap(s, '#imaging-tab-kspace'), 'imaging: the k-space topic is there to press'); await s.wait(700);
         const a = await J(s, SEEN);
-        const moved = await s.eval("(() => { const e = Array.from(document.querySelectorAll('#imaging-panels input[type=range]')).find(x => x.getClientRects().length && !x.disabled); if (!e) return ''; e.scrollIntoView({ block: 'center' }); e.focus(); return e.id || 'a slider'; })()");
+        const moved = await s.eval("(() => { const e = Array.from(document.querySelectorAll('#imaging-rail input[type=range]')).find(x => x.getClientRects().length && !x.disabled); if (!e) return ''; e.scrollIntoView({ block: 'center' }); e.focus(); return e.id || 'a slider'; })()");
+        const v0 = await J(s, VALS);
         for (let i = 0; i < 2; i++) await press(s, 'ArrowRight');
         await s.wait(500);
-        const b = await J(s, SEEN);
-        ok(!!moved && a && b && !a.reset && !b.reset && !b.mark, 'imaging: its dock holds no control, so it offers no Reset set-up, before and after a change', JSON.stringify([a, b, moved]));
+        const b = await J(s, SEEN), d = off(v0, await J(s, VALS));
+        ok(!!moved && a && b && a.reset && !a.mark && b.reset && b.mark && d.length > 0 && a.hash === '#imaging-kspace', 'imaging: a topic opened by its tab offers Reset set-up, and a change marks it', JSON.stringify([a, b, moved, d.slice(0, 3)]));
+        await tap(s, '.setup-open'); await s.wait(300); await tap(s, '#imaging-setup-reset'); await s.wait(2100);
+        const left = off(v0, await J(s, VALS)), z = await J(s, SEEN);
+        ok(!left.length && z && !z.mark && z.hash === a.hash, 'imaging: Reset set-up puts the controls of that topic back', JSON.stringify([left.slice(0, 5), z]));
       }
       if (!phone) {
         const opened = async () => { await tap(s, '.setup-open'); await s.wait(300); };
@@ -543,12 +548,14 @@ if (want('controls')) {
     }
     await go(s, 'imaging', 1800);
     const ki = await J(s, KEY);
-    ok(ki && !ki.hidden && !ki.void && ki.seen, 'imaging at 375: its controls are in the analysis, so Controls is offered', JSON.stringify(ki));
+    ok(ki && !ki.hidden && !ki.void && ki.seen, 'imaging at 375: Controls is offered', JSON.stringify(ki));
     await s.eval('window.scrollTo(0, 0)'); await tap(s, '#tab-controls'); await s.wait(600);
-    const fi = await J(s, FOCUS.replace("sheet: BL.ui.controlsSheet.isOpen() }", "sheet: BL.ui.controlsSheet.isOpen(), inPanels: !!(a && a.closest('#imaging-panels')) }"));
-    ok(fi.control && fi.inPanels && fi.inView && !fi.sheet, 'imaging at 375: Controls brings a control of the analysis into view with the focus, and no sheet opens', JSON.stringify(fi));
+    const fi = await J(s, FOCUS.replace("sheet: BL.ui.controlsSheet.isOpen() }", "sheet: BL.ui.controlsSheet.isOpen(), inDock: !!(a && a.closest('#imaging-rail')), controls: document.querySelectorAll('#imaging-rail input, #imaging-rail select, #imaging-rail [role=radio]').length }"));
+    ok(fi.sheet && fi.inDock && fi.controls > 5, 'imaging at 375: Controls opens the sheet with the controls of the topic, the focus inside it', JSON.stringify(fi));
+    await s.eval('BL.ui.controlsSheet.close({ focus: false })'); await s.wait(300);
+    await go(s, 'home', 1800);
     const opened = await J(s, "(() => { const r = BL.ui.controlsSheet.open(document.getElementById('tab-controls')); const o = BL.ui.controlsSheet.isOpen(); if (o) BL.ui.controlsSheet.close({ focus: false }); return { r, o }; })()");
-    ok(!opened.r && !opened.o, 'imaging at 375: the kit never opens an empty controls sheet', JSON.stringify(opened));
+    ok(!opened.r && !opened.o, 'home at 375 (no controls): the kit never opens an empty controls sheet', JSON.stringify(opened));
     await go(s, 'tank', 1800);
     await s.eval('window.scrollTo(0, 0)'); await tap(s, '#tab-controls'); await s.wait(600);
     const t1 = await J(s, `(() => { const k = document.getElementById('tab-controls'); return { open: BL.ui.controlsSheet.isOpen(), side: BL.ui.controlsSheet.side(), exp: k.getAttribute('aria-expanded'), void: k.hasAttribute('data-void') }; })()`);

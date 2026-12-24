@@ -155,7 +155,7 @@ async function quiet(id, steps0) { app.fire('#view', 'keydown', { key: 'Shift' }
   await act('#mr-tr', 4000); await tick('#mr-seq-ir'); ok(ID + ': choosing inversion recovery and a longer TR ticks steps 1 and 2', steps(ID).slice(0, 2) === 'TT' && !st(ID).done, info(ID));
   await tick('#mr-null-csf'); ok(ID + ': the null button darkens the CSF: step 3 and a star or more', steps(ID) === 'TTT' && st(ID).stars >= 1, info(ID));
   // Start puts the contrast settings back even after the trainee left the page at inversion recovery
-  M.start(ID); await settle(200); ok(ID + ': Start again puts the sequence back to spin echo', !app.$('#mr-seq-ir') || app.$('#mr-seq-ir').getAttribute('aria-pressed') !== 'true', info(ID));
+  M.start(ID); await settle(200); ok(ID + ': Start again puts the sequence back to spin echo', !app.$('#mr-seq-ir') || app.$('#mr-seq-ir').getAttribute('aria-checked') !== 'true' && app.$('#mr-seq-se').getAttribute('aria-checked') === 'true', info(ID));
 
   ID = 'imaging-narrow-bw';
   await go(ID, 'imaging-distortion'); atStart(ID, 3); await quiet(ID, 3);
