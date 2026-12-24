@@ -47,7 +47,7 @@
 .wb-stage-body:has(> .chain) { height: auto; }
 .chain { padding: var(--sp-4) var(--sp-4) var(--sp-5); background-image: linear-gradient(var(--screen-grid) 1px, transparent 1px), linear-gradient(90deg, var(--screen-grid) 1px, transparent 1px); background-size: var(--sp-6) var(--sp-6); background-position: -1px -1px; }
 .chain-h { margin-bottom: var(--sp-2); }
-.chain-h .eyebrow, .wb-pane.img .wb-pane-name { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--screen-dim); }
+.chain-h .eyebrow, .wb-pane.img .wb-pane-name { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls); text-transform: none; color: var(--screen-dim); }
 .chain-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(144px, 200px); align-items: center; gap: var(--sp-2) var(--sp-1); }
 .chain-row + .chain-h, .chain-row + .chain-row { margin-top: var(--sp-5); }
 .chain-row > .chain-fs:only-child { grid-column: 1 / -1; }

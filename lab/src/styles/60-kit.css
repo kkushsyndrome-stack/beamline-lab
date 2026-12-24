@@ -164,7 +164,7 @@ dialog.ui-modal[open] { display: flex; flex-direction: column; }
 .panel.flush > .body { padding: 0; }
 .ui-group { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; border-bottom: 1px solid var(--line); }
 .ui-group:last-child { border-bottom: 0; }
-.ui-group-title { display: flex; align-items: center; gap: 6px; font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); }
+.ui-group-title { display: flex; align-items: center; gap: 6px; font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: var(--ls); text-transform: none; color: var(--ink-3); }
 .ui-group-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 details.ui-group > summary { list-style: none; cursor: pointer; margin: -4px 0; padding: 4px 0; border-radius: var(--r-xs); }
 details.ui-group > summary::-webkit-details-marker { display: none; }

@@ -33,6 +33,7 @@
 //   target    an interactive element of the first view under 24 x 24 px (links in running text left out); at 375 and 320 wide the
 //             top-bar controls, and the drawer's controls once the drawer is opened (route "(drawer)"), need 36 px in one dimension
 //   fontsize  visible HTML text under 12 px computed (SVG text and canvases are not seen)
+//   capitals  a unit, a quantity or a symbol shown in capitals by the style: µSv would read MSV, k would read K
 //   fresh     a fresh load is not at the top of the page (scrollY 0) or the focus is not on the page's h1 (measured before the
 //             test scrolls; an id equal to the route makes the browser jump to it, A-06)
 //   shell     #side or #top-menu missing, #crumbs empty, no #skip-link, no main landmark, or not exactly one aria-current="page" in #nav
@@ -191,7 +192,16 @@ function inPage(opt) {
     const fs = parseFloat(getComputedStyle(p).fontSize); if (fs >= 12) continue;
     seen.add(p); add('fontsize', sel(p), 'text is ' + fs + ' px ("' + n.textContent.trim().slice(0, 30) + '")');
   }
-  // i. shell
+  // i. capitals: a unit, a quantity or a symbol set in capitals says something else (µSv becomes MSV, 1000 times as much)
+  const UNIT = /[\u00b5\u03b1-\u03c9]|(^|[\s(\d\/\u00b7\u00d7,;])(mSv|mGy|cGy|dGy|nGy|pGy|Gy|Sv|keV|MeV|eV|kVp?|mAs?|mm|cm|dm|nm|km|ms|ns|min|kg|mg|kBq|MBq|GBq|TBq|Bq|kHz|MHz|Hz|mT|dB|pC|nC|ml|mL|kPa|hPa|Pa|mol|mrad)(?=$|[\s),;:.\/\u00b7\u00d7\u00b2\u00b3\u207b\u00b9\d^])|\([smhdgu]\)/;
+  const caps = new Set(), tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+    const p = n.parentElement, t = n.textContent.trim(); if (!t || !p || caps.has(p)) continue;
+    const small = p.matches('sub, sup, .sym') ? /[a-z]/.test(t) : UNIT.test(t); if (!small || p.closest('script,style,svg,canvas,noscript,.sr,[hidden]')) continue;
+    if (getComputedStyle(p).textTransform !== 'uppercase' || !vis(p) || inClosedDrawer(p)) continue;
+    caps.add(p); add('capitals', sel(p), 'a unit or a symbol is set in capitals: "' + t.slice(0, 40) + '"');
+  }
+  // j. shell
   if (!side && !document.getElementById('top-menu')) add('shell', '#side', '#side and #top-menu are both missing');
   else if (W < 1024 && !document.getElementById('top-menu')) add('shell', '#top-menu', 'no drawer button on a narrow window');
   const cr = document.getElementById('crumbs'); if (!cr || !(cr.textContent || '').trim()) add('shell', '#crumbs', '#crumbs is missing or has no text');

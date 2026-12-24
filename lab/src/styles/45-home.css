@@ -92,7 +92,7 @@
 .lw-read { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--screen-line); background: var(--screen-2); border-radius: 0 0 var(--r) 0; }
 .lw-read > div { display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; padding: var(--sp-2) var(--sp-4) var(--sp-3); min-width: 0; }
 .lw-read > div + div { border-left: 1px solid var(--screen-line); }
-.lw-read dt { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--screen-dim); overflow-wrap: anywhere; }
+.lw-read dt { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls); text-transform: none; color: var(--screen-dim); overflow-wrap: anywhere; }
 .lw-read dd { margin: var(--sp-1) 0 0; font: var(--w-num) var(--t-xl)/var(--lh-head) var(--font-m); font-variant-numeric: var(--num); color: var(--screen-ink); overflow-wrap: anywhere; }
 .lw-read .unit { margin-left: var(--sp-1); }
 
@@ -189,7 +189,7 @@
 /* the three values stand on one line however the labels above them wrap */
 .home-reads > div { display: grid; grid-template-rows: 1fr auto; min-width: 0; }
 .home-reads dd { align-self: end; }
-.home-reads dt { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); overflow-wrap: anywhere; }
+.home-reads dt { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls); text-transform: none; color: var(--ink-3); overflow-wrap: anywhere; }
 .home-reads dt .scope { display: block; letter-spacing: 0; text-transform: none; font-family: var(--font-b); font-weight: var(--w-body); }
 .home-reads dd { margin: var(--sp-1) 0 0; font: var(--w-num) var(--t-xl)/var(--lh-head) var(--font-m); font-variant-numeric: var(--num); overflow-wrap: anywhere; }
 .home-reads dd small { font: var(--w-body) var(--t-xs)/var(--lh-head) var(--font-b); color: var(--ink-3); }

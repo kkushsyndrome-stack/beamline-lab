@@ -145,7 +145,7 @@ html[data-text="125"] .labs-flow[data-form="cards"] .labs-tile.is-lab .labs-fact
 /* the run's read-outs under the plate, as stored: label in capitals, value in mono with its unit */
 .labs-reads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(88px * var(--ts))), 1fr)); gap: var(--sp-2) var(--sp-3); margin: var(--sp-2) var(--sp-4) 0; padding: 0; }
 .labs-read { min-width: 0; }
-.labs-read-l { color: var(--ink-3); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; overflow-wrap: break-word; }
+.labs-read-l { color: var(--ink-3); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls); text-transform: none; overflow-wrap: break-word; }
 .labs-read dd { margin: 0; color: var(--ink); }
 .labs-read-v { font: var(--w-num) var(--t-l)/var(--lh-head) var(--font-m); font-variant-numeric: var(--num); }
 .labs-read-u { color: var(--ink-2); font: var(--w-num) var(--t-xs)/var(--lh-head) var(--font-m); }

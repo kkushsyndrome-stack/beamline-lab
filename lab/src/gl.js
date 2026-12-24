@@ -741,7 +741,7 @@ void main() {
 .gl-label.plain { background: none; border-color: transparent; padding: 0; text-shadow: 0 0 3px var(--screen), 0 0 6px var(--screen); }
 .gl-label i { position: absolute; left: 50%; bottom: -5px; width: 1px; height: 4px; background: var(--screen-dim); }
 .gl-inset { position: absolute; border: 1px solid var(--screen-line); border-radius: 6px; pointer-events: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
-.gl-inset-cap { position: absolute; left: 7px; top: 5px; font: 600 12px/1.2 var(--font-d); letter-spacing: .08em; text-transform: uppercase; color: var(--screen-dim); }
+.gl-inset-cap { position: absolute; left: 7px; top: 5px; font: 600 12px/1.2 var(--font-d); letter-spacing: var(--ls); text-transform: none; color: var(--screen-dim); }
 .gl-hint { position: absolute; left: 10px; bottom: 8px; max-width: calc(100% - 20px); font: 12px/1.3 var(--font-b); color: var(--screen-dim); background: rgba(11, 16, 24, .66); padding: 3px 8px; border-radius: 4px; pointer-events: none; transition: opacity .5s; }
 .gl-hint.is-gone { opacity: 0; }
 .gl-note { display: flex; gap: 8px; align-items: center; margin: 0; padding: 8px 12px; font-size: var(--t-s); color: var(--screen-dim); background: var(--screen-2); border-bottom: 1px solid var(--screen-line); }

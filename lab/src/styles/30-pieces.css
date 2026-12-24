@@ -14,7 +14,7 @@
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; align-items: baseline; }
 .kv dt { color: var(--ink-2); } .kv dd { margin: 0; font-family: var(--font-m); font-variant-numeric: tabular-nums; text-align: right; }
 table.tbl { border-collapse: collapse; width: 100%; font-size: var(--t-s); }
-.tbl th { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line-2); white-space: nowrap; background: var(--surface-2); }
+.tbl th { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: var(--ls); text-transform: none; color: var(--ink-3); text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line-2); white-space: nowrap; background: var(--surface-2); }
 .tbl td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .tbl tbody tr:hover td { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
 .tbl td.n, .tbl th.n { text-align: right; font-family: var(--font-m); font-variant-numeric: tabular-nums; }
