@@ -52,7 +52,7 @@
                                           until it returns true; stops on leave. Returns { stop(), done }.
        ctx.alive()                        false once the part has been left (check it in callbacks you scheduled yourself)
        ctx.reduced()                      true when motion should be off: show stills instead of animating
-   - Checks: BL.mrphys.problems() lists what is wrong with the registered parts (empty when all is well). Each builder's test
+   - Checks: BL.mrphys.problems() lists what is wrong with the registered parts (empty when all is well). Each part's test
      should assert that it is empty once the part is loaded.
 
    ================================================================ SHARED HELPERS (BL.mrphys), three-line examples

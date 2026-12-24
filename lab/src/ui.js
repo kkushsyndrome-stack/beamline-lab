@@ -2117,7 +2117,7 @@
     // tool was shown, and only what changes is written, so a fold settles in one pass and an idle page writes nothing.
     let foldT = 0, kitMore = null, foldW = -1;
     function foldSoon() { if (!foldT) foldT = frame(() => { foldT = 0; fold(); }); }
-    const nameOfBtn = b => (b.getAttribute('aria-label') || b.title || b.textContent || '').trim();
+    const nameOfBtn = b => (b.getAttribute('aria-label') || '').trim() || (b.textContent || '').trim() || (b.title || '').trim();      // its own words; the title explains them
     const moreBtn = () => Array.from(end.querySelectorAll('button')).find(b => b.getAttribute('aria-haspopup') === 'menu' && /^more\b/i.test(nameOfBtn(b)) && !b.hasAttribute('data-folded') && !b.closest('[hidden], .calm2-moved')) || null;
     // a tool whose word can go and leave its picture: a button or an option with an icon (the word stays for speech and shows on
     // hover); the primary, the Missions button and Controls keep theirs
@@ -2281,7 +2281,7 @@
       // More goes when nothing is left in it: the focus it held goes to the switch turned on in it, else to the tool that came back out of it last
       if (atMore && !kitMore.isConnected) { const back = chosen || returned, to = back ? back.input || back : primary() || stopsOf()[0]; if (to) { try { to.focus({ preventScroll: true }); } catch (e) { /* the browser puts it on the page */ } } }
       const host = moreBtn() || kitMore;
-      if (host) host.foldItems = () => Array.from(toolbar.querySelectorAll('[data-folded]')).flatMap(b => isChoice(b) ? choiceItems(b) : b.classList.contains('ui-togglef') ? { id: b.input.id + '-folded', label: textOf(b.querySelector('.ui-toggle-text')), check: b.input.checked, onSelect: () => b.input.click() } : ({ id: b.id ? b.id + '-folded' : null, label: nameOfBtn(b).replace(/\s*\(.*\)\s*$/, ''), onSelect: () => b.click() }));
+      if (host) host.foldItems = () => Array.from(toolbar.querySelectorAll('[data-folded]')).flatMap(b => isChoice(b) ? choiceItems(b) : b.classList.contains('ui-togglef') ? { id: b.input.id + '-folded', label: textOf(b.querySelector('.ui-toggle-text')), check: b.input.checked, onSelect: () => b.input.click() } : ({ id: b.id ? b.id + '-folded' : null, label: nameOfBtn(b).replace(/\s*\(.*\)\s*$/, ''), check: b.hasAttribute('aria-pressed') ? b.getAttribute('aria-pressed') === 'true' : undefined, onSelect: () => b.click() }));
       edgesOf();
       // a row that scrolls and opens with its primary beyond the end group (tabs or switches before it) is scrolled once so the
       // primary stands at its left edge: what goes out of sight on the left is behind the faded edge, never under the primary
