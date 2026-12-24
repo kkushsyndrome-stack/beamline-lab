@@ -223,7 +223,7 @@ const m6 = BL.beams.get('x6');
   check('a difference shown as 0.20 cm is not larger than the limit of 0.2 cm', /\+0\.20/.test(row()) && !/out$/i.test(row()) && /Agrees/.test(tile('dmax')), row());
   A.dmax = 1.606; again();
   check('a difference shown as 0.21 cm is', /\+0\.21/.test(row()) && /out$/i.test(row()) && /Differs/.test(tile('dmax')), row());
-  const num = s => (/(\d+\.\d+)/.exec(s) || [])[1], r50 = () => { const log = (/R50 (\d+\.\d+) cm/.exec(app.$('#tank-del-' + S.last.id).closest('tr').textContent) || [])[1]; return [log, num(app.text('#tank-m-r50')), num(tile('r50').replace(/^R50( from I50)?/, ''))]; }, one = a => !!a[0] && a[0] === a[1] && a[0] === a[2];
+  const num = s => (/(\d+\.\d+)/.exec(s) || [])[1], r50 = () => { const log = (/R50 (\d+\.\d+) cm/.exec(app.text(app.$('#tank-del-' + S.last.id).closest('tr'))) || [])[1]; return [log, num(app.text('#tank-m-r50')), num(tile('r50').replace(/^R50( from I50)?/, ''))]; }, one = a => !!a[0] && a[0] === a[1] && a[0] === a[2];
   app.visit('tank-electrons'); app.click('#tank-run'); const conv = S.convert, c1 = r50(); app.click('#tank-convert'); const c2 = r50(); if (S.convert !== conv) app.click('#tank-convert');
   check('electrons, a chamber: the log, the table and the read-out say one R50, with Convert off and on', one(c1) && one(c2), c1.join(', ') + ' | ' + c2.join(', '));
   app.input('#tank-det', 'diode'); app.click('#tank-run'); const d1 = r50();

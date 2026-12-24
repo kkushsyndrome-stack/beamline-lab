@@ -204,7 +204,7 @@ console.log('\n-- part 1: the contrast map by keyboard');
   app.input('#mrphys-contrast-tr', '20'); key('ArrowRight'); const stuck = C.current().S.TR; key('ArrowRight');
   check(stuck === 30 && C.current().S.TR === 40, 'map: at the shortest TR the arrow keys still move it (20, 30, 40 ms: a step is never less than 10 ms)', 'TR ' + stuck + ', ' + C.current().S.TR);
   app.input('#mrphys-contrast-tr', '450'); app.input('#mrphys-contrast-te', '12');
-  key('ArrowRight'); await app.sleep(300);          // the verdict just said is kept 150 ms first
+  key('ArrowRight'); for (let i = 0; i < 20 && !/TR 470 ms/.test(say()); i++) await app.sleep(100);          // what was said just before (the restored set-up, the verdict) is heard first
   check(/TR 470 ms, TE 12 ms\. Contrast [0-9.]+ between white matter and (CSF|cerebrospinal fluid)\./i.test(say()), 'map: a key press says the new point and the contrast through the live region', say());
   const n0 = say(); app.fire('#mrphys-contrast-map-canvas', 'keydown', { key: 'a', code: 'KeyA' }); app.fire('#mrphys-contrast-map-canvas', 'keydown', { key: 'ArrowUp', ctrlKey: true });
   check(C.current().S.TE === 12 && C.current().S.TR === 470, 'map: other keys, and an arrow with Ctrl, do nothing');
