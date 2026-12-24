@@ -199,7 +199,7 @@
     for (let i = 0; i < 9; i++) dots.push(put(S('circle', { r: small ? 2.4 : 3.2, class: 'k-dot' })));
     if (way.getTotalLength) { const L = way.getTotalLength(); dots.forEach((d, i) => { const p = way.getPointAtLength(i / dots.length * L); d.setAttribute('cx', px(p.x)); d.setAttribute('cy', px(p.y)); }); }
     // the numbers of the stages; those of the head stand in a column of their own beside it
-    const at = { modulator: small ? [60, 416] : [60, 372], rfsource: [86, 236], guide: [598, 118], patient: [hx + 10, 430] };
+    const at = { modulator: small || 130 * sx - wide('Modulator', fs) < 24 * u ? [60, 416] : [60, 372], rfsource: [86, 236], guide: [598, 118], patient: [hx + 10, 430] };
     const step = Math.max(18 * u, 24 * sy), rx = X(hx + 72) + (small ? 2 : 0), y0 = Y(258) - 1.5 * step;
     [['target', el ? 46 : 14, 215], ['primary', 42, 232], ['chamber', 24, 261], ['jaws', 48, 284]].forEach((q, i) => { put(S('line', { x1: rx, y1: px(y0 + i * step), x2: X(hx + q[1]), y2: Y(q[2]), class: 'k-lead' })); put(ring(rx, y0 + i * step, q[0], 'of-head')); });
     put(ring(X(758), small ? Math.min(Y(146), y0 - 18 * u) : Y(108), 'bend'));
@@ -367,7 +367,7 @@
       if (place) st.low = arg; else if (pre) st.low = 'head';          // the address says which topic shows
       if (!TOPICS.some(t => t[0] === st.low)) st.low = 'head';
       if (['section', 'exploded'].indexOf(st.headView) < 0) st.headView = undefined;
-      const save = () => BL.store.set('linac', { mode: st.mode, beam: st.beam, ebeam: st.ebeam, fff: st.fff, part: st.part, field: st.field, low: st.low, headView: st.headView });
+      const save = () => BL.store.set('linac', { mode: st.mode, beam: st.beam, ebeam: st.ebeam, fff: st.fff, part: st.part, field: st.field, low: st.low, headView: st.headView, preset: pre ? arg : null });
       const wb = ux.workbench({ id: 'linac', eyebrow: 'Physics lab', title: 'The linear accelerator', stageTitle: 'Linear accelerator',
         purpose: 'From mains power to a beam at the isocentre: a generic isocentric linac, part by part. Choose a part in the drawing or step through the ten stages, then run the treatment head on the bench.',
         presets: { view: 'linac', current: pre ? arg : undefined },
@@ -378,7 +378,9 @@
       root.appendChild(wb.root);
       if (arg && !pre && !place && BL.unknownArg) BL.unknownArg('linac', arg);
       // saved at once: going back to the set-up does not apply it again, and shows it as the trainee left it
-      wb.setup(pre ? arg : null, () => { if (pre) { Object.assign(st, FIRST, pre.set); save(); } });
+      // but only the last state is kept: where another set-up was opened since, or the page by its plain address, this one is put in its place
+      const put = () => { Object.assign(st, FIRST, pre.set); save(); };
+      if (!pre) wb.setup(null, () => {}); else if (!wb.setup(arg, put) && saved.preset !== arg) put();
       const visited = new Set(), seen = { seq: 0, modes: new Set([st.mode]) };
       const phone = () => !!(ux.tier && ux.tier() === 'compact'), headView = () => st.headView || (phone() ? 'exploded' : 'section');
       const predMean = S2.predictNow({ id: 'linac-predict', prompt: 'Predict the mean photon energy of the 6 MV beam, in MeV.', unit: 'MeV', tolerance: 0.2, relative: true }, () => (BL.SPECTRA.mv6 ? BL.SPECTRA.mv6.mean : NaN));
