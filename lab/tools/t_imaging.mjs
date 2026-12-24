@@ -117,6 +117,9 @@ const rnd = (() => { let s = 12345; return () => { s = (s * 1664525 + 1013904223
   let bestA = 0, best = 0; for (let a = 1; a < 800; a += 1) { const r = I.necr(a, { ax: 200, sf: 0.3, ad: 600, k: 1 }); if (r.necr > best) { best = r.necr; bestA = a; } }
   check('NECR has a maximum at a finite activity', bestA > 20 && bestA < 790, 'peak at ' + bestA);
   const r1 = I.necr(50, { ax: 200, sf: 0.3, ad: 1e12, k: 1 }), r2 = I.necr(100, { ax: 200, sf: 0.3, ad: 1e12, k: 1 });
+  // the lesson's worked numbers: a scatter fraction is S / (T + S)
+  const w1 = I.necr(300, { ad: 1e12, ax: 600, sf: 0.25, k: 1 }).necr, w2 = I.necr(300, { ad: 1e12, ax: 600, sf: 0.25, k: 2 }).necr;
+  check('NECR gives the worked numbers of the lesson, 163.6 and 128.6', Math.abs(w1 - 163.6) < 0.1 && Math.abs(w2 - 128.6) < 0.1, w1.toFixed(1) + ' and ' + w2.toFixed(1));
   check('Trues grow linearly and randoms as the square of activity', Math.abs(r2.T / r1.T - 2) < 1e-9 && Math.abs(r2.R / r1.R - 4) < 1e-9);
 }
 
