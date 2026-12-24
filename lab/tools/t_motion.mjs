@@ -66,10 +66,54 @@ for (const r of ['motion', 'motion-population', 'motion-recipe', 'motion-combine
   check('page #' + r + ' opens', ok && !errs().length && app.document.getElementById('view').childNodes.length > 0, (Date.now() - t0) + ' ms');
 }
 app.visit('motion-population'); app.input('#mo-pSigma', '0'); app.input('#mo-pSp', '0'); app.input('#mo-pN', '1');
-check('UI: inputs redraw', app.text('.dense').length > 0 && errs().length === 0);
+check('UI: inputs redraw', app.text('#motion .wb-tiles').length > 0 && errs().length === 0);
 for (const t of ['recipe', 'combine', 'igrt', 'breath', 'inter', 'fourd', 'rot', 'adapt', 'pop']) { app.click('#mo-tab-' + t); }
 app.visit('motion-combine'); app.input('#mo-cmb-0-0', '5'); check('UI: combine edit', errs().length === 0);
 app.visit('motion-gating'); check('gating preset selects the gate option', BL.store.get('motionLab', {}).bSel === 'gate');
+// the page on the workbench: every set-up has its picture on the stage, one main button at most, a line under every number of the
+// strip, and nothing of the page's own that speaks beside the frame
+for (const r of ['population', 'recipe', 'combine', 'igrt', 'breathing', 'gating', 'interplay', 'fourd', 'rotation', 'adaptive', 'own'].map(p => 'motion-' + p)) {
+  app.visit(r); app.pump(3);
+  const v = app.document.getElementById('view'), q = s => Array.from(v.querySelectorAll(s));
+  check(r + ': the stage holds a picture', q('.wb-stage canvas').length > 0 || q('.wb-stage .chart').length > 0);
+  check(r + ': at most one main button in the toolbar, and none in the panels of the page', q('.wb-toolbar .btn.primary').length <= 1 && q('.wb-rail .btn.primary').length === 0);
+  check(r + ': every number of the strip has its line', q('.wb-tiles .ui-tile').length > 0 && q('.wb-tiles .ui-tile').every(t => { const s = t.querySelector('.ui-tile-sub'); return s && s.textContent.trim().length > 0; }), q('.wb-tiles .ui-tile').map(t => (t.querySelector('.ui-tile-sub') || { textContent: '-' }).textContent).join(' | '));
+  check(r + ': the first number leads', q('.wb-tiles .ui-tile')[0] === v.querySelector('.wb-tiles .ui-tile.lead') || q('.wb-tiles .ui-tile.lead').length === 1);
+  check(r + ': no live region in the panels or the dock', q('.wb-panels > :not(#mrl-ere-bench) [role="status"], .wb-panels > :not(#mrl-ere-bench) [aria-live="polite"], .wb-rail > .ui-group [role="status"]').filter(e => !e.closest('.ui-predict')).length === 0);
+}
+// a press on a page's name keeps what was typed; a link or the list of set-ups starts the page afresh
+app.visit('motion-population'); app.input('#mo-pSig', '4.5'); app.click('#mo-tab-recipe'); app.pump(3); app.click('#mo-tab-pop'); app.pump(3);
+check('a page named in the row opens with the values left there', app.document.getElementById('mo-pSig').value === '4.5', app.document.getElementById('mo-pSig').value);
+app.visit('motion-population'); check('a link opens the page with its starting values', app.document.getElementById('mo-pSig').value === '2.5', app.document.getElementById('mo-pSig').value);
+{ const b = app.document.getElementById('mo-pred-pop-lock'); const off = b.getAttribute('aria-disabled') === 'true' && !b.disabled; app.input('#mo-pred-pop-input', '7'); check('the prediction is quiet until a number is typed', off && b.getAttribute('aria-disabled') !== 'true', b.className); }
+{ const el = app.document.getElementById('mo-pSig'); app.input('#mo-pSig', '3'); check('a change of a number keeps the control in the page (the focus stays)', app.document.getElementById('mo-pSig') === el); }
+app.visit('motion-nothing'); check('a set-up that does not exist opens the page and says so', !!app.document.getElementById('unknown-arg') && !!app.document.getElementById('mo-tab'));
+check('nothing is written under the key of the Motion setting', typeof BL.store.get('motion', 'none') === 'string', JSON.stringify(BL.store.get('motion', 'none')));
+// ---- the name of the set-up, the mark and "Reset set-up" when values are kept: with a history that keeps the state of its entries, as in a browser (a new entry has none)
+{ const real = globalThis.history; const H = { pushState() { H.state = null; }, replaceState(s) { if (s && s.bl !== undefined) H.state = s; }, back() {}, forward() {}, state: null, length: 1 };
+  Object.defineProperty(globalThis, 'history', { value: H, configurable: true, writable: true });
+  const $ = id => app.document.getElementById(id), val = id => { const e = $(id); return e ? e.value : 'absent'; }, rest = async () => { for (let i = 0; i < 12; i++) { app.pump(8); await new Promise(r => setTimeout(r, 15)); } };
+  const go = async r => { H.state = null; app.visit(r); await rest(); }, tab = async id => { H.state = null; app.click('#' + id); await rest(); };
+  const buttons = () => Array.from(app.document.querySelectorAll('#view button')), named = () => buttons().map(b => b.getAttribute('aria-label') || '').find(t => /^Set-up: /.test(t)) || '';
+  const reset = async () => { const b = buttons().find(x => /Reset set-up/.test(x.textContent || '')); if (!b || b.hidden) return false; b.click(); await rest(); return true; };
+  await go('motion-population'); check('motion-population: a link opens the set-up under its name', val('mo-pSig') === '2.5' && /Population/.test(named()), val('mo-pSig') + ' ' + named());
+  app.input('#mo-pSig', '4.5'); await rest(); await tab('mo-tab-recipe'); await tab('mo-tab-pop');
+  check('motion-population: opened by its page name it keeps the typed value and claims no set-up', val('mo-pSig') === '4.5' && named() === '', val('mo-pSig') + ' ' + named());
+  await go('motion'); check('#motion: the bare address does the same', val('mo-pSig') === '4.5' && named() === '', val('mo-pSig') + ' ' + named());
+  await go('motion-population'); check('motion-population: the list or a link starts it afresh', val('mo-pSig') === '2.5' && /Population/.test(named()), val('mo-pSig') + ' ' + named());
+  await tab('mo-tab-recipe'); await tab('mo-tab-pop'); app.input('#mo-pSig', '4.5'); await rest();
+  check('motion-population: opened unchanged by its page name it has its name, a typed value marks it changed, and Reset puts it back', /Population/.test(named()) && /changed/.test(named()) && await reset() && val('mo-pSig') === '2.5', val('mo-pSig') + ' ' + named());
+  await tab('mo-tab-recipe'); await tab('mo-tab-pop'); app.input('#mo-pSig', '4.5'); await rest(); await tab('mo-tab-recipe'); await tab('mo-tab-pop'); app.visit('motion-population'); await rest();
+  check('motion-population: the list starts it afresh also from the address the page name gave', val('mo-pSig') === '2.5' && /Population/.test(named()), val('mo-pSig') + ' ' + named());
+  // the table of components is not in the dock: its cells go back with the rest, on the first Reset and on every later one
+  await go('motion-combine'); app.input('#mo-cmb-0-0', '5'); await rest(); check('the table of components: Reset gives the starting value', val('mo-cmb-0-0') === '5' && await reset() && val('mo-cmb-0-0') === '2', val('mo-cmb-0-0'));
+  app.input('#mo-cmb-0-0', '7'); await rest(); await reset(); check('and again on the same entry', val('mo-cmb-0-0') === '2', val('mo-cmb-0-0'));
+  app.input('#mo-cmb-0-0', '6'); await rest(); await go('motion-combine'); check('a link opens the table with its starting values', val('mo-cmb-0-0') === '2', val('mo-cmb-0-0'));
+  // the list of penumbras fills the box; a typed width shows as the trainee's own; Reset puts both back
+  await go('motion-population'); const own = val('mo-pen-pSp'); app.input('#mo-pen-pSp', 'sharp'); await rest(); const a = val('mo-pSp'); app.input('#mo-pSp', '4'); await rest();
+  check('the list of penumbras: Sharp edge gives 0 mm, a typed width shows as typed', own === 'own' && a === '0' && val('mo-pen-pSp') === 'own', own + ' ' + a + ' ' + val('mo-pen-pSp'));
+  app.input('#mo-pen-pSp', 'lung'); await rest(); const l = val('mo-pSp'); await reset(); check('and Reset gives the starting width', +l > 0 && val('mo-pSp') === '3' && val('mo-pen-pSp') === 'own', l + ' ' + val('mo-pSp'));
+  Object.defineProperty(globalThis, 'history', { value: real, configurable: true, writable: true }); }
 // 9. the few-fraction wording must match the sign the page computes (page ranges: Σ, σ, σp 0 to 10 mm, 600 patients, seed 11)
 { const fs = await import('node:fs'), src = fs.readFileSync(new URL('../src/mods/motion.js', import.meta.url), 'utf8');
   const ext = {};

@@ -1,5 +1,5 @@
-// All labs (route labs, and labs-<group> for one area): the whole laboratory in one view (SPEC section 4 "All labs", section 3
-// "Crumb" and "Keys"). Every section is a drawn tile in the rack of its area; the racks flow down columns of 208 px from the
+// All labs (route labs, and labs-<group> for one area): the whole laboratory in one view. Every section is a drawn tile in the
+// rack of its area; the racks flow down columns of 208 px from the
 // expanded tier up (compact tiles: a lit window, the name, the set-up count), and stack as full tiles with the blurb below
 // 900 px of view width. A detail panel (from 1100 px of view width) shows the tile that has the focus or was pressed last:
 // its lit window, facts, Open, the pin and every set-up as a link; below 1100 px the set-up count of a tile (#labs-su-<id>)
@@ -26,7 +26,8 @@
   const say = t => { try { if (BL.ui && BL.ui.announce) BL.ui.announce(t); } catch (e) { /* speech is a convenience */ } };
   const tier = () => { try { return BL.ui && BL.ui.tier ? BL.ui.tier() : 'wide'; } catch (e) { return 'wide'; } };
   const split = r => { const m = String(r || '').match(ROUTE); return m ? { name: m[1], arg: m[2] || '' } : null; };
-  const every = () => BL.sections(null, true).filter(s => BL.views[s.id]);
+  // every section with a page of its own; Home is where the labs are found, not one of them
+  const every = () => BL.sections(null, true).filter(s => BL.views[s.id] && s.id !== 'home');
   function nameOf(id) {
     const m = meta(id); if (m && m.title) return m.title;
     const s = BL.sections(null, true).find(x => x.id === id);
@@ -38,20 +39,25 @@
   }
   const groups = () => ORDER.filter(g => BL.GROUPS.some(x => x[0] === g)).concat(BL.GROUPS.map(x => x[0]).filter(g => ORDER.indexOf(g) < 0));
   const presets = id => (BL.PRESETS && BL.PRESETS[id] || []).filter(p => p && p.id && /^[a-z0-9-]+$/.test(String(p.id)));
-  function setupCount(id) { const m = meta(id); return m && m.setups > 0 ? m.setups : presets(id).length; }
+  // the number of set-ups a lab really lists (the number the lab itself shows); the typed fact only where there is no list
+  function setupCount(id) { const n = presets(id).length; if (n) return n; const m = meta(id); return m && m.setups > 0 ? m.setups : 0; }
   const plural = (n, one, many) => n.toLocaleString('en-AU') + NB + (n === 1 ? one : many);
-  // what a section that has no set-ups offers, counted from the program's own registries; Home counts the modules it shows
-  // (the pathway's, by the syllabus's own rule), in its own word. With no count a tile falls back to its kind word.
+  // what a section that has no set-ups offers: counted from the program's own registries, else in a few words of its own. With
+  // neither a tile falls back to its kind word.
+  const OFFERS = { data: 'Tables and formulas', about: 'Limits and sources' };
   function fact(id, kindToo) {
     const len = a => (Array.isArray(a) ? a.length : 0);
     try {
-      if (id === 'home' && BL.syllabus && BL.syllabus.visible) { const n = len(BL.syllabus.visible()); if (n) return plural(n, 'module', 'modules'); }
       if (id === 'tutorials' && len(BL.TUTORIALS)) return plural(len(BL.TUTORIALS), 'tutorial', 'tutorials');
       if (id === 'questions' && len(BL.BANK)) return plural(len(BL.BANK), 'question', 'questions');
       if (id === 'missions' && len(BL.MISSIONS)) return plural(len(BL.MISSIONS), 'mission', 'missions');
       if (id === 'assignments' && len(BL.ASSIGNMENTS)) return plural(len(BL.ASSIGNMENTS), 'assignment', 'assignments');
       if (id === 'challenges' && BL.G && len(BL.G.LEVELS)) return plural(len(BL.G.LEVELS), 'challenge', 'challenges');
+      if (id === 'validation' && BL.BENCHMARKS && len(BL.BENCHMARKS.benchmarks)) return plural(len(BL.BENCHMARKS.benchmarks), 'benchmark', 'benchmarks');
+      if (id === 'map') { const n = Object.values(BL.CURRICULA || {}).filter(c => c && len(c.areas)).length; if (n) return plural(n, 'curriculum', 'curricula'); }
+      if (id === 'library') { const n = Object.keys(BL.REFS || {}).length; if (n) return plural(n, 'document', 'documents'); }
     } catch (e) { /* no count */ }
+    if (OFFERS[id]) return OFFERS[id];
     if (kindToo) { const m = meta(id); if (m && KIND[m.kind]) return KIND[m.kind]; }
     return '';
   }
@@ -76,15 +82,17 @@
   // the Continue target: the section of the place Continue opens; for a lesson or tutorial (or nothing opened yet), the section of
   // the mission in hand, else of the mission the program suggests (BL.syllabus.suggestMission, the suggestion of 3.0.2 that Home's
   // "Today" also shows)
-  function nextTarget() {
-    let id = '';
+  function nextTarget() { return nextNow().id; }
+  // the same with how it came about: suggested is true when nothing was opened or begun there, only proposed ("Suggested" on its tile)
+  function nextNow() {
+    let id = '', suggested = false;
     try { const r = BL.resume ? BL.resume() : null; if (r) id = sectionOf(r.r); } catch (e) { id = ''; }
     if (!id || id === 'home' || id === 'tutorials') {
       id = '';
       try { const a = BL.missions && BL.missions.active ? BL.missions.active() : null, m = a ? BL.missions.get(a) : null; if (m && BL.views[m.section]) id = m.section; } catch (e) { id = ''; }
-      if (!id) { try { const m = BL.syllabus && BL.syllabus.suggestMission ? BL.syllabus.suggestMission(BL.role ? BL.role() : null) : null; if (m && BL.views[m.section]) id = m.section; } catch (e) { id = ''; } }
+      if (!id) { try { const m = BL.syllabus && BL.syllabus.suggestMission ? BL.syllabus.suggestMission(BL.role ? BL.role() : null) : null; if (m && BL.views[m.section]) { id = m.section; suggested = true; } } catch (e) { id = ''; } }
     }
-    return id && BL.views[id] ? id : null;
+    return id && BL.views[id] ? { id: id, suggested: suggested } : { id: null, suggested: false };
   }
   // the trainee's last run (store key lastRun, written by the workbench kit: { id, setup, title, when, lead: [{ label, value,
   // unit }], x: { label, unit }, y: { label, unit }, series: [{ name, dash, pts }] }; also the column form x: [...], series:
@@ -109,7 +117,7 @@
       .map(r => ({ label: String(r.label || ''), value: String(r.value), unit: String(r.unit || '') }));
     return { series: series, x: axis(L.x, L.xAxis), y: axis(L.y, L.yAxis), lead: lead, title: String(L.title || L.setup || '') };
   }
-  // a plate chart (b1-chart's BL.Chart with { plate: true }: stage tokens, no tools, role img) where the program has one
+  // a plate chart (BL.Chart with { plate: true }: stage tokens, no tools, role img) where the program has one
   const plateChart = () => !!(BL.Chart && BL.Chart.prototype && typeof BL.Chart.prototype.snapshot === 'function');
   // an axis end as lettering: the value as drawn, at most three significant figures
   function tickText(v) {
@@ -168,6 +176,10 @@
   // core.js keeps there): a step Back (or forward) to the page, also after a reload, finds the same rows; a new visit starts clean.
   // The entry is the counter core.js keeps in history.state.
   const entryOf = () => { try { const s = history.state; return s && typeof s === 'object' && s.bl !== undefined && s.bl !== null ? String(s.bl) : ''; } catch (e) { return ''; } };
+  // The history entry is written once the typing rests (browsers limit how often it may be), and at once when the box is left.
+  let keepT = 0;
+  function keepSoon() { clearTimeout(keepT); keepT = setTimeout(keepNow, 300); }
+  function keepNow() { clearTimeout(keepT); keepT = 0; if (S && S.entry) keep(S.q, S.chip); }
   function keep(q, chip) {
     try {
       const s = history.state && typeof history.state === 'object' ? history.state : null;
@@ -207,7 +219,7 @@
     if (lab) { if (m.missions > 0) extra.push(plural(m.missions, 'mission', 'missions')); if (m.has3d) extra.push('3D'); }
     const fx = lab ? extra.join(' · ') : fact(id, true);
     const txt = h('div', { class: 'labs-txt' }, a,
-      next ? h('span', { class: 'labs-next', id: 'labs-next', text: 'Next step' }) : null,
+      next ? h('span', { class: 'labs-next', id: 'labs-next', text: next.suggested ? 'Suggested' : 'Next step' }) : null,
       m.blurb ? h('p', { class: 'labs-blurb', id: blurbId, text: m.blurb }) : null,
       fx ? h('p', { class: 'labs-fact' + (lab ? ' is-lab' : ''), text: fx }) : null);
     let su = null;
@@ -494,7 +506,7 @@
   function apply(speak) {
     const sets = chipSets(), test = sets[S.chip] || sets.all, words = norm(S.q).split(' ').filter(Boolean);
     let n = 0;
-    if (S.entry) keep(S.q, S.chip);
+    if (S.entry) keepSoon();
     for (const t of S.tiles.values()) {
       const ok = test(t.id) && (!words.length || words.every(w => t.hay.indexOf(w) >= 0));
       t.li.hidden = !ok; if (ok) n++;
@@ -518,7 +530,7 @@
 
   // ---------------------------------------------------------------- the page
   function build(root) {
-    const list = every(), next = nextTarget(), byGroup = new Map();
+    const list = every(), nx = nextNow(), next = nx.id, byGroup = new Map();
     for (const s of list) { if (!byGroup.has(s.group)) byGroup.set(s.group, []); byGroup.get(s.group).push(s); }
     S = { entry: entryOf(), tiles: new Map(), chips: [], chip: 'all', q: '', shown: '', from: '', via: false, sh: null, sheetFor: '', sheetOpener: null, offs: [], panelWas: null, sayT: 0 };
     // the h1 shows "All labs 43" and is named "All labs, 43 sections" (a visually hidden comma would be read with a space before it)
@@ -539,6 +551,7 @@
     });
     const resultText = h('span', null);
     const reset = h('button', { type: 'button', class: 'btn quiet small labs-reset', id: 'labs-reset' }, h('span', { class: 'btn-label', text: 'Show all' }));
+    input.addEventListener('blur', keepNow);
     reset.addEventListener('click', () => { S.q = ''; input.value = ''; S.chip = 'all'; apply(true); try { input.focus(); } catch (e) { /* ignore */ } });
     S.result = h('p', { class: 'labs-result', id: 'labs-result', hidden: true }, resultText, reset);
     S.resultText = resultText;
@@ -547,7 +560,7 @@
     for (const g of groups()) {
       const secs = byGroup.get(g); if (!secs || !secs.length) continue;
       const hid = 'labs-h-' + g, gi = BL.ui && BL.ui.GROUP_ICON ? BL.ui.GROUP_ICON[g] : null;
-      const tiles = secs.map(s => tile(s, s.id === next));
+      const tiles = secs.map(s => tile(s, s.id === next ? nx : null));
       const anyLab = tiles.some(t => t.lab);
       const band = h('section', { class: 'labs-band', id: 'labsband-' + g, 'data-g': g, 'aria-labelledby': hid },
         h('h2', { class: 'labs-band-h', id: hid, tabindex: '-1' }, gi ? icon(gi, { size: 16 }) : null, h('span', { class: 'labs-band-t', text: groupTitle(g) }), anyLab ? h('span', { class: 'labs-band-k', 'aria-hidden': 'true', text: 'Set-ups' }) : null),
@@ -572,6 +585,9 @@
     const first = next && S.tiles.has(next) ? next : ((labs.find(t => path.has(t.id)) || labs[0] || [...S.tiles.values()][0] || {}).id);
     if (first) { show(first); if (next === first) setStop(S.tiles.get(first)); }
     // events
+    // what was typed or chosen is in the history entry before anything opened from here takes its place
+    wrap.addEventListener('click', keepNow, true);
+    window.addEventListener('pagehide', keepNow); S.offs.push(() => window.removeEventListener('pagehide', keepNow));
     flow.addEventListener('keydown', arrows);
     wrap.addEventListener('keydown', tabs);
     flow.addEventListener('focusin', ev => {
@@ -613,12 +629,14 @@
   }
 
   // the route of one area: its rack's heading takes the focus, and the page scrolls to it when it is not in view
-  function toBand(g) {
-    if (!S) return;
-    const band = BL.$('labsband-' + g), hd = BL.$('labs-h-' + g); if (!band || !hd || band.hidden) return;
+  function toBand(g, quiet) {
+    if (!S) return false;
+    const band = BL.$('labsband-' + g), hd = BL.$('labs-h-' + g); if (!band || !hd || band.hidden) return false;
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }      // measured from the top, wherever the page before was
     const bar = document.querySelector('header.top'), r = band.getBoundingClientRect(), top = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 48;
     if (r.top < top || r.bottom > (window.innerHeight || 0)) { try { window.scrollTo(0, Math.max(0, Math.round(r.top + (window.scrollY || 0) - top - 12))); } catch (e) { /* ignore */ } }
-    try { hd.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    try { hd.focus(quiet ? { preventScroll: true, focusVisible: false } : { preventScroll: true }); } catch (e) { /* ignore */ }
+    return true;
   }
 
   BL.views.labs = {
@@ -628,29 +646,24 @@
       addKey();
       const known = !arg || BL.GROUPS.some(g => g[0] === arg);
       build(root);
-      if (!known) { BL.unknownArg('labs', arg, 'area'); return; }
-      if (!arg) return;
-      // after the page has arrived (core.js puts the focus on the h1 first): the rack of the area. A fresh load holds the top
-      // for a moment (core.js), so the rack is sought again until the trainee acts.
-      const g = arg, mine = S;
-      let user = false;
-      const off = () => { for (const t of ['wheel', 'touchstart', 'keydown', 'pointerdown']) window.removeEventListener(t, mark, true); };
-      const mark = () => { user = true; off(); };
-      for (const t of ['wheel', 'touchstart', 'keydown', 'pointerdown']) window.addEventListener(t, mark, { capture: true, passive: true });
-      mine.offs.push(off);
-      const again = () => { if (!user && S === mine) toBand(g); };
-      const kind = BL.navKind ? BL.navKind() : 'push';
-      if (kind === 'back') { off(); return; }      // Back puts the place and the focus back as they were
-      Promise.resolve().then(again);
-      if (kind === 'load') {
-        requestAnimationFrame(() => requestAnimationFrame(again));
-        window.addEventListener('load', () => setTimeout(again, 0), { once: true });
-        setTimeout(again, 700); setTimeout(() => { again(); off(); }, 1200);
-      } else setTimeout(off, 1200);
+      if (!known) BL.unknownArg('labs', arg, 'area');
+    },
+    // an area's address goes to its rack (core.js calls this once the page is built); a step Back, or a reload lower down the page,
+    // keeps the place and the focus it had
+    place(root, arg, o) {
+      if (!arg || !BL.GROUPS.some(g => g[0] === arg) || (o && o.target)) return false;
+      const ok = toBand(arg, !!o && o.kind === 'load');
+      // the panel opens on that area too: the Continue target where it stands there, else the area's first section shown
+      if (ok) {
+        const band = BL.$('labsband-' + arg), its = shownTiles().filter(t => band.contains(t.li)), T = its.find(t => t.li.classList.contains('is-next')) || its[0];
+        band.classList.add('is-asked');
+        if (T) { show(T.id); setStop(T); }
+      }
+      return ok;
     },
     leave() {
       if (!S) return;
-      clearTimeout(S.sayT);
+      clearTimeout(S.sayT); clearTimeout(keepT);
       if (S.sh) { try { if (S.sh.isOpen()) S.sh.close('leave'); } catch (e) { /* ignore */ } dropCharts(S.sh.el); if (S.sh.el.parentNode) S.sh.el.parentNode.removeChild(S.sh.el); }
       dropCharts(S.aside);
       for (const f of S.offs) { try { f(); } catch (e) { /* ignore */ } }

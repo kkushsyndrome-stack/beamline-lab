@@ -35,7 +35,8 @@
 //   fontsize  visible HTML text under 12 px computed (SVG text and canvases are not seen)
 //   capitals  a unit, a quantity or a symbol shown in capitals by the style: µSv would read MSV, k would read K
 //   fresh     a fresh load is not at the top of the page (scrollY 0) or the focus is not on the page's h1 (measured before the
-//             test scrolls; an id equal to the route makes the browser jump to it, A-06)
+//             test scrolls; an id equal to the route makes the browser jump to it). Two pages have a heading of their own for it: the
+//             pathway chooser (role: its question, #role-title), the search (its box, #cmdk-input) and an area of All labs (its rack's heading)
 //   shell     #side or #top-menu missing, #crumbs empty, no #skip-link, no main landmark, or not exactly one aria-current="page" in #nav
 //   covered   Tab from the h1 through the page (real key presses, at most 160 stops, until the focus reaches the bottom bar or
 //             leaves the page): a focused element that lies, wholly or in part, under the bottom bar (nav#tabbar), the top bar or
@@ -45,7 +46,7 @@
 //   shows, else #top-menu.
 // Output: one line per failure, then "ok: N checks on R routes" or "FAILED: k new failures"; exit code 1 on a new failure. With
 // no Edge or Chrome (or no page) it prints a note and exits 0. Time: about 3 s a route and size; the quick set about a minute,
-// --all (76 routes, 7 sizes and themes) about 11 minutes. Next: fix the pages named, or after a deliberate change write a
+// --all (81 routes, 7 sizes and themes) about 11 minutes. Next: fix the pages named, or after a deliberate change write a
 // new baseline with  --all --baseline tools/v4_pages_baseline.json  (the page it is written against is named inside the file).
 import { launch, findBrowser } from './browser.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -86,11 +87,15 @@ let combos;                                         // [{ w, h, theme }]
 // Each entry is a CSS selector the in-page check passes to element.matches; an element that matches is not reported.
 const ALLOW_CLIPPED = [
   ['.sr, .sr *', 'the visually hidden class: clipped to 1 px on purpose, read only by screen readers'],
-  ['.wb-purpose.is-clamped', 'the purpose line is clamped to two lines on purpose; a "Show more" control reveals the rest (also checked in the page)'],
+  ['.wb-purpose.is-clamped', 'the purpose line is clamped to one line on purpose; a "Show more" control reveals the rest (also checked in the page)'],
   ['.skip-link', 'the skip link is moved out of the window until it takes focus'],
   ['canvas, svg, img, video', 'a picture crops its own contents; it holds no HTML text'],
   ['[data-v4-allow-clip]', 'a marker a page may carry for a deliberate clip, with the reason in its source'],
-  ['html[data-tabbar="on"] .wb-toolbar > .btn.primary > .btn-label', 'while the bottom bar shows its Run, the toolbar\'s primary shows only its icon; its words stay as its own text, visually hidden like .sr (b1-phone)'],
+  ['html[data-tabbar="on"] body:not([data-norun]) .wb-toolbar > .btn.primary > .btn-label', 'while the bottom bar shows its Run, the toolbar\'s primary shows only its icon; its words stay as its own text, visually hidden like .sr (b1-phone)'],
+  ['html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] .home-search > .btn > .btn-label', 'with larger text the search button of a phone\'s Home shows only its icon; its word stays as its name, visually hidden like .sr'],
+  // only below 360 px of window width (see allowNow): at 375 px the word has room and must show in full
+  ['#view[data-tier="compact"] .home-search > .btn > .btn-label', 'on the narrowest phones and with larger text the search button of Home shows only its icon; its word stays as its name, visually hidden like .sr'],
+  ['#view[data-tier="compact"] .wb-pane.img:not(.show-name) .wb-pane-name', 'on a phone the pane switch names the picture, so the name in the pane itself is visually hidden like .sr (62-kit2.css)'],
 ];
 
 // ---------------------------------------------------------------- the in-page half (serialised and run in the page)
@@ -156,6 +161,8 @@ function inPage(opt) {
   // overlap: the page scrolls under the bar by design, and whether the focus can land under it is the check "covered". Two page
   // elements, or two keys of the bar, that overlap each other are still reported, wherever they are.
   const tbar = document.getElementById('tabbar'), inBar = e => !!(tbar && tbar.contains(e));
+  // an open modal window (the search, at its address) lies over a page nobody can reach: its controls are held against each other
+  const inTop = e => !!e.closest('dialog:modal');
   const shown = el => { const r = el.getBoundingClientRect(); let L = r.left, T = r.top, R = r.right, B = r.bottom;
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue; const q = p.getBoundingClientRect(); L = Math.max(L, q.left); T = Math.max(T, q.top); R = Math.min(R, q.right); B = Math.min(B, q.bottom); }
     return { left: L, top: T, right: R, bottom: B }; };
@@ -164,7 +171,7 @@ function inPage(opt) {
   const underSticky = (top, low) => { const st = stickyIn(top); if (!st || st.contains(low)) return false; const sc = st.parentElement; if (!sc || !sc.contains(low)) return false; const cs = getComputedStyle(sc); return (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && sc.scrollWidth > sc.clientWidth + 1; };
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
     const a = rects[i], c = rects[j]; if (a.el.contains(c.el) || c.el.contains(a.el)) continue;
-    if (inBar(a.el) !== inBar(c.el)) continue;
+    if (inBar(a.el) !== inBar(c.el) || inTop(a.el) !== inTop(c.el)) continue;
     if ((a.el.tagName === 'INPUT' && c.el.tagName === 'LABEL') || (c.el.tagName === 'INPUT' && a.el.tagName === 'LABEL')) continue;
     // a tool scrolled under the held (position: sticky) part of the row that scrolls it lies beneath that part, not beside it: the
     // workbench toolbar holds its primary and its end group in sight while the rest scrolls (b1-workbench)
@@ -223,12 +230,12 @@ function textOverlap() {
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue; const q = p.getBoundingClientRect(); L = Math.max(L, q.left); T = Math.max(T, q.top); R = Math.min(R, q.right); B = Math.min(B, q.bottom); }
     return { left: L, top: T, right: R, bottom: B, width: R - L, height: B - T }; };
   // a pair made of one word of the bottom bar and one page text is not an overlap (the page scrolls under the bar by design)
-  const tbar = document.getElementById('tabbar'), inBar = e => !!(tbar && tbar.contains(e));
+  const tbar = document.getElementById('tabbar'), inBar = e => !!(tbar && tbar.contains(e)), inTop = e => !!e.closest('dialog:modal');
   const els = [...document.querySelectorAll('body *')].filter(el => !el.closest('script,style,svg,canvas,.sr,[hidden],.skip-link') && own(el) && vis(el)).map(el => ({ el, b: shown(el) })).filter(o => o.b.width > 0 && o.b.height > 0)
     .filter(o => o.b.bottom > 0 && o.b.top < H && o.b.left < W && o.b.right > 0 && getComputedStyle(o.el).position !== 'fixed').slice(0, 600);
   for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
     const a = els[i], c = els[j]; if (a.el.contains(c.el) || c.el.contains(a.el)) continue;
-    if (inBar(a.el) !== inBar(c.el)) continue;
+    if (inBar(a.el) !== inBar(c.el) || inTop(a.el) !== inTop(c.el)) continue;
     const ox = Math.min(a.b.right, c.b.right) - Math.max(a.b.left, c.b.left), oy = Math.min(a.b.bottom, c.b.bottom) - Math.max(a.b.top, c.b.top);
     if (ox > 2 && oy > 2) out.push({ sel: sel(a.el) + ' x ' + sel(c.el), what: '"' + (a.el.textContent || '').trim().slice(0, 24) + '" and "' + (c.el.textContent || '').trim().slice(0, 24) + '" overlap by ' + Math.round(ox) + ' x ' + Math.round(oy) + ' px' });
   }
@@ -304,12 +311,12 @@ try {
   if (flag('list') === true) { for (const r of routes) console.log('route: ' + r); console.log('list: ' + routes.length + ' routes'); try { await S.close(); } catch (e) { /* gone */ } process.exit(0); }
   const sections = new Set(await S.eval('BL.sections(null, true).map(s => s.id)'));
   console.log('v4 pages: ' + routes.length + ' routes, ' + combos.length + ' size and theme sets, page ' + (isUrl ? PAGE : resolve(PAGE)));
-  const allow = ALLOW_CLIPPED.map(a => a[0]);
+  const allowNow = w => ALLOW_CLIPPED.filter(a => w < 360 || a[0].indexOf('#view[data-tier="compact"] .home-search') !== 0).map(a => a[0]);
   let drawerDone = new Set();
   for (const c of combos) {
     await S.send('Emulation.setDeviceMetricsOverride', { width: c.w, height: c.h, deviceScaleFactor: 1, mobile: c.w < 768 });
     await S.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: c.theme }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
-    const size = c.w + 'x' + c.h;
+    const size = c.w + 'x' + c.h, allow = allowNow(c.w);
     for (const route of routes) {
       const rec = (check, selr, what) => { selr = pairKey(check, selr); const key = [check, route, size, c.theme, check === 'wide' || check === 'console' || check === 'shape' && selr === 'h1' ? '' : selr].join('|');
         if (seenKeys.has(key)) return; seenKeys.add(key); failures.push({ key, check, route, size, theme: c.theme, sel: selr, what }); };
@@ -321,7 +328,9 @@ try {
         await S.waitFor("document.getElementById('view') && document.getElementById('view').children.length > 0", 8000).catch(() => { });
         await sleep(450);
         // fresh load: at the top, the focus on the h1 (before anything here scrolls or presses). One area of All labs (labs-<area>,
-        // SPEC section 4) is the exception: its rack's heading (#labs-h-<area>) takes the focus, in view under the top bar.
+        // an area's page) is an exception: its rack's heading (#labs-h-<area>) takes the focus, in view under the top bar.
+        // The pathway chooser (role) is another: its question, "Choose your pathway" (#role-title), is the page's heading to a reader. The
+        // address of the search opens its window with the focus in the box.
         if (!SPACING) {
           const area = /^labs-([a-z]+)$/.exec(route);
           if (area) await sleep(900);
@@ -333,8 +342,8 @@ try {
             if (!ar.inView) rec('fresh', 'scroll', 'a fresh load of an area leaves its heading out of view (scrollY ' + fr.y + ')');
           } else {
             if (fr.y !== 0) rec('fresh', 'scroll', 'a fresh load is scrolled to ' + fr.y + ' px (want 0)');
-            // the pathway chooser is Home opened at its question: the question takes the focus
-            if (!fr.h1 && !(route === 'role' && fr.at === 'h2#role-title')) rec('fresh', 'focus', 'a fresh load leaves the focus on ' + fr.at + ' (want the h1)');
+            const want = { role: 'h2#role-title', search: 'input#cmdk-input' }[route];
+            if (want ? fr.at !== want : !fr.h1) rec('fresh', 'focus', 'a fresh load leaves the focus on ' + fr.at + ' (want ' + (want || 'the h1') + ')');
           }
         }
         if (await S.eval("document.documentElement.getAttribute('data-theme')") !== c.theme) { try { await S.setTheme(c.theme); await sleep(150); } catch (e) { /* reported by the colour checks */ } }

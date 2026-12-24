@@ -390,9 +390,15 @@
     return { v: v, nx: nx, nz: nz, zlen: zlen, peak: peak, peakAt: [(pi % nx) * 360 / nx, Math.floor(pi / nx)], kap: kap, kar: kar, events: events };
   }
   const SCATTER_1M = 1e-3 / 400;      // scattered air kerma at 1 m at 90 degrees per unit incident air kerma and field area (cm2): typical order, for teaching
+  /* The beam that reaches a person beside the patient. After mmIn of muscle each photon is scattered through 90 degrees, with the energy that the Compton shift leaves it and the
+   * weight of Klein and Nishina, and then crosses mmOut more. One scatter: 80 keV becomes 69 keV, which matters for thin lead. */
+  function scatter90(spec, mmIn, mmOut) {
+    const s = filter(spec, 'muscle', mmIn), left = s.E.map(e => 1 / (1 + e / 511));
+    return filter(Object.assign({}, s, { E: s.E.map((e, i) => e * left[i]), w: s.w.map((v, i) => v * left[i] * left[i] * (left[i] + 1 / left[i] - 1)) }), 'muscle', mmOut);
+  }
   // Staff air kerma rate (uGy per hour) at distance d (cm) from the isocentre for a KAP rate (Gy cm2 per minute) and lead equivalence of the apron (mm)
   function staffRate(kapRate, d, pb, kvp) {
-    const bm = beam({ anode: 'W', kvp: kvp || 80, ripple: 0, angle: 10, inh: 2.5, add: [['copper', 0.2]] }), sc = transmit(bm, [['muscle', 100]]);
+    const bm = beam({ anode: 'W', kvp: kvp || 80, ripple: 0, angle: 10, inh: 2.5, add: [['copper', 0.2]] }), sc = scatter90(bm, 50, 50);
     const T = pb > 0 ? transmissionOf(sc, 'lead', pb) : 1;
     return { bare: SCATTER_1M * kapRate * 60 * 1e6 * Math.pow(100 / d, 2), T: T, behind: SCATTER_1M * kapRate * 60 * 1e6 * Math.pow(100 / d, 2) * T };
   }
@@ -462,16 +468,12 @@
     for (let i = 0; i < n; i++) { const p = (i + 0.5) * 2 * Math.PI / n, l = Math.sqrt(Math.max(0, R * R - r * r * Math.sin(p) * Math.sin(p))) + r * Math.cos(p); s += Math.exp(-mu * l); }
     return s / n * m.en(E) / mat('air').en(E);
   }
-  // The share of a z-profile (a rectangle of width B mm, scatter tail of decay length lam mm carrying a share s of the dose) that falls within +-50 mm
+  /* The share of a z-profile that falls within +-50 mm, what a 100 mm chamber collects. The profile is a rectangle of width B mm that carries the share 1 - s of the dose, and
+   * the scatter: the same rectangle folded with an exponential kernel of decay length lam mm (area 1). Both integrals are exact. */
   function collect(B, lam, s) {
-    const half = B / 2; let inside = 0, tot = 0; const dz = 0.5;
-    for (let z = -400; z <= 400; z += dz) {
-      // scatter profile: the rectangle convolved with an exponential kernel (closed form)
-      const a = (z + half) / lam, b = (z - half) / lam, F = u => (u <= 0 ? 0.5 * Math.exp(u) : 1 - 0.5 * Math.exp(-u)), sc = (F(a) - F(b)) / B * lam;
-      const val = (Math.abs(z) <= half ? (1 - s) / B : 0) + s * sc;
-      tot += val * dz; if (Math.abs(z) <= 50) inside += val * dz;
-    }
-    return inside / tot;
+    const h = B / 2, L = 50, prim = Math.min(1, L / h);
+    const sc = h <= L ? 1 - 2 * lam / B * Math.exp(-L / lam) * Math.sinh(h / lam) : (2 * L - 2 * lam * Math.exp(-h / lam) * Math.sinh(L / lam)) / B;
+    return (1 - s) * prim + s * sc;
   }
   const CTCFG = { kvp: 120, mas: 200, N: 64, T: 0.625, pitch: 1, L: 40, phantom: 'body', add: 5, angle: 10, sid: 60, ripple: 0, scatterLen: 1 };
   /* CTDI100 (mGy) at the centre and the periphery of a PMMA phantom for one rotation: the free-in-air air kerma at the isocentre times the dose in the phantom per
@@ -590,7 +592,7 @@
   BL.xray = { mat: mat, breast: breast, tube: tube, OUT_CAL: OUT_CAL, filter: filter, transmit: transmit, beam: beam, kermaPerMAs: kermaPerMAs, fluencePerUGy: fluencePerUGy, meanEnergy: meanEnergy, hvlAl: hvlAl, heel: heel, radEnergy: radEnergy,
     ANODE: ANODE, sprModel: sprModel, gridT: gridT, mismatch: mismatch, bucky: bucky, GRID_DEF: GRID_DEF, DETECTORS: DETECTORS, absorb: absorb, detectorFigures: detectorFigures, pixelNoise: pixelNoise, eiOf: eiOf, diOf: diOf,
     PATIENTS: PATIENTS, HABITUS: HABITUS, patientCols: patientCols, RCFG: RCFG, chain: chain, roseSNR: roseSNR, massThick: massThick,
-    FLUORO: FLUORO, FL_RATE: FL_RATE, FL_CINE: FL_CINE, fluoroRate: fluoroRate, skinMap: skinMap, torsoR: torsoR, staffRate: staffRate, skinField: skinField,
+    FLUORO: FLUORO, FL_RATE: FL_RATE, FL_CINE: FL_CINE, fluoroRate: fluoroRate, skinMap: skinMap, torsoR: torsoR, staffRate: staffRate, scatter90: scatter90, skinField: skinField,
     MAMMO_COMBOS: MAMMO_COMBOS, MCFG: MCFG, mammoBeam: mammoBeam, dgn: dgn, mammo: mammo, mammoVsThickness: mammoVsThickness, scatterJob: scatterJob,
     CT_PH: CT_PH, CTCFG: CTCFG, ctdi: ctdi, ctdiModel: ctdiModel, ctAnchor: ctAnchor, collect: collect, primaryFrac: primaryFrac, pencilReadings: pencilReadings, ctdiFromReadings: ctdiFromReadings, ssdeFactor: ssdeFactor, SSDE204: SSDE204, KFACT: KFACT, waterEquivDiameter: waterEquivDiameter,
     analyseOutput: analyseOutput, analyseHVL: analyseHVL, analyseCTDI: analyseCTDI, analyseFlat: analyseFlat, state: null };
@@ -1530,7 +1532,7 @@
       // the profile along z
       const ph = CT_PH[P.phantom], lam = ph.lam * P.scatterLen, B = m.B, zs = [];
       for (let z = -120; z <= 120; z += 4) zs.push(z);
-      const prof = (z, s) => { const a = (z + B / 2) / lam, b = (z - B / 2) / lam, F = u => (u <= 0 ? 0.5 * Math.exp(u) : 1 - 0.5 * Math.exp(-u)); return (Math.abs(z) <= B / 2 ? (1 - s) / B : 0) + s * (F(a) - F(b)) / B * lam; };
+      const prof = (z, s) => { const a = (z + B / 2) / lam, b = (z - B / 2) / lam, F = u => (u <= 0 ? 0.5 * Math.exp(u) : 1 - 0.5 * Math.exp(-u)); return (Math.abs(z) <= B / 2 ? (1 - s) / B : 0) + s * (F(a) - F(b)) / B; };
       const norm = prof(0, m.sc);
       zChart.set({ x: { label: 'Position along the axis', unit: 'mm', min: -120, max: 120 }, y: { label: 'Dose per rotation, relative to the middle of the beam', min: 0, max: 1.1 }, marks: [{ x: -50, label: '−50 mm' }, { x: 50, label: '+50 mm' }],
         series: [{ name: 'Centre of the phantom', color: '--s1', pts: zs.map(z => [z, prof(z, m.sc) / norm]) }, { name: 'Periphery', color: '--s2', dash: [5, 3], pts: zs.map(z => [z, prof(z, m.sp) / prof(0, m.sp)]) }], label: 'Dose profile along the axis for one rotation, with the region collected by a 100 mm chamber.' });
@@ -1564,7 +1566,7 @@
       'Noise comes from the number of photons absorbed per pixel, the absorption efficiency of the layer (NIST) and an information factor typical for the technology, plus an electronic noise given as an equivalent kerma. Exposure index and deviation index are this program’s formulas in the manner of the exposure-index standards (EI proportional to detector air kerma; DI = 10 log10 of EI over the target): the standard itself was not read for this page, and vendor indices differ in scale and definition.'],
     fluoro: ['The automatic dose rate control keeps a fixed air kerma per second at the receptor. For each patient thickness it picks the kV from a fixed curve and sets the tube current to reach the receptor kerma (raising the kV if the current limit is reached). The reference point air kerma is then the tube output at 60 cm. Image intensifiers lose light when magnified, so their rate rises as the inverse square of the field of view; for a flat panel this program holds the receptor kerma constant.',
       'The skin map adds, for every projection, a rectangle of dose on the surface of an elliptical torso (the beam direction fixes the thickness and so the dose rate), with softened edges. Skin dose = air kerma at the reference point × (60 cm / source to skin distance)² × table attenuation × backscatter factor (1.35, typical). It is the quantity of a simple peak skin dose estimate, with the weaknesses of one.',
-      'Scatter at 1 m is taken as 1 in 1000 of the incident air kerma for a 400 cm² field at 90° (typical order, for teaching); the apron transmission is computed from the NIST data for lead with the beam hardened by 10 cm of tissue.'],
+      'Scatter at 1 m is taken as 1 in 1000 of the incident air kerma for a 400 cm² field at 90° (typical order, for teaching); the apron transmission is computed from the NIST data for lead, for the beam after 5 cm of tissue, scattered once through 90°, which lowers the energy of each photon, and after 5 cm more.'],
     mammo: ['The spectrum is built as on the Tube tab (anode, 0.8 mm beryllium window, filter, 2 mm compression paddle of PMMA). The mean glandular dose is the incident air kerma times DgN, and DgN is computed here: the energy fluence of the primary beam averaged through the breast, times the energy-absorption coefficient of glandular tissue, divided by the incident air kerma. Published tables of conversion factors for breast composition and thickness (the usual method of protocols) were not read for this page, so the numbers are this program’s, not a protocol’s.',
       'Adipose and a 50 % breast mixture come from the NIST ICRU 44 tables; glandular tissue is two times the breast values minus adipose, a linear extrapolation that assumes the breast row is 50 % glandular by mass. Scatter inside the breast is added, if you run it, from the engine’s dose in a water slab divided by the primary dose in the same slab.'],
     ct: ['The dose in the phantom per unit air kerma in free air was computed with this program’s Monte Carlo engine for eight photon energies in the 16 cm and 32 cm PMMA cylinders (a parallel beam, wide along z, no bow-tie, dose averaged over all view directions; coherent scattering removed from the PMMA table). The beam spectrum weights these values; the result is then scaled to the typical CTDIvol of the CT simulator at 120 kV, 100 mAs and pitch 1 (see the limits above). A 100 mm chamber collects the primary beam and a part of the scatter, which is modelled as an exponential tail of 30 mm (head) or 50 mm (body) decay length (an assumption of this program).',

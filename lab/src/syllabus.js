@@ -1023,14 +1023,14 @@
   }
   function factsLine(id) {
     const m = BL.meta ? BL.meta(id) : null, parts = [];
-    const n = m && m.setups > 0 ? m.setups : arr(BL.PRESETS && BL.PRESETS[id]).length, k = m && m.missions > 0 ? m.missions : 0;
+    const n = arr(BL.PRESETS && BL.PRESETS[id]).length || (m && m.setups > 0 ? m.setups : 0), k = m && m.missions > 0 ? m.missions : 0;
     const part = (v, one, many) => h('span', null, h('span', { class: 'num', text: String(v) }), NB + (v === 1 ? one : many));
     if (n) parts.push(part(n, 'set-up', 'set-ups'));
     if (k) parts.push(part(k, 'mission', 'missions'));
     return parts.length ? h('p', { class: 'home-tile-facts' }, parts.reduce((a, x, i) => a.concat(i ? [' · ', x] : [x]), [])) : null;
   }
   function featuredSection(role, onPin) {
-    const ids = featuredIds(role), total = BL.meta ? BL.meta.all().length : BL.sections(null, true).length;
+    const ids = featuredIds(role), total = BL.sections(null, true).filter(s => BL.views[s.id] && s.id !== 'home').length;      // as All labs counts them
     const pinned = id => !!(BL.pins && BL.pins.has(id));
     const tile = id => {
       const m = BL.meta ? BL.meta(id) : null, sec = BL.sections(null, true).find(s => s.id === id), title = (m && m.title) || (sec && sec.title) || id, blurb = m && m.blurb ? m.blurb : '';

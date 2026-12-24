@@ -1,9 +1,11 @@
-/* ---------- home: the launch pad (SPEC section 4; the look book's page 01) ----------
+/* ---------- home: the launch pad ----------
    A 1280 px page: the head, the hero #home-today (the next action, the trail, the one Start, and the lit window), then a 12-column
    grid (Labs for your pathway 7, Progress 5, Pinned and recent 12), then the due panel, a first hour, the syllabus and the note. */
 .wrap.home { max-width: calc(1280px + 2 * var(--gutter)); gap: var(--sp-6); }
 #view[data-tier="compact"] .wrap.home { gap: var(--sp-4); }
 .home .eyebrow { display: block; font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); }
+/* the letters that hang below a tight line (g, y) stay inside the box of their heading, and the rows below keep their places */
+.hero-next, .trail .t, .home-tile-name { padding-bottom: .1em; margin-bottom: -.1em; }
 .home .num { font-family: var(--font-m); font-weight: var(--w-num); font-variant-numeric: var(--num); letter-spacing: 0; }
 .home .unit { font: var(--w-body) var(--t-s)/var(--lh-head) var(--font-m); color: var(--ink-3); }
 .home .link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; text-decoration-color: var(--line-ctl); border-radius: var(--r-xs); }
@@ -21,6 +23,11 @@
 .home-search { display: flex; gap: var(--sp-2); flex: 0 1 380px; margin-left: auto; min-width: 0; }
 .home-search .input { flex: 1 1 auto; min-height: var(--hit); }
 #view[data-tier="compact"] .home-search { flex: 1 1 100%; margin-left: 0; }
+/* the prompt ends in an ellipsis where the box is too short for it; on the narrowest phones, and on a phone with larger text, the
+   button gives its word to the box (the glass and its spoken name stay) */
+.home-search .input:placeholder-shown { text-overflow: ellipsis; }
+@media (max-width: 359.98px) { .home-search .btn .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] .home-search .btn .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* the hero: the next action in words on the left; the lit window is the right of the card itself, flush to its edge */
 .hero { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: 1fr auto; grid-template-areas: "text lw" "act lw"; min-height: 296px; background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); }
@@ -103,7 +110,6 @@
 .hero.new .choose { grid-area: choose; }
 .hero.new .lw { align-self: start; border-radius: var(--r); box-shadow: 0 0 0 1px var(--line-2); }
 .choose-h { justify-self: start; display: grid; gap: var(--sp-2); padding: 0 var(--sp-1); margin-left: calc(-1 * var(--sp-1)); border-radius: var(--r-xs); }
-.choose-h:focus-visible, .choose-h:focus { outline: var(--focus-w) solid var(--focus); outline-offset: 6px; }
 .choose { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); align-content: start; min-width: 0; }
 .choose-row { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: var(--sp-4); align-items: center; min-height: 72px; padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2); border: 1px solid var(--line-ctl); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .choose-row:hover { background: var(--surface-2); }
@@ -160,6 +166,7 @@
 .home-tile-name a { display: inline-flex; align-items: center; min-height: var(--sp-5); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 .home-tile-name a::after { content: ""; position: absolute; inset: 0; border-radius: var(--r); }
 .home-tile-name a:focus-visible { outline: 0; }
+html:is([data-text="110"], [data-text="125"], [data-text="150"]) :is(.home-tile-name a, .home-tile.all .num) { line-height: var(--lh); }      /* larger text: the letters stay inside their own line box */
 .home-tile-blurb { margin-top: var(--sp-1); font-size: var(--t-xs); color: var(--ink-2); max-width: none; }
 .home-tile-facts { margin-top: var(--sp-1); font: var(--w-body) var(--t-xs)/var(--lh) var(--font-b); color: var(--ink-3); max-width: none; }
 .home-pin { position: absolute; top: var(--sp-1); right: var(--sp-1); z-index: var(--z-stage); min-width: var(--hit); min-height: var(--hit); padding: 0; color: var(--ink-3); }
@@ -253,6 +260,7 @@
   .hero, .home-tile, .home-panel, .gchip, .home-prog-fold > summary { border: 1px solid CanvasText; }
   .lw { border: 1px solid CanvasText; }
   .lw::after { display: none; }
+  .lw-plot > svg.gl { color: CanvasText; } .lw-plot > svg.gl .a { stroke: Highlight; }
   .home-tile.all { border-style: dashed; }
   .home-tile:has(.home-tile-name a:focus-visible) { outline-color: Highlight; }
   .home-panel .bar { border: 1px solid CanvasText; forced-color-adjust: none; }

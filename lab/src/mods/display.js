@@ -1,4 +1,4 @@
-/* Beamline Lab: Display and access (version 4, package b1-display).
+/* Beamline Lab: Display and access.
    aside#display ("Display and access") is the one sheet where a trainee sets the theme, text size, spacing, control size,
    contrast, motion, pause, words beside icons, chart marks, colour map, sidebar and single-key shortcuts. It is not modal:
    from 768 px it is a column beside the page (360 px; 400 px from 1280) and the page narrows beside it (10-shell's grid gains
@@ -7,7 +7,7 @@
    chosen; page.html's pre-paint script puts the stored values on html before the first paint of the next load.
    Opened by #top-display, the palette ("Display and access"), the sidebar foot (#side-display, also in the drawer) or
    BL.ui.display(opener). Focus goes to its heading; Escape or Close shuts it and gives the focus back to the opener.
-   Also here: the navigation keys of section 3 through the one registry (ui.keys): "g h", "g l", "g c" (Home, All labs,
+   Also here: the navigation keys through the one registry (ui.keys): "g h", "g l", "g c" (Home, All labs,
    Continue) and the backslash (the sidebar). "/" (search) and "?" (the keys sheet) are registered by app.js.
    Names: BL.ui.display(opener) opens or closes it; BL.ui.display.open(opener), .close({ focus }), .isOpen(), .reset(), .get(key),
    .set(key, value), .refresh() (puts the stored settings on the page, for a store replaced by an import or an erase), .settings (the
@@ -18,13 +18,13 @@
   const BL = window.BL, h = BL.h, ui = BL.ui;
   if (!BL || !ui || !BL.store) return;
   // search.js keeps a "/" listener of its own on the document unless this flag is set: "/" is a registered key here, so it
-  // goes quiet with single-key shortcuts off (section 3; the b1-palette package removes that listener)
+  // goes quiet with single-key shortcuts off
   BL.__searchKey = true;
 
   const root = document.documentElement;
   const coarse = () => { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches); } catch (e) { return false; } };
   const NB = '\u00a0';
-  // The twelve settings of SPEC section 10, in the order of the sheet. kind 'radio' is a radio group (one Tab stop, arrow keys),
+  // The twelve settings, in the order of the sheet. kind 'radio' is a radio group (one Tab stop, arrow keys),
   // 'switch' a button with role switch. attr: the attribute on html (null: written by its own code). read() keeps only the
   // values of the setting, so anything else stored under the key (the Motion and margins section keeps an object of its own
   // under 'motion' in a store saved by 3.0.2) reads as the default and is never written over by reading.
@@ -52,7 +52,7 @@
     { key: 'keys1', id: 'disp-keys', label: 'Single-key shortcuts', hint: null, kind: 'switch', def: true, attr: 'data-keys1' },
   ];
   const byKey = k => S.find(s => s.key === k);
-  // the colour map row shows only once the kit's colour map offers choices (ui.colormap, b2-kit): a feature test, so this
+  // the colour map row shows only once the kit's colour map offers choices (ui.colormap): a feature test, so this
   // file needs no change when it arrives. Its own choices are used when it names them.
   function mapChoices() {
     const cm = ui.colormap; if (!cm) return null;
@@ -198,7 +198,7 @@
     measure(); budget();
   }
   // Below 768 px the sheet runs along the bottom (--sheet-h: how much of the window it covers). Under 480 px of window height
-  // (a phone on its side, 400 % zoom) nothing is pinned (SPEC section 3): the sheet then stands in the page's flow after the
+  // (a phone on its side, 400 % zoom) nothing is pinned: the sheet then stands in the page's flow after the
   // page, the page scrolls as one, and --sheet-h stays 0px. From 768 px it is a column and --sheet-h is 0px too.
   const mq = q => { try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch (e) { return false; } };
   const asSheet = () => mq('(max-width: 767.98px)');
@@ -222,7 +222,7 @@
       if (px && D.el.style.getPropertyValue(name) !== px) D.el.style.setProperty(name, px);
     }
   }
-  // A sheet over a compact page (rule 7 of COORDINATOR_NOTES section 12): the stage budget (--stage-h on the workbench root) is
+  // A sheet over a compact page: the stage budget (--stage-h on the workbench root) is
   // the room above the sheet, and the stage is pinned under the top bar only while it fits in that room (.wb[data-dsp-pin],
   // 90-display.css). A stage taller than the room is never pinned: it would cover the page between the top bar and the sheet,
   // and a control focused there would be hidden under it. While it is pinned, the page's scroll padding at the top grows by the
@@ -240,7 +240,9 @@
     if (wb && D.open && pinned()) {
       // the workbench's own budget (inline on its root) is kept and put back when the sheet closes
       if (!wb.hasAttribute('data-dsp-cap')) wb.__dspStageH = wb.style.getPropertyValue('--stage-h');
-      wb.style.setProperty('--stage-h', 'max(160px, calc(100dvh - var(--sheet-h) - var(--tab-h) - var(--top-h) - var(--tb-h) - var(--status-h) - var(--wb-extra, 0px) - 96px))');   // 96 px: a row of the page stays seen under a pinned stage
+      // 96 px (a row and its room) of the page stays in sight between a pinned stage and the sheet, so a control reached by Tab is
+      // never hidden; the picture keeps at least 160 px, and more with larger text
+      wb.style.setProperty('--stage-h', 'max(calc(160px * var(--ts, 1)), calc(100dvh - var(--sheet-h) - var(--tab-h) - var(--top-h) - var(--tb-h) - var(--status-h) - var(--wb-extra, 0px) - 96px))');
       wb.setAttribute('data-dsp-cap', '');
     }
     fitStage();
@@ -274,6 +276,9 @@
     if (D.open) { focusHead(); return api; }
     // from the drawer (below 1024 px): the drawer is modal, so it closes first and the menu button is the way back
     if (ui.drawer && ui.drawer.isOpen && ui.drawer.isOpen()) { ui.drawer.close(); if (opener && opener.closest && opener.closest('#side')) opener = BL.$('top-menu') || topBtn(); }
+    // one sheet at a time: a lab's controls sheet gives its place (and --sheet-h) to this one, and so do a set-up list and the pathway menu
+    try { if (ui.controlsSheet && ui.controlsSheet.isOpen()) ui.controlsSheet.close({ focus: false }); } catch (e) { /* it closes by itself when html[data-sheet] changes */ }
+    if (asSheet()) { ui.layers.closeAll('setup'); if (ui.pathwayClose) ui.pathwayClose(); }
     D.opener = opener && opener.focus ? opener : document.activeElement;
     paint();
     D.open = true;
@@ -317,6 +322,15 @@
     if (back && why !== 'quiet' && inside) { try { back.focus(); } catch (e) { /* ignore */ } }
     budget();
   }
+  // On a phone (below 768 px) the two sheets along the foot give their place to whatever opens next: BL.ui.closeSheets() closes Display and
+  // access and a lab's controls sheet (a folded one too) and leaves the focus where it is. On a wider window it does nothing.
+  ui.closeSheets = function () {
+    if (!asSheet()) return;
+    try { if (ui.controlsSheet && ui.controlsSheet.isOpen()) ui.controlsSheet.close({ focus: false }); } catch (e) { /* none open */ }
+    close('quiet');
+  };
+  // the set-up list of a lab opens from its own button and from the bottom bar's Set-ups; both end in a click on that button
+  document.addEventListener('click', ev => { const t = ev.target; if (t && t.closest && t.closest('.ui-chips-open')) ui.closeSheets(); });
   function reset() {
     for (const s of S) set(s.key, s.def, { quiet: true });
     paint();

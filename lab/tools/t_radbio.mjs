@@ -152,7 +152,7 @@ app.visit('radbio-tcp'); app.pump(2); ok('tcp: readouts', /D50, identical patien
 app.input('#radbio-tcp-logN', '8'); app.input('#radbio-tcp-v', '0.3'); ok('tcp: still draws after edits', /TCP at the prescribed dose/.test(allText()));
 // ntcp
 app.visit('radbio-ntcp'); app.pump(2); ok('ntcp: tables and matrix', /Serial against parallel/.test(allText()) && /Dose for 90% TCP/.test(allText()));
-app.click('#radbio-ntcp-organ-parallel'); app.pump(1); app.click('#radbio-ntcp-pair-gradient'); app.pump(1); ok('ntcp: another pair and organ', /gEUD/.test(allText()));
+app.click('#radbio-ntcp-organ-parallel'); app.pump(1); app.input('#radbio-ntcp-pair', 'gradient'); app.pump(1); ok('ntcp: another pair and organ', /gEUD/.test(allText()));
 app.input('#radbio-dvh-a-d0', '30'); app.click('#radbio-dvh-a-add'); app.pump(1); ok('ntcp: DVH bins can be edited and added', !!app.document.getElementById('radbio-dvh-a-d1'));
 // oxygen, course, risk
 app.visit('radbio-oxygen'); app.pump(2); ok('oxygen: RBE-weighted dose shown', /RBE-weighted dose/.test(allText()));
@@ -160,7 +160,41 @@ app.visit('radbio-course'); app.pump(2); const c0 = allText(); app.click('#radbi
 for (let i = 0; i < 4; i++) app.click('#radbio-co-next'); app.pump(1); ok('course: all four on', ['repair', 'repop', 'redist', 'reox'].every(k => app.document.getElementById('radbio-co-' + k).checked));
 app.click('#radbio-co-reset'); app.click('#radbio-co-sens [data-v="0.8"]'); app.pump(1); ok('course: resistant setting draws', /Radiosensitivity \(resistant\)/.test(allText()));
 app.visit('radbio-risk'); app.pump(2); app.input('#radbio-risk-coef', '0.05'); ok('risk: risk coefficient calculator works (10 mSv x 0.05/Sv = 5e-4)', /5\.00e-4|5\.00e-04|0\.0005/.test(allText()) || /5\.00e-4/.test(allText().replace('−', '-')), '');
+// the page on the workbench: every set-up has its picture on the stage, one main button at most, a line under every number of the
+// strip, and nothing of the page's own that speaks beside the frame
+for (const r of ['survival', 'assay', 'bed', 'compare', 'gap', 'doserate', 'tcp', 'ntcp', 'oxygen', 'course', 'risk', 'mydvh'].map(p => 'radbio-' + p)) {
+  app.visit(r); app.pump(3);
+  const v = app.document.getElementById('view'), q = s => Array.from(v.querySelectorAll(s));
+  ok(r + ': the stage holds a picture', q('.wb-stage canvas').length > 0 || q('.wb-stage .chart').length > 0);
+  ok(r + ': at most one main button in the toolbar, and none in the panels of the page', q('.wb-toolbar .btn.primary').length <= 1 && q('.wb-rail .btn.primary').length === 0);
+  ok(r + ': every number of the strip has its line', q('.wb-tiles .ui-tile').length > 0 && q('.wb-tiles .ui-tile').every(t => { const s = t.querySelector('.ui-tile-sub'); return s && s.textContent.trim().length > 0; }), q('.wb-tiles .ui-tile').map(t => (t.querySelector('.ui-tile-sub') || { textContent: '-' }).textContent).join(' | '));
+  ok(r + ': the first number leads', q('.wb-tiles .ui-tile')[0] === v.querySelector('.wb-tiles .ui-tile.lead') || q('.wb-tiles .ui-tile.lead').length === 1);
+  ok(r + ': no live region in the panels or the dock', q('.wb-panels > :not(#mrl-ere-bench) [role="status"], .wb-panels > :not(#mrl-ere-bench) [aria-live="polite"], .wb-rail > .ui-group [role="status"]').filter(e => !e.closest('.ui-predict')).length === 0);
+}
+// a press on a page's name keeps what was typed; a link or the list of set-ups starts the page afresh
+app.visit('radbio-survival'); app.input('#radbio-sv-a', '0.42'); app.click('#radbio-tab-bed'); app.pump(3); app.click('#radbio-tab-survival'); app.pump(3);
+ok('a page named in the row opens with the values left there', app.document.getElementById('radbio-sv-a').value === '0.42', app.document.getElementById('radbio-sv-a').value);
+app.visit('radbio-survival'); ok('a link opens the page with its starting values', app.document.getElementById('radbio-sv-a').value !== '0.42', app.document.getElementById('radbio-sv-a').value);
+// the prediction is quiet until a number is typed
+app.visit('radbio-bed'); { const b = app.document.getElementById('radbio-pred-bed-lock'); const off = b.getAttribute('aria-disabled') === 'true' && !b.disabled; app.input('#radbio-pred-bed-input', '3.6'); ok('the prediction is quiet until a number is typed', off && b.getAttribute('aria-disabled') !== 'true', b.className); }
+// ---- the name of the set-up, the mark and "Reset set-up" when values are kept: with a history that keeps the state of its entries, as in a browser (a new entry has none)
+{ const real = globalThis.history; const H = { pushState() { H.state = null; }, replaceState(s) { if (s && s.bl !== undefined) H.state = s; }, back() {}, forward() {}, state: null, length: 1 };
+  Object.defineProperty(globalThis, 'history', { value: H, configurable: true, writable: true });
+  const $ = id => app.document.getElementById(id), val = id => { const e = $(id); return e ? e.value : 'absent'; }, rest = async () => { for (let i = 0; i < 12; i++) { app.pump(8); await new Promise(r => setTimeout(r, 15)); } };
+  const go = async r => { H.state = null; app.visit(r); await rest(); }, tab = async id => { H.state = null; app.click('#' + id); await rest(); };
+  const buttons = () => Array.from(app.document.querySelectorAll('#view button')), named = () => buttons().map(b => b.getAttribute('aria-label') || '').find(t => /^Set-up: /.test(t)) || '';
+  const reset = async () => { const b = buttons().find(x => /Reset set-up/.test(x.textContent || '')); if (!b || b.hidden) return false; b.click(); await rest(); return true; };
+  await go('radbio-bed'); ok('radbio-bed: a link opens the set-up under its name', val('radbio-bed-n') === '30' && /BED/.test(named()), val('radbio-bed-n') + ' ' + named());
+  app.input('#radbio-bed-n', '20'); await rest(); await tab('radbio-tab-compare'); await tab('radbio-tab-bed');
+  ok('radbio-bed: opened by its page name it keeps the typed value and claims no set-up', val('radbio-bed-n') === '20' && named() === '', val('radbio-bed-n') + ' ' + named());
+  await go('radbio'); ok('#radbio: the bare address does the same', val('radbio-bed-n') === '20' && named() === '', val('radbio-bed-n') + ' ' + named());
+  await go('radbio-bed'); ok('radbio-bed: the list or a link starts it afresh', val('radbio-bed-n') === '30' && /BED/.test(named()), val('radbio-bed-n') + ' ' + named());
+  await tab('radbio-tab-compare'); await tab('radbio-tab-bed'); app.input('#radbio-bed-n', '20'); await rest();
+  ok('radbio-bed: opened unchanged by its page name it has its name, a typed value marks it changed, and Reset puts it back', /BED/.test(named()) && /changed/.test(named()) && await reset() && val('radbio-bed-n') === '30', val('radbio-bed-n') + ' ' + named());
+  await tab('radbio-tab-compare'); await tab('radbio-tab-bed'); app.input('#radbio-bed-n', '20'); await rest(); await tab('radbio-tab-compare'); await tab('radbio-tab-bed'); app.visit('radbio-bed'); await rest();
+  ok('radbio-bed: the list starts it afresh also from the address the page name gave', val('radbio-bed-n') === '30' && /BED/.test(named()), val('radbio-bed-n') + ' ' + named());
+  Object.defineProperty(globalThis, 'history', { value: real, configurable: true, writable: true }); }
 // the route with an unknown argument falls back
-app.visit('radbio-nothing'); app.pump(1); ok('unknown argument opens the saved tab', view().childNodes.length > 0);
+app.visit('radbio-nothing'); app.pump(1); ok('unknown argument opens the saved tab', view().childNodes.length > 0); ok('and says so under the heading', !!app.document.getElementById('unknown-arg'));
 console.log('\n' + (fails ? fails + ' of ' + checks + ' checks FAILED' : 'all ' + checks + ' checks passed'));
 process.exit(fails ? 1 : 0);

@@ -35,7 +35,8 @@ function mission(id, steps) {
   ok(s.done && s.stars >= 1, id + ': complete() fired', 'stars ' + s.stars);
   BL.missions.stop();
 }
-const guessAndCheck = (pid, v) => { app.input('#' + pid + '-input', String(v)); app.click('#' + pid + '-check'); };
+// the kit's prediction (ui.predict) locks the guess with one button and shows the answer in the next moment; an older card has Check my prediction
+const guessAndCheck = (pid, v) => { app.input('#' + pid + '-input', String(v)); app.click(app.$('#' + pid + '-check') ? '#' + pid + '-check' : '#' + pid + '-lock'); app.pump(2); };
 
 // a quiet mission does nothing: complete() on a mission that is not active is ignored
 {

@@ -2226,9 +2226,6 @@ h('p', { html: '<b>Sensitivity</b> is the share of plans with a real error that 
     .un-num .ui-label { flex: 1 1 0; min-width: 0; } .un-num .ui-numbox .ui-num { width: calc(88px * var(--ts)); }
     .un-out { margin-left: auto; font-size: var(--t-m); }
     .un-line { align-items: flex-end; }
-    /* the first view at 1440 x 900: a head with a tab row leaves the stage 4 px short of half the view, so the strip keeps to
-       --strip-h with a sub line in every tile and the tab row stands 2 px closer */
-    #un .wb-tiles > .ui-tile { padding-bottom: var(--sp-2); } #un .wb-topics { margin-top: calc(var(--sp-2) - 2px); }
     #view[data-tier="compact"] #un :is(.chart-top .chart-legend > button, .ui-predict .input) { min-height: 36px; }
     #view[data-tier="compact"] #un-purpose-more { min-height: 36px; margin-block: -2px -6px; }
     /* on a phone one picture shows at a time: the stage grows to hold its whole chart (legend, tools and at least 240 px of plot) */

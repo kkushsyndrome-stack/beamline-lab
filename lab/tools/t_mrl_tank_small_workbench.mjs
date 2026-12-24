@@ -3,6 +3,8 @@ const app=boot({mods:['mods/a_beams.js','mods/mrl.js','mods/tank.js','mods/small
 const {BL}=app;let bad=0;
 const check=(label,ok,detail='')=>{console.log(`${ok?'PASS':'FAIL'} ${label} ${detail}`);if(!ok)bad++;};
 const M=BL.mrl;
+// a run button is held with aria-disabled while its run goes on (wb.busy): it stays in the Tab order and is never disabled
+const held=id=>{const b=BL.$(id);return b.getAttribute('aria-disabled')==='true'&&!b.disabled;},free=id=>{const b=BL.$(id);return b.getAttribute('aria-disabled')!=='true'&&!b.disabled;};
 for(const key of ['vacuum','water','air']){
  const a=M.spiral(1,1.5,key),b=M.spiral(1,-1.5,key),z=M.spiral(1,0,key);let err=0;
  a.pts.forEach((p,i)=>{err=Math.max(err,Math.abs(p[0]-b.pts[i][0]),Math.abs(p[1]+b.pts[i][1]));});
@@ -22,15 +24,15 @@ for(const field of [1.5,-1.5]) {
  const dy=trace[0][3]-trace[0][1],analytic=M.spiral(1,field,'vacuum').pts[1][1];
  check(`signed gyration agrees with engine ${field} T`,dy*analytic>0,`first engine dy ${dy}`);
 }
-app.visit('mrl-gyro');app.click('#mrl-B-0');app.pump(3);check('zero orbit text has no Infinity',!app.text('#mrl').includes('Infinity')&&!BL.$('mrl-orbit').getAttribute('aria-label').includes('Infinity')); app.click('#mrl-B--1_5');app.pump(3);check('zero and reversed orbit routes redraw',app.errors.length===0);
+app.visit('mrl-gyro');app.click('#mrl-B-0');app.pump(3);check('zero orbit text has no Infinity',!app.text('#mrl').includes('Infinity')&&BL.$('mrl-orbit-state')&&/zero field/.test(app.text('#mrl-orbit-state'))&&!app.text('#mrl-orbit-state').includes('Infinity')); app.click('#mrl-B--1_5');app.pump(3);check('zero and reversed orbit routes redraw',app.errors.length===0);
 app.visit('mrl-profile');app.click('#mrl-prof-b--1_5');app.pump(3);check('profile field invalidates results',app.text('#mrl-prof-out').includes('Settings changed'));
 M.nOverride=2000;
 app.click('#mrl-ker-run');const kernelStatus=app.text('#mrl-ker-status');app.click('#mrl-prof-b-1_5');
-check('profile settings preserve independent kernel acquisition',BL.$('mrl-ker-run').disabled&&app.text('#mrl-ker-status')===kernelStatus);
-await app.until(()=>app.text('#mrl-ker-status').startsWith('Done:'),10000);
-check('preserved kernel completes and reenables run',!BL.$('mrl-ker-run').disabled&&app.text('#mrl-ker-status').startsWith('Done:'));
+check('profile settings preserve independent kernel acquisition',held('mrl-ker-run')&&app.text('#mrl-ker-status')===kernelStatus);
+await app.until(()=>app.text('#mrl-ker-status').includes('histories per run'),10000);
+check('preserved kernel completes and reenables run',free('mrl-ker-run')&&app.text('#mrl-ker-status').includes('histories per run'));
 app.click('#mrl-prof-run');app.click('#mrl-ker-run');
-check('replacing acquisition resets previous owner',!BL.$('mrl-prof-run').disabled&&app.text('#mrl-prof-status')==='Stopped.');
+check('replacing acquisition resets previous owner',free('mrl-prof-run')&&held('mrl-ker-run')&&app.text('#mrl-prof-status')==='Stopped.');
 app.click('#mrl-ker-stop');
 app.visit('tank-prof6');app.click('#tank-run');await app.until(()=>BL.tank.state.done,20000);/* the preset no longer scans by itself: press Run scan */
 const T=BL.tank.state,old=T.last,logs=T.log.length;

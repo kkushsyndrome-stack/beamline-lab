@@ -1,5 +1,5 @@
 /* ---------- controls ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 6px 14px; border-radius: var(--r-s); border: 1px solid var(--line-2); background: var(--surface); font-family: var(--font-d); font-weight: 600; font-size: var(--t-m); letter-spacing: .03em; cursor: pointer; white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: var(--row); padding: 6px 14px; border-radius: var(--r-s); border: 1px solid var(--line-2); background: var(--surface); font-family: var(--font-d); font-weight: 600; font-size: var(--t-m); letter-spacing: .03em; cursor: pointer; white-space: nowrap; }
 .btn, a.btn { color: var(--ink); text-decoration: none; }
 .btn:hover:not(:disabled) { border-color: var(--ink-3); background: var(--surface-2); }
 .btn:active:not(:disabled) { transform: translateY(.5px); }
@@ -11,7 +11,7 @@
 .btn.small { min-height: 30px; padding: 3px 10px; font-size: var(--t-s); gap: 5px; }
 .btn.danger { color: var(--bad); }
 .btn.danger:hover:not(:disabled) { border-color: var(--bad); background: var(--bad-bg); }
-.btn.icon-only { padding: 0; width: 36px; } .btn.small.icon-only { width: 30px; }
+.btn.icon-only { padding: 0; width: var(--row); } .btn.small.icon-only { width: 30px; }
 .btn[aria-pressed="true"] { background: var(--tint); border-color: var(--accent); color: var(--ink); }
 .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--line-ctl); border-radius: var(--r-s); background: var(--well); max-width: 100%; }
 .seg button { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; gap: 5px; border: 0; border-radius: calc(var(--r-s) - 2px); background: transparent; padding: 4px 11px; min-height: 30px; font-family: var(--font-d); font-weight: 600; font-size: var(--t-s); letter-spacing: .03em; color: var(--ink-2); cursor: pointer; }
@@ -23,7 +23,7 @@
 .seg.block { display: flex; } .seg.block button { flex: 1 1 auto; justify-content: center; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field > label, .field > .legend, .readout .legend { font-family: var(--font-d); font-weight: 600; font-size: var(--t-s); letter-spacing: .03em; text-transform: none; color: var(--ink-2); }
-.input, select.input { min-height: 36px; padding: 6px 10px; border: 1px solid var(--line-ctl); border-radius: var(--r-s); background: var(--surface); width: 100%; min-width: 0; }
+.input, select.input { min-height: var(--row); padding: 6px 10px; border: 1px solid var(--line-ctl); border-radius: var(--r-s); background: var(--surface); width: 100%; min-width: 0; }
 .input:hover:not(:disabled) { border-color: var(--ink-3); }
 .input:focus { border-color: var(--accent); }
 .input:disabled { opacity: .55; }

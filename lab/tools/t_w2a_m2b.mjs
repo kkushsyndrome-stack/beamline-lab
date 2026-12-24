@@ -160,7 +160,7 @@ const arm = () => app.fire('#view', 'keydown', { key: 'Shift', code: 'ShiftLeft'
   ok(ticked('qa-wl-fix').join() === '0', 'qa-wl-fix: entering a fault at its present value ticks nothing');
 
   // mrl-edge: the tests bracketed before a restart are forgotten
-  const openQa = () => { app.visit('mrl'); app.input('#mrl-tab', 'qa'); app.pump(2); arm(); };
+  const openQa = () => { app.visit('mrl'); app.click('#mrl-tab-qa'); app.pump(2); arm(); };
   fresh(); BL.missions.start('mrl-edge', { go: false }); openQa();
   ok(!ticked('mrl-edge').length, 'mrl-edge: no step at the start');
   const bracket = (test, tol) => { app.input('#mrl-qa-test', test); app.input('#mrl-qa-val', String(0.9 * tol)); app.input('#mrl-qa-val', String(1.1 * tol)); };

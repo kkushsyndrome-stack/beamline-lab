@@ -4610,7 +4610,7 @@
       if (d && !on) side.setAttribute('inert', ''); else side.removeAttribute('inert');
       if (on) { side.setAttribute('role', 'dialog'); side.setAttribute('aria-modal', 'true'); } else { side.removeAttribute('role'); side.removeAttribute('aria-modal'); }
       document.documentElement.classList.toggle('drawer-open', on);
-      if (on) { revealCurrent(); const cur = side.querySelector('.side-link[aria-current="page"], .nav-row[aria-current="page"]'), f = cur && !cur.closest('[hidden]') ? cur : focusables()[0]; try { (f || side).focus(); } catch (e) { /* ignore */ } }
+      if (on) { revealCurrent(); const cur = side.querySelector('.side-link[aria-current="page"], .nav-row[aria-current="page"], .nav-row[aria-current="true"]'), f = cur && !cur.closest('[hidden]') ? cur : focusables()[0]; try { (f || side).focus(); } catch (e) { /* ignore */ } }
       else if (focusBack) { const t = backTo && backTo.focus && backTo.isConnected !== false && !(backTo.closest && backTo.closest('[hidden]')) ? backTo : btn; if (t) { try { t.focus(); } catch (e) { /* ignore */ } } }
       if (!on) backTo = null;
       if (on) ui.layers.push(D); else ui.layers.remove(D);

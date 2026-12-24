@@ -104,6 +104,8 @@ const T0 = Date.now();
   ok('collimation to 70 % of the width cuts KAP to about half', near(co.kap / fu.kap, 0.49, 0.06), (co.kap / fu.kap).toFixed(3));
   const s1 = X.staffRate(0.5, 100, 0, 80), s2 = X.staffRate(0.5, 200, 0, 80), s3 = X.staffRate(0.5, 100, 0.5, 80);
   ok('staff scatter: inverse square, and a 0.5 mm Pb apron cuts it by more than 10 x', near(s2.bare / s1.bare, 0.25, 1e-9) && s3.behind < 0.1 * s1.bare, 'bare ' + s1.bare.toFixed(1) + ' uGy/h, apron T ' + s3.T.toFixed(3));
+  { const bm = X.beam({ anode: 'W', kvp: 80, inh: 2.5, add: [['copper', 0.2]] }), sb = X.scatter90(bm, 50, 50), a = [0.25, 0.35, 0.5].map(t => X.staffRate(1, 100, t, 80).T), dir = BL.kv.transmission(X.filter(bm, 'muscle', 100), 'lead', 0.5);
+    ok('scattered through 90 degrees each photon keeps 1 / (1 + E / 511) of its energy, so lead stops more of it than of the direct beam', near(sb.E[0] / bm.E[0], 1 / (1 + bm.E[0] / 511), 1e-12) && a[0] > a[1] && a[1] > a[2] && a[2] < 0.6 * dir, a.map(v => (100 * v).toFixed(1)).join(' / ') + ' %, direct beam ' + (100 * dir).toFixed(1) + ' %'); }
   ok('torso ellipse: lateral radius larger than AP', X.torsoR(90, 16, 11) > X.torsoR(0, 16, 11) && near(X.torsoR(90, 16, 11), 16, 1e-9) && near(X.torsoR(0, 16, 11), 11, 1e-9));
 }
 // ---- 4. mammography
@@ -126,6 +128,11 @@ const T0 = Date.now();
   ok('body phantom: the periphery reads more than the centre', b.ctdip > 1.3 * b.ctdic, b.ctdic.toFixed(2) + ' / ' + b.ctdip.toFixed(2) + ' mGy');
   ok('head phantom: the periphery and centre are within 25 %', h.ctdip / h.ctdic < 1.25 && h.ctdip / h.ctdic > 0.9, (h.ctdip / h.ctdic).toFixed(2));
   ok('CTDIw = c/3 + 2p/3, CTDIvol = CTDIw / pitch, DLP = CTDIvol x L', near(b.ctdiw, b.ctdic / 3 + 2 * b.ctdip / 3, 1e-9) && near(b.ctdivol, b.ctdiw / b.cfg.pitch, 1e-9) && near(b.dlp, b.ctdivol * 40, 1e-9));
+  { // the share collected, against a sum over the profile itself: the scatter carries its share of the dose and no more
+    const sum = (B, lam, s) => { let i = 0, t = 0; const F = u => (u <= 0 ? 0.5 * Math.exp(u) : 1 - 0.5 * Math.exp(-u)), h = B / 2, dz = 0.02; for (let z = -1500 + dz / 2; z < 1500; z += dz) { const v = (Math.abs(z) < h ? (1 - s) / B : 0) + s * (F((z + h) / lam) - F((z - h) / lam)) / B; t += v * dz; if (Math.abs(z) < 50) i += v * dz; } return [i, t]; };
+    const cs = [[40, 50, 0.5], [10, 30, 0.8], [160, 50, 0.9]].map(c => [X.collect(...c), ...sum(...c)]);
+    ok('the share that a 100 mm chamber collects is that of the profile, whose scatter has area 1', cs.every(c => near(c[2], 1, 1e-3) && near(c[0], c[1], 1e-3)), cs.map(c => c[0].toFixed(3) + ' / ' + c[1].toFixed(3)).join(', '));
+    ok('the chamber loses more of the dose at the centre of the body phantom than at its edge, and less in the head phantom', b.ec < b.ep && b.ec < h.ec, [b.ec, b.ep, h.ec, h.ep].map(v => v.toFixed(2)).join(' ')); }
   ok('CTDI is linear in mAs', near(X.ctdi({ mas: 400 }).ctdic / b.ctdic, 2, 1e-9));
   const k = [80, 100, 120, 140].map(v => X.ctdi({ kvp: v }).ctdivol), n = Math.log(k[3] / k[0]) / Math.log(140 / 80);
   ok('CTDIvol rises as kV to a power between 1.8 and 3.5', n > 1.8 && n < 3.5, n.toFixed(2));

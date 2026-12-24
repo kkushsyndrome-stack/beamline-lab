@@ -2,32 +2,6 @@
 (function () {
   'use strict';
   const BL = window.BL, ui = BL.ui, h = BL.h;
-  const ns = 'http://www.w3.org/2000/svg';
-  function svg(tag, attrs) {
-    const node = document.createElementNS(ns, tag);
-    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
-    return node;
-  }
-  // Three original pathway marks: a collimated treatment field, a CT gantry, and a survey chamber.
-  ui.pathwayDrawing = function (role) {
-    const figure = svg('svg', { viewBox: '0 0 230 74', class: 'lab-pathway-art', 'aria-hidden': 'true' });
-    const path = (d, style = {}) => figure.appendChild(svg('path', Object.assign({ d, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }, style)));
-    const datum = { opacity: .41, 'stroke-dasharray': '2 4' };
-    path('M8 60H222M115 5V70', datum);
-    if (role === 'romp') {
-      path('M78 9L115 4 151 13 114 20ZM78 9V18L114 30 151 22V13M114 20V30M86 22V28L113 37 141 29V24');
-      path('M105 34L84 59 113 67 151 57 122 34', { fill: 'currentColor', 'fill-opacity': .10 });
-      path('M113 38V65M84 59L114 51 151 57', datum);
-    } else if (role === 'dimp') {
-      for (const [cx,cy,rx,ry] of [[111,33,30,27],[121,30,30,27],[111,33,17,16]]) figure.appendChild(svg('ellipse',{cx,cy,rx,ry,fill:'none',stroke:'currentColor','stroke-width':1.4}));
-      path('M89 53L86 63H131L139 51M111 40L170 50 161 55 104 43ZM160 55V62L171 59V50');
-    } else {
-      path('M70 42L120 27Q126 25 129 31L131 37Q133 43 127 45L78 60ZM72 42Q80 43 81 52L78 60M116 29Q125 30 127 45M130 35C145 29 144 58 155 51');
-      path('M150 23L174 16 181 42 156 49ZM155 26L171 22 173 32 158 36ZM160 40L165 39');
-      path('M44 38Q52 44 51 54M50 34Q61 43 59 57', datum);
-    }
-    return figure;
-  };
   const layoutKey = 'instrumentLayout';
   const STEPS = [264, 296, 360];
   function readLayout() {   // a stored rail side is ignored: the rail is always on the left now; no stored width = the tier's own
@@ -89,8 +63,8 @@
       const sizes = { ArrowLeft: w - step, ArrowRight: w + step, Home: 220, End: 410 };
       if (e.key in sizes) { e.preventDefault(); width(sizes[e.key], true); }
     });
-    // Full window (SPEC section 9, L06): #<id>-expand and the key f. The class lab-focused on the workbench root is kept (the stage
-    // team's code may read it); html[data-focus="stage"] is what the style sheet (69-immersive.css) keys on.
+    // Full window: #<id>-expand and the key f. The class lab-focused stands on the workbench root meanwhile (the stage's own code
+    // reads it); html[data-focus="stage"] is what the style sheet (69-immersive.css) keys on.
     const expand = ui.button({ id: id + '-expand', icon: 'expand', size: 'small', kind: 'quiet', pressed: false, ariaLabel: 'Full window', title: 'Full window (f)',
       onClick: () => full(!isFull()) });
     expand.setAttribute('aria-keyshortcuts', 'f');
