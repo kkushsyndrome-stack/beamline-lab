@@ -66,7 +66,7 @@ for (const [cfg, keys] of [[{ type: 'pdd' }, ['dmax', 'd10', 'd20', 'pdd2010', '
   app.visit('beams-import');
   const V = BL.beamview;
   V.session.curves.length = 0; V.session.active = null; V.redraw();
-  ok(!!app.$('#beams-imp-load') && !!app.$('#beams-imp-drop') && !!app.$('#beams-import .imp-privacy') && /Your data stays in this browser/.test(app.text('#beams-private')), 'the beam models import panel uses the importer: a load button, a drop zone, the privacy note');
+  ok(!!app.$('#beams-imp-load') && !!app.$('#beams-imp-drop') && !!app.$('#beams-own .imp-privacy') && /Your data stays in this browser/.test(app.text('#beams-private')), 'the beam models import panel uses the importer: a load button, a drop zone, the privacy note');
   app.click('#beams-imp-load'); app.click('#imp-sample'); await app.sleep(5); app.pump(2); app.click('#imp-use'); app.pump(2);
   ok(V.session.curves.length === 1 && V.session.curves[0].unit === 'cm' && /synthetic/.test(V.session.curves[0].name), 'the importer sample is added as a curve, positions in cm', V.session.curves[0] && V.session.curves[0].name);
   ok(/%/.test(app.text('#beams-gam-pass')) && !!app.$('#beams-imp-table'), 'the gamma test and the read-out run on it', app.text('#beams-gam-pass').slice(0, 60));

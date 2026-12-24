@@ -24,15 +24,19 @@
     predictNow(o, actualFn, onReveal) {
       const p = W3.predict(o); if (!p || !p.el || !p.el.addEventListener) return p;
       let shown = false; const reset0 = p.reset;
-      p.reset = function () { shown = false; try { return reset0 ? reset0.apply(p, arguments) : undefined; } catch (e) { return undefined; } };
-      const go = () => setTimeout(() => {
-        if (shown) return; let g = null; try { g = W3.num(p.value()); } catch (e) { g = null; } if (g === null) return;
+      p.reset = function () { const held = p.el.contains(document.activeElement); shown = false; try { if (reset0) reset0.apply(p, arguments); } catch (e) { /* nothing to put back */ } if (held && o.id) focus($in('-input')); };
+      const $in = q => p.el.querySelector('#' + (o.id || '') + q), focus = el => { try { if (el) el.focus({ preventScroll: true }); } catch (e) { /* focus is a nicety */ } };
+      const go = typed => setTimeout(() => {
+        let g = null; try { g = W3.num(p.value()); } catch (e) { g = null; }
+        if (g === null) { shown = false; return; }           // "Change" opened the box again: the next guess is revealed too
+        if (shown) return;
         let a = NaN; try { a = actualFn(); } catch (e) { a = NaN; }
         if (!isFinite(a)) return;
         try { p.reveal(a); shown = true; } catch (e) { return; }
+        if (typed && o.id) focus($in('-lock'));              // the box is switched off now: the focus moves on to "Change"
         if (onReveal) { try { onReveal(g, a); } catch (e) { /* a mission never breaks a page */ } }
       }, 0);
-      p.el.addEventListener('click', go); p.el.addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
+      p.el.addEventListener('click', () => go(false)); p.el.addEventListener('keydown', ev => { if (ev.key === 'Enter') go(!!ev.target && ev.target.id === (o.id || '') + '-input'); });
       return p;
     },
     celebrate(el, k) { try { if (el && BL.ui && BL.ui.celebrate) BL.ui.celebrate(el, k || 'small'); } catch (e) { /* ignore */ } },
@@ -463,7 +467,7 @@
   // The page, built on BL.ui (see DESIGN.md; this is a reference section). Every control keeps the id that the tests and
   // the tutorials use.
   // ====================================================================================================================
-  const COLS = ['--s1', '--s2', '--s3', '--s4'], DASH = [6, 4], DOT = [2, 3];
+  const COLS = ['--ss1', '--ss4', '--ss3', '--ss2'], DASH = [6, 4], DOT = [2, 3];
   const TABS = [['pdd', 'Depth dose'], ['prof', 'Profiles'], ['tpr', 'TPR'], ['of', 'Output factors'], ['iso', 'Isodoses']];
   const QTY = [['scp', 'Scp', 'S<sub>c,p</sub>, total'], ['sc', 'Sc', 'S<sub>c</sub>, collimator'], ['sp', 'Sp', 'S<sub>p</sub>, phantom']];
   const MISSIONS = [
@@ -490,25 +494,36 @@
     iso: { fx: 10, fy: 10, plane: 'depth', d: 10 }, imp: { kind: 'pdd', unit: 'cm', norm: 'max', at: 10, fs: 10, ssd: null, depth: 10, axis: 'x', centre: false },
     gam: { dd: 2, dta: 2, local: false, cut: 10 }, keep: false });
   const CSS = [
-    '.beams-main[hidden], .beams-iso[hidden] { display: none; }',
-    '.beams-iso { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }',
-    '@media (min-width: 900px) { .beams-iso { grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr); align-items: start; } }',
-    '.beams-iso-pic { border-radius: var(--r-s); overflow: hidden; border: 1px solid var(--screen-line); background: var(--screen); }',
-    '.beams-iso-pic canvas { display: block; width: 100%; cursor: crosshair; }',
-    '.beams-probe { font-family: var(--font-m); font-size: var(--t-xs); color: var(--screen-dim); background: var(--screen-2); border-top: 1px solid var(--screen-line); padding: 6px 10px; min-height: 30px; }',
+    '.beams-main { padding: var(--sp-2) var(--sp-3) 0; }',
+    '.beams-pic canvas { display: block; width: 100%; cursor: crosshair; }',
+    '.beams-axis { padding: 0 var(--sp-3); }',
+    // where one picture shows at a time, the switch in the toolbar names it
+    '#beams-stage-body[data-layout="single"] .wb-pane-title { display: none; }',
+    '.beams-probe { font-variant-numeric: tabular-nums; }',
+    // the tab row close under the purpose line and the chart to the foot of the stage: the stage keeps half of a 1440 x 900 window
+    '#beams-topics { margin-top: var(--sp-1); }',
+    '#beams-stage-body:not(.has-panes) { min-height: var(--stage-h); }',
+    '#beams-tiles .ui-tile-sub { line-height: var(--lh-head); }',
+    '.beams-prose { max-width: 72ch; }',
+    '.beams-models, .beams-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }',
+    '.beams-models .seg { width: 100%; }',
     '.beams-tbl td, .beams-tbl th { white-space: nowrap; }',
-    '.beams-text { font-family: var(--font-m); font-size: calc(12.5px * var(--ts)); min-height: 128px; white-space: pre; overflow: auto; }',
-    '.beams-list { display: flex; flex-direction: column; gap: 6px; }',
-    '.beams-list > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 8px 6px 10px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); }',
+    '.beams-text { font-family: var(--font-m); font-size: var(--t-s); min-height: 8rem; white-space: pre; overflow: auto; }',
+    '.beams-list { display: flex; flex-direction: column; gap: var(--sp-2); }',
+    '.beams-list > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); }',
     '.beams-list > div[aria-current="true"] { border-color: var(--accent); background: var(--tint); }',
-    '.beams-refs { list-style: none; padding: 0; font-size: calc(12.5px * var(--ts)); color: var(--ink-2); display: flex; flex-direction: column; gap: 6px; }',
+    '.beams-list-name { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }',
+    '.beams-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }',
+    '.beams-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3) var(--sp-4); }',
+    '.beams-refs { list-style: none; padding: 0; font-size: var(--t-s); color: var(--ink-2); display: flex; flex-direction: column; gap: var(--sp-2); max-width: 72ch; }',
     '.beams-kv dd { white-space: normal; }',
-    '.beams-private { font-weight: 600; }',
-    '.beams-imp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }',
-    '@media (min-width: 1100px) { .beams-imp { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); } }',
-    '.beams-drop { padding: 14px; border: 1.5px dashed var(--line-2); border-radius: var(--r); background: var(--surface-2); text-align: center; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }',
+    '.beams-private { font-weight: var(--w-head); }',
+    '.beams-bad { color: var(--bad); }',
+    '#beams-own { scroll-margin-top: calc(var(--top-h) + var(--sp-3)); }',
+    '.beams-imp { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }',
+    '#view[data-tier="wide"] .beams-imp, #view[data-tier="ultra"] .beams-imp { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }',
+    '.beams-drop { padding: var(--sp-4); border: 1px dashed var(--line-ctl); border-radius: var(--r); background: var(--surface-2); text-align: center; cursor: pointer; display: flex; flex-direction: column; gap: var(--sp-0); }',
     '.beams-drop:hover, .beams-drop.over { border-color: var(--accent); background: var(--tint); }',
-    '.beams-fam .seg { width: 100%; }',
   ].join('\n');
 
   const fix = fmt.fix, sign = (v, d) => (isFinite(v) ? (v < 0 ? '−' : '+') + Math.abs(v).toFixed(d) : '–'), mm1 = v => fix(10 * v, 1);
@@ -516,15 +531,26 @@
   const shortName = m => String(m.name).replace(/ electrons$/i, '');
   const pid = v => String(v).replace('.', 'p');
   const UI = () => BL.ui;
-  // one of several (a radio group) and any of several (toggles), with the button ids id-value
+  // one of several (a radio group) and any of several (toggles), with the button ids id-value. onSet(list, clicked): clicked is the
+  // value just pressed, or undefined when the whole list is put back (Reset set-up)
   const pick = (id, label, items, value, onPick) => UI().seg({ id: id, label: label, items: items, value: value, size: 'small', onChange: v => onPick(v) });
-  const several = (id, label, items, on, onToggle) => UI().seg({ id: id, label: label, items: items, value: on.slice(), multi: true, size: 'small', idOf: pid, onChange: (v, el, info) => onToggle(info.clicked) });
-  const number = (id, label, value, unit, o, onChange) => UI().number({ id: id, label: label, value: isFinite(value) && value !== null ? value : null, unit: unit, min: o.min, max: o.max, step: o.step || 1, empty: true, onChange: onChange });
-  function table(id, head, rows, wide) {
+  const several = (id, label, items, on, onSet) => UI().seg({ id: id, label: label, items: items, value: on.slice(), multi: true, size: 'small', idOf: pid, onChange: (v, el, info) => onSet(v, info ? info.clicked : undefined) });
+  // corrected: what a number box says while it hands over a value it had to correct, so that the redraw says both in one sentence
+  let corrected = '';
+  const number = (id, label, value, unit, o, onChange) => {
+    const el = UI().number({ id: id, label: label, value: isFinite(value) && value !== null ? value : null, unit: unit, min: o.min, max: o.max, step: o.step || 1, empty: true,
+      onChange: v => { const m = el.input && el.input.msg; corrected = m && !m.hidden ? m.textContent : ''; try { onChange(v); } finally { corrected = ''; } } });
+    return el;
+  };
+  function table(id, label, head, rows, wide) {
     const w = wide || [];
-    return UI().table({ id: id, columns: head.map((x, i) => ({ labelHtml: x, num: i > 0 && w.indexOf(i) < 0, wide: w.indexOf(i) >= 0 })), rows: rows.map(r => r.map(x => (x && x.nodeType ? x : String(x)))) });
+    return UI().table({ id: id, label: label, columns: head.map((x, i) => ({ labelHtml: x, num: i > 0 && w.indexOf(i) < 0, wide: w.indexOf(i) >= 0 })), rows: rows.map(r => r.map(x => (x && x.nodeType ? x : String(x)))) });
   }
   const toggle = (list, v) => { const at = list.indexOf(v); if (at >= 0) { if (list.length > 1) list.splice(at, 1); } else list.push(v); };
+  const ELECTRON_TAGS = [90, 50, 10];                    // the isodose lines of an electron beam that carry a label
+  const entryNo = () => { try { const s = history.state; return s && s.bl !== undefined && s.bl !== null ? String(s.bl) : ''; } catch (e) { return ''; } };
+  // what the trainee had at each place in the browser's history (kept for this visit only), so that Back finds it again
+  const KEPT = new Map();
 
   // Read-out rows shared by the model curves and an imported curve
   const HEAD_X = ['Curve', 'd<sub>max</sub>, cm', 'D<sub>5</sub>, %', 'D<sub>10</sub>, %', 'D<sub>20</sub>, %', 'PDD<sub>20,10</sub>', 'TPR<sub>20,10</sub> from the PDD'];
@@ -565,8 +591,9 @@
 
   function enter(root, arg) {
     BL.addStyle('beams', CSS);
-    const ux = UI(), st0 = loadState(), preset = PRESETS.find(p => p.id === arg);
-    const wb = ux.workbench({ id: 'beams', eyebrow: 'Beam lab', title: 'Beam models', stage: 'surface', stageTitle: 'Curves',
+    const ux = UI(), st0 = loadState(), entry = entryNo(), mem = entry ? KEPT.get(entry) : null;
+    const known = PRESETS.find(p => p.id === arg), tabArg = TABS.find(t => t[0] === arg), preset = known || null;
+    const wb = ux.workbench({ id: 'beams', eyebrow: 'Beam lab', title: 'Beam models', stageTitle: 'In water',
       purpose: 'Every beam the program uses, in one place: what each model delivers in water, which published data it is matched to, and how your own measured curve sits against it.',
       presets: { view: 'beams', current: preset ? preset.id : null, idPrefix: 'beams-preset-' },
       limits: 'Open square or rectangular fields in a flat water phantom only: no wedges, shaped fields, inhomogeneities or oblique incidence. Fields smaller than about 3 cm are extrapolations, and horns, penumbra shape and the dose outside the field are schematic unless the validation table has a row for them. The models are generic, not the beam of any one machine. Not for clinical use.',
@@ -574,76 +601,136 @@
         h('p', { text: 'They are generic. No model here is the beam of any one machine or of any manufacturer’s product, none has been commissioned against measurements, and no hospital or vendor data was used. Two real machines of the same nominal energy differ from each other, and from these curves, by more than the tolerances used in commissioning.' }),
         h('p', { text: 'The comparison with your own data is a teaching aid: it does not replace commissioning software, and a gamma pass rate here says nothing about whether a machine is fit to treat.' }),
         ux.callout('warn', h('p', null, h('b', { text: 'Not for clinical use. ' }), 'Do not use these models, or any number on this page, to plan, check or deliver a treatment.'))] });
-    const wrap = wb.root;
-    root.appendChild(wrap);
+    root.appendChild(wb.root);
     if (!BL.beams || !BL.beams.list().length) { wb.stage.appendChild(ux.callout('warn', 'The beam models are not part of this build, so there is nothing to show here.')); return; }
 
+    // ---------- what the page opens on: a set-up, a model or a tab named in the address, else what was there last time ----------
     const st = V.state = st0, ses = V.session;
-    if (preset) Object.assign(st, JSON.parse(JSON.stringify(preset.set)));
-    else if (arg && BL.beams.get(arg)) { st.id = arg; if (st.cmp === arg) st.cmp = ''; }
+    const apply = () => {
+      if (known) Object.assign(st, JSON.parse(JSON.stringify(known.set)));
+      else if (tabArg) st.tab = arg;
+      else if (BL.beams.get(arg)) { st.id = arg; if (st.cmp === arg) st.cmp = ''; }
+    };
+    const fresh = arg ? wb.setup(arg, apply) : false;
+    if (!fresh) { if (mem) Object.assign(st, JSON.parse(mem)); else if (arg) apply(); }
+    if (arg && !known && !tabArg && !BL.beams.get(arg)) BL.unknownArg('beams', arg);
     if (!BL.beams.get(st.id)) st.id = BL.beams.list()[0].id;
     if (st.cmp && (!BL.beams.get(st.cmp) || st.cmp === st.id)) st.cmp = '';
     const M = () => BL.beams.get(st.id), CM = () => (st.cmp ? BL.beams.get(st.cmp) : null);
     const ssdOf = m => (st.ssd !== null && isFinite(st.ssd) ? st.ssd : m.ssd0);
-    const me = live = { charts: [], stages: [], off: null, url: null, grid: null, msg: null, bad: false };
+    const me = live = { charts: [], stages: [], grid: null, msg: null, bad: false, probe: null, exp: null, said: { main: '', own: '' } };
 
-    // ---------- skeleton: the rail, the stage (tabs, chart, isodose picture), tiles and panels ----------
-    const railModel = h('div'), railCurves = h('div');
-    wb.rail.appendChild(railModel); wb.rail.appendChild(railCurves);
-    const tabsBox = h('div', { class: 'grow', style: 'min-width:0' }), expRow = h('div', { class: 'row', style: 'gap:4px' });
-    wb.toolbar.appendChild(tabsBox); wb.toolbar.appendChild(expRow);
-    const chartBox = h('div', { class: 'beams-box' }), note = h('p', { class: 'small dim', style: 'margin-top:8px' });
-    const isoCan = h('canvas', { id: 'beams-iso-canvas', role: 'img', 'aria-label': 'Isodose picture: lines of equal dose in the beam model' }), isoSide = h('div', { class: 'stack' }), probe = h('div', { class: 'beams-probe', id: 'beams-iso-probe', role: 'status' });
-    const isoBox = h('div', { class: 'beams-iso', hidden: true }, h('div', { class: 'beams-iso-pic' }, isoCan, probe), isoSide);
-    const mainBox = h('div', { class: 'beams-main' }, chartBox);
-    wb.stage.appendChild(mainBox); wb.stage.appendChild(isoBox); wb.stage.appendChild(note);
-    const predBox = h('div', { class: 'wb-slot', id: 'beams-predict' });
-    wb.panels.appendChild(predBox);
-    let predKind = null;
+    // ---------- the tabs (the head's last line) and the toolbar's own tools ----------
+    // a tab is an address of its own; while a set-up is current the address stays that of the set-up, so that Reset finds its record
+    const tabs = ux.tabs({ id: 'beams-tab', label: 'What to draw', items: TABS, value: st.tab, panel: wb.stage,
+      onChange: v => { st.tab = v; if (!preset) BL.link('beams-' + v, TABS.find(t => t[0] === v)[1]); draw(); } });
+    wb.topics(tabs);
+    const endEl = wb.toolbar.querySelector('.wb-toolbar-end') || wb.toolbar;
+    const moreBtn = ux.button({ id: 'beams-more', icon: 'more', kind: 'quiet', size: 'small', title: 'More', ariaLabel: 'More: copy or download what is drawn' });
+    endEl.appendChild(moreBtn);
+    ux.menu(moreBtn, { id: 'beams-more-menu', label: 'More actions', items: () => (!me.exp ? [] : [
+      { id: 'beams-copy', label: 'Copy ' + me.exp.what + ' as text', sub: 'Tab-separated: paste into a spreadsheet', onSelect: () => BL.copy(me.exp.text(), 'Copied: paste into a spreadsheet') },
+      { id: 'beams-download', label: 'Download ' + me.exp.what, sub: me.exp.file, onSelect: download }]) });
+    function download() {
+      try {
+        const url = URL.createObjectURL(new Blob([me.exp.text()], { type: 'text/tab-separated-values' })), a = h('a', { href: url, download: me.exp.file });
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      } catch (e) { BL.toast('The download did not start.'); }
+    }
+    // the text is made when it is asked for, not at every redraw
+    function exportAs(what, file, text) { me.exp = what ? { what: what, file: file, text: text } : null; moreBtn.hidden = !what; }
+    if (preset && preset.toImport) wb.toolbar.appendChild(ux.button({ id: 'beams-own-open', label: 'Your own curve', size: 'small', title: 'Go to the panel where you load your curve', onClick: () => toOwn() }));
+
+    // ---------- the stage: one chart, or the isodose picture beside the dose along its axis ----------
+    const mainBox = h('div', { class: 'beams-main' }), chartBox = h('div', { class: 'beams-box' });
+    mainBox.appendChild(chartBox);
+    const isoCan = h('canvas', { id: 'beams-iso-canvas' }), isoPic = h('div', { class: 'beams-pic' }, isoCan), isoAxis = h('div', { class: 'beams-axis' }), axisBox = h('div', { class: 'beams-box', id: 'beams-iso-axis' });
+    isoAxis.appendChild(axisBox);
+    const probe = h('span', { class: 'beams-probe', id: 'beams-iso-probe' });
+    const chart = new BL.Chart(chartBox, { aspect: 0.52, minH: 240, screen: true, fill: true });
+    const axisChart = new BL.Chart(axisBox, { aspect: 0.8, minH: 200, screen: true, fill: true });
+    me.charts.push(chart, axisChart);
+    const PROBE0 = 'Point at or tap the picture, or use its arrow keys, to read a dose.';
+    let shownOn = '';                                    // what the stage body holds now
+    me.offPanes = () => { if (shownOn.indexOf('iso') === 0) wb.panes(null); };
+    function stageFor(kind) {
+      if (kind === shownOn) return;
+      const iso = kind.indexOf('iso') === 0;
+      if (shownOn.indexOf('iso') === 0) me.offPanes();
+      if (mainBox.parentNode) mainBox.remove();
+      shownOn = kind; me.probe = null;
+      if (iso) wb.panes([{ id: 'iso', title: 'Isodoses', el: isoPic }, { id: 'axis', title: kind === 'iso-across' ? 'Across the field' : 'On the axis', el: isoAxis }], { layouts: ['two'] });
+      else wb.stage.appendChild(mainBox);
+      if (me.isoTools) for (const b of me.isoTools) b.hidden = !iso;
+    }
+    // the curve that the Trace button walks: the chart on the stage, and none when it is empty
+    function traceOn(which) {
+      if (which === me.traced) return;
+      me.traced = which; wb.trace(null);
+      if (which === 'main') wb.trace({ chart: chart });
+      else if (which) wb.trace({ chart: axisChart, datum: r => { const g = me.grid, s = me.iso; if (!g || !s || !r) return null; const p = g.across ? s.toScreen(r.x, 0) : s.toScreen(0, r.x); return g.across ? { canvas: isoCan, x: p[0], tag: r.xText } : { canvas: isoCan, y: p[1], tag: r.xText }; } });
+    }
+
+    // ---------- the prediction, under the read-outs ----------
+    const predBox = h('div', { id: 'beams-predict' });
+    wb.predictSlot(predBox);
+    let predKind = null, predBeam = '';
     function renderPredict() {
       const el = M().kind === 'electron', k = el ? 'e' : 'p';
+      // an answer belongs to the beam it was given for: another beam opens the question again (a guess still being typed stays)
+      if (predBeam !== M().id) { predBeam = M().id; me.guess = null; if (k === predKind && me.pred && me.pred.state && me.pred.state() !== 'open') me.pred.reset(); }
       if (k === predKind) return;
       predKind = k; BL.clear(predBox);
+      W3.hint(wb, 'beams-try', preset && preset.toImport ? 'press Your own curve above the chart, then load the synthetic example, to see a curve over the model.' : el ? 'lock in a guess of R50 below, then read it off the chart.' : 'lock in a guess of the depth dose at 10 cm below, then read it off the chart.');
       const actual = () => { const m = M(); return el ? C.depthStats(V.pdd(m, 10, m.ssd0)).r50 : C.interp(V.pdd(m, 10, m.ssd0), 10); };
       const tol = el ? 0.4 : 3;
-      const p = W3.predictNow(el ? { id: 'beams-predict-r50', prompt: 'Before you read the chart: what is R50, the depth of the 50 per cent dose, of the electron beam chosen on the left (10 × 10 cm field)?', unit: 'cm', tolerance: tol, format: v => fix(v, 2) }
-        : { id: 'beams-predict-d10', prompt: 'Before you read the chart: what is the depth dose at 10 cm, as a percentage of the maximum, for the photon beam chosen on the left (10 × 10 cm field, usual SSD)?', unit: '%', tolerance: tol, format: v => fix(v, 1) },
-      actual, (g, a) => { const d = Math.abs(g - a); W3.step('beams-predict', 0); W3.step('beams-predict', 1); W3.done('beams-predict', { stars: d <= tol / 2 ? 3 : d <= tol ? 2 : 1, value: a, unit: el ? 'cm' : '%', note: 'You guessed ' + fix(g, el ? 2 : 1) + '; the model gives ' + fix(a, el ? 2 : 1) }); });
+      const p = W3.predictNow(el ? { id: 'beams-predict-r50', prompt: 'Before you read the chart: what is R50, the depth of the 50 per cent dose, of the electron beam you have chosen (10 × 10 cm field)?', unit: 'cm', tolerance: tol, format: v => fix(v, 2) }
+        : { id: 'beams-predict-d10', prompt: 'Before you read the chart: what is the depth dose at 10 cm, as a percentage of the maximum, for the photon beam you have chosen (10 × 10 cm field, usual SSD)?', unit: '%', tolerance: tol, format: v => fix(v, 1) },
+      actual, (g, a) => {
+        const d = Math.abs(g - a); W3.step('beams-predict', 0); W3.step('beams-predict', 1); W3.done('beams-predict', { stars: d <= tol / 2 ? 3 : d <= tol ? 2 : 1, value: a, unit: el ? 'cm' : '%', note: 'You guessed ' + fix(g, el ? 2 : 1) + '; the model gives ' + fix(a, el ? 2 : 1) });
+        me.guess = { id: M().id, at: el ? [g, 50] : [10, g] }; if (st.tab !== 'iso') drawMain();
+      });
+      me.pred = p;
       if (p && p.el) predBox.appendChild(p.el);
     }
+
+    // ---------- the analysis: read-out, model, validation ----------
     const readBox = h('div', { class: 'stack', id: 'beams-read' });
     const readPanel = ux.panel('Read-out', readBox, { id: 'beams-readout', span: 'all', help: 'The usual numbers, read off each curve on the chart by this page’s own analysis.' });
     const sum = h('div', { class: 'stack', id: 'beams-sum' }), val = h('div', { class: 'stack', id: 'beams-check' });
     wb.panels.appendChild(readPanel);
     wb.panels.appendChild(ux.panel('The model', sum, { id: 'beams-model' }));
-    wb.panels.appendChild(ux.panel('Validation: published against model', ux.disclosure('Show the validation rows', val, { id: 'beams-validation-disc' }), { id: 'beams-validation', span: 'all' }));
-    const chart = new BL.Chart(chartBox, { aspect: 0.52, maxH: 460, minH: 260 });
-    me.charts.push(chart);
-    const PROBE0 = 'Move over the picture to read the dose at a point.';
+    wb.panels.appendChild(ux.panel('Validation: published against model', ux.disclosure('Show the validation rows', val, { id: 'beams-validation-disc' }), { id: 'beams-validation', span: 'all', help: 'Published values against the model, and the beam-quality index the model states against the model’s own curves.' }));
 
     // the import panel: the text box is made once, so that typing is never lost on a redraw
     const impText = h('textarea', { class: 'input beams-text', id: 'beams-imp-text', spellcheck: 'false', rows: '7', 'aria-describedby': 'beams-imp-how', placeholder: 'depth (mm)\tdose (%)\n0\t48.2\n5\t87.1\n10\t98.6\n15\t100.0\n…' });
-    const impCtl = h('div', { class: 'stack' }), impOut = h('div', { class: 'stack', id: 'beams-imp-out' }), impMsg = h('p', { class: 'small', id: 'beams-imp-msg', role: 'status' });
+    // the text is kept for this visit to the program, as the curves are
+    const setText = t => { ses.text = impText.value = t; };
+    impText.value = ses.text || '';
+    impText.addEventListener('input', () => { ses.text = impText.value; });
+    const impList = h('div', { class: 'stack' }), impCtl = h('div', { class: 'stack' }), impOut = h('div', { class: 'stack', id: 'beams-imp-out' }), impMsg = h('p', { class: 'small', id: 'beams-imp-msg' });
     const boxA = h('div'), boxG = h('div');
     const hasImporter = !!(BL.importer && BL.importer.open);
-    const drop = h('div', { class: 'beams-drop', id: 'beams-imp-drop' }, h('b', { text: 'Drop a file here, or press to choose one' }), h('span', { class: 'small dim', text: 'A text table (.csv, .txt, .tsv) of depth or position against dose. It stays in your browser.' }));
+    const drop = h('div', { class: 'beams-drop', id: 'beams-imp-drop' }, h('b', { text: 'Drop a file here, or press to choose one' }), h('span', { class: 'small muted', text: 'A text table (.csv, .txt, .tsv) of depth or position against dose. It stays in your browser.' }));
+    const impDisc = ux.disclosure('Compare your own curve with this model: load a file, choose columns, test with gamma', h('div', { class: 'beams-imp' },
+      h('div', { class: 'stack' },
+        hasImporter ? drop : null,
+        hasImporter ? h('div', { class: 'row' }, ux.button({ id: 'beams-imp-load', label: 'Load a file…', icon: 'download', onClick: () => openImporter() }), h('span', { class: 'small muted', text: 'with a preview, column choice and units' })) : null,
+        ux.field('Or paste two or more columns: depth or position, then dose', impText, { id: 'beams-imp-text' }),
+        h('p', { class: 'ui-hint', id: 'beams-imp-how', text: 'Columns may be separated by tabs, commas, semicolons or spaces, and decimal commas are understood. Headings, blank lines and file headers are skipped. Remove names or other identifiers from a file before you use it for teaching.' }),
+        h('div', { class: 'row' },
+          ux.button({ id: 'beams-imp-add', label: 'Add the pasted curve', kind: 'primary', onClick: () => { addCurve(impText.value, ''); } }),
+          ux.button({ id: 'beams-imp-example', label: 'Load a synthetic example', title: 'A made-up curve built from the model, to show the format. Not a measurement.', onClick: () => { setText(V.exampleText(M(), st.imp)); addCurve(impText.value, 'Synthetic example (not a measurement)'); } })),
+        impMsg, impList, impCtl, BL.importer && BL.importer.privacyNote ? BL.importer.privacyNote() : null),
+      h('div', { class: 'stack' }, boxA, impOut, boxG)), { id: 'beams-imp-disc', open: !!(preset && preset.toImport) || ses.curves.length > 0 });
     const impCard = ux.panel(h('span', null, 'Your own data ', ux.badge('Stays on this device', 'good')), [
       ux.callout('note', h('p', null, h('span', { class: 'beams-private', id: 'beams-private', text: 'Your data stays in this browser. It is not uploaded.' }), ' The file is read by this page itself and compared here; nothing is sent anywhere. Curves are forgotten when you close or reload the page, unless you tick “Keep on this device”.')),
-      h('div', { class: 'beams-imp' },
-        h('div', { class: 'stack' },
-          hasImporter ? drop : null,
-          hasImporter ? h('div', { class: 'row' }, ux.button({ id: 'beams-imp-load', label: 'Load a file…', icon: 'download', onClick: () => openImporter() }), h('span', { class: 'small dim', text: 'with a preview, column choice and units' })) : null,
-          ux.field('Or paste two or more columns: depth or position, then dose', impText, { id: 'beams-imp-text' }),
-          h('p', { class: 'ui-hint', id: 'beams-imp-how', text: 'Columns may be separated by tabs, commas, semicolons or spaces, and decimal commas are understood. Headings, blank lines and file headers are skipped. Remove names or other identifiers from a file before you use it for teaching.' }),
-          h('div', { class: 'row' },
-            ux.button({ id: 'beams-imp-add', label: 'Add the pasted curve', kind: 'primary', onClick: () => { addCurve(impText.value, ''); } }),
-            ux.button({ id: 'beams-imp-example', label: 'Load a synthetic example', title: 'A made-up curve built from the model, to show the format. Not a measurement.', onClick: () => { impText.value = V.exampleText(M(), st.imp); addCurve(impText.value, 'Synthetic example (not a measurement)'); } })),
-          impMsg, impCtl, BL.importer && BL.importer.privacyNote ? BL.importer.privacyNote() : null),
-        h('div', { class: 'stack' }, boxA, impOut, boxG))], { id: 'beams-import', span: 'all' });
+      impDisc], { id: 'beams-own', span: 'all' });
     wb.panels.appendChild(impCard);
-    const impDisc = ux.disclosure('Compare your own curve with this model: load a file, choose columns, test with gamma', null, { id: 'beams-imp-disc', open: !!(preset && preset.toImport) || ses.curves.length > 0 });
-    try { const ib = impCard.querySelector('.beams-imp'); if (ib && ib.parentNode) { ib.parentNode.replaceChild(impDisc, ib); impDisc.body.appendChild(ib); } } catch (e) { /* the panel stays open */ }
-    W3.hint(wb, 'beams-try', 'lock in a guess of the depth dose at 10 cm below, then read it off the chart.');
+    function toOwn() {
+      impDisc.open = true; impDisc.setAttribute('open', '');
+      try { impCard.scrollIntoView({ block: 'start', behavior: ux.reduced() ? 'auto' : 'smooth' }); impText.focus({ preventScroll: true }); } catch (e) { /* the panel is open anyway */ }
+    }
     const chA = new BL.Chart(boxA, { aspect: 0.5, maxH: 360, minH: 240 }), chG = new BL.Chart(boxG, { aspect: 0.3, maxH: 190, minH: 150 });
     me.charts.push(chA, chG);
     // a table from the importer (a file, a drop or its sample) becomes a curve here, just as a pasted one does
@@ -653,7 +740,7 @@
       if (res.map && res.map.pos && res.map.dose) { rows = res.map.pos.values.map((x, i) => [x, res.map.dose.values[i]]); unit = 'cm'; }
       else { rows = (res.rows || []).filter(r => r.length >= 2 && r.every(x => typeof x === 'number')); const u = String(res.columns && res.columns[0] && res.columns[0].unit || '').toLowerCase(); unit = u === 'mm' || u === 'cm' ? u : ''; }
       const text = (unit ? 'position (' + unit + ')\tdose\n' : '') + rows.filter(r => isFinite(r[0]) && isFinite(r[1])).map(r => r.join('\t')).join('\n');
-      impText.value = text.slice(0, 200000);
+      setText(text.slice(0, 200000));
       addCurve(text, String(res.name || 'File').replace(/\.[a-z0-9]+$/i, '') + (res.fromSample ? ' (synthetic, not a measurement)' : ''));
     }
     const IMP_COLUMNS = [{ id: 'pos', label: 'Depth or position', match: /depth|pos|dist|off|^x|^y|^z/i, index: 0, units: [['cm', 1], ['mm', 0.1]] }, { id: 'dose', label: 'Dose', match: /dose|signal|read|rel|value|%/i, index: 1 }];
@@ -666,7 +753,7 @@
     if (hasImporter && BL.importer.dropZone) BL.importer.dropZone(drop, { accept: ['table'], onData: fromResult, onError: e => { say(e && e.message ? e.message : 'That file could not be read.', true); drawImport(); } });
 
     // ---------- state changes ----------
-    function save() { const o = Object.assign({}, st); if (st.keep) o.kept = ses.curves; else delete o.kept; BL.store.set('beams', o); }
+    function save() { const o = Object.assign({}, st); if (st.keep) o.kept = ses.curves; else delete o.kept; BL.store.set('beams', o); if (entry) { KEPT.set(entry, JSON.stringify(st)); if (KEPT.size > 60) KEPT.delete(KEPT.keys().next().value); } }
     const capMain = () => (CM() ? 2 : 4);
     const axes = () => (st.axis === 'both' && V.hasAxis(M()) ? ['x', 'y'] : [V.hasAxis(M()) ? (st.axis === 'y' ? 'y' : 'x') : 'x']);
     const capProf = () => Math.max(1, Math.floor(capMain() / axes().length));
@@ -682,7 +769,10 @@
       fitProf(st.pfs, st.pd);
       if (!TABS.some(t => t[0] === st.tab)) st.tab = 'pdd';
     }
-    function pickModel(id) { if (id === st.id) return; st.id = id; st.ssd = null; if (st.cmp === id) st.cmp = ''; st.imp.ssd = null; draw(); }
+    function pickModel(id) {
+      if (id === st.id || !BL.beams.get(id)) return;       // a list of another kind can be put back to "none"
+      st.id = id; st.ssd = null; if (st.cmp === id) st.cmp = ''; st.imp.ssd = null; draw();
+    }
 
     // ---------- the curves on the main chart ----------
     function mainCurves() {
@@ -692,7 +782,7 @@
       if (st.tab === 'pdd') {
         st.fs.slice().sort((a, b) => a - b).forEach((fs, i) => { for (const mod of mods) { const ssd = ssdOf(mod); put(mod, i, fs + ' × ' + fs + ' cm' + (ssdDiffer ? ', SSD ' + ssd + ' cm' : ''), V.pdd(mod, fs, ssd), { row: shortName(mod) + ', ' + fs + ' × ' + fs + ' cm, SSD ' + ssd + ' cm' }); } });
       } else if (st.tab === 'tpr') {
-        st.fs.slice().sort((a, b) => a - b).forEach((fs, i) => { for (const mod of mods) put(mod, i, fs + ' × ' + fs + ' cm', V.tpr(mod, fs), { fs: fs, row: shortName(mod) + ', ' + fs + ' × ' + fs + ' cm' }); });
+        st.fs.slice().sort((a, b) => a - b).forEach((fs, i) => { for (const mod of mods) if (mod.kind !== 'electron') put(mod, i, fs + ' × ' + fs + ' cm', V.tpr(mod, fs), { fs: fs, row: shortName(mod) + ', ' + fs + ' × ' + fs + ' cm' }); });
       } else if (st.tab === 'prof') {
         let i = 0;
         const ax = axes();
@@ -715,69 +805,94 @@
     }
     V.curves = mainCurves;
 
-    // ---------- the rail ----------
-    function drawRail() {
-      const m = M(), cm = CM(), el = m.kind === 'electron', sizes = V.fieldSizes(m), groups = {};
-      BL.clear(railModel); BL.clear(railCurves);
-      for (const x of BL.beams.list()) (groups[V.family(x)] = groups[V.family(x)] || []).push(x);
-      const fams = FAMILIES.filter(f => groups[f[0]]).map(f => h('div', { class: 'beams-fam' }, ux.seg({ id: 'beams-fam-' + f[0], label: f[1], items: groups[f[0]].map(x => [x.id, shortName(x)]), value: groups[f[0]].some(x => x.id === m.id) ? m.id : null, size: 'small', buttonId: v => 'beams-m-' + v, onChange: v => pickModel(v) })));
-      const cmpItems = [['', 'No comparison']].concat(FAMILIES.filter(f => groups[f[0]]).map(f => ({ group: f[1], items: groups[f[0]].filter(x => x.id !== m.id).map(x => [x.id, x.name]) })));
-      railModel.appendChild(ux.group('Model', [h('div', { class: 'stack', id: 'beams-models', style: 'gap:10px' }, fams),
-        // the models are named after machines (and the "Matched to" line names them), so the statement sits straight under the names
-        ux.notice({ id: 'beams-notice', textId: 'beams-notice-text', open: true }),
-        ux.select({ id: 'beams-cmp', label: 'Compare with (drawn dashed)', items: cmpItems, value: st.cmp, onChange: v => { st.cmp = v; draw(); } })]));
-      const kids = [], many = cm ? 'With a comparison the chart holds two curves for each model.' : 'The chart holds up to four curves.';
-      const fsChips = (key, label) => several('beams-fs', label, sizes.map(s => [s, String(s)]), st[key], v => { toggle(st[key], v); if (key === 'pfs') fitProf(st.pfs, st.pd); draw(); });
-      const ssdBox = () => number('beams-ssd', 'SSD', ssdOf(m), 'cm', { min: 50, max: 250, step: 1 }, v => { st.ssd = v === null || v === m.ssd0 ? null : v; draw(); });
-      if (st.tab === 'pdd') { kids.push(fsChips('fs', 'Square field at the surface, side (cm)'), ssdBox()); }
-      else if (st.tab === 'tpr') kids.push(fsChips('fs', 'Square field at the point of measurement, side (cm)'));
-      else if (st.tab === 'prof') {
-        const dch = V.depthChoices(m);
-        kids.push(fsChips('pfs', 'Square field at the isocentre distance, side (cm)'));
-        kids.push(several('beams-d', 'Depth', dch.map(c => [c[0], c[0] === 'm' ? 'Maximum' : c[1], fmt.sig(c[2], 3) + ' cm']), st.pd, v => { toggle(st.pd, v); fitProf(st.pd, st.pfs); draw(); }));
-        if (V.hasAxis(m)) kids.push(pick('beams-axis', 'Direction', [['x', 'Across (x)'], ['y', 'Along (y)'], ['both', 'Both']], st.axis, v => { st.axis = v; draw(); }));
-        kids.push(ssdBox());
-      } else if (st.tab === 'of') { if (!el) kids.push(several('beams-q', 'Factors', QTY.map(q => [q[0], q[1], q[2].replace(/<[^>]+>/g, '')]), st.q, v => { toggle(st.q, v); draw(); })); }
-      else {
-        const o = st.iso, lim = Math.max(...V.fieldSizes(m)), zmax = V.maxDepth(m), set = k => v => { if (v !== null) o[k] = v; draw(); };
-        kids.push(h('div', { class: 'ui-pair' }, number('beams-iso-fx', 'Field width, x', o.fx, 'cm', { min: 1, max: lim, step: 1 }, set('fx')), number('beams-iso-fy', 'Field length, y', o.fy, 'cm', { min: 1, max: lim, step: 1 }, set('fy'))));
-        kids.push(pick('beams-iso-plane', 'Plane', [['depth', 'Along the beam'], ['across', 'Across the beam']], o.plane, v => { o.plane = v; draw(); }));
-        if (o.plane === 'across') kids.push(number('beams-iso-d', 'Depth of the plane', o.d, 'cm', { min: 0, max: zmax, step: 0.5 }, set('d')));
-        kids.push(ssdBox());
+    // ---------- the dock: made once, then only its values change, so the focus, a message under a box and an open group stay ----------
+    const groupsOf = {};
+    for (const x of BL.beams.list()) (groupsOf[V.family(x)] = groupsOf[V.family(x)] || []).push(x);
+    const fams = FAMILIES.filter(f => groupsOf[f[0]]), famSegs = {};
+    const kindSel = ux.select({ id: 'beams-kind', label: 'Kind of beam', items: fams.map(f => [f[0], f[1]]), value: V.family(M()), onChange: v => { if (groupsOf[v] && V.family(M()) !== v) pickModel(groupsOf[v][0].id); } });      // the first beam of that kind is drawn at once
+    const models = h('div', { class: 'beams-models', id: 'beams-models' }, kindSel, fams.map(f => (famSegs[f[0]] = ux.seg({ id: 'beams-fam-' + f[0], label: f[0] === 'electron' || f[0] === 'cobalt' ? 'Beam' : 'Energy and machine', items: groupsOf[f[0]].map(x => [x.id, shortName(x)]), value: null, size: 'small', buttonId: v => 'beams-m-' + v, onChange: v => pickModel(v) }))));
+    function showFamily(k) { for (const f of fams) famSegs[f[0]].hidden = f[0] !== k; }
+    const cmpItems = id => [['', 'No comparison']].concat(fams.map(f => ({ group: f[1], items: groupsOf[f[0]].filter(x => x.id !== id).map(x => [x.id, x.name]) })));
+    const cmpSel = ux.select({ id: 'beams-cmp', label: 'Compare with', items: cmpItems(st.id), value: st.cmp, onChange: v => { st.cmp = v; draw(); } });
+    const field = h('div', { class: 'beams-field' }), fieldHint = h('p', { class: 'ui-hint', id: 'beams-field-hint' });
+    wb.rail.appendChild(ux.group('Model', [models, cmpSel], { id: 'beams-group-model', collapsible: true }));
+    wb.rail.appendChild(ux.group('What is drawn', [field, fieldHint], { id: 'beams-group-drawn', collapsible: true }));
+    // the models are named after machines (and the "Matched to" line names them): the statement stands at the foot of the dock
+    wb.notice(ux.notice({ id: 'beams-notice', textId: 'beams-notice-text' }));
+    let dockModel = null, fieldKey = '', ctl = {};
+    function drawDock() {
+      const m = M(), cm = CM(), el = m.kind === 'electron', sizes = V.fieldSizes(m), o = st.iso;
+      if (m.id !== dockModel) {
+        dockModel = m.id;
+        for (const f of fams) famSegs[f[0]].set(groupsOf[f[0]].some(x => x.id === m.id) ? m.id : null);
+        kindSel.set(V.family(m)); showFamily(V.family(m)); cmpSel.setItems(cmpItems(m.id));
       }
-      railCurves.appendChild(ux.group(TABS.find(t => t[0] === st.tab)[1], kids, { hint: st.tab === 'iso' ? 'The comparison model is not drawn in the isodose picture.' : many }));
+      cmpSel.set(st.cmp);
+      const key = st.tab + '|' + m.id;
+      if (key !== fieldKey) {
+        fieldKey = key; ctl = {}; BL.clear(field);
+        const put = (k, c) => { ctl[k] = c; field.appendChild(c); return c; };
+        const chips = (k, label) => put('fs', several('beams-fs', label, sizes.map(s => [s, String(s)]), st[k], (list, v) => { me.clicked = v; if (v === undefined) { st[k] = list.slice(); me.had = null; } else toggle(st[k], v); if (k === 'pfs') fitProf(st.pfs, st.pd); draw(); }));
+        const ssd = () => put('ssd', number('beams-ssd', 'SSD', ssdOf(m), 'cm', { min: 50, max: 250, step: 1 }, v => { st.ssd = v === null || v === m.ssd0 ? null : v; draw(); }));
+        if (st.tab === 'pdd') { chips('fs', 'Square field at the surface, side (cm)'); ssd(); }
+        else if (st.tab === 'tpr') chips('fs', 'Square field at the point of measurement, side (cm)');
+        else if (st.tab === 'prof') {
+          chips('pfs', 'Square field at the isocentre distance, side (cm)');
+          put('pd', several('beams-d', 'Depth', V.depthChoices(m).map(c => [c[0], c[0] === 'm' ? 'Maximum' : c[1], fmt.sig(c[2], 3) + ' cm']), st.pd, (list, v) => { if (v === undefined) st.pd = list.slice(); else toggle(st.pd, v); fitProf(st.pd, st.pfs); draw(); }));
+          if (V.hasAxis(m)) put('axis', pick('beams-axis', 'Direction', [['x', 'Across (x)'], ['y', 'Along (y)'], ['both', 'Both']], st.axis, v => { st.axis = v; draw(); }));
+          ssd();
+        } else if (st.tab === 'of') { if (!el) put('q', several('beams-q', 'Factors', QTY.map(q => [q[0], q[1], q[2].replace(/<[^>]+>/g, '')]), st.q, (list, v) => { if (v === undefined) st.q = list.slice(); else toggle(st.q, v); draw(); })); }
+        else {
+          const lim = Math.max(...sizes), set = k => v => { if (v !== null) o[k] = v; draw(); };
+          ctl.fx = number('beams-iso-fx', 'Field width, x', o.fx, 'cm', { min: 1, max: lim, step: 1 }, set('fx')); ctl.fy = number('beams-iso-fy', 'Field length, y', o.fy, 'cm', { min: 1, max: lim, step: 1 }, set('fy'));
+          field.appendChild(h('div', { class: 'ui-pair' }, ctl.fx, ctl.fy));
+          put('plane', pick('beams-iso-plane', 'Plane', [['depth', 'Along the beam'], ['across', 'Across the beam']], o.plane, v => { o.plane = v; draw(); }));
+          put('d', number('beams-iso-d', 'Depth of the plane', o.d, 'cm', { min: 0, max: V.maxDepth(m), step: 0.5 }, set('d')));
+          ssd();
+        }
+      }
+      const val0 = { fs: st.tab === 'prof' ? st.pfs : st.fs, ssd: ssdOf(m), pd: st.pd, axis: st.axis, q: st.q, fx: o.fx, fy: o.fy, plane: o.plane, d: o.d };
+      for (const k of Object.keys(ctl)) if (JSON.stringify(ctl[k].value) !== JSON.stringify(val0[k])) ctl[k].set(val0[k]);
+      if (ctl.d) ctl.d.hidden = o.plane !== 'across';
+      const cap = capProf(), many = cm ? 'With a comparison the chart holds two curves for each model: a third takes the place of the one chosen first.' : 'The chart holds up to four curves: a fifth takes the place of the one chosen first.', noTpr = st.tab === 'tpr' && el && (!cm || cm.kind === 'electron');
+      if (st.tab === 'tpr') ctl.fs.hidden = noTpr;
+      fieldHint.textContent = st.tab === 'iso' ? 'The comparison model is not drawn in the isodose picture.'
+        : st.tab === 'prof' ? 'Up to ' + cap + (cap === 1 ? ' curve' : ' curves') + ' for each model: several depths at one field size, or several field sizes at one depth.'
+        : noTpr ? 'Tissue-phantom ratios are not defined for the electron models.' : el && st.tab === 'of' ? 'An electron beam has one output factor, so there is nothing to choose here.' : many;
     }
 
-    // ---------- the main chart, the read-out and the export ----------
-    // the status region hears the headline numbers after a change, never on the first draw (it waits 500 ms, so a drag is said once)
-    let said0 = false; const heard = t => { if (!said0) { said0 = true; return; } try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(t); } catch (e) { /* ignore */ } };
+    // ---------- the main chart, the read-out and what "More" copies ----------
+    function statusText() {
+      const m = M(), cm = CM(), ssd = st.tab === 'tpr' || st.tab === 'of' || (cm && ssdOf(m) !== ssdOf(cm)) ? '' : ' · SSD ' + fmt.sig(ssdOf(m), 4) + ' cm';
+      return (cm ? shortName(m) + ' (solid) and ' + shortName(cm) + ' (dashed)' : shortName(m)) + ssd;
+    }
     function drawMain() {
       const m = M(), cm = CM(), el = m.kind === 'electron', sizes = V.fieldSizes(m);
-      BL.clear(tabsBox); BL.clear(readBox); BL.clear(expRow);
-      tabsBox.appendChild(ux.tabs({ id: 'beams-tab', label: 'What to draw', items: TABS, value: st.tab, onChange: v => { st.tab = v; draw(); } }));
-      mainBox.hidden = st.tab === 'iso'; isoBox.hidden = st.tab !== 'iso';
-      if (st.tab === 'iso') { drawIsoTab(); heard('Isodose picture drawn for ' + m.name); return; }
-      const many = cm ? 'With a comparison the chart holds two curves for each model.' : 'The chart holds up to four curves.';
-      const list = mainCurves(), series = list.map(c => ({ name: c.name, color: c.color, dash: c.dash || undefined, pts: c.pts })), one = list.length === 1 ? list[0] : null;
-      let spec, head = [], rows = [], defs = '', xName = 'depth_cm';
+      BL.clear(readBox);
+      readPanel.hidden = st.tab === 'iso';
+      if (st.tab === 'iso') { drawIsoTab(); return; }
+      stageFor('chart'); me.grid = null; wb.status(statusText());
+      // with a comparison, or two directions, the line style tells the two apart; else the kit gives each curve its own
+      const list = mainCurves(), paired = !!cm || (st.tab === 'prof' && axes().length > 1), series = list.map(c => ({ name: c.name, color: c.color, dash: c.dash || (paired ? [] : undefined), pts: c.pts })), one = list.length === 1 ? list[0] : null;
+      let spec, head = [], rows = [], defs = '', xName = 'depth_cm', note = '';
       if (st.tab === 'pdd') {
         const marks = [];
         if (one) { const s = C.depthStats(one.pts); marks.push({ x: s.dmax, label: 'max' }); if (el) { marks.push({ x: s.r50, label: 'R50' }); marks.push({ x: s.rp, label: 'Rp' }); } }
         spec = { x: { label: 'Depth', name: 'depth', unit: 'cm', min: 0 }, y: { label: 'Dose (% of the maximum on the axis)', unit: '%', min: 0 }, series: series, marks: marks, label: 'Depth dose of ' + m.name, file: st.id + '-pdd' };
         head = el ? HEAD_E : HEAD_X; rows = list.map(c => V.depthRow(c.row, c.pts, el));
-        note.textContent = many + ' Percentage depth dose on the axis in water, normalised to its own maximum.' + (st.ssd !== null ? ' SSD set to ' + st.ssd + ' cm for every curve.' : cm && ssdOf(m) !== ssdOf(cm) ? ' Each model is drawn at its own usual SSD.' : '');
+        note = 'Percentage depth dose on the axis in water, normalised to its own maximum.' + (st.ssd !== null ? ' SSD set to ' + st.ssd + ' cm for every curve.' : cm && ssdOf(m) !== ssdOf(cm) ? ' Each model is drawn at its own usual SSD.' : '');
         defs = el ? 'R100 is the depth of maximum; R90, R80 and R50 are the depths beyond it where the dose falls to that percentage; Rp is where the tangent through the steepest part of the fall-off meets the bremsstrahlung tail. Ē0 = 2.33 R50 is the usual estimate of the mean energy at the surface (R50 in cm, Ē0 in MeV).'
           : 'D5, D10 and D20 are percentages of the maximum. PDD20,10 is the ratio of the doses at 20 and 10 cm. TPR20,10 = 1.2661 PDD20,10 − 0.0595 is the usual conversion; it applies to a 10 × 10 cm field at SSD 100 cm, and for any other set-up the number only shows how far the rule drifts.';
       } else if (st.tab === 'tpr') {
         spec = { x: { label: 'Depth', name: 'depth', unit: 'cm', min: 0 }, y: { label: 'TPR (1 at 10 cm deep)', min: 0 }, series: series, label: 'Tissue-phantom ratio of ' + m.name, file: st.id + '-tpr', empty: 'Tissue-phantom ratios are a photon-beam quantity. Electron beams are described by their ranges.' };
         head = ['Curve', 'TPR at 5 cm', 'at 10 cm', 'at 15 cm', 'at 20 cm', 'TPR<sub>20,10</sub>']; rows = list.map(c => [c.row].concat([5, 10, 15, 20].map(d => fix(C.interp(c.pts, d), 3)), [fix(C.interp(c.pts, 20) / C.interp(c.pts, 10), 3)]));
-        note.textContent = el ? 'Tissue-phantom ratios are not defined for the electron models.' : many + ' Detector fixed at the isocentre distance, water added above it; each curve is 1 at 10 cm deep.';
+        note = el ? 'Tissue-phantom ratios are not defined for the electron models.' : 'Detector fixed at the isocentre distance, water added above it; each curve is 1 at 10 cm deep.';
         defs = 'TPR20,10 here is read straight from the curve of that field size. As a beam-quality index it is defined for the 10 × 10 cm field.';
       } else if (st.tab === 'prof') {
         spec = { x: { label: 'Off-axis position', name: 'position', unit: 'cm' }, y: { label: 'Dose (% of the axis at that depth)', unit: '%', min: 0 }, series: series, label: 'Profiles of ' + m.name, file: st.id + '-profiles' };
         const fff = list.some(c => c.m.fff);
         head = HEAD_P.concat(fff ? HEAD_F : []); rows = list.map(c => V.profRow(c.row, c.pts, fff)); xName = 'position_cm';
-        note.textContent = 'Up to ' + capProf() + (capProf() === 1 ? ' curve' : ' curves') + ' for each model: several depths at one field size, or several field sizes at one depth.' + (V.hasAxis(m) ? '' : ' This model has one profile shape for both directions.');
+        note = 'Each profile is a percentage of the dose on the axis at its own depth.' + (V.hasAxis(m) ? '' : ' This model has one profile shape for both directions.');
         defs = DEFS_P + (fff ? DEFS_F : '') + DEFS_END;
       } else {
         let lo = Infinity, hi = -Infinity;
@@ -785,121 +900,211 @@
         spec = { x: { label: 'Side of the square field', name: 'field', unit: 'cm', min: 0 }, y: { label: 'Relative to 10 × 10 cm', min: isFinite(lo) ? Math.floor(lo * 20 - 0.5) / 20 : 0, max: isFinite(hi) ? Math.ceil(hi * 20 + 0.5) / 20 : 1.2 }, series: series, marks: [{ x: 10, label: 'reference field' }], legendAlways: true, label: 'Output factors of ' + m.name, file: st.id + '-output-factors' };
         const at = sizes.filter(s => s >= 3 || el);
         head = ['Factor'].concat(at.map(s => s + ' × ' + s)); rows = list.map(c => [c.row].concat(at.map(s => fix(c.m[c.key](s), 3)))); xName = 'field_side_cm';
-        note.textContent = el ? 'For an electron beam one output factor is used, relative to the 10 × 10 cm field: it is not split into a collimator and a phantom part.' : 'Scp is the dose per monitor unit relative to the 10 × 10 cm field at the same depth and distance; Sc is the part that comes from the treatment head, Sp = Scp ÷ Sc the part that comes from scatter in the water.' + (cm ? ' ' + many : '');
+        note = el ? 'For an electron beam one output factor is used, relative to the 10 × 10 cm field: it is not split into a collimator and a phantom part.' : 'Scp is the dose per monitor unit relative to the 10 × 10 cm field at the same depth and distance; Sc is the part that comes from the treatment head, Sp = Scp ÷ Sc the part that comes from scatter in the water.';
       }
+      // the guess that was locked in, as a diamond, while the beam and the set-up it was made for are drawn
+      const G = me.guess;
+      if (G && st.tab === 'pdd' && G.id === st.id && st.ssd === null && st.fs.indexOf(10) >= 0 && ux.predictMark) { const s = ux.predictMark(null, { x: G.at[0], y: G.at[1] }); if (s) series.push(Object.assign(s, { color: '--screen-ink', markerSize: P(6) })); }
       chart.set(spec);
-      if (rows.length) { const t = table('beams-read-table', head, rows); t.table.classList.add('beams-tbl'); readBox.appendChild(t); }
-      if (defs) readBox.appendChild(h('p', { class: 'small dim', style: 'max-width:110ch', text: defs }));
-      { const s1 = one && st.tab === 'pdd' ? C.depthStats(one.pts) : null;
-        heard(s1 ? (el ? 'Depth dose of ' + m.name + ': R50 ' + fix(s1.r50, 2) + ' cm, Rp ' + fix(s1.rp, 2) + ' cm' : 'Depth dose of ' + m.name + ': dmax ' + fix(s1.dmax, 2) + ' cm, D10 ' + fix(s1.d10, 1) + ' per cent')
-          : 'Chart updated: ' + list.length + (list.length === 1 ? ' curve' : ' curves') + ' of ' + m.name); }
-      const text = C.tsv(xName, list.map(c => ({ name: (c.row || c.name) + (st.tab === 'pdd' || st.tab === 'prof' ? ' (%)' : ''), pts: c.pts })));
-      exportRow(text, 'beamline-' + st.id + (st.cmp ? '-' + st.cmp : '') + '-' + st.tab + '.tsv', list.length ? 'the ' + (list.length === 1 ? 'curve' : list.length + ' curves') : '');
-    }
-    function exportRow(text, file, what) {
-      if (me.url) { try { URL.revokeObjectURL(me.url); } catch (e) { /* nothing to free */ } me.url = null; }
-      if (!what) return;
-      try { me.url = URL.createObjectURL(new Blob([text], { type: 'text/tab-separated-values' })); } catch (e) { me.url = null; }
-      me.text = text;
-      // copy and download are in the "More" menu (it opens by keyboard: Enter, or the arrow keys)
-      const url = me.url, moreBtn = ux.button({ id: 'beams-more', icon: 'more', kind: 'quiet', size: 'small', title: 'More', ariaLabel: 'More: copy or download ' + what });
-      expRow.appendChild(moreBtn);
-      const items = [{ id: 'beams-copy', label: 'Copy ' + what + ' as text', sub: 'Tab-separated: paste into a spreadsheet', onSelect: () => BL.copy(text, 'Copied: paste into a spreadsheet') }];
-      if (url) items.push({ id: 'beams-download', label: 'Download ' + what, sub: file, onSelect: () => { try { const a = h('a', { href: url, download: file }); document.body.appendChild(a); a.click(); a.remove(); } catch (e) { BL.toast('The download did not start.'); } } });
-      ux.menu(moreBtn, { id: 'beams-more-menu', label: 'More actions', items: items });
+      traceOn(list.length ? 'main' : '');
+      wb.words(note);
+      if (rows.length) { const t = table('beams-read-table', spec.label + ': the usual numbers', head, rows); t.table.classList.add('beams-tbl'); readBox.appendChild(t); }
+      if (defs) readBox.appendChild(h('p', { class: 'small muted beams-prose', text: defs }));
+      const s1 = one && st.tab === 'pdd' ? C.depthStats(one.pts) : null, tab = st.tab;
+      me.said.main = s1 ? (el ? 'Depth dose of ' + m.name + ': R50 ' + fix(s1.r50, 2) + ' cm, Rp ' + fix(s1.rp, 2) + ' cm' : 'Depth dose of ' + m.name + ': dmax ' + fix(s1.dmax, 2) + ' cm, D10 ' + fix(s1.d10, 1) + ' per cent')
+        : !list.length ? note : 'Chart updated: ' + list.length + (list.length === 1 ? ' curve' : ' curves') + ' of ' + m.name;
+      exportAs(list.length ? 'the ' + (list.length === 1 ? 'curve' : list.length + ' curves') : '', 'beamline-' + st.id + (st.cmp ? '-' + st.cmp : '') + '-' + tab + '.tsv', () => C.tsv(xName, list.map(c => ({ name: (c.row || c.name) + (tab === 'pdd' || tab === 'prof' ? ' (%)' : ''), pts: c.pts }))));
+      drawTiles();
     }
 
-    // ---------- the isodose picture (the stage kit draws it) ----------
+    // ---------- the isodose picture (the stage kit draws it) and the dose along its axis ----------
+    const P = n => ux.px(n);
+    // what the reader points at: a text in the status line; a cross on the picture when the keyboard or a finger placed it
+    function readAt(x, y) {
+      const g = me.grid; if (!g || !(x >= g.x0 - 1e-9 && x <= g.x1 + 1e-9 && y >= g.y0 - 1e-9 && y <= g.y1 + 1e-9)) return '';
+      let v = NaN; try { v = g.at(x, y); } catch (e) { v = NaN; }
+      return 'x ' + fix(x, 1) + ' cm, ' + (g.across ? 'y ' : 'depth ') + fix(y, 1) + ' cm: ' + fix(100 * v / g.norm, 1) + '%, ' + fix(v, 3) + ' cGy/MU';
+    }
+    function probeAt(wp, mark) {
+      const t = readAt(wp[0], wp[1]), had = !!me.probe;
+      probe.textContent = t || PROBE0;
+      me.probe = mark && t ? [wp[0], wp[1]] : null;
+      if (me.iso && (had || me.probe)) me.iso.redraw();
+      return t;
+    }
+    function probeKey(ev) {
+      const g = me.grid; if (!g || ev.ctrlKey || ev.metaKey || ev.altKey) return false;
+      if (ev.key === 'Escape') { if (!me.probe) return false; probeAt([NaN, NaN]); return true; }
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+      if (!d) return false;
+      const k = ev.shiftKey ? 2.5 : 0.5, p = me.probe || [0, g.across ? 0 : Math.min(10, g.y1)], keep = (v, a, b) => Math.max(a, Math.min(b, v));
+      probeAt(me.probe ? [keep(p[0] + k * d[0], g.x0, g.x1), keep(p[1] + k * d[1], g.y0, g.y1)] : p, true);
+      clearTimeout(me.sayT); me.sayT = setTimeout(() => { if (live === me && me.probe) ux.announce(probe.textContent); }, 500);
+      return true;
+    }
+    // the room round the picture. Its two titles stand above it, or beside it where its height is what limits it (then the picture
+    // is taller); the name of the x axis closes the row of its numbers
+    const upName = g => (g && g.across ? 'y' : 'Depth') + ' (cm)';
+    function isoPad() {
+      const g = me.grid, s = me.iso, b = P(13) + 14, up = { l: P(34) + 10, r: P(58), t: P(24), b: b, side: false };
+      if (!g || !s || !(s.w > 0)) return up;
+      const w = t => s.textWidth(t, { size: 12 }), side = { l: up.l + w(upName(g)), r: Math.max(up.r, w('Dose (%)') + 18), t: P(8), b: b, side: true };
+      return (s.h - side.t - b) * (g.x1 - g.x0) / (g.y1 - g.y0) <= s.w - side.l - side.r ? side : up;
+    }
     function isoStage() {
       if (me.iso) return me.iso;
-      me.iso = ux.stage(isoCan, { world: { x0: -10, x1: 10, y0: 0, y1: 30 }, pad: { l: 46, r: 64, t: 30, b: 40 }, zoom: true, minH: 240, maxH: 680,
-        height: cw => { const g = me.grid; if (!g) return 320; return (cw - 110) * (g.y1 - g.y0) / (g.x1 - g.x0) + 70; },
-        draw: (c, s) => paintIso(c, s),
-        onPointer: (kind, wp) => { if (kind === 'hover') probeAt(wp); else if (kind === 'leave') probe.textContent = PROBE0; return false; } });
+      me.iso = ux.stage(isoCan, { label: 'Isodose picture', keys: 'Arrow keys move the reading point, with Shift in larger steps. Plus and minus zoom.', world: { x0: -10, x1: 10, y0: 0, y1: 30 },
+        pad: { get l() { return isoPad().l; }, get r() { return isoPad().r; }, get t() { return isoPad().t; }, get b() { return isoPad().b; } }, zoom: true, minH: 200, maxH: 1200, height: () => 1200,
+        draw: (c, s) => paintIso(c, s), describe: () => isoWords(), onKey: probeKey,
+        onPointer: (kind, wp, ev) => {
+          const touch = ev && ev.pointerType && ev.pointerType !== 'mouse';
+          if (kind === 'hover' && !touch) probeAt(wp); else if (kind === 'down' && touch) probeAt(wp, true); else if (kind === 'leave' && !touch) probeAt([NaN, NaN]);
+          return false;
+        } });
       me.stages.push(me.iso);
+      me.isoTools = me.iso.tools('beams-iso');
+      for (const b of me.isoTools) endEl.insertBefore(b, moreBtn);
+      me.offKeys = ux.keys && ux.keys.describe ? ux.keys.describe({ id: 'beams-iso-keys', keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], label: 'Move the reading point on the isodose picture (with Shift, in larger steps); Escape takes it away', where: 'Beam models' }) : null;
       return me.iso;
+    }
+    function isoWords() {
+      const g = me.grid, m = M(); if (!g) return '';
+      return 'Isodose lines of the ' + m.name + ' model, ' + st.iso.fx + ' by ' + st.iso.fy + ' cm field, ' + (g.across ? 'across the beam at ' + fmt.sig(g.d, 3) + ' cm deep.' : 'along the beam, which enters from the top.') + (me.probe ? ' Reading point: ' + probe.textContent + '.' : '');
     }
     function drawIsoTab() {
       const m = M(), o = st.iso, el = m.kind === 'electron', lim = Math.max(...V.fieldSizes(m)), zmax = V.maxDepth(m);
       o.fx = Math.max(1, Math.min(lim, +o.fx || 10)); o.fy = Math.max(1, Math.min(lim, +o.fy || 10)); o.d = Math.max(0, Math.min(zmax, isFinite(+o.d) ? +o.d : 10));
-      const g = me.grid = tryGrid(m, o);
-      BL.clear(isoSide);
-      note.textContent = 'Computed from the model’s dose per monitor unit on a ' + (g ? g.nx + ' × ' + g.ny : '') + ' grid; lines are joined by straight-line interpolation. Hold Ctrl (or Cmd) and use the wheel, or pinch, to zoom; press 0 to fit.';
-      if (!g) { probe.textContent = 'This model did not return a dose for that field.'; return; }
+      const g = me.grid = tryGrid(m, o), across = o.plane === 'across';
+      stageFor(across ? 'iso-across' : 'iso-depth');
+      wb.status(probe);
       const s = isoStage();
+      for (const b of me.isoTools) b.hidden = !g;
+      if (!g) {
+        probe.textContent = 'This model did not return a dose for that field.'; me.said.main = probe.textContent; wb.words(probe.textContent); exportAs(''); traceOn('');
+        axisChart.set({ x: { label: 'Depth', unit: 'cm' }, y: { label: 'Dose' }, series: [], empty: 'No dose for that field.', label: 'Dose along the axis' });
+        setTiles('none', [], 0); s.redraw(); return;
+      }
       s.setWorld({ x0: g.x0, x1: g.x1, y0: g.y0, y1: g.y1 });
-      probe.textContent = PROBE0;
+      // a zoom belongs to the picture it was made on: another beam, field, plane or extent is shown whole
+      const pic = [m.id, o.fx, o.fy, o.plane, g.x0, g.x1, g.y0, g.y1].join();
+      if (me.pic !== pic) { if (me.pic && s.zoomed()) s.fit(); me.pic = pic; }
+      const held = me.probe && readAt(me.probe[0], me.probe[1]);
+      if (!held) me.probe = null;
+      probe.textContent = held || PROBE0;
+      wb.words((across ? 'Lines at ' + g.levels.join(', ') + '% of the dose on the axis at ' + fmt.sig(g.d, 3) + ' cm deep, seen along the beam.' : 'Lines every 10% of the maximum on the axis' + (el ? '; those at ' + ELECTRON_TAGS.slice(0, -1).join(', ') + ' and ' + ELECTRON_TAGS[ELECTRON_TAGS.length - 1] + '% are named.' : '.') + ' The beam enters from the top; field sizes are defined at the isocentre distance, ' + fmt.sig(m.sad, 4) + ' cm.')
+        + ' Computed from the model’s dose per monitor unit on a ' + g.nx + ' × ' + g.ny + ' grid; lines are joined by straight-line interpolation.');
+      // the row or the column of the same grid through the axis, as a curve
+      const mid = (g.nx - 1) / 2, midY = (g.ny - 1) / 2, pts = [];
+      if (across) for (let i = 0; i < g.nx; i++) pts.push([+(g.x0 + i * g.dx).toFixed(4), g.v[midY * g.nx + i]]);
+      else for (let j = 0; j < g.ny; j++) pts.push([+(g.y0 + j * g.dy).toFixed(4), g.v[j * g.nx + mid]]);
+      axisChart.set({ x: across ? { label: 'Off-axis position x', name: 'x', unit: 'cm', min: g.x0, max: g.x1 } : { label: 'Depth', name: 'depth', unit: 'cm', min: 0 }, y: { label: across ? 'Dose (% of the axis)' : 'Dose (% of the maximum)', name: 'dose', unit: '%', min: 0 },
+        series: [{ name: across ? 'Dose through the axis' : 'Dose on the axis', color: '--ss1', pts: pts }], label: (across ? 'Dose across the field of ' : 'Dose along the axis of ') + m.name, file: st.id + '-isodose-axis' });
+      traceOn(across ? 'across' : 'depth');
+      // the numbers of the axis, in dose per monitor unit
       const opt = { fx: o.fx, fy: o.fy, ssd: ssdOf(m) }, ax = d => { try { return m.dose(0, 0, d, opt); } catch (e) { return NaN; } };
-      const axis = V.depths(m).map(d => [d, ax(d)]), pk = C.dmax(axis), tl = [];
-      tl.push(ux.tile({ id: 'beams-iso-max', label: 'On the axis at the maximum', value: fix(pk.v, 3), unit: 'cGy/MU' }));
-      tl.push(ux.tile({ id: 'beams-iso-dmax', label: 'Depth of that maximum', value: fix(pk.x, 2), unit: 'cm' }));
-      for (const d of (el ? [] : [5, 10, 20])) tl.push(ux.tile({ label: 'On the axis at ' + d + ' cm', value: fix(ax(d), 3), unit: 'cGy/MU' }));
-      if (el) tl.push(ux.tile({ label: 'R50 on the axis', value: fix(C.depthAt(axis, 0.5), 2), unit: 'cm' }));
-      if (g.across) tl.push(ux.tile({ label: '100% in this plane', value: fix(g.norm, 3), unit: 'cGy/MU' }));
-      isoSide.appendChild(h('div', { class: 'legend', text: o.fx + ' × ' + o.fy + ' cm field, SSD ' + ssdOf(m) + ' cm' }));
-      isoSide.appendChild(ux.tiles(tl, { dense: true }));
-      isoSide.appendChild(h('p', { class: 'small muted', text: g.across ? 'Lines at ' + g.levels.join(', ') + '% of the dose on the axis at ' + fmt.sig(g.d, 3) + ' cm deep, seen along the beam.' : 'Lines every 10% of the maximum on the axis, over a dose wash on the same scale (colour bar on the right). The beam enters from the top; field sizes are defined at the isocentre distance, ' + fmt.sig(m.sad, 4) + ' cm.' }));
-      const rowsX = []; const stepX = Math.max(1, Math.round(0.5 / g.dx)), stepY = Math.max(1, Math.round(0.5 / g.dy));
-      const headX = [g.across ? 'y_cm \\ x_cm' : 'depth_cm \\ x_cm']; for (let i = 0; i < g.nx; i += stepX) headX.push(String(+(g.x0 + i * g.dx).toFixed(2)));
-      rowsX.push(headX.join('\t'));
-      for (let j = 0; j < g.ny; j += stepY) { const r = [String(+(g.y0 + j * g.dy).toFixed(2))]; for (let i = 0; i < g.nx; i += stepX) r.push(String(+(g.v[j * g.nx + i] * g.norm / 100).toPrecision(5))); rowsX.push(r.join('\t')); }
-      exportRow(rowsX.join('\n') + '\n', 'beamline-' + st.id + '-isodose-cGy-per-MU.tsv', 'the dose grid, cGy per MU');
-      isoCan.setAttribute('aria-label', 'Isodose lines of the ' + M().name + ' model, ' + st.iso.fx + ' by ' + st.iso.fy + ' cm field, ' + (g.across ? 'across the beam at ' + fmt.sig(g.d, 3) + ' cm deep' : 'along the beam'));
+      const axis = V.depths(m).map(d => [d, ax(d)]), pk = C.dmax(axis), f = o.fx + ' × ' + o.fy + ' cm, SSD ' + ssdOf(m) + ' cm', tl = [];
+      const T = (id, label, value, unit, sub) => tl.push({ id: 'beams-iso-' + id, label: label, value: value, unit: unit, sub: sub });
+      if (el) T('r50', 'R50 on the axis', fix(C.depthAt(axis, 0.5), 2), 'cm', f); else T('d10', 'On the axis at 10 cm', fix(ax(10), 3), 'cGy/MU', f);
+      T('max', 'Maximum on the axis', fix(pk.v, 3), 'cGy/MU', 'dose per monitor unit');
+      T('dmax', 'Depth of maximum', fix(pk.x, 2), 'cm', 'below the surface');
+      if (!el) for (const d of [5, 20]) T('d' + d, 'On the axis at ' + d + ' cm', fix(ax(d), 3), 'cGy/MU', fix(100 * ax(d) / pk.v, 1) + '% of the maximum');
+      if (across) T('plane', '100% in this plane', fix(g.norm, 3), 'cGy/MU', 'on the axis, ' + fmt.sig(g.d, 3) + ' cm deep');
+      setTiles('iso-' + (el ? 'e' : 'p') + (across ? '-across' : ''), tl, 0);
+      exportAs('the dose grid, cGy per MU', 'beamline-' + st.id + '-isodose-cGy-per-MU.tsv', () => gridText(g));
+      me.said.main = 'Isodose picture drawn for ' + m.name + ': ' + (el ? 'R50 on the axis ' + tl[0].value + ' cm' : tl[0].value + ' cGy per MU on the axis at 10 cm');
+      s.redraw();
+    }
+    function gridText(g) {
+      const rows = [], stepX = Math.max(1, Math.round(0.5 / g.dx)), stepY = Math.max(1, Math.round(0.5 / g.dy)), head = [g.across ? 'y_cm \\ x_cm' : 'depth_cm \\ x_cm'];
+      for (let i = 0; i < g.nx; i += stepX) head.push(String(+(g.x0 + i * g.dx).toFixed(2)));
+      rows.push(head.join('\t'));
+      for (let j = 0; j < g.ny; j += stepY) { const r = [String(+(g.y0 + j * g.dy).toFixed(2))]; for (let i = 0; i < g.nx; i += stepX) r.push(String(+(g.v[j * g.nx + i] * g.norm / 100).toPrecision(5))); rows.push(r.join('\t')); }
+      return rows.join('\n') + '\n';
     }
     function tryGrid(m, o) { try { const g = V.isoGrid(m, { fx: o.fx, fy: o.fy, ssd: ssdOf(m), plane: o.plane, d: o.d }); return g.norm > 0 ? g : null; } catch (e) { return null; } }
     function paintIso(c, s) {
       const g = me.grid;
-      if (!g || isoBox.hidden) return;
-      const map = ux.colormap('dose'), tl = s.toScreen(g.x0, g.y0), br = s.toScreen(g.x1, g.y1);
-      c.save(); c.beginPath(); c.rect(tl[0], tl[1], br[0] - tl[0], br[1] - tl[1]); c.clip();
+      if (!g || st.tab !== 'iso') return;
+      const map = ux.colormap('dose'), tl = s.toScreen(g.x0, g.y0), br = s.toScreen(g.x1, g.y1), pd = isoPad();
+      // the part of the picture in view: the axes, the colour bar and the labels stay outside it when it is zoomed
+      const L0 = Math.max(tl[0], pd.l), R0 = Math.min(br[0], s.w - pd.r), T0 = Math.max(tl[1], pd.t), B0 = Math.min(br[1], s.h - pd.b);
+      if (!(R0 > L0 && B0 > T0)) return;
+      const inside = (x, y) => x >= L0 && x <= R0 && y >= T0 && y <= B0;
+      c.save(); c.beginPath(); c.rect(L0, T0, R0 - L0, B0 - T0); c.clip();
       s.image(g, map, { min: 0, max: 110, alpha: t => Math.min(0.9, 0.18 + 1.1 * t) });
       s.isolines(g, g.levels, { width: L => (L === 50 ? 2 : 1.4), halo: true });
-      c.restore();
-      c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.strokeRect(Math.round(tl[0]) + 0.5, Math.round(tl[1]) + 0.5, Math.round(br[0] - tl[0]) - 1, Math.round(br[1] - tl[1]) - 1);
       // labels: where each line crosses the axis (along the beam) or the x axis (across it)
       const mid = (g.nx - 1) / 2, midY = (g.ny - 1) / 2;
       let last = -99;
-      for (const L of g.levels) {
-        let px, py, align;
-        if (g.across) { const line = []; for (let i = mid; i < g.nx; i++) line.push([g.x0 + i * g.dx, g.v[midY * g.nx + i]]); const xc = crossFrom(line, 0, L, 1); if (!isFinite(xc)) continue; const p = s.toScreen(xc, 0); px = p[0] - 4; py = p[1] - 8; if (Math.abs(px - last) < 30) continue; last = px; align = 'right'; }
-        else { const line = []; for (let j = 0; j < g.ny; j++) line.push([g.y0 + j * g.dy, g.v[j * g.nx + mid]]); const zc = C.depthAt(line, L, { abs: true }); if (!isFinite(zc) || zc > g.y1 - 0.2) continue; const p = s.toScreen(0, zc); px = p[0] + 6; py = p[1] - 5; if (Math.abs(py - last) < 13) continue; last = py; align = 'left'; }
-        s.text(L + '%', px, py, { size: 11, mono: true, align: align, color: ux.isoColor(L) });
-      }
-      const span = Math.max(g.x1 - g.x0, g.y1 - g.y0), step = span > 60 ? 10 : span > 24 ? 5 : 2;
-      s.axis({ edge: 'bottom', from: g.x0, to: g.x1, at: g.y1, step: step, label: 'x', unit: 'cm' });
-      s.axis({ edge: 'left', from: g.y0, to: g.y1, at: g.x0, step: step });
-      s.text((g.across ? 'y' : 'Depth') + ' (cm)', 8, 18, { size: 11, color: BL.css('--screen-dim'), halo: false });
-      // the colour bar and the scale bar stay in place when the picture is zoomed
-      s.colorBar(map, { x: s.w - 52, y: 44, w: 10, h: Math.max(60, Math.min(170, s.h - 110)), min: 0, max: 110, ticks: [0, 50, 100], label: 'Dose', unit: '%' });
-      s.scaleBar({ x: Math.max(tl[0], 46) + 10, y: Math.min(br[1], s.h - 40) - 12, maxPx: 90 });
-    }
-    function probeAt(wp) {
-      const g = me.grid; if (!g) return;
-      const x = wp[0], y = wp[1];
-      if (x < g.x0 || x > g.x1 || y < g.y0 || y > g.y1) { probe.textContent = PROBE0; return; }
-      let v = NaN; try { v = g.at(x, y); } catch (e) { v = NaN; }
-      probe.textContent = 'x ' + fix(x, 1) + ' cm, ' + (g.across ? 'y ' : 'depth ') + fix(y, 1) + ' cm: ' + fix(100 * v / g.norm, 1) + '%, ' + fix(v, 3) + ' cGy/MU';
-    }
-    me.off = BL.onTheme(() => { if (me.iso) me.iso.redraw(); });
-
-    // ---------- tiles: the model's own numbers at 10 x 10 cm ----------
-    function drawTiles() {
-      const m = M(), q = m.quality || {}, el = m.kind === 'electron', box = wb.tiles, nRows = Array.isArray(m.check) ? m.check.length : 0;
-      BL.clear(box);
-      let s = null; try { s = C.depthStats(V.pdd(m, 10, m.ssd0)); } catch (e) { s = null; }
-      const t = (id, label, value, unit, sub, help) => box.appendChild(ux.tile({ id: 'beams-tile-' + id, label: label, value: value, unit: unit, sub: sub, help: help }));
+      const el = M().kind === 'electron' && !g.across, tag = (L, x, y, align) => {      // a label wholly inside the picture
+        const w = s.textWidth(L + '%', { size: 12, mono: true }), x0 = Math.max(L0 + 3, Math.min(R0 - 3 - w, align === 'right' ? x - w : x));
+        s.text(L + '%', x0, Math.max(T0 + P(11), Math.min(B0 - 4, y)), { size: 12, mono: true, color: ux.isoColor(L) });
+      };
+      // an electron beam's lines lie close together: three of them are named at the side, each at the end of its own short line
       if (el) {
-        t('r50', 'R50, 10 × 10 cm', s ? fix(s.r50, 2) : null, 'cm', isFinite(q.R50) ? 'stated ' + fix(q.R50, 2) + ' cm' : '');
-        t('rp', 'Practical range', s ? fix(s.rp, 2) : null, 'cm', isFinite(q.Rp) ? 'stated ' + fix(q.Rp, 2) + ' cm' : '');
+        const at = Math.round(mid + 0.3 * st.iso.fx / g.dx), found = [];
+        for (const L of ELECTRON_TAGS) { const line = []; for (let j = 0; j < g.ny; j++) line.push([g.y0 + j * g.dy, g.v[j * g.nx + at]]); const z = C.depthAt(line, L, { abs: true }); if (!isFinite(z)) continue; const p = s.toScreen(g.x0 + at * g.dx, z); if (inside(p[0], p[1])) found.push({ L: L, x: p[0], y: p[1] }); }
+        const wide = s.textWidth('90%', { size: 12, mono: true }), x = R0 - 5 - wide, gap = P(16), first = found.length ? Math.max(T0 + P(8), Math.min(B0 - P(8) - gap * (found.length - 1), found.reduce((a, q) => a + q.y, 0) / found.length - gap * (found.length - 1) / 2)) : 0;
+        found.forEach((q, i) => {
+          const y = first + i * gap;
+          for (const w of [[3.5, BL.css('--screen')], [1.3, BL.css('--screen-ink')]]) { c.lineWidth = w[0]; c.strokeStyle = c.fillStyle = w[1]; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(x - 4, y); c.stroke(); c.beginPath(); c.arc(q.x, q.y, w[0] > 2 ? 3.5 : 2.2, 0, 2 * Math.PI); c.fill(); }
+          tag(q.L, x, y + P(4), 'left');
+        });
+      }
+      for (const L of el ? [] : g.levels) {
+        let px, py, align;
+        if (g.across) { const line = []; for (let i = mid; i < g.nx; i++) line.push([g.x0 + i * g.dx, g.v[midY * g.nx + i]]); const xc = crossFrom(line, 0, L, 1); if (!isFinite(xc)) continue; const p = s.toScreen(xc, 0); if (!inside(p[0], p[1])) continue; px = p[0] - 4; py = p[1] - 8; if (Math.abs(px - last) < P(34)) continue; align = 'right'; }
+        else { const line = []; for (let j = 0; j < g.ny; j++) line.push([g.y0 + j * g.dy, g.v[j * g.nx + mid]]); const zc = C.depthAt(line, L, { abs: true }); if (!isFinite(zc) || zc > g.y1 - 0.2) continue; const p = s.toScreen(0, zc); if (!inside(p[0], p[1])) continue; px = p[0] + 6; py = p[1] - 5; if (Math.abs(py - last) < P(14)) continue; align = 'left'; }
+        if (py - P(10) < T0) py += P(17);                      // no room above the line: the label goes below it
+        last = g.across ? px : py;
+        tag(L, px, py, align);
+      }
+      // the axes give the scale; the bar is drawn only where it and its lettering stand clear
+      if (R0 - L0 >= P(180) && B0 - T0 >= P(100)) s.scaleBar({ x: L0 + 10, y: B0 - 12, maxPx: Math.min(90, (R0 - L0) / 3) });
+      if (me.probe) {
+        const q = s.toScreen(me.probe[0], me.probe[1]);
+        for (const w of [[4, BL.css('--screen')], [1.5, BL.css('--screen-datum')]]) {
+          c.lineWidth = w[0]; c.strokeStyle = w[1]; c.beginPath();
+          for (const a of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { c.moveTo(q[0] + 5 * a[0], q[1] + 5 * a[1]); c.lineTo(q[0] + 14 * a[0], q[1] + 14 * a[1]); }
+          c.moveTo(q[0] + 5, q[1]); c.arc(q[0], q[1], 5, 0, 2 * Math.PI); c.stroke();
+        }
+      }
+      c.restore();
+      c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.strokeRect(Math.round(L0) + 0.5, Math.round(T0) + 0.5, Math.round(R0 - L0) - 1, Math.round(B0 - T0) - 1);
+      const a = s.toWorld(L0, T0), b = s.toWorld(R0, B0), stepFor = (span, px, room) => { for (const q of [0.5, 1, 2, 5, 10, 20]) if (px * q / span >= room) return q; return 20; };
+      s.axis({ edge: 'bottom', from: a[0], to: b[0], step: stepFor(b[0] - a[0], R0 - L0, P(30)), world: v => [s.toScreen(v, 0)[0], B0] });
+      s.text('x (cm)', R0 + P(16), B0 + 9, { size: 12, baseline: 'top', color: BL.css('--screen-dim'), halo: false });
+      s.axis({ edge: 'left', from: a[1], to: b[1], step: stepFor(b[1] - a[1], B0 - T0, P(26)), world: v => [L0, s.toScreen(0, v)[1]] });
+      const dim = { size: 12, color: BL.css('--screen-dim'), halo: false }, ty = pd.side ? T0 + P(10) : T0 - P(10), by = T0 + P(pd.side ? 22 : 8);
+      s.text(upName(g), pd.side ? L0 - P(34) : Math.max(6, L0 - P(34)), ty, Object.assign({ align: pd.side ? 'right' : 'left' }, dim));
+      s.colorBar(map, { x: Math.round(R0 + 14), y: by, w: 10, h: Math.max(40, Math.min(170, B0 - by - P(8))), min: 0, max: 110, ticks: [0, 50, 100] });
+      s.text('Dose (%)', Math.min(R0 + 12, s.w - s.textWidth('Dose (%)', { size: 12 }) - 4), ty, dim);
+    }
+
+    // ---------- tiles: made once for each kind, then only their values change ----------
+    let tileKind = '', tileEls = {};
+    function setTiles(kind, list, lead) {
+      if (kind !== tileKind) { tileKind = kind; tileEls = {}; wb.strip.set(list.map(t => (tileEls[t.id] = ux.tile(t))), { lead: lead }); return; }
+      for (const t of list) tileEls[t.id].update({ value: t.value, unit: t.unit, sub: t.sub, state: t.state || '', stateLabel: t.stateLabel || '' });
+    }
+    // the model's own numbers at 10 x 10 cm; the one the prediction asks for stands second, so that the largest number is not its answer
+    function drawTiles() {
+      const m = M(), q = m.quality || {}, el = m.kind === 'electron', nRows = Array.isArray(m.check) ? m.check.length : 0, list = [], ssd = 'SSD ' + fmt.sig(m.ssd0, 4) + ' cm';
+      let s = null; try { s = C.depthStats(V.pdd(m, 10, m.ssd0)); } catch (e) { s = null; }
+      const t = (id, label, value, unit, sub) => list.push({ id: 'beams-tile-' + id, label: label, value: value, unit: unit, sub: sub });
+      if (el) {
+        t('rp', 'Practical range', s ? fix(s.rp, 2) : null, 'cm', isFinite(q.Rp) ? 'stated ' + fix(q.Rp, 2) + ' cm' : ssd);
+        t('r50', 'R50, 10 × 10 cm', s ? fix(s.r50, 2) : null, 'cm', ssd + (isFinite(q.R50) ? '; stated ' + fix(q.R50, 2) + ' cm' : ''));
         t('e0', 'Mean energy at the surface', s ? fix(2.33 * s.r50, 1) : null, 'MeV', 'Ē0 = 2.33 R50');
-        t('dmax', 'Depth of maximum', s ? fix(s.dmax, 2) : null, 'cm');
+        t('dmax', 'Depth of maximum', s ? fix(s.dmax, 2) : null, 'cm', '10 × 10 cm, ' + ssd);
       } else {
-        t('dmax', 'Depth of maximum, 10 × 10', s ? fix(s.dmax, 2) : null, 'cm', 'SSD ' + fmt.sig(m.ssd0, 4) + ' cm');
-        t('d10', 'Dose at 10 cm', s ? fix(s.d10, 1) : null, '%', isFinite(q.dd10x) ? 'stated %dd(10)x ' + fix(q.dd10x, 1) + '%' : '');
-        t('tpr', 'TPR 20,10', isFinite(q.tpr2010) ? fix(q.tpr2010, 3) : null, '', 'as stated by the model', 'The beam-quality index the model states. The validation panel compares it with the model’s own curves.');
+        t('dmax', 'Depth of maximum', s ? fix(s.dmax, 2) : null, 'cm', '10 × 10, ' + ssd);
+        t('d10', 'Dose at 10 cm', s ? fix(s.d10, 1) : null, '%', '10 × 10 cm, ' + ssd + (isFinite(q.dd10x) ? '; stated %dd(10)x ' + fix(q.dd10x, 1) + '%' : ', of the maximum'));
+        t('tpr', 'TPR 20,10', isFinite(q.tpr2010) ? fix(q.tpr2010, 3) : null, '', 'as stated by the model');
         t('ssd', 'Usual SSD', fmt.sig(m.ssd0, 4), 'cm', 'source to axis ' + fmt.sig(m.sad, 4) + ' cm');
       }
-      box.appendChild(ux.tile({ id: 'beams-tile-check', label: 'Validation rows', value: String(nRows), sub: nRows ? 'published values it is checked against' : 'a stand-in with typical values', state: nRows ? 'good' : 'warn', stateLabel: nRows ? 'Checked' : 'None' }));
+      list.push({ id: 'beams-tile-check', label: 'Validation rows', value: String(nRows), sub: nRows ? 'published values' : 'typical values only', state: nRows ? '' : 'warn', stateLabel: nRows ? '' : 'None' });
+      setTiles(el ? 'e' : 'p', list, 0);
     }
 
     // ---------- model summary, validation ----------
@@ -907,7 +1112,7 @@
       const m = M(), q = m.quality || {}, cal = m.cal || {}, el = m.kind === 'electron', fam = V.family(m), nRows = Array.isArray(m.check) ? m.check.length : 0;
       BL.clear(sum);
       sum.appendChild(h('div', null, h('div', { class: 'legend', text: 'Model' }), h('h3', { id: 'beams-name', text: m.name })));
-      sum.appendChild(h('div', { class: 'row', style: 'gap:6px' }, ux.badge(el ? 'Electrons' : 'Photons', 'accent'), m.fff ? ux.badge('No flattening filter', '') : null, m.B ? ux.badge(fmt.sig(m.B, 3) + ' T', '') : null,
+      sum.appendChild(h('div', { class: 'row' }, ux.badge(el ? 'Electrons' : 'Photons', 'accent'), m.fff ? ux.badge('No flattening filter', '') : null, m.B ? ux.badge(fmt.sig(m.B, 3) + ' T', '') : null,
         nRows ? ux.badge(nRows + (nRows === 1 ? ' validation row' : ' validation rows'), 'good') : ux.badge('No validation rows', 'warn')));
       const kv = [['Machine', m.machine || 'Generic machine'], ['Nominal energy', fam === 'cobalt' ? fmt.sig(m.nominal, 3) + ' MeV mean photon energy' : fmt.sig(m.nominal, 3) + (el ? ' MeV' : ' MV')],
         ['Source to axis distance', fmt.sig(m.sad, 4) + ' cm'], ['Usual SSD', fmt.sig(m.ssd0, 4) + ' cm'], ['Magnetic field', m.B ? fmt.sig(m.B, 3) + ' T' : 'none']];
@@ -920,8 +1125,8 @@
       sum.appendChild(h('div', null, h('div', { class: 'legend', text: 'Calibration' }), h('p', { class: 'small', id: 'beams-cal', text: isFinite(cal.depth) ? '1 MU gives 1 cGy on the axis at ' + fmt.sig(cal.depth, 3) + ' cm deep in water, SSD ' + fmt.sig(cal.ssd, 4) + ' cm, ' + cal.fs + ' × ' + cal.fs + ' cm field. The model returns ' + fix(at, 3) + ' cGy/MU there.' : 'This model does not state its calibration condition.' })));
       sum.appendChild(h('div', null, h('div', { class: 'legend', text: 'Matched to' }), h('p', { class: 'small', id: 'beams-matched', text: m.matched || 'This model does not say what it is matched to. Treat it as a stand-in with typical values.' })));
       const refs = (m.refs || []).map(k => { const key = Array.isArray(k) ? k[0] : k, where = Array.isArray(k) ? k[1] : '', r = BL.REFS[key]; return h('li', null, r && r.cite ? r.cite + (where ? ' (' + where + ')' : '') : 'The reference “' + key + '” is not in this build’s reading list.'); });
-      sum.appendChild(h('div', null, h('div', { class: 'legend', text: 'References' }), refs.length ? h('ul', { class: 'beams-refs', id: 'beams-refs' }, refs) : h('p', { class: 'small dim', id: 'beams-refs', text: 'No references are listed for this model.' })));
-      if (m.spectrum && BL.SPECTRA && BL.SPECTRA[m.spectrum]) sum.appendChild(h('p', { class: 'small dim', text: 'On the Monte Carlo bench this beam uses the spectrum “' + BL.SPECTRA[m.spectrum].name + '”.' }));
+      sum.appendChild(h('div', null, h('div', { class: 'legend', text: 'References' }), refs.length ? h('ul', { class: 'beams-refs', id: 'beams-refs' }, refs) : h('p', { class: 'small muted', id: 'beams-refs', text: 'No references are listed for this model.' })));
+      if (m.spectrum && BL.SPECTRA && BL.SPECTRA[m.spectrum]) sum.appendChild(h('p', { class: 'small muted', text: 'On the Monte Carlo bench this beam uses the spectrum “' + BL.SPECTRA[m.spectrum].name + '”.' }));
     }
     function citeText(key) { const r = key && BL.REFS[key]; return r && r.cite ? r.cite : (key ? String(key) : 'No source given'); }
     function drawCheck() {
@@ -933,11 +1138,11 @@
           let mod = NaN; try { mod = typeof r.model === 'function' ? +r.model(m) : +r.model; } catch (e) { mod = NaN; }
           const pub = typeof r.published === 'number' ? r.published : parseFloat(r.published), ok = isFinite(pub) && isFinite(mod), diff = mod - pub, rel = ok && pub !== 0 ? 100 * diff / Math.abs(pub) : NaN;
           if (isFinite(rel) && Math.abs(rel) > worst) worst = Math.abs(rel);
-          const src = h('div', null, citeText(r.cite), r.read === false ? h('div', null, ux.badge('Source not read: typical value', 'warn')) : r.read && r.read !== true ? h('div', { class: 'dim', text: String(r.read) }) : null);
+          const src = h('div', null, citeText(r.cite), r.read === false ? h('div', null, ux.badge('Source not read: typical value', 'warn')) : r.read && r.read !== true ? h('div', { class: 'muted', text: String(r.read) }) : null);
           return [String(r.what || ''), String(r.conditions || ''), isFinite(pub) ? withUnit(fmt.sig(pub, 4), r.unit) : String(r.published === undefined ? '–' : r.published), withUnit(isFinite(mod) ? fmt.sig(mod, 4) : '–', r.unit),
             ok ? withUnit(sign(diff, Math.abs(diff) >= 1 ? 2 : 3), r.unit === '%' ? ' points' : r.unit) : '–', isFinite(rel) ? sign(rel, 1) + '%' : '–', src];
         });
-        val.appendChild(table('beams-check-table', ['Quantity', 'Conditions', 'Published', 'Model', 'Difference', 'Relative', 'Source'], body, [1, 6]));
+        val.appendChild(table('beams-check-table', 'Published values against the model', ['Quantity', 'Conditions', 'Published', 'Model', 'Difference', 'Relative', 'Source'], body, [1, 6]));
         val.appendChild(h('p', { class: 'small muted', id: 'beams-check-worst', text: rows.length + (rows.length === 1 ? ' row' : ' rows') + '. Largest relative difference: ' + fix(worst, 1) + '%. Difference is model minus published; where the unit is a percentage it is in percentage points.' }));
       } else val.appendChild(ux.callout('warn', h('p', { id: 'beams-check-none', text: 'This model carries no validation rows in this build. Its curves are smooth stand-ins with typical values: use them to learn the shapes, not as reference data.' })));
       // what the model states against what its own curves give, worked out now
@@ -952,18 +1157,19 @@
         }
       } catch (e) { /* a model that fails here simply has no rows */ }
       if (own.length) {
-        val.appendChild(h('div', { class: 'legend', style: 'margin-top:6px', text: 'Stated in the model against its own curves' }));
-        val.appendChild(table('beams-own-table', ['Quantity', 'Stated', 'From the curves', 'Difference'], own.map(r => [h('span', { html: r[0] }), fix(r[1], r[3]), fix(r[2], r[3]), sign(r[2] - r[1], r[3])]), [0]));
-        val.appendChild(h('p', { class: 'small dim', style: 'max-width:110ch', text: el ? 'Worked out now from the 10 × 10 cm depth dose at the usual SSD.' : 'Worked out now from the 10 × 10 cm curves. The conversion from PDD to TPR is defined at SSD 100 cm, and %dd(10)x leaves out electron contamination, so small differences at 10 MV and above, and for a machine with another SSD, are expected.' }));
+        val.appendChild(h('div', { class: 'legend', text: 'Stated in the model against its own curves' }));
+        val.appendChild(table('beams-own-table', 'Stated values against the model’s own curves', ['Quantity', 'Stated', 'From the curves', 'Difference'], own.map(r => [h('span', { html: r[0] }), fix(r[1], r[3]), fix(r[2], r[3]), sign(r[2] - r[1], r[3])]), [0]));
+        val.appendChild(h('p', { class: 'small muted beams-prose', text: el ? 'Worked out now from the 10 × 10 cm depth dose at the usual SSD.' : 'Worked out now from the 10 × 10 cm curves. The conversion from PDD to TPR is defined at SSD 100 cm, and %dd(10)x leaves out electron contamination, so small differences at 10 MV and above, and for a machine with another SSD, are expected.' }));
       }
     }
 
     // ---------- your own data ----------
     const active = () => ses.curves.find(c => c.id === ses.active) || null;
-    function say(text, bad) { me.msg = text; me.bad = !!bad; }
+    // a message of the import panel: shown there, and said once (a fault at once, the rest with the result of the redraw)
+    function say(text, bad) { me.msg = text; me.bad = !!bad; if (bad) ux.announce(text); else me.saidMsg = text; }
     function addCurve(text, name) {
       const p = C.parseTable(text);
-      if (p.rows.length < 3) { say(String(text || '').trim() ? 'No table of numbers was found: ' + p.lines + ' lines read, ' + p.rows.length + ' with two numbers. Each row needs a depth or position and a dose.' : 'Paste a curve first, or choose a file.', true); drawImport(); return false; }
+      if (p.rows.length < 3) { say(String(text || '').trim() ? 'No table of numbers was found: ' + p.lines + (p.lines === 1 ? ' line' : ' lines') + ' read, ' + p.rows.length + ' with two numbers. Each row needs a depth or position and a dose.' : 'Paste a curve first, or choose a file.', true); drawImport(); return false; }
       let span = 0, neg = false;
       for (const r of p.rows) { if (Math.abs(r[0]) > span) span = Math.abs(r[0]); if (r[0] < 0) neg = true; }
       const d = st.imp, unit = p.unit || (span > 45 ? 'mm' : 'cm'), kind = neg ? 'prof' : d.kind;
@@ -974,12 +1180,12 @@
       const SEP = { tab: 'tabs', semicolon: 'semicolons', comma: 'commas', space: 'spaces' };
       say('Read ' + p.rows.length + ' rows in ' + p.cols + ' columns, separated by ' + SEP[p.sep] + (p.decimal === 'comma' ? ', with decimal commas' : '') + '. ' + (p.skipped ? p.skipped + (p.skipped === 1 ? ' line' : ' lines') + ' without two numbers skipped. ' : '') +
         'Positions taken as ' + unit + (p.unit ? ' (from the heading)' : span > 45 ? ' (values above 45)' : '') + (neg && d.kind !== kind ? '; negative positions, so it is treated as a profile' : '') + '.' + (p.truncated ? ' Only the first 20,000 rows were kept.' : ''), false);
-      draw();
+      draw('own');
       return true;
     }
     V.addCurve = addCurve;
     V.addResult = fromResult;
-    function setImp(key, value) { const c = active(); if (c) c[key] = value; st.imp[key] = value; draw(); }
+    function setImp(key, value) { const c = active(); if (c) c[key] = value; st.imp[key] = value; draw('own'); }
     // An imported curve and the model curve it is compared with, both treated the same way.
     function matchUp(c, m) {
       const data = C.prepare(c.rows, { col: c.col, unit: c.unit, norm: c.norm, at: c.at, centre: c.kind === 'prof' && c.centre });
@@ -992,44 +1198,67 @@
         what: shortName(m) + ', ' + c.fs + ' × ' + c.fs + ' cm, SSD ' + ssd + ' cm' + (c.kind === 'prof' ? ', ' + fmt.sig(c.depth, 3) + ' cm deep' : '') };
     }
     V.matchUp = matchUp;
-    function drawImport() {
-      const m = M(), c = active(), d = c || st.imp, kind = d.kind, prof = kind === 'prof';
-      impMsg.textContent = me.msg || ''; impMsg.className = 'small' + (me.bad ? '' : ' muted'); impMsg.style.cssText = me.bad ? 'color:var(--bad)' : '';
-      BL.clear(impCtl); BL.clear(impOut);
-      // the curves held now
+    function refocus(e) { try { if (e) e.focus({ preventScroll: true }); } catch (err) { /* focus is a nicety */ } }
+    function drawList() {
+      const key = JSON.stringify([ses.active, ses.curves.map(c => [c.id, c.name, c.kind])]);
+      if (key === me.listKey) return;
+      me.listKey = key;
+      const a = document.activeElement, held = !!a && impList.contains(a), was = held ? String(a.id) : '';
+      BL.clear(impList);
+      impList.hidden = !ses.curves.length;
       if (ses.curves.length) {
         const list = h('div', { class: 'beams-list', id: 'beams-imp-list' });
         for (const x of ses.curves) list.appendChild(h('div', { 'aria-current': String(x.id === ses.active) },
-          h('span', { class: 'grow', style: 'min-width:120px;overflow-wrap:anywhere', text: x.name }), h('span', { class: 'small dim', text: (x.kind === 'prof' ? 'profile' : 'depth dose') + ', ' + x.rows.length + ' points' }),
-          x.id === ses.active ? ux.badge('Shown', 'accent') : ux.button({ id: 'beams-imp-sel-' + x.id, label: 'Show', size: 'small', onClick: () => { ses.active = x.id; draw(); } }),
-          ux.button({ id: 'beams-imp-rm-' + x.id, label: 'Remove', size: 'small', kind: 'danger', ariaLabel: 'Remove ' + x.name, onClick: () => { ses.curves = ses.curves.filter(y => y !== x); if (ses.active === x.id) ses.active = ses.curves.length ? ses.curves[ses.curves.length - 1].id : null; say('Removed “' + x.name + '”.', false); draw(); } })));
-        impCtl.appendChild(h('div', { class: 'stack', style: 'gap:6px' }, h('div', { class: 'legend', text: 'Curves held in this page' }), list));
+          h('span', { class: 'beams-list-name', text: x.name }), h('span', { class: 'small muted', text: (x.kind === 'prof' ? 'profile' : 'depth dose') + ', ' + x.rows.length + ' points' }),
+          x.id === ses.active ? ux.badge('Shown', 'accent') : ux.button({ id: 'beams-imp-sel-' + x.id, label: 'Show', size: 'small', ariaLabel: 'Show ' + x.name, onClick: () => { ses.active = x.id; draw('own'); } }),
+          ux.button({ id: 'beams-imp-rm-' + x.id, label: 'Remove', size: 'small', kind: 'danger', ariaLabel: 'Remove ' + x.name, onClick: () => { ses.curves = ses.curves.filter(y => y !== x); if (ses.active === x.id) ses.active = ses.curves.length ? ses.curves[ses.curves.length - 1].id : null; say('Removed “' + x.name + '”.', false); draw('own'); } })));
+        impList.appendChild(h('div', { class: 'beams-part' }, h('div', { class: 'legend', text: 'Curves held in this page' }), list));
       }
-      impCtl.appendChild(h('div', { class: 'row' }, ux.toggle({ id: 'beams-imp-keep', label: 'Keep on this device', check: true, value: !!st.keep, onChange: v => { st.keep = v; say(st.keep ? 'Imported curves are now saved in this browser’s storage on this device, until you remove them or untick the box.' : 'Imported curves are no longer saved: they will be gone when the page is closed or reloaded.', false); draw(); } }),
-        ses.curves.length ? ux.button({ id: 'beams-imp-clear', label: 'Clear my data', icon: 'close', size: 'small', kind: 'danger', title: 'Remove every imported curve from this page' + (st.keep ? ' and from this browser’s storage' : ''), onClick: () => { ses.curves = []; ses.active = null; say('All imported curves removed' + (st.keep ? ', here and from this browser’s storage.' : '.'), false); draw(); } }) : null));
+      // the button that was pressed may be gone: the focus goes to its neighbour in the list, or to the text box
+      if (held) refocus(BL.$(was) || BL.$(was.replace('-sel-', '-rm-')) || (ses.active && BL.$('beams-imp-rm-' + ses.active)) || impText);
+    }
+    // the choices for reading and comparing a curve: made once for each model, then only their values change
+    let K = null, impFor = '';
+    function makeImpCtl(m, d) {
+      const G = st.gam, own = fn => v => { fn(v); draw('own'); }, setNum = k => v => { if (v !== null) setImp(k, v); else draw('own'); }, setG = k => own(v => { if (v !== null) st.gam[k] = v; });
+      K = {}; BL.clear(impCtl);
+      K.keep = ux.toggle({ id: 'beams-imp-keep', label: 'Keep on this device', check: true, value: !!st.keep, onChange: v => { st.keep = v; say(st.keep ? 'Imported curves are now saved in this browser’s storage on this device, until you remove them or untick the box.' : 'Imported curves are no longer saved: they will be gone when the page is closed or reloaded.', false); draw('own'); } });
+      K.clear = ux.button({ id: 'beams-imp-clear', label: 'Clear my data', icon: 'close', size: 'small', kind: 'danger', title: 'Remove every imported curve from this page and from this browser’s storage', onClick: () => { ses.curves = []; ses.active = null; setText(''); say('All imported curves removed' + (st.keep ? ', here and from this browser’s storage.' : '.'), false); draw('own'); refocus(impText); } });
+      impCtl.appendChild(h('div', { class: 'row' }, K.keep, K.clear));
       // how to read the curve
-      const g1 = h('div', { class: 'row', style: 'align-items:flex-end;gap:12px 16px' });
-      g1.appendChild(pick('beams-imp-kind', 'The curve is a', [['pdd', 'Depth dose'], ['prof', 'Profile']], kind, v => { const cc = active(); if (cc) { cc.kind = v; cc.norm = v === 'prof' ? 'at' : 'max'; cc.at = v === 'prof' ? 0 : 10; } st.imp.kind = v; st.imp.norm = v === 'prof' ? 'at' : 'max'; st.imp.at = v === 'prof' ? 0 : 10; draw(); }));
-      g1.appendChild(pick('beams-imp-unit', 'Positions are in', [['cm', 'cm'], ['mm', 'mm']], d.unit, v => setImp('unit', v)));
-      if (c && c.cols > 2) { const items = []; for (let k = 1; k < c.cols; k++) items.push([String(k), 'Column ' + (k + 1)]); g1.appendChild(ux.select({ id: 'beams-imp-col', label: 'Dose is in', items: items, value: String(c.col), onChange: v => { c.col = +v; draw(); } })); }
-      g1.appendChild(pick('beams-imp-norm', 'Normalise', [['max', 'To the maximum'], ['at', prof ? 'At a position' : 'At a depth'], ['none', 'Leave as it is']], d.norm, v => setImp('norm', v)));
-      if (d.norm === 'at') g1.appendChild(number('beams-imp-at', prof ? '100% at position' : '100% at depth', d.at, 'cm', { min: -60, max: 60, step: 0.5 }, v => { if (v !== null) setImp('at', v); else draw(); }));
-      if (prof) g1.appendChild(ux.toggle({ id: 'beams-imp-centre', label: 'Centre it on its own half-height width', check: true, value: !!d.centre, onChange: v => setImp('centre', v) }));
-      impCtl.appendChild(g1);
+      K.kind = pick('beams-imp-kind', 'The curve is a', [['pdd', 'Depth dose'], ['prof', 'Profile']], d.kind, own(v => { const c = active(), f = v === 'prof', to = { kind: v, norm: f ? 'at' : 'max', at: f ? 0 : 10 }; if (c) Object.assign(c, to); Object.assign(st.imp, to); }));
+      K.unit = pick('beams-imp-unit', 'Positions are in', [['cm', 'cm'], ['mm', 'mm']], d.unit, v => setImp('unit', v));
+      K.col = ux.select({ id: 'beams-imp-col', label: 'Dose is in', items: [['1', 'Column 2']], value: '1', onChange: own(v => { const c = active(); if (c) c.col = +v; }) });
+      K.norm = pick('beams-imp-norm', 'Normalise', [['max', 'To the maximum'], ['at', 'At one point'], ['none', 'Leave as it is']], d.norm, v => setImp('norm', v));
+      K.at = number('beams-imp-at', '100% at depth or position', d.at, 'cm', { min: -60, max: 60, step: 0.5 }, setNum('at'));
+      K.centre = ux.toggle({ id: 'beams-imp-centre', label: 'Centre it on its own half-height width', check: true, value: !!d.centre, onChange: v => setImp('centre', v) });
+      impCtl.appendChild(h('div', { class: 'beams-row' }, K.kind, K.unit, K.col, K.norm, K.at, K.centre));
       // what to compare it with
-      const g2 = h('div', { class: 'row', style: 'align-items:flex-end;gap:12px 16px' }), lim = Math.max(...V.fieldSizes(m));
-      g2.appendChild(number('beams-imp-fs', 'Model field, side', d.fs, 'cm', { min: 1, max: lim, step: 1 }, v => { if (v !== null) setImp('fs', v); else draw(); }));
-      g2.appendChild(number('beams-imp-ssd', 'Model SSD', d.ssd !== null && isFinite(d.ssd) ? d.ssd : m.ssd0, 'cm', { min: 50, max: 250, step: 1 }, v => setImp('ssd', v === null || v === m.ssd0 ? null : v)));
-      if (prof) g2.appendChild(number('beams-imp-depth', 'Model depth', d.depth, 'cm', { min: 0, max: V.maxDepth(m), step: 0.5 }, v => { if (v !== null) setImp('depth', v); else draw(); }));
-      if (prof && V.hasAxis(m)) g2.appendChild(pick('beams-imp-axis', 'Direction', [['x', 'Across (x)'], ['y', 'Along (y)']], d.axis === 'y' ? 'y' : 'x', v => setImp('axis', v)));
-      impCtl.appendChild(h('div', { class: 'stack', style: 'gap:6px' }, h('div', { class: 'legend', text: 'Compare with the ' + m.name + ' model at' }), g2));
-      const G = st.gam, g3 = h('div', { class: 'row', style: 'align-items:flex-end;gap:12px 16px' });
-      const setG = k => v => { if (v !== null) G[k] = v; draw(); };
-      g3.appendChild(number('beams-gam-dd', 'Dose criterion', G.dd, '%', { min: 0.1, max: 20, step: 0.5 }, setG('dd')));
-      g3.appendChild(number('beams-gam-dta', 'Distance criterion', G.dta, 'mm', { min: 0, max: 20, step: 0.5 }, setG('dta')));
-      g3.appendChild(pick('beams-gam-mode', 'Dose criterion is a share of', [['global', 'The maximum (global)'], ['local', 'The local dose']], G.local ? 'local' : 'global', v => { G.local = v === 'local'; draw(); }));
-      g3.appendChild(number('beams-gam-cut', 'Leave out below', G.cut, '%', { min: 0, max: 90, step: 5 }, setG('cut')));
-      impCtl.appendChild(h('div', { class: 'stack', style: 'gap:6px' }, h('div', { class: 'legend', text: 'Gamma test' }), g3));
+      K.fs = number('beams-imp-fs', 'Model field, side', d.fs, 'cm', { min: 1, max: Math.max(...V.fieldSizes(m)), step: 1 }, setNum('fs'));
+      K.ssd = number('beams-imp-ssd', 'Model SSD', m.ssd0, 'cm', { min: 50, max: 250, step: 1 }, v => setImp('ssd', v === null || v === m.ssd0 ? null : v));
+      K.depth = number('beams-imp-depth', 'Model depth', d.depth, 'cm', { min: 0, max: V.maxDepth(m), step: 0.5 }, setNum('depth'));
+      K.axis = pick('beams-imp-axis', 'Direction', [['x', 'Across (x)'], ['y', 'Along (y)']], d.axis === 'y' ? 'y' : 'x', v => setImp('axis', v));
+      impCtl.appendChild(h('div', { class: 'beams-part' }, h('div', { class: 'legend', text: 'Compare with the ' + m.name + ' model at' }), h('div', { class: 'beams-row' }, K.fs, K.ssd, K.depth, K.axis)));
+      K.dd = number('beams-gam-dd', 'Dose criterion', G.dd, '%', { min: 0.1, max: 20, step: 0.5 }, setG('dd'));
+      K.dta = number('beams-gam-dta', 'Distance criterion', G.dta, 'mm', { min: 0, max: 20, step: 0.5 }, setG('dta'));
+      K.mode = pick('beams-gam-mode', 'Dose criterion is a share of', [['global', 'The maximum (global)'], ['local', 'The local dose']], G.local ? 'local' : 'global', own(v => { st.gam.local = v === 'local'; }));
+      K.cut = number('beams-gam-cut', 'Leave out below', G.cut, '%', { min: 0, max: 90, step: 5 }, setG('cut'));
+      impCtl.appendChild(h('div', { class: 'beams-part' }, h('div', { class: 'legend', text: 'Gamma test' }), h('div', { class: 'beams-row' }, K.dd, K.dta, K.mode, K.cut)));
+    }
+    let colCount = 0;
+    function drawImpCtl(m, c, d, prof) {
+      const G = st.gam, cols = c ? c.cols : 0;
+      if (impFor !== m.id) { impFor = m.id; colCount = 0; makeImpCtl(m, d); }
+      if (cols > 2 && colCount !== cols) { colCount = cols; const items = []; for (let k = 1; k < cols; k++) items.push([String(k), 'Column ' + (k + 1)]); K.col.setItems(items); }
+      const now = { keep: !!st.keep, kind: d.kind, unit: d.unit, col: String(c ? c.col : 1), norm: d.norm, at: d.at, centre: !!d.centre, fs: d.fs, ssd: d.ssd !== null && isFinite(d.ssd) ? d.ssd : m.ssd0, depth: d.depth, axis: d.axis === 'y' ? 'y' : 'x', dd: G.dd, dta: G.dta, mode: G.local ? 'local' : 'global', cut: G.cut };
+      for (const k of Object.keys(now)) if (JSON.stringify(K[k].value) !== JSON.stringify(now[k])) K[k].set(now[k]);
+      K.clear.hidden = !ses.curves.length; K.col.hidden = !(cols > 2); K.at.hidden = d.norm !== 'at'; K.centre.hidden = !prof; K.depth.hidden = !prof; K.axis.hidden = !(prof && V.hasAxis(m));
+    }
+    function drawImport() {
+      const m = M(), c = active(), d = c || st.imp, prof = d.kind === 'prof', G = st.gam;
+      impMsg.textContent = me.msg || ''; impMsg.hidden = !me.msg; impMsg.className = 'small ' + (me.bad ? 'beams-bad' : 'muted');
+      BL.clear(impOut); me.said.own = '';
+      drawList(); drawImpCtl(m, c, d, prof);
       // results: your curve over the model with the difference beneath, the gamma index, the numbers
       const xl = prof ? 'Off-axis position' : 'Depth', xn = prof ? 'position' : 'depth', unitY = d.norm === 'none' ? 'Dose (as imported)' : prof && d.norm === 'at' ? 'Dose (% of the value at ' + fmt.sig(d.at, 3) + ' cm)' : d.norm === 'at' ? 'Dose (% of the value at ' + fmt.sig(d.at, 3) + ' cm deep)' : 'Dose (% of the maximum)';
       if (!c) {
@@ -1053,28 +1282,39 @@
       const passOk = isFinite(gm.pass) ? gm.pass >= 0.95 : null;
       impOut.appendChild(ux.tiles([
         ux.tile({ id: 'beams-gam-pass', label: 'Gamma pass rate', value: isFinite(gm.pass) ? fix(100 * gm.pass, 1) : null, unit: '%', sub: gm.n + ' points tested', state: passOk === null ? '' : passOk ? 'good' : 'warn', stateLabel: passOk === null ? '' : passOk ? '95% or more' : 'Below 95%' }),
-        ux.tile({ id: 'beams-gam-max', label: 'Largest gamma', value: fix(gm.max, 2) }),
+        ux.tile({ id: 'beams-gam-max', label: 'Largest gamma', value: fix(gm.max, 2), sub: 'a point passes at 1 or less' }),
         ux.tile({ id: 'beams-cmp-max', label: 'Largest difference', value: sign(cmp.max, 2), unit: pu, sub: 'at ' + fix(cmp.at, 2) + ' cm' }),
-        ux.tile({ id: 'beams-cmp-rms', label: 'RMS difference', value: fix(cmp.rms, 2), unit: pu })], { dense: true }));
-      heard('Your curve compared with the model: gamma pass rate ' + (isFinite(gm.pass) ? fix(100 * gm.pass, 1) + ' per cent' : 'not available') + ', largest difference ' + sign(cmp.max, 2) + ' ' + pu + ' at ' + fix(cmp.at, 2) + ' cm');
-      if (u.data.length - u.inside.length > 0) impOut.appendChild(h('p', { class: 'small dim', text: (u.data.length - u.inside.length) + ' of your points lie outside the range the model is drawn over and are not compared.' }));
+        ux.tile({ id: 'beams-cmp-rms', label: 'RMS difference', value: fix(cmp.rms, 2), unit: pu, sub: 'over the points compared' })], { dense: true }));
+      me.said.own = ('Your curve compared with the model: gamma pass rate ' + (isFinite(gm.pass) ? fix(100 * gm.pass, 1) + ' per cent' : 'not available') + ', largest difference ' + sign(cmp.max, 2) + ' ' + pu + ' at ' + fix(cmp.at, 2) + ' cm');
+      if (u.data.length - u.inside.length > 0) impOut.appendChild(h('p', { class: 'small muted', text: (u.data.length - u.inside.length) + ' of your points lie outside the range the model is drawn over and are not compared.' }));
       const el = m.kind === 'electron', fff = !!m.fff, mine = 'Your data: ' + c.name, theirs = 'Model: ' + u.what;
-      impOut.appendChild(prof ? table('beams-imp-table', HEAD_P.concat(fff ? HEAD_F : []), [V.profRow(mine, u.data, fff), V.profRow(theirs, u.model, fff)]) : table('beams-imp-table', el ? HEAD_E : HEAD_X, [V.depthRow(mine, u.data, el), V.depthRow(theirs, u.model, el)]));
-      impOut.appendChild(h('p', { class: 'small dim', style: 'max-width:110ch', text: 'What the comparison assumes: positions in the unit shown above, converted to cm; your curve normalised as chosen, and the model the same way. Difference is your data minus the model at your positions, with the model joined by straight lines. Gamma: for each of your points, the smallest value over the model curve of √[(Δx ÷ distance criterion)² + (ΔD ÷ dose criterion)²]; a point passes at 1 or less. Global: the dose criterion is the stated share of your curve’s maximum; local: of your value at that point. Points below the threshold are left out. The 95% mark is a common teaching threshold, not a protocol’s. The read-out table uses the same definitions as the one above.' }));
+      impOut.appendChild(prof ? table('beams-imp-table', 'Your data and the model', HEAD_P.concat(fff ? HEAD_F : []), [V.profRow(mine, u.data, fff), V.profRow(theirs, u.model, fff)]) : table('beams-imp-table', 'Your data and the model', el ? HEAD_E : HEAD_X, [V.depthRow(mine, u.data, el), V.depthRow(theirs, u.model, el)]));
+      impOut.appendChild(h('p', { class: 'small muted beams-prose', text: 'What the comparison assumes: positions in the unit shown above, converted to cm; your curve normalised as chosen, and the model the same way. Difference is your data minus the model at your positions, with the model joined by straight lines. Gamma: for each of your points, the smallest value over the model curve of √[(Δx ÷ distance criterion)² + (ΔD ÷ dose criterion)²]; a point passes at 1 or less. Global: the dose criterion is the stated share of your curve’s maximum; local: of your value at that point. Points below the threshold are left out. The 95% mark is a common teaching threshold, not a protocol’s. The read-out table uses the same definitions as the one above.' }));
       const tg = BL.REFS.tg218;
-      if (tg && tg.cite) impOut.appendChild(h('p', { class: 'small dim', style: 'max-width:110ch', text: 'On choosing criteria and on local against global normalisation, read: ' + tg.cite }));
+      if (tg && tg.cite) impOut.appendChild(h('p', { class: 'small muted beams-prose', text: 'On choosing criteria and on local against global normalisation, read: ' + tg.cite }));
     }
 
-    function draw() {
-      const fid = document.activeElement && document.activeElement.id;
-      limit(); save();
-      drawRail(); drawMain(); drawTiles(); drawSummary(); drawCheck(); drawImport(); renderPredict();
-      if (me.iso && st.tab === 'iso') me.iso.redraw();
-      if (fid && fid.indexOf('beams-') === 0 && fid !== 'beams-imp-text') { const e = BL.$(fid); if (e && e.focus && document.activeElement !== e) { try { e.focus({ preventScroll: true }); } catch (err) { /* focus is a nicety */ } } }
+    // from: 'own' when the change came from the import panel, so that the panel's own result is the one that is said
+    let drawn = false;
+    // the field sizes that left the chart because it holds only so many curves
+    function madeRoom() {
+      const k = st.tab === 'prof' ? 'pfs' : st.tab === 'pdd' || st.tab === 'tpr' ? 'fs' : '', was = me.had, now = k ? st[k].slice() : [];
+      me.had = { k: k, id: st.id, v: now };
+      const gone = was && k && was.k === k && was.id === st.id ? was.v.filter(f => now.indexOf(f) < 0 && f !== me.clicked) : [];
+      me.clicked = undefined;
+      return gone.length ? ' Taken off to make room: ' + gone.map(f => f + ' × ' + f).join(', ') + ' cm.' : '';
     }
-    V.redraw = draw;
+    function draw(from) {
+      limit(); save();
+      const room = madeRoom();
+      drawDock(); drawMain(); drawSummary(); drawCheck(); drawImport(); renderPredict();
+      const t = from === 'own' ? [me.saidMsg, me.said.own].filter(Boolean).join(' ') : me.said.main + (room ? '.' + room : '');
+      me.saidMsg = '';
+      if (drawn && corrected) ux.announce([corrected, t].filter(Boolean).join(' ')); else if (drawn && t) ux.announceResults(t);
+      drawn = true;
+    }
+    V.redraw = () => draw();
     draw();
-    if (preset && preset.toImport) { try { impDisc.open = true; impDisc.setAttribute('open', ''); impCard.scrollIntoView({ block: 'start' }); impText.focus({ preventScroll: true }); } catch (e) { /* not essential */ } }
   }
 
   // A made-up "measurement" for trying the import panel: the model's own 10 x 10 curve, moved 1 mm and tilted by a
@@ -1094,11 +1334,11 @@
       const me = live;
       if (!me) return;
       live = null;
+      if (me.offPanes) me.offPanes();                      // the panes listen on the document until they are taken off
       for (const c of me.charts) c.destroy();
       for (const t of me.stages || []) t.destroy();
-      if (me.off) me.off();
-      if (me.ro) me.ro.disconnect();
-      if (me.url) { try { URL.revokeObjectURL(me.url); } catch (e) { /* nothing to free */ } }
+      clearTimeout(me.sayT);
+      if (me.offKeys) me.offKeys();
     },
   };
   BL.addSection('beamlab', 'beams', 'Beam models', 10);
@@ -1109,6 +1349,7 @@
   if (BL.missions && BL.missions.on) BL.missions.on(ev => {
     if (!ev || ev.type !== 'start' || !ev.mission || ev.mission.section !== 'beams') return;
     try { BL.store.set('beams', {}); } catch (e) { /* storage may be unavailable */ }
-    V.session.curves = []; V.session.active = null; V.session.loaded = true;
+    KEPT.clear();
+    V.session.curves = []; V.session.active = null; V.session.text = ''; V.session.loaded = true;
   });
 })();
