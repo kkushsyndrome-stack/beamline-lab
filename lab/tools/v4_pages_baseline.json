@@ -1,6 +1,6 @@
 {
  "page": "beamline-lab.html",
- "made": "2026-12-23T14:01:39.485Z",
+ "made": "2026-12-24T07:46:10.300Z",
  "sets": [
   "1440x900 dark",
   "1024x768 dark",
@@ -29,7 +29,7 @@
   "chamber",
   "chamber-fano",
   "detectors",
-  "detectors-ownfilm",
+  "detectors-saturation",
   "particles",
   "particles-range",
   "mrl",
@@ -89,26 +89,27 @@
   "tutorial-attenlead",
   "labs",
   "labs-beamlab",
+  "role",
+  "search-gamma-index",
+  "plan-month",
+  "about-limits",
+  "about-access",
+  "questions-ten",
+  "questions-dash",
+  "validation-bm-att-001",
+  "assignment-hvl",
+  "challenge-stop",
   "nosuchpage"
  ],
  "failures": [
   {
-   "key": "clipped|beams|1024x768|dark|span#beams-toolbar-label",
-   "check": "clipped",
-   "route": "beams",
+   "key": "fold|module-photonbeams|1024x768|dark|div.scroll-x > table.tbl",
+   "check": "fold",
+   "route": "module-photonbeams",
    "size": "1024x768",
    "theme": "dark",
-   "sel": "span#beams-toolbar-label",
-   "what": "text is cut: by 36 px sideways (\"Curves\")"
-  },
-  {
-   "key": "clipped|beams-x6pdd|1024x768|dark|span#beams-toolbar-label",
-   "check": "clipped",
-   "route": "beams-x6pdd",
-   "size": "1024x768",
-   "theme": "dark",
-   "sel": "span#beams-toolbar-label",
-   "what": "text is cut: by 36 px sideways (\"Curves\")"
+   "sel": "div.scroll-x > table.tbl",
+   "what": "the first picture or control starts at 860 px, below the first view (768 px)"
   },
   {
    "key": "fold|module-photonbeams|375x812|dark|div.scroll-x > table.tbl",
@@ -117,7 +118,7 @@
    "size": "375x812",
    "theme": "dark",
    "sel": "div.scroll-x > table.tbl",
-   "what": "the first picture or control starts at 1003 px, below the first view (812 px)"
+   "what": "the first picture or control starts at 1347 px, below the first view (812 px)"
   },
   {
    "key": "fold|tutorial-attenlead|375x812|dark|input#tut-in-0-N",
@@ -126,16 +127,7 @@
    "size": "375x812",
    "theme": "dark",
    "sel": "input#tut-in-0-N",
-   "what": "the first picture or control starts at 1087 px, below the first view (812 px)"
-  },
-  {
-   "key": "fold|plan|320x640|dark|div#plan-tabs",
-   "check": "fold",
-   "route": "plan",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#plan-tabs",
-   "what": "the first picture or control starts at 883 px, below the first view (640 px)"
+   "what": "the first picture or control starts at 1058 px, below the first view (812 px)"
   },
   {
    "key": "fold|module-photonbeams|320x640|dark|div.scroll-x > table.tbl",
@@ -144,7 +136,7 @@
    "size": "320x640",
    "theme": "dark",
    "sel": "div.scroll-x > table.tbl",
-   "what": "the first picture or control starts at 1138 px, below the first view (640 px)"
+   "what": "the first picture or control starts at 1540 px, below the first view (640 px)"
   },
   {
    "key": "fold|tutorial-attenlead|320x640|dark|input#tut-in-0-N",
@@ -153,7 +145,25 @@
    "size": "320x640",
    "theme": "dark",
    "sel": "input#tut-in-0-N",
-   "what": "the first picture or control starts at 1212 px, below the first view (640 px)"
+   "what": "the first picture or control starts at 1185 px, below the first view (640 px)"
+  },
+  {
+   "key": "fold|questions-dash|320x640|dark|table#quiz-dash-topics",
+   "check": "fold",
+   "route": "questions-dash",
+   "size": "320x640",
+   "theme": "dark",
+   "sel": "table#quiz-dash-topics",
+   "what": "the first picture or control starts at 903 px, below the first view (640 px)"
+  },
+  {
+   "key": "fold|module-photonbeams|1440x900|light|div.scroll-x > table.tbl",
+   "check": "fold",
+   "route": "module-photonbeams",
+   "size": "1440x900",
+   "theme": "light",
+   "sel": "div.scroll-x > table.tbl",
+   "what": "the first picture or control starts at 881 px, below the first view (900 px)"
   },
   {
    "key": "fold|module-photonbeams|375x812|light|div.scroll-x > table.tbl",
@@ -162,7 +172,7 @@
    "size": "375x812",
    "theme": "light",
    "sel": "div.scroll-x > table.tbl",
-   "what": "the first picture or control starts at 1003 px, below the first view (812 px)"
+   "what": "the first picture or control starts at 1473 px, below the first view (812 px)"
   },
   {
    "key": "fold|tutorial-attenlead|375x812|light|input#tut-in-0-N",
@@ -171,7 +181,7 @@
    "size": "375x812",
    "theme": "light",
    "sel": "input#tut-in-0-N",
-   "what": "the first picture or control starts at 1087 px, below the first view (812 px)"
+   "what": "the first picture or control starts at 1058 px, below the first view (812 px)"
   }
  ]
 }
