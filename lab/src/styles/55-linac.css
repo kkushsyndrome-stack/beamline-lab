@@ -77,7 +77,7 @@
 html:is([data-text="125"], [data-text="150"]) #view:not([data-tier="compact"]) #linac-stage-body[data-layout="single"] { height: auto; min-height: var(--stage-h); grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: var(--stage-h) auto; }
 html:is([data-text="125"], [data-text="150"]) #view:not([data-tier="compact"]) #linac-stage-body[data-layout="single"] > .linac-band { grid-area: 1 / 2 / 3 / 3; border-top: 0; border-left: 1px solid var(--screen-line); grid-template-columns: minmax(0, 1fr); justify-items: start; }
 html:is([data-text="125"], [data-text="150"]) .linac-flow { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-#view[data-tier="compact"] #linac-stage-body.has-panes { height: auto; grid-template-rows: max(calc(var(--stage-h) - var(--hit) - var(--sp-1)), calc(240px * var(--ts))) auto; }
+#view[data-tier="compact"] #linac-stage-body.has-panes { height: auto; grid-template-rows: max(calc(var(--stage-h) - var(--hit) - var(--sp-2)), calc(240px * var(--ts))) auto; }
 #view[data-tier="compact"] #linac-stage-body .wb-pane-title { display: none; }
 /* the bar: ten equal steps with their numbers; two rows with their names where the band is wide and the window tall
    enough (in a low window the second row would take a fifth of the drawing), two rows of numbers on a phone, where the picture gives the height.

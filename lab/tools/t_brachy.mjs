@@ -74,8 +74,8 @@ const hdr = BL.brachy.makeSource({ id: 'ir192', L: 0.36, lambda: 1.109, g: X.gFi
   tTrue.forEach((t, i) => dw.push({ x: 0, y: i * 0.5 - 1.25, z: 0, ax: 0, ay: 1, az: 0, t: t }));
   const pts = []; for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * Math.PI; pts.push([1.5 * Math.cos(a) + 0.3, 1.5 * Math.sin(a) + 0.2, 0.0]); }
   for (const q of [[2.5, 0.5, 0], [-2, 1.5, 0], [0.5, -2.5, 0], [0.2, 3, 0]]) pts.push(q);
-  const goal = X.superpose(hdr, dw, 40000, pts), t = X.optimise(hdr, dw.map(d => Object.assign({}, d, { t: 1 })), 40000, pts.map((p, i) => ({ x: p[0], y: p[1], z: 0, dose: goal[i] })));
-  ok('the optimiser reproduces a known set of dwell times', t.every((v, i) => Math.abs(v - tTrue[i]) < 1e-3 * Math.max(1, tTrue[i])), t.map(v => v.toFixed(3)).join(' '));
+  const goal = X.superpose(hdr, dw, 40000, pts), t = X.optimise(hdr, dw.map(d => Object.assign({}, d, { t: 1 })), 40000, pts.map((p, i) => ({ x: p[0], y: p[1], z: 0, dose: goal[i] })), 0);
+  ok('the bare fit (no weight on the neighbours) reproduces a known set of dwell times', t.every((v, i) => Math.abs(v - tTrue[i]) < 1e-3 * Math.max(1, tTrue[i])), t.map(v => v.toFixed(3)).join(' '));
 }
 {
   const dw = [0, 1, 2, 3, 4].map(i => ({ x: 0, y: i * 0.5, z: 0, ax: 0, ay: 1, az: 0 })), w = X.geometricWeights(dw);
@@ -156,6 +156,38 @@ ok('half the dose in one half-life, three quarters in two', near(X.permanentDose
   ok('calibration: decay to the certificate date', near(day.exp, day.cert * Math.pow(0.5, day.days / BL.brachy.SRC.ir192.T), 1e-12));
 }
 
+// ---- neighbouring dwell times are held together
+{
+  // 13 dwells 5 mm apart, points 2 cm away. The times (s) are the answer of another program (scipy, L-BFGS-B, its own line-source geometry of
+  // 3.6 mm, g = F = 1) to the same problem: mean squared deviation plus 0.004 times the sum of the squared steps in units of the equal time.
+  const dw = Array.from({ length: 13 }, (_, i) => ({ x: 0, y: i * 0.5 - 3, z: 0, ax: 0, ay: 1, az: 0 })), pts = dw.map(d => ({ x: 2, y: d.y, z: 0, dose: 700 }));
+  const flat = X.makeSource({ id: 'ir192', L: 0.36, lambda: 1.109, g: () => 1, F: () => 1 }), t = X.optimise(flat, dw, 40000, pts), half = [53.50, 48.18, 39.32, 29.51, 21.09, 15.60, 13.71], want = half.concat(half.slice(0, 6).reverse());
+  ok('a line of 13 dwells: the times of an independent solver within 1%', t.every((v, i) => near(v, want[i], 0.01)), t.map(v => v.toFixed(1)).join(' '));
+  const u = X.optimise(X.model('ir192'), dw, 40000, pts), step = Math.max(...u.slice(1).map((v, i) => Math.max(v / u[i], u[i] / v)));
+  ok('a line of 13 dwells: longest at the ends, shortest in the middle, no step above a factor 1.6', step < 1.6 && u.indexOf(Math.max(...u)) % 12 === 0 && u.indexOf(Math.min(...u)) === 6, 'largest step ' + step.toFixed(2));
+  // Total time only: it says nothing about the shape of the loading (geometric times come within 15% too at 2.5 and 3 cm, and so does the bare
+  // fit). Mean clinical cylinder plans with a cobalt-60 source, prescribed at points 5 mm from the surface, dwells 5 mm apart; the fit here
+  // also has points round the dome. Oyekunle et al. (2018), J Appl Clin Med Phys, PMC6036410, Table 2: radius cm, S_K cGy cm2/min, dose cGy,
+  // number of dwells, total time min.
+  for (const [rc, sk, Rx, n, min] of [[1, 223.59, 569.44, 9.28, 10.79], [1.25, 220.24, 555.66, 10.36, 13.54], [1.5, 186.10, 620.31, 10.16, 21.70]]) {
+    const T = k => X.planCompute({ kind: 'cylinder', mode: 'fit', SK: sk * 60, nuc: 'co60', Rx: Rx, rc: rc, len: (k - 1) / 2, tandem: 'ovoid', shift: 0, useF: true, hand: {} }, { noGrid: true }).m.total / 60, k = Math.floor(n), tot = T(k) + (n - k) * (T(k + 1) - T(k));
+    ok('check of total time, cylinder of ' + 2 * rc + ' cm, Co-60: total time of the mean published plan within 15%', near(tot, min, 0.15), tot.toFixed(1) + ' against ' + min + ' min');
+  }
+}
+
+// ---- what the smoothness term costs: all 16 cylinder settings of the page
+{
+  const src = X.model('ir192', { gsrc: 'pub', useF: true }), bad = []; let loss = 0, gain = 100;
+  for (const rc of [1.25, 1.5, 1.75, 2]) for (const len of [3, 4, 5, 6]) {
+    const p = { kind: 'cylinder', SK: 40000, nuc: 'ir192', Rx: 700, rc: rc, len: len, tandem: 'ovoid', shift: 0, useF: true, hand: {} }, run = q => X.planCompute(Object.assign({}, p, q)).m, T = X.template(p);
+    const t = X.optimise(src, T.dwells, p.SK, T.fit.map(f => ({ x: f.x, y: f.y, z: f.z, dose: 700 * f.dose, w: f.w })), 0), m = run({ mode: 'hand', hand: Object.fromEntries(t.map((v, i) => ['d' + i, v])) });
+    const k = t.reduce((a, v) => a + v, 0) / m.total, bare = Array.from(m.tg).filter(d => d * k >= 700).length / m.tg.length;      // a plan by hand is scaled to the Rx points: undo it
+    const c = run({ mode: 'fit' }).coverage, l = 100 * (bare - c), g = 100 * (c - Math.max(run({ mode: 'equal' }).coverage, run({ mode: 'geo' }).coverage));
+    loss = Math.max(loss, l); gain = Math.min(gain, g); if (l > 12 || g < 20) bad.push(2 * rc + ' x ' + len);
+  }
+  ok('all 16 cylinder settings: coverage at most 12 points below the bare fit and at least 20 above equal and geometric times', !bad.length, 'largest loss ' + loss.toFixed(1) + ', smallest gain ' + gain.toFixed(1) + (bad.length ? '; fails at ' + bad.join(', ') : ''));
+}
+
 // ---- planning bench
 for (const kind of ['single', 'cylinder', 'tandem', 'implant', 'mould']) {
   const p = { kind: kind, mode: 'geo', SK: 40000, nuc: 'ir192', Rx: 700, rc: 1.5, len: 6, tandem: 'ovoid', shift: 0.1, useF: true, hand: {} };
@@ -186,6 +218,22 @@ function fmtT(m) { return m.trak.toFixed(2) + ' uGy m2'; }
 
 // ---- safety
 {
+  // Broad-beam thicknesses (mm) and transmissions tabulated by Papagiannis et al. (2008), www.uv.es/fballest/RadProt: three rows of each table.
+  // Of all 96 rows two are not met within 3%, both on the thick side: cs137 in 66 cm of concrete by 3.1% and co60 in 15 cm of lead by 3.5%.
+  const TAB = { ir192: { concrete: [[120, 0.2514], [320, 0.01009], [480, 6.884e-4]], lead: [[8, 0.1695], [22, 0.01948], [44, 1.087e-3]] },
+    cs137: { concrete: [[150, 0.2264], [390, 8.917e-3], [540, 9.59e-4]], lead: [[15, 0.2332], [45, 8.739e-3], [65, 8.972e-4]] },
+    co60: { concrete: [[150, 0.3315], [480, 0.01195], [680, 1.367e-3]], lead: [[30, 0.2362], [80, 0.01423], [120, 1.362e-3]] } };
+  for (const id of Object.keys(TAB)) for (const mat of ['concrete', 'lead']) ok('shielding: ' + id + ' in ' + mat + ', the published broad-beam table within 3%', TAB[id][mat].every(q => near(10 * X.shieldThickness(X.LINES[id], mat, q[1]), q[0], 0.03)), TAB[id][mat].map(q => (10 * X.shieldThickness(X.LINES[id], mat, q[1])).toFixed(1) + '/' + q[0]).join(' '));
+  // Glasgow (2007), AAPM summer school, handout 1 and 2: room for 370 GBq of Ir-192, 14.7 cm of concrete per tenth-value layer
+  ok('shielding: three walls of a published worked example within 10%', [[0.0070864, 31.6], [0.0028346, 37.4], [0.0038793, 35.4]].every(q => near(X.shieldThickness(X.LINES.ir192, 'concrete', q[0]), q[1], 0.1)));
+  // the layers for large attenuation of NCRP 49, as printed by Glasgow (footnote a), against the layer the curve comes to
+  for (const q of [['ir192', 14.7], ['cs137', 15.7], ['co60', 20.6]]) ok('shielding: ' + q[0] + ', tenth-value layer of concrete at large attenuation within 6% of NCRP 49', near(X.lateLayer(q[0], 'concrete'), q[1], 0.06), X.lateLayer(q[0], 'concrete').toFixed(1) + ' against ' + q[1]);
+  // IAEA SRS-47, Table 19: concrete (cm) at 3 m that brings the dose rate to 7.5 and 2.5 uSv/h; GBq, and the air-kerma-rate constant of its Table 20
+  for (const [id, c, a, t] of [['cs137', 0.077, 22.2, [28, 36]], ['co60', 0.308, 185, [68, 77]], ['ir192', 0.111, 37, [31, 36]], ['ir192', 0.111, 370, [44, 51]]]) {
+    const x = [7.5, 2.5].map(l => X.shieldThickness(X.LINES[id], 'concrete', l / (c * a * 1000 / 9)));
+    ok('shielding: ' + a + ' GBq of ' + id + ', the two concrete walls of IAEA SRS-47, Table 19, within 10%', x.every((v, i) => near(v, t[i], 0.1)), x.map((v, i) => v.toFixed(1) + '/' + t[i]).join(' '));
+  }
+  ok('shielding: a wall for a narrow beam would be thinner; no data gives no number', X.narrowThickness(X.LINES.ir192, 'concrete', 0.1) < 0.7 * X.shieldThickness(X.LINES.ir192, 'concrete', 0.1) && Number.isNaN(X.shieldThickness(X.LINES.i125, 'lead', 0.1)) && Number.isNaN(X.shieldThickness(X.LINES.ir192, 'steel', 0.1)));
   const lead = X.shieldThickness(X.LINES.ir192, 'lead', 0.1), conc = X.shieldThickness(X.LINES.ir192, 'concrete', 0.1);
   ok('shielding: thickness is zero for no reduction and grows with the reduction', X.shieldThickness(X.LINES.ir192, 'lead', 1) === 0 && X.shieldThickness(X.LINES.ir192, 'lead', 0.01) > lead && lead > 0);
   ok('shielding: concrete needs many times the thickness of lead', conc / lead > 8 && conc / lead < 25, 'lead ' + lead.toFixed(2) + ' cm, concrete ' + conc.toFixed(1) + ' cm');

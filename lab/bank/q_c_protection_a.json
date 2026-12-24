@@ -420,7 +420,7 @@
   "t": "protectionpractice",
   "kind": "wp",
   "marks": 6,
-  "q": "An iridium-192 HDR source of 370 GBq has a typical air-kerma-rate constant of 0.111 µGy m² MBq<sup>−1</sup> h<sup>−1</sup>. Treat the source as a point in air and take 1 mGy of air kerma as 1 mSv. (a) What is the air-kerma rate at 1 m and at 2 m? (b) What dose does a person receive in 5 minutes at 2 m? (c) A 0.5 mm lead-equivalent apron with an HVL of 3 mm for these photons is worn: what is the dose in (b) behind the apron? (d) How long at 1 m to reach 1 mSv?",
+  "q": "An iridium-192 HDR source of 370 GBq has an air-kerma-rate constant of 0.111 µGy m² MBq<sup>−1</sup> h<sup>−1</sup> (the design value of IAEA Safety Reports Series No. 47). Treat the source as a point in air and take 1 mGy of air kerma as 1 mSv. (a) What is the air-kerma rate at 1 m and at 2 m? (b) What dose does a person receive in 5 minutes at 2 m? (c) A 0.5 mm lead-equivalent apron with an HVL of 3 mm for these photons is worn: what is the dose in (b) behind the apron? (d) How long at 1 m to reach 1 mSv?",
   "steps": [
    "(a) Activity = 370 000 MBq. Rate at 1 m = 0.111 × 370 000 = 41 070 µGy/h = 41.07 mGy/h. At 2 m divide by 4: 10.27 mGy/h.",
    "(b) Dose = 10.2675 mGy/h × 5/60 h = 0.856 mGy, about 0.86 mSv.",
@@ -566,7 +566,7 @@
   "id": "pra-030",
   "t": "incidents",
   "lv": 3,
-  "q": "A 296 GBq iridium-192 source has an air-kerma-rate constant of 0.111 µGy m² MBq<sup>−1</sup> h<sup>−1</sup> and is stuck outside its safe. A person stands 0.50 m from it for 90 seconds. What air kerma does the person receive, with the source taken as a point?",
+  "q": "A 296 GBq iridium-192 source (air-kerma-rate constant 0.111 µGy m² MBq<sup>−1</sup> h<sup>−1</sup>, the design value of IAEA Safety Reports Series No. 47) is stuck outside its safe. A person stands 0.50 m from it for 90 seconds. What air kerma does the person receive, with the source taken as a point?",
   "o": [
    "1.6 mGy",
    "3.3 mGy",

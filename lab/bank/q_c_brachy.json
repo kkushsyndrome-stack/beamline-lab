@@ -756,15 +756,15 @@
   "t": "brachysources",
   "kind": "wp",
   "marks": 5,
-  "q": "An HDR Ir-192 source has an air-kerma strength of 40,800 U (1 U = 1 µGy m² h⁻¹). For this exercise take the air-kerma rate constant of Ir-192 as 0.111 µGy m² MBq⁻¹ h⁻¹ (a typical value for an unfiltered point source, to which an apparent activity refers). (a) What is the reference air-kerma rate at 1 m? (b) Estimate the apparent activity in GBq and in curie (1 Ci = 37 GBq). (c) What is the air-kerma rate in air at 3 m, ignoring attenuation and scatter?",
+  "q": "An HDR Ir-192 source has an air-kerma strength of 40,800 U (1 U = 1 µGy m² h⁻¹). For this exercise take the air-kerma rate constant of Ir-192 as 0.109 µGy m² MBq⁻¹ h⁻¹ (the value for a bare point source, to which an apparent activity refers). (a) What is the reference air-kerma rate at 1 m? (b) Estimate the apparent activity in GBq and in curie (1 Ci = 37 GBq). (c) What is the air-kerma rate in air at 3 m, ignoring attenuation and scatter?",
   "steps": [
    "(a) By definition the air-kerma rate at 1 m is S<sub>K</sub>/(1 m)² = 40,800 µGy/h = 40.8 mGy/h.",
-   "(b) Activity = S<sub>K</sub> / Γ = 40,800 / 0.111 = 367,568 MBq = 368 GBq.",
-   "In curie: 368 GBq / 37 GBq per Ci = 9.9 Ci.",
+   "(b) Activity = S<sub>K</sub> / Γ = 40,800 / 0.109 = 374,312 MBq = 374 GBq.",
+   "In curie: 374 GBq / 37 GBq per Ci = 10.1 Ci.",
    "(c) Inverse square: 40.8 mGy/h / 3² = 4.53 mGy/h at 3 m."
   ],
-  "ans": "(a) 40.8 mGy/h; (b) about 368 GBq (about 9.9 Ci); (c) 4.53 mGy/h.",
-  "num": [{"label":"(a)","of":"reference air-kerma rate at 1 m","v":"40.8","unit":"mGy/h"},{"label":"(b)","of":"apparent activity in GBq","v":"368","unit":"GBq"},{"label":"(b)","of":"apparent activity in curie","v":"9.9","unit":"Ci"},{"label":"(c)","of":"air-kerma rate at 3 m","v":"4.53","unit":"mGy/h"}],
+  "ans": "(a) 40.8 mGy/h; (b) about 374 GBq (about 10.1 Ci); (c) 4.53 mGy/h.",
+  "num": [{"label":"(a)","of":"reference air-kerma rate at 1 m","v":"40.8","unit":"mGy/h"},{"label":"(b)","of":"apparent activity in GBq","v":"374","unit":"GBq"},{"label":"(b)","of":"apparent activity in curie","v":"10.1","unit":"Ci"},{"label":"(c)","of":"air-kerma rate at 3 m","v":"4.53","unit":"mGy/h"}],
   "x": "The derived activity is an apparent activity: it depends on the constant used and is less than the activity inside the capsule, which is why strength is specified as S<sub>K</sub> and not in curie."
  },
  {
@@ -799,7 +799,7 @@
   ],
   "ans": "(a) 2.50 h/week; (b) B = 0.00803, 31.4 cm of concrete (say 32 cm); (c) 0.116 mSv/week (5.8 mSv/year), so at least 12 cm more concrete.",
   "num": [{"label":"(a)","of":"weekly workload in hours","v":"2.50","unit":"h/week"},{"label":"(b)","of":"required transmission of the wall","v":"0.00803","unit":""},{"label":"(b)","of":"required concrete thickness","v":"31.4","unit":"cm"},{"label":"(c)","of":"weekly dose with the existing wall","v":"0.116","unit":"mSv/week"},{"label":"(c)","of":"annual dose with the existing wall","v":"5.8","unit":"mSv/year"},{"label":"(c)","of":"extra concrete, rounded up to whole centimetres","v":"12","unit":"cm"}],
-  "x": "The occupancy factor multiplies the unshielded dose in the calculation of the dose received and divides the constraint when finding B; applying it in the wrong place is the usual error."
+  "x": "The occupancy factor multiplies the unshielded dose in the calculation of the dose received and divides the constraint when finding B; applying it in the wrong place is the usual error. The single TVL of 15 cm holds for large attenuation, and the first layer is thicker (about 18 cm). A published broad-beam transmission curve for Ir-192 gives 33 cm in (b), and 0.072 and 0.18 mSv per week for the 20 cm wall in (c), so at least 14 cm more: with a thin wall the single TVL errs on the unsafe side."
  },
  {
   "id": "bra-p06",

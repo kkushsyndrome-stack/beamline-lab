@@ -14,7 +14,8 @@
  *            protective action guide (Table 2-1): US EPA PAG Manual, EPA-400/R-17/001 (January 2017).
  *   COMPUTED air-kerma rate constants from the READ photon lines and the NIST mass energy-absorption coefficients of air held by this
  *            program's engine; attenuation from the engine's NIST tables.
- *   ILLUSTRATIVE the compartment-model rates, absorbed energies and organ masses, the shelter factor, the build-up factor and
+ *            Build-up factors: NUREG/CR-5740 (see GP). The iodine model: ICRP parameters as drawn by Leggett 2010 (see KINDS).
+ *   ILLUSTRATIVE the other compartment-model rates, absorbed energies and organ masses, the shelter factor and
  *            the flat H*(10)/air-kerma option are teaching values chosen here. The H*(10)/air-kerma coefficient per photon line is the table
  *            of ICRP 74 values as reproduced in the Chinese standard GBZ/T 144-2002, read 8 Dec 2026 (see H10K). The ALI and DAC values of Table 1 of Appendix B to Part 20
  *            are published as page images that could not be read, so no regulatory dose coefficient is used anywhere. */
@@ -127,41 +128,70 @@
 
   // ================================================================ internal dosimetry: a teaching compartment model
   // States (activity, Bq): 0 lung, 1 gut, 2 blood, 3 long-term organ, 4 soft tissue, 5 urine (cumulative), 6 faeces (cumulative),
-  // 7 transformations (Bq day). Rates are per day. ILLUSTRATIVE parameter sets with typical qualitative behaviour: not ICRP models.
+  // 7 transformations (Bq day) in the tissue the dose is given to: the whole body, or the target organ of the set. Rates are per day.
+  // ILLUSTRATIVE parameter sets with typical qualitative behaviour, not ICRP models, except iodine: that set is the three-compartment model of
+  // Riggs with the ICRP parameters for workers (ICRP 56, 67, 68, 78), rates as drawn in R. W. Leggett, Radiat. Res. 174 (2010) 496, figure 1, read on
+  // 24 December 2026: blood to thyroid 0.8316 and to urine 1.9404 (30 % to 70 %, blood half-time 0.25 d), thyroid to the rest of the body 0.0086625
+  // (80 d), rest of the body to blood 0.0462 and to faeces 0.01155 (12 d). In that set state 2 is the inorganic iodide, 3 the thyroid, 4 the organic
+  // iodine of the rest of the body. Typical, not read: emptying of the bladder 12 per day (ub), of the stomach 6 per day.
+  // Inhaled vapour leaves the airways at 100 per day, nine tenths to the blood and one tenth (lungOut) out of the body: what settles in the front of the nose is not
+  // absorbed (IAEA Safety Reports Series 37, 2004, section 2). With it, thyroid and urine follow table II-1 there, days 1 to 6, within 3 %.
+  // ot: organ to soft tissue, tf: soft tissue to faeces, target: the organ that carries the dose, mass (kg) and wT its tissue weighting factor.
   const KINDS = {
+    iodine: { name: 'Iodine: thyroid and urine', lungAbs: 90, lungOut: 10, lungMech: 0, gut: 6, f1: 1, bu: 1.9404, bo: 0.8316, bt: 0, tb: 0.0462, ob: 0, ot: 0.0086625, tf: 0.01155, ub: 12, target: 'Thyroid', mass: 0.02, wT: 0.05, note: 'Iodine as a vapour (nine tenths of it reach the blood) or in solution: 30 % of what reaches the blood is taken up by the thyroid within a day, the rest leaves in the urine; the thyroid gives it back slowly.' },
     rapid: { name: 'Rapid, mainly urinary', lungAbs: 0.5, lungMech: 0.03, gut: 4, f1: 0.9, bu: 3, bo: 0.2, bt: 1, tb: 0.7, ob: 0.05, note: 'Soluble form: absorbed from the lung and gut within a day or two, then cleared in urine; a small share is held in an organ for a few weeks.' },
     wholebody: { name: 'Whole-body soft tissue', lungAbs: 0.5, lungMech: 0.03, gut: 4, f1: 0.99, bu: 0.5, bo: 3, bt: 1, tb: 0.7, ob: 0.0063, note: 'Distributes through soft tissue and leaves slowly, with a biological half-time of about 110 days in this teaching set.' },
     organ: { name: 'Long-term organ retention', lungAbs: 0.05, lungMech: 0.03, gut: 4, f1: 0.3, bu: 1, bo: 0.8, bt: 1, tb: 0.7, ob: 0.0005, note: 'A bone-seeking or organ-seeking element: a large share of what reaches the blood is held for years, so the committed dose is spread over decades.' },
     insoluble: { name: 'Insoluble, held in the lung', lungAbs: 0.001, lungMech: 0.02, gut: 4, f1: 0.01, bu: 1, bo: 0.1, bt: 1, tb: 0.7, ob: 0.001, note: 'Poorly soluble particles: they stay in the lung for months to years, with a slow trickle to the gut and the blood.' },
   };
   const ROUTES = { inhal: 'Inhalation', ingest: 'Ingestion', inject: 'Injection or wound uptake (to blood)' };
+  // Energy (MeV) that one decay leaves in a thyroid of 20 g. I-131: the beta particle and a little of the 364 keV photons. I-125: 0.02 from its electrons and about a
+  // quarter of 0.04 from its photons of 27 to 35 keV. Typical, not read; with them the dose coefficients come within 11 % of the published ones.
+  const EDEC = { 'I-131': 0.2, 'I-125': 0.03 };
   function compMatrix(p, lamP) {   // lamP per day
     const A = Array.from({ length: 8 }, () => new Array(8).fill(0));
-    A[0][0] = -(p.lungAbs + p.lungMech + lamP); A[1][1] = -(p.gut + lamP); A[2][2] = -(p.bu + p.bo + p.bt + lamP); A[3][3] = -(p.ob + lamP); A[4][4] = -(p.tb + lamP);
+    A[0][0] = -(p.lungAbs + p.lungMech + (p.lungOut || 0) + lamP); A[1][1] = -(p.gut + lamP); A[2][2] = -(p.bu + p.bo + p.bt + lamP); A[3][3] = -(p.ob + lamP); A[4][4] = -(p.tb + lamP);
     A[2][0] = p.lungAbs; A[1][0] = p.lungMech; A[2][1] = p.gut * p.f1; A[6][1] = p.gut * (1 - p.f1); A[5][2] = p.bu; A[3][2] = p.bo; A[4][2] = p.bt; A[2][3] = p.ob; A[2][4] = p.tb;
-    for (let i = 0; i < 5; i++) A[7][i] = 1;
+    if (p.ot) { A[3][3] -= p.ot; A[4][3] = p.ot; } if (p.tf) { A[4][4] -= p.tf; A[6][4] = p.tf; }
+    if (p.target) A[7][3] = 1; else for (let i = 0; i < 5; i++) A[7][i] = 1;
+    return A;
+  }
+  // the same matrix with three more states for the samples: 8 bladder (only where the set has one), 9 and 10 the activity, decayed to now, of all urine and faeces so far
+  function sampleMatrix(p, lamP) {
+    const A = compMatrix(p, lamP).map(r => r.concat([0, 0, 0])); for (let i = 0; i < 3; i++) A.push(new Array(11).fill(0));
+    if (p.ub) { A[5][2] = 0; A[8][2] = p.bu; A[8][8] = -(p.ub + lamP); A[5][8] = A[9][8] = p.ub; } else A[9][2] = p.bu;
+    A[10][1] = p.gut * (1 - p.f1); if (p.tf) A[10][4] = p.tf; A[9][9] = A[10][10] = -lamP;
     return A;
   }
   const start = route => { const v = new Array(8).fill(0); v[route === 'inhal' ? 0 : route === 'ingest' ? 1 : 2] = 1; return v; };
-  // fractions of one unit of intake at time t (days)
+  // Fractions of one unit of intake at time t (days). urine and faeces: the rate at which the activity leaves at that moment, per day. urine24 and faeces24:
+  // what a sample collected over the 24 hours before t holds at t (from the intake, if that is less than a day ago), as a laboratory measures it.
   function bio(p, lamP, route, t) {
-    const x = mvec(expmNN(compMatrix(p, lamP), t), start(route));
-    return { lung: x[0], gut: x[1], blood: x[2], organ: x[3], soft: x[4], wb: x[0] + x[1] + x[2] + x[3] + x[4], urine: p.bu * x[2], faeces: p.gut * (1 - p.f1) * x[1], cumU: x[5], cumF: x[6], trans: x[7] };
+    const A = sampleMatrix(p, lamP), y = mvec(expmNN(A, Math.max(0, t - 1)), start(route).concat([0, 0, 0])), left = Math.exp(-lamP), x = mvec(expmNN(A, Math.min(1, t)), y);
+    return { lung: x[0], gut: x[1], blood: x[2], organ: x[3], soft: x[4], wb: x[0] + x[1] + x[2] + x[3] + x[4] + x[8], urine: p.ub ? p.ub * x[8] : p.bu * x[2], faeces: p.gut * (1 - p.f1) * x[1] + (p.tf || 0) * x[4], cumU: x[5], cumF: x[6], trans: x[7],
+      urine24: Math.max(0, x[9] - left * y[9]), faeces24: Math.max(0, x[10] - left * y[10]) };
   }
   const lamDay = (v, u) => Math.LN2 / (toSec(v, u) / 86400);
   const DAYS50 = 50 * 365.25;
-  // committed dose per unit intake (Sv/Bq) = decays in 50 years x energy absorbed per decay / mass of tissue. ILLUSTRATIVE (whole-body average).
+  // committed dose per unit intake (Sv/Bq) = decays in 50 years x energy absorbed per decay / mass of tissue. ILLUSTRATIVE (whole-body average), or, for a set
+  // with a target organ, the effective dose: the dose of that organ (organ, Sv/Bq) times its weighting factor, the rest of the body left out.
   function doseCoeff(p, lamP, route, EabsMeV, massKg, horizon) {
     const x = mvec(expmNN(compMatrix(p, lamP), horizon || DAYS50), start(route)), decays = x[7] * 86400;
-    return { decays: decays, perBq: decays * EabsMeV * 1.602177e-13 / massKg };
+    const d = decays * EabsMeV * 1.602177e-13 / massKg; return { decays: decays, perBq: p.target ? d * p.wT : d, organ: p.target ? d : null };
   }
   function perturb(p, gsd, R) {
     const q = Object.assign({}, p), f = () => Math.exp(R.g() * Math.log(gsd));
-    for (const k of ['lungAbs', 'bu', 'bo', 'ob', 'tb']) q[k] = p[k] * f();
+    for (const k of ['lungAbs', 'bu', 'bo', 'ob', 'tb'].concat(p.ot ? ['ot'] : [])) q[k] = p[k] * f();
     q.f1 = Math.min(0.999, Math.max(0.001, p.f1 * f()));
     return q;
   }
-  const pick = (r, kind) => (kind === 'urine' ? r.urine : kind === 'wb' ? r.wb : kind === 'lung' ? r.lung : r.faeces);
+  const pick = (r, kind) => (kind === 'urine' ? r.urine24 : kind === 'wb' ? r.wb : kind === 'lung' ? r.lung : kind === 'organ' ? r.organ : r.faeces24);
+  // the same number as pick(bio(...), kind) from the states it needs only: the 2000 draws of an estimate would be slow with all of them
+  function fracAt(p, lamP, route, t, kind) {
+    const smp = kind === 'urine' ? 9 : kind === 'faeces' ? 10 : 0, on = [0, 1, 2, 3, 4].concat(p.ub ? [8] : [], smp ? [smp] : []), F = sampleMatrix(p, lamP), A = on.map(i => on.map(j => F[i][j])), x0 = start(route).concat([0, 0, 0]), v0 = on.map(i => x0[i]), z = on.length - 1;
+    if (smp) { const y = mvec(expmNN(A, Math.max(0, t - 1)), v0), x = mvec(expmNN(A, Math.min(1, t)), y); return Math.max(0, x[z] - Math.exp(-lamP) * y[z]); }
+    const x = mvec(expmNN(A, t), v0); return kind === 'lung' ? x[0] : kind === 'organ' ? x[3] : x.reduce((a, b) => a + b, 0);
+  }
   // One measurement at time t (days after an acute intake): point estimate and a Monte Carlo spread.
   // o: { gsd (model rates), rel (measurement sd, fraction), dt (timing uncertainty, days, uniform +-), n, seed }
   function estimateIntake(p, lamP, route, kind, t, M, o) {
@@ -169,11 +199,11 @@
     const f0 = pick(bio(p, lamP, route, t), kind), point = f0 > 0 ? M / f0 : NaN;
     const R = rng(o.seed), vals = [];
     for (let i = 0; i < o.n; i++) {
-      const q = o.gsd > 1 ? perturb(p, o.gsd, R) : p, tt = Math.max(1e-4, t + (o.dt > 0 ? (2 * R.u() - 1) * o.dt : 0)), m = M * Math.max(0.01, 1 + o.rel * R.g()), f = pick(bio(q, lamP, route, tt), kind);
+      const q = o.gsd > 1 ? perturb(p, o.gsd, R) : p, tt = Math.max(1e-4, t + (o.dt > 0 ? (2 * R.u() - 1) * o.dt : 0)), m = M * Math.max(0.01, 1 + o.rel * R.g()), f = fracAt(q, lamP, route, tt, kind);
       if (f > 0) vals.push(m / f);
     }
     vals.sort((a, b) => a - b);
-    return { point: point, frac: f0, p5: quant(vals, 0.05), p50: quant(vals, 0.5), p95: quant(vals, 0.95), n: vals.length, gsd: Math.exp((Math.log(quant(vals, 0.84)) - Math.log(quant(vals, 0.16))) / 2) };
+    return { point: point, frac: f0, p5: quant(vals, 0.05), p50: quant(vals, 0.5), p95: quant(vals, 0.95), n: vals.length, vals: vals, gsd: Math.exp((Math.log(quant(vals, 0.84)) - Math.log(quant(vals, 0.16))) / 2) };
   }
   // weighted least squares for one acute intake from a series: y_i = I f(t_i); sd_i given or rel * y
   function fitIntake(p, lamP, route, kind, rows, rel) {
@@ -187,6 +217,11 @@
   }
 
   // ================================================================ photon data (READ lines) and dose rate
+  // LINES holds the gamma lines and, for Ir-192 and I-125, the K x-rays: everything above 20 keV that matters for a bare point source without bremsstrahlung.
+  // Cs-137 has the 662 keV line only: the K x-rays of barium (32 to 37 keV) would add about 2 % to the bare source, and any capsule stops them.
+  // Air kerma rate constants (uGy m2 GBq-1 h-1) from these lines, and in brackets those of M. M. Ninkovic and F. Adrovic, Air Kerma Rate Constants for Nuclides
+  // Important to Gamma Ray Dosimetry and Practical Application, in Gamma Radiation (InTech, 2012), table 1, photons above 20 keV, read 24 December 2026: Co-60 306 (309),
+  // Ir-192 108 (109), Au-198 54.1 (54.5), Tc-99m 14.1 (14.1), I-125 35.7 (37.7), Cs-137 75.6 (82.1, which fits a value per decay of Ba-137m).
   const LINES = {
     'Co-60': [[1.173228, 0.9985], [1.332492, 0.999826]], 'Cs-137': [[0.661655, 0.8501]],
     'Ir-192': [[0.2057943, 0.0334], [0.2832668, 0.00266], [0.2959565, 0.2872], [0.30845507, 0.2968], [0.31650618, 0.8275], [0.3744852, 0.00726], [0.4164688, 0.00669], [0.4680688, 0.4781], [0.4845751, 0.03189], [0.588581, 0.04517], [0.60441105, 0.082], [0.6124621, 0.0534], [0.8845365, 0.00291], [0.1363426, 0.00199], [0.065123, 0.0266], [0.066833, 0.0455], [0.0614873, 0.01211], [0.0630011, 0.0209]],
@@ -200,10 +235,63 @@
   const KC = 1.602177e-13 * 0.1 / (4 * Math.PI) * 3600 * 1e12;        // MeV cm2/g per decay -> uGy m2 per MBq per h at 1 m
   function lineSet(nuc) { return (LINES[nuc] || []).map(l => ({ E: l[0], y: l[1], w: l[1] * l[0] * muAir(l[0]) })); }
   function gammaK(nuc) { let s = 0; for (const l of lineSet(nuc)) s += l.w; return s * KC; }       // uGy m2 MBq-1 h-1 (photon lines listed only)
-  // transmission of the spectrum through x cm of a material, weighted by each line's share of the air kerma. buildup: 1 + mu x per line (crude)
+  /* Build-up factors for exposure (air kerma), point isotropic source in an unbounded medium: the G-P (geometric progression) coefficients of
+   * D. K. Trubey, New Gamma-Ray Buildup Factor Data for Point Kernel Calculations: ANS-6.4.3 Standard Reference Data, NUREG/CR-5740 (ORNL/RSIC-49/R1, 1991),
+   * Table 5.1, part "exposure": iron p. II-85, tungsten II-91, lead II-92, water II-94, concrete II-96; read as page images on 24 December 2026.
+   * Rows: [energy (MeV), b, c, a, Xk, d]. With x in mean free paths: K = c x^a + d (tanh(x / Xk - 2) - tanh(-2)) / (1 - tanh(-2)) and
+   * B = 1 + (b - 1) (K^x - 1) / (K - 1). The coefficients are interpolated linearly in ln E; the fit holds to 40 mean free paths, and K stays at its value there
+   * beyond. The report leaves coherent scattering out of the mean free path, so the attenuation that goes with B leaves it out too. */
+  const GP = {
+    iron: [[0.03, 1.028, 0.374, 0.190, 29.34, -0.3170], [0.06, 1.148, 0.405, 0.208, 14.17, -0.1142], [0.1, 1.389, 0.557, 0.144, 14.11, -0.0791], [0.15, 1.660, 0.743, 0.079, 14.12, -0.0476], [0.2, 1.839, 0.911, 0.034, 13.23, -0.0334], [0.3, 1.973, 1.095, -0.009, 11.86, -0.0183],
+      [0.4, 1.992, 1.187, -0.027, 10.72, -0.0140], [0.5, 1.967, 1.240, -0.039, 8.34, -0.0074], [0.6, 1.947, 1.247, -0.040, 8.20, -0.0096], [0.8, 1.906, 1.233, -0.038, 7.93, -0.0110], [1, 1.841, 1.250, -0.048, 19.49, 0.0140], [1.5, 1.750, 1.197, -0.040, 15.90, 0.0110]],
+    tungsten: [[0.03, 1.009, 0.388, 0.187, 19.12, -0.0843], [0.06, 1.048, 0.314, 0.257, 14.20, -0.1100], [0.12, 1.501, 0.340, 0.305, 24.33, -0.1784], [0.14, 1.314, 0.210, 0.156, 10.36, 0.0356], [0.15, 1.253, 0.145, 0.353, 15.12, -0.0845], [0.2, 1.155, 0.248, 0.347, 13.68, -0.1966], [0.3, 1.170, 0.487, 0.168, 13.62, -0.0812],
+      [0.4, 1.234, 0.601, 0.123, 14.14, -0.0647], [0.5, 1.293, 0.672, 0.098, 14.13, -0.0532], [0.6, 1.338, 0.722, 0.080, 13.69, -0.0438], [0.8, 1.402, 0.797, 0.057, 13.71, -0.0334], [1, 1.436, 0.853, 0.042, 13.34, -0.0285], [1.5, 1.421, 0.977, 0.013, 14.30, -0.0205]],
+    lead: [[0.03, 1.007, 0.322, 0.246, 13.67, -0.1030], [0.06, 1.033, 0.320, 0.260, 13.89, -0.1223], [0.12, 1.644, 0.970, 0.136, 16.10, -0.1135], [0.14, 1.472, 0.479, 0.273, 16.50, -0.2153], [0.15, 1.402, 0.352, 0.269, 17.09, -0.0247], [0.2, 1.201, 0.158, 0.426, 14.12, -0.1873], [0.3, 1.148, 0.422, 0.203, 13.49, -0.1013],
+      [0.4, 1.187, 0.562, 0.137, 14.19, -0.0706], [0.5, 1.233, 0.634, 0.109, 14.20, -0.0556], [0.6, 1.269, 0.685, 0.089, 13.78, -0.0440], [0.8, 1.329, 0.759, 0.065, 13.69, -0.0317], [1, 1.367, 0.811, 0.051, 13.67, -0.0283], [1.5, 1.369, 0.942, 0.020, 14.65, -0.0207]],
+    water: [[0.03, 2.335, 0.736, 0.087, 13.28, -0.0419], [0.06, 4.983, 1.730, -0.126, 13.64, 0.0561], [0.1, 4.663, 2.221, -0.186, 13.33, 0.0826], [0.15, 3.897, 2.242, -0.185, 14.19, 0.0777], [0.2, 3.478, 2.154, -0.176, 14.50, 0.0774], [0.3, 2.920, 2.022, -0.164, 14.21, 0.0655],
+      [0.4, 2.660, 1.882, -0.149, 14.24, 0.0595], [0.5, 2.500, 1.766, -0.135, 14.33, 0.0546], [0.6, 2.377, 1.679, -0.124, 14.23, 0.0503], [0.8, 2.212, 1.544, -0.105, 14.36, 0.0437], [1, 2.103, 1.441, -0.089, 14.22, 0.0378], [1.5, 1.939, 1.269, -0.058, 14.52, 0.0246]],
+    concrete: [[0.03, 1.212, 0.421, 0.201, 14.12, -0.1079], [0.06, 2.125, 0.664, 0.118, 11.90, -0.0615], [0.1, 2.766, 1.069, 0.001, 12.64, -0.0251], [0.15, 2.824, 1.315, -0.049, 8.66, -0.0048], [0.2, 2.716, 1.430, -0.070, 18.52, 0.0108], [0.3, 2.522, 1.492, -0.082, 16.59, 0.0161],
+      [0.4, 2.372, 1.494, -0.085, 15.96, 0.0194], [0.5, 2.271, 1.466, -0.082, 16.25, 0.0195], [0.6, 2.192, 1.434, -0.078, 17.02, 0.0199], [0.8, 2.066, 1.386, -0.073, 15.07, 0.0202], [1, 1.982, 1.332, -0.065, 15.38, 0.0193], [1.5, 1.848, 1.227, -0.047, 16.41, 0.0160]],
+  };
+  const TH2 = Math.tanh(-2), gpMemo = {};
+  function gpRow(mat, E) {   // the coefficients [b, c, a, Xk, d] at one energy
+    const key = mat + E, t = GP[mat]; if (gpMemo[key]) return gpMemo[key];
+    let i = 1; while (i < t.length - 1 && E > t[i][0]) i++;
+    const f = Math.min(1, Math.max(0, Math.log(E / t[i - 1][0]) / Math.log(t[i][0] / t[i - 1][0])));
+    return (gpMemo[key] = t[i].slice(1).map((v, k) => t[i - 1][k + 1] + f * (v - t[i - 1][k + 1])));
+  }
+  function buildUp(mat, E, x) {   // B at x mean free paths (coherent scattering left out)
+    if (!(x > 0)) return 1;
+    const q = gpRow(mat, E), y = Math.min(x, 40), K = q[1] * Math.pow(y, q[2]) + q[4] * (Math.tanh(y / q[3] - 2) - TH2) / (1 - TH2);
+    return 1 + (q[0] - 1) * (Math.abs(K - 1) < 1e-6 ? x : (Math.pow(K, x) - 1) / (K - 1));
+  }
+  const muBroad = (key, E) => (eng(key).muRho(E) - eng(key).cohRho(E)) * eng(key).rho;   // cm-1, without coherent scattering: the partner of B
+  // Transmission of one line through layers [[material, mean free paths]] from the source outwards. The rule for layers of different materials, with S the
+  // mean free paths so far: water, concrete or steel outside lead or tungsten adds its own build-up, B = B(so far) x Bn(xn); in every other order the outer
+  // material sets the scatter, B = Bn(S + xn) + (B(so far) - Bn(S)) exp(-xn), which for one and the same material is Bn of the sum. Page over Monte Carlo of
+  // two shells, 0.32 to 1.25 MeV, air outside: lead or tungsten inside concrete 1.11 to 1.21, lead outside it 0.94 to 1.02, steel on either side 0.90 to 1.12.
+  const HEAVY = { water: 0, concrete: 0, iron: 0, tungsten: 1, lead: 1 };
+  // The tables hold for a source in an unbounded medium. A shield has air outside, and the photons that more material would throw back are missing: of the
+  // scattered part, B - 1, only a share is left. It hardly depends on the thickness (M. J. Berger and J. Doggett, J. Res. NBS 56 (1956) 89, table 3, walls of
+  // 4 to 16 mean free paths: water 0.78 at 0.66 MeV, iron 0.89 and lead 0.98 at 1 MeV, for the energy flux). The shares here are for the air kerma, from a
+  // Monte Carlo of spheres of 4 to 30 cm, 0.14 to 1.25 MeV (concrete 0.60 to 0.72, steel 0.70 to 0.77): [1 m away or more, at the surface of a box]. Water,
+  // which no page offers, is taken as concrete. A further layer takes the place of the air as exp(-x). In layerT, F is B with more of the last material
+  // behind, O with air behind.
+  const OPEN = { water: [0.65, 0.8], concrete: [0.65, 0.8], iron: [0.75, 0.75], tungsten: [1, 1], lead: [1, 1] };
+  function layerT(E, layers, near) {
+    let S = 0, F = 1, O = 1, last = null;
+    for (const [m, x] of layers) {
+      const full = q => buildUp(m, E, q), open = q => 1 + OPEN[m][near ? 1 : 0] * (full(q) - 1), t = Math.exp(-x), P = m === last ? O : F + (O - F) * t;
+      if (last && HEAVY[m] < HEAVY[last]) { O = P * open(x); F *= full(x); } else { O = open(S + x) + (P - open(S)) * t; F = full(S + x) + (F - full(S)) * t; }
+      S += x; last = m;
+    }
+    return Math.exp(-S) * O;
+  }
+  // transmission of the spectrum through x cm of a material, weighted by each line's share of the air kerma. buildup: true = broad beam with the
+  // published build-up factors and air outside the shield, false = narrow beam (every scattered photon lost)
   function transmit(ls, mat, x, buildup) {
     if (!(x > 0) || !mat) return 1; let a = 0, b = 0;
-    for (const l of ls) { const mx = muLin(mat, l.E) * x; a += l.w * Math.exp(-mx) * (buildup ? 1 + mx : 1); b += l.w; }
+    for (const l of ls) { a += l.w * lineT(l.E, [{ mat: mat, cm: x }], buildup); b += l.w; }
     return b > 0 ? a / b : 1;
   }
   /* H*(10) per unit air kerma (Sv/Gy) against photon energy, as reproduced in the Chinese national standard GBZ/T 144-2002 (file dated 30 November 2005 at
@@ -221,15 +309,19 @@
     let i = 1; while (E > H10K[i][0]) i++;
     const a = H10K[i - 1], b = H10K[i], f = Math.log(E / a[0]) / Math.log(b[0] / a[0]); return a[1] + f * (b[1] - a[1]);
   }
-  // transmission of one photon line through all the shields in series (build-up 1 + mu x per shield when buildup is set)
-  function lineT(E, shields, buildup) { let t = 1; for (const sh of shields || []) { if (!(sh.cm > 0) || !sh.mat) continue; const mx = muLin(sh.mat, E) * sh.cm; t *= Math.exp(-mx) * (buildup ? 1 + mx : 1); } return t; }
+  // transmission of one photon line through all the shields in series, from the source outwards (buildup: see transmit; near: at the surface of the shield)
+  function lineT(E, shields, buildup, near) {
+    const on = (shields || []).filter(sh => sh.cm > 0 && sh.mat);
+    if (buildup) return layerT(E, on.map(sh => [sh.mat, muBroad(sh.mat, E) * sh.cm]), near);
+    let t = 1; for (const sh of on) t *= Math.exp(-muLin(sh.mat, E) * sh.cm); return t;
+  }
   const CONV_FLAT = 1.2;  // the old single value: typical, not read. Still available as an option; the calculators use h10k per line unless given a number
   const CONV = undefined; // "no flat value": ratePoint, packageRates, transportAnswer and makeRate use h10k per photon line when conv is undefined or null
   const effConv = nuc => { const ls = lineSet(nuc); let a = 0, b = 0; for (const l of ls) { a += l.w * h10k(l.E); b += l.w; } return b > 0 ? a / b : CONV_FLAT; };   // air-kerma-weighted mean for a nuclide
   // dose rate in mSv/h at r metres from a point source of A MBq, shields in series
-  function ratePoint(ls, A_MBq, r, shields, buildup, conv) {
+  function ratePoint(ls, A_MBq, r, shields, buildup, conv, near) {
     // sum over the photon lines of (air-kerma weight) x (transmission of that line through every shield) x (coefficient at that line's energy)
-    let k = 0; for (const l of ls) k += l.w * lineT(l.E, shields, buildup) * (conv == null ? h10k(l.E) : conv); k *= KC;
+    let k = 0; for (const l of ls) k += l.w * lineT(l.E, shields, buildup, near) * (conv == null ? h10k(l.E) : conv); k *= KC;
     return k * A_MBq / (r * r) / 1000;
   }
   const decayInt = (T, t0, t1) => { const l = Math.LN2 / T; return (Math.exp(-l * t0) - Math.exp(-l * t1)) / l; };
@@ -256,7 +348,7 @@
   function packageRates(nuc, A_TBq, a, shield, buildup, conv) {
     const ls = lineSet(nuc), A = A_TBq * 1e6;
     const sh = shield && shield.cm > 0 ? [shield] : [];
-    return { surface: ratePoint(ls, A, a / 100, sh, buildup, conv), oneM: ratePoint(ls, A, (a + 100) / 100, sh, buildup, conv), bare: ratePoint(ls, A, a / 100, [], false, conv) };
+    return { surface: ratePoint(ls, A, a / 100, sh, buildup, conv, true), oneM: ratePoint(ls, A, (a + 100) / 100, sh, buildup, conv), bare: ratePoint(ls, A, a / 100, [], false, conv) };
   }
   function transportCase(seed) {   // a generated exercise
     const R = rng(seed), nucs = ['Co-60', 'Cs-137', 'Ir-192', 'Au-198'], nuc = nucs[Math.floor(R.u() * nucs.length)], form = R.u() < 0.5 ? 'special' : 'normal';
@@ -273,16 +365,16 @@
   // src: { nuc, A (GBq), x, y, shield: { on, mat, cm }, wall: { on, mat, cm, d, half }, buildup, conv }. Coordinates in metres.
   function makeRate(src) {
     const ls = lineSet(src.nuc), A = src.A * 1e3, sh = src.shield && src.shield.on && src.shield.cm > 0 ? [{ mat: src.shield.mat, cm: src.shield.cm }] : [];
-    // each photon line carries its own weight (kerma share x coefficient at its energy x transmission of the shield); the wall, when the ray crosses it, multiplies each line again
+    // each photon line carries its own weight (kerma share x coefficient at its energy x transmission of the shield); the wall, when the ray crosses it, is one more layer
     const wl = src.wall && src.wall.on && src.wall.cm > 0 ? src.wall : null, KA = KC * A / 1000;   // KA: mSv/h at 1 m per unit of weight
-    const lines = ls.map(l => ({ b: l.w * lineT(l.E, sh, src.buildup) * (src.conv == null ? h10k(l.E) : src.conv), mu: wl ? muLin(wl.mat, l.E) : 0 }));
+    const lines = ls.map(l => { const w = l.w * (src.conv == null ? h10k(l.E) : src.conv); return { E: l.E, w: w, b: w * lineT(l.E, sh, src.buildup), mu: wl ? (src.buildup ? muBroad : muLin)(wl.mat, l.E) : 0, sh: sh.map(q => [q.mat, muBroad(q.mat, l.E) * q.cm]) }; });
     let bare = 0; for (const l of lines) bare += l.b;
     return function (px, py) {
       const dx = px - src.x, dy = py - src.y, r2 = Math.max(0.0025, dx * dx + dy * dy), r = Math.sqrt(r2);
       let v = bare;
       if (wl && dx > wl.d && Math.abs(dy * wl.d / dx) <= wl.half) {
         const path = wl.cm * r / dx; v = 0;
-        for (const l of lines) { const mx = l.mu * path; v += l.b * Math.exp(-mx) * (src.buildup ? 1 + mx : 1); }
+        for (const l of lines) v += src.buildup ? l.w * layerT(l.E, l.sh.concat([[wl.mat, l.mu * path]])) : l.b * Math.exp(-l.mu * path);
       }
       return KA * v / r2;
     };
@@ -371,8 +463,8 @@
 
   const API = BL.hpdose = {
     expmNN: expmNN, rng: rng, quant: quant, NUC: NUC, TU: TU, toSec: toSec, halfSec: halfSec, chainState: chainState, chainSeries: chainSeries, batemanClosed: batemanClosed, tmaxDaughter: tmaxDaughter, eqKind: eqKind, ratioDP: ratioDP, ratioLimit: ratioLimit, timeToFraction: timeToFraction, generator: generator,
-    KINDS: KINDS, ROUTES: ROUTES, bio: bio, doseCoeff: doseCoeff, lamDay: lamDay, estimateIntake: estimateIntake, fitIntake: fitIntake, compMatrix: compMatrix,
-    LINES: LINES, lineSet: lineSet, gammaK: gammaK, transmit: transmit, ratePoint: ratePoint, CONV: CONV, CONV_FLAT: CONV_FLAT, h10k: h10k, H10K: H10K, effConv: effConv, decayInt: decayInt, DOSE_NUC: DOSE_NUC,
+    KINDS: KINDS, EDEC: EDEC, ROUTES: ROUTES, bio: bio, doseCoeff: doseCoeff, lamDay: lamDay, estimateIntake: estimateIntake, fitIntake: fitIntake, fracAt: fracAt, compMatrix: compMatrix,
+    LINES: LINES, lineSet: lineSet, gammaK: gammaK, buildUp: buildUp, muBroad: muBroad, lineT: lineT, transmit: transmit, ratePoint: ratePoint, CONV: CONV, CONV_FLAT: CONV_FLAT, h10k: h10k, H10K: H10K, effConv: effConv, decayInt: decayInt, DOSE_NUC: DOSE_NUC,
     AA: AA, aOf: aOf, transportIndex: transportIndex, labelCategory: labelCategory, mixA2: mixA2, packageRates: packageRates, transportCase: transportCase, transportAnswer: transportAnswer,
     makeRate: makeRate, rateGrid: rateGrid, distanceFor: distanceFor, responderDose: responderDose, publicAction: publicAction, reconstruct: reconstruct, locate: locate, surveyData: surveyData, invert: invert,
   };
@@ -381,7 +473,7 @@
   const U = () => BL.ui;
   const REVEAL = ids => { if (BL.calmL2 && BL.calmL2.reveal) setTimeout(() => BL.calmL2.reveal(ids, { scroll: false }), 0); };   // opens the group round a control the trainee has just called for; the page never moves
   const clone = o => JSON.parse(JSON.stringify(o));
-  // ---------- wave 3: missions and predictions ----------
+  // ---------- missions and predictions ----------
   // Every call is guarded: the mission framework and BL.ui.predict may be missing (the Node harness, an older build).
   const W3 = {
     reg: false, pred: {},
@@ -697,34 +789,40 @@ html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdo
   }
 
   // ================================================================ 2. internal dosimetry
-  const INT0 = { nuc: 'I-131', kind: 'rapid', route: 'inhal', E: 0.2, mass: 70, view: 'ret', span: 400, ys: 'log', meas: { type: 'urine', t: 2, v: 1e5, rel: 10, gsd: 1.5, dt: 0.5 }, dac: { frac: 0.5, hours: 40 }, own: { type: 'urine', rel: 10 } };
+  const INT0 = { nuc: 'I-131', kind: 'iodine', route: 'inhal', E: 0.2, mass: 0.02, view: 'ret', span: 60, ys: 'log', meas: { type: 'organ', t: 2, v: 2e4, rel: 10, gsd: 1.5, dt: 0.5 }, dac: { frac: 0.5, hours: 40 }, own: { type: 'urine', rel: 10 } };
   const PI = {
-    iinhal: { title: 'Soluble material, inhaled (8-day half-life)', st: { nuc: 'I-131', kind: 'rapid', route: 'inhal', E: 0.2, view: 'exc', span: 60, ys: 'log', meas: { type: 'urine', t: 2, v: 1.5e5, rel: 10, gsd: 1.5, dt: 0.5 } } },
-    cswb: { title: 'Whole-body retention after ingestion (30-year half-life)', st: { nuc: 'Cs-137', kind: 'wholebody', route: 'ingest', E: 0.2, view: 'ret', span: 1500, ys: 'log', meas: { type: 'wb', t: 30, v: 80000, rel: 5, gsd: 1.5, dt: 2 } } },
-    srorg: { title: 'Long-term organ retention (29-year half-life)', st: { nuc: 'Sr-90', kind: 'organ', route: 'ingest', E: 0.8, view: 'ret', span: 3000, ys: 'log', meas: { type: 'urine', t: 20, v: 20, rel: 15, gsd: 1.8, dt: 3 } } },
-    insol: { title: 'Insoluble particles held in the lung (5.3-year half-life)', st: { nuc: 'Co-60', kind: 'insoluble', route: 'inhal', E: 0.3, view: 'ret', span: 1500, ys: 'log', meas: { type: 'lung', t: 60, v: 30000, rel: 10, gsd: 1.5, dt: 5 } } },
-    ibio: { title: 'Bioassay: intake from one urine result', st: { nuc: 'I-131', kind: 'rapid', route: 'inhal', E: 0.2, view: 'exc', span: 30, ys: 'log', meas: { type: 'urine', t: 3, v: 1.5e5, rel: 10, gsd: 1.5, dt: 0.5 } } },
+    iinhal: { title: 'Iodine-131 vapour, inhaled', st: { nuc: 'I-131', kind: 'iodine', route: 'inhal', E: 0.2, mass: 0.02, view: 'ret', span: 60, ys: 'log', meas: { type: 'organ', t: 2, v: 2e4, rel: 10, gsd: 1.5, dt: 0.5 } } },
+    cswb: { title: 'Whole-body retention after ingestion (30-year half-life)', st: { nuc: 'Cs-137', kind: 'wholebody', route: 'ingest', E: 0.2, mass: 70, view: 'ret', span: 1500, ys: 'log', meas: { type: 'wb', t: 30, v: 80000, rel: 5, gsd: 1.5, dt: 2 } } },
+    srorg: { title: 'Long-term organ retention (29-year half-life)', st: { nuc: 'Sr-90', kind: 'organ', route: 'ingest', E: 0.8, mass: 70, view: 'ret', span: 3000, ys: 'log', meas: { type: 'urine', t: 20, v: 20, rel: 15, gsd: 1.8, dt: 3 } } },
+    insol: { title: 'Insoluble particles held in the lung (5.3-year half-life)', st: { nuc: 'Co-60', kind: 'insoluble', route: 'inhal', E: 0.3, mass: 70, view: 'ret', span: 1500, ys: 'log', meas: { type: 'lung', t: 60, v: 30000, rel: 10, gsd: 1.5, dt: 5 } } },
+    ibio: { title: 'Bioassay: intake from one urine result', st: { nuc: 'I-131', kind: 'iodine', route: 'inhal', E: 0.2, mass: 0.02, view: 'exc', span: 30, ys: 'log', meas: { type: 'urine', t: 3, v: 500, rel: 10, gsd: 1.5, dt: 0.5 } } },
   };
   const NUCS_INT = ['I-131', 'Cs-137', 'Sr-90', 'Co-60', 'Ir-192', 'Tc-99m', 'Y-90', 'Au-198', 'I-125', 'F-18'];
-  const MEAS = [['urine', 'Urine (Bq per day)'], ['wb', 'Whole body (Bq)'], ['lung', 'Lung (Bq)'], ['faeces', 'Faeces (Bq per day)']];
-  const MEAS_UNIT = { urine: 'Bq/d', wb: 'Bq', lung: 'Bq', faeces: 'Bq/d' };
+  const MEAS = [['urine', 'Urine (Bq per day)'], ['wb', 'Whole body (Bq)'], ['lung', 'Lung (Bq)'], ['organ', 'Organ or thyroid (Bq)'], ['faeces', 'Faeces (Bq per day)']];
+  const MEAS_UNIT = { urine: 'Bq/d', wb: 'Bq', lung: 'Bq', organ: 'Bq', faeces: 'Bq/d' };
   function mountInternal(body, pre) {
     let own = null, ownFit = null;
     const wb = FRAME('hpdose-int', 'internal', { purpose: 'Follow an intake through a teaching compartment model, read the retention and excretion curves, and turn a bioassay result into an intake and a committed dose, with its uncertainty.',
-      limits: 'The compartment model and its rates are illustrative teaching values chosen to give typical qualitative behaviour; they are not the ICRP biokinetic models. The committed dose is a whole-body average from an energy per decay and a mass that you set, so it is a teaching estimate, not a dose coefficient. No regulatory dose coefficient is used: Table 1 of Appendix B to 10 CFR Part 20 is published as page images and could not be read here.',
-      about: [h('p', { html: 'Compartments: lung, gut, blood, a long-term organ and a soft-tissue pool, with urine and faeces as sinks. Every compartment also loses activity by radioactive decay. Retention and excretion are the matrix exponential of the transfer matrix, so any mix of rates is solved without approximation. The 50-year integral of the activity in the body gives the number of decays, and dose = decays × energy absorbed per decay ÷ mass.' }),
-        h('p', { html: 'Regulatory definitions (read from 10 CFR 20.1003, CFR 2024 edition, govinfo): an annual limit on intake (ALI) is the intake that would give a committed effective dose equivalent of 5 rem (0.05 Sv); a DAC-hour is the concentration as a fraction of the derived air concentration multiplied by the hours of exposure, and 2000 DAC-hours represent one ALI. The introduction to Appendix B gives the DAC as the inhalation ALI divided by 2.4 × 10<sup>9</sup> mL, the air breathed in a working year at 2 × 10<sup>4</sup> mL per minute. Those definitions are used below for the “model ALI” and “model DAC”, but with the model’s own dose coefficient.' })] });
+      limits: 'For iodine: the simple model of ICRP Publications 56 to 78 for a reference adult (30 % to the thyroid, which gives it back with a half-time of 80 days), as drawn by Leggett (2010); the uptake of real people runs from a few per cent to more than half, stable iodine blocks it, and the dose counts the thyroid only, with the weight 0.05 of ICRP 60 (0.04 in ICRP 103). Inhaled iodine is a vapour, and nine tenths of it reach the blood; of an aerosol about half does. The other sets are illustrative teaching values, not ICRP models: their committed dose is a whole-body average from an energy per decay and a mass that you set, not a dose coefficient. No regulatory dose coefficient is used: Table 1 of Appendix B to 10 CFR Part 20 is published as page images and could not be read here.',
+      about: [h('p', { html: 'Compartments: lung, gut, blood, a long-term organ and a soft-tissue pool, with urine and faeces as sinks. Every compartment also loses activity by radioactive decay. Retention and excretion are the matrix exponential of the transfer matrix, so any mix of rates is solved without approximation. The 50-year integral of the activity in the body gives the number of decays, and dose = decays × energy absorbed per decay ÷ mass. For iodine the organ is the thyroid, only its decays count, and its dose times its tissue weighting factor is the effective dose. Urine and faeces are samples: what is collected in the 24 hours before the time shown, measured at that time.' }),
+        h('p', { html: 'Regulatory definitions (read from 10 CFR 20.1003, CFR 2024 edition, govinfo): an annual limit on intake (ALI) is the intake that would give a committed effective dose equivalent of 5 rem (0.05 Sv), or 50 rem (0.5 Sv) to one organ, whichever is reached first; a DAC-hour is the concentration as a fraction of the derived air concentration multiplied by the hours of exposure, and 2000 DAC-hours represent one ALI. The introduction to Appendix B gives the DAC as the inhalation ALI divided by 2.4 × 10<sup>9</sup> mL, the air breathed in a working year at 2 × 10<sup>4</sup> mL per minute. Those definitions are used below for the “model ALI” and “model DAC”, but with the model’s own dose coefficient.' })] });
     body.appendChild(wb.root);
     const st = settings(wb, 'internal', () => { const s = Object.assign(clone(INT0), pre ? clone(pre.st) : {}); s.meas = Object.assign({}, INT0.meas, s.meas); return s; });
     const lam = () => lamDay(NUC[st.nuc].t, NUC[st.nuc].u);
     const mdl = () => KINDS[st.kind];
     const nucItems = NUCS_INT.map(k => [k, k + ' (T½ ' + NUC[k].t + ' ' + NUC[k].u + ')']);
+    const mass = N('hpdose-i-mass', 'Mass of tissue irradiated (kg)', st.mass, { min: 0.01, max: 200, step: 1, onChange: v => { st.mass = v; upd(); } });   // the thyroid with the iodine set, the whole body with the others
+    const energy = N('hpdose-i-e', 'Energy absorbed per decay (MeV, illustrative)', st.E, { min: 0.001, max: 10, step: 0.05, onChange: v => { st.E = v; upd(); } });
+    // the iodine set is for iodine only, and an iodine nuclide brings its own energy per decay: another nuclide takes the page to the rapid set, the iodine set takes it to I-131
+    const setE = v => { st.E = v; energy.set(v); }, setKind = v => { const m = KINDS[v].mass || 70; if (m !== (KINDS[st.kind].mass || 70)) { st.mass = m; mass.set(m); } st.kind = v; };
+    const setNuc = v => { if (EDEC[v]) setE(EDEC[v]); else if (EDEC[st.nuc]) setE(0.2); st.nuc = v; };
+    const nucSel = SELECT('hpdose-i-nuc', 'Radionuclide (half-life read)', nucItems, st.nuc, v => { setNuc(v); if (!EDEC[v] && mdl().target) { setKind('rapid'); kindSel.set('rapid'); } upd(); });
+    const kindSel = SELECT('hpdose-i-kind', 'Biological behaviour (teaching set)', Object.keys(KINDS).map(k => [k, KINDS[k].name]), st.kind, v => { setKind(v); if (mdl().target && !EDEC[st.nuc]) { setNuc('I-131'); nucSel.set('I-131'); } upd(); });
     wb.rail.appendChild(GROUP('Material and intake', [
-      SELECT('hpdose-i-nuc', 'Radionuclide (half-life read)', nucItems, st.nuc, v => { st.nuc = v; upd(); }),
-      SELECT('hpdose-i-kind', 'Biological behaviour (teaching set)', Object.keys(KINDS).map(k => [k, KINDS[k].name]), st.kind, v => { st.kind = v; upd(); }),
+      nucSel,
+      kindSel,
       SEG('hpdose-i-route', 'Route of intake', [['inhal', 'Inhaled'], ['ingest', 'Swallowed'], ['inject', 'Injected']], st.route, v => { st.route = v; upd(); }, { block: true }),
-      N('hpdose-i-e', 'Energy absorbed per decay (MeV, illustrative)', st.E, { min: 0.001, max: 10, step: 0.05, onChange: v => { st.E = v; upd(); } }),
-      N('hpdose-i-mass', 'Mass of tissue irradiated (kg)', st.mass, { min: 0.01, max: 200, step: 1, onChange: v => { st.mass = v; upd(); } })], true));
+      energy, mass], true));
     wb.rail.appendChild(GROUP('Curves', [SEG('hpdose-i-view', 'Show', [['ret', 'Retention'], ['exc', 'Excretion']], st.view, v => { st.view = v; upd(); }, { block: true }),
       N('hpdose-i-span', 'Time span (days)', st.span, { min: 1, max: 36525, step: 10, onChange: v => { st.span = v; upd(); } }), SEG('hpdose-i-ys', 'Vertical scale', [['lin', 'Linear'], ['log', 'Log']], st.ys, v => { st.ys = v; upd(); })]));
     const mt = st.meas;
@@ -755,19 +853,22 @@ html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdo
     function upd() {
       const p = mdl(), l = lam(), c = curves(), lg = st.ys === 'log';
       const sel = (f) => c.ts.map((t, i) => [t, f(c.rs[i])]);
-      const series = st.view === 'ret' ? [{ name: 'Whole body', pts: sel(r => r.wb) }, { name: 'Lung', pts: sel(r => r.lung), dash: [5, 4] }, { name: 'Gut', pts: sel(r => r.gut) }, { name: 'Long-term organ', pts: sel(r => r.organ), dash: [2, 3] }]
-        : [{ name: 'Urine', pts: sel(r => r.urine) }, { name: 'Faeces', pts: sel(r => r.faeces), dash: [5, 4] }];
-      chart.set({ x: { label: 'Time after intake', unit: 'd', min: st.span * 1e-3, max: st.span, log: true }, y: { label: st.view === 'ret' ? 'Fraction of the intake in the compartment' : 'Excretion, fraction of the intake per day', log: lg, min: lg ? undefined : 0, decades: lg ? 8 : undefined }, series: series, legendAlways: true,
+      const series = st.view === 'ret' ? [{ name: 'Whole body', pts: sel(r => r.wb) }, { name: 'Lung', pts: sel(r => r.lung), dash: [5, 4] }, { name: 'Gut', pts: sel(r => r.gut) }, { name: p.target || 'Long-term organ', pts: sel(r => r.organ), dash: [2, 3] }]
+        : [{ name: 'Urine', pts: sel(r => r.urine24) }, { name: 'Faeces', pts: sel(r => r.faeces24), dash: [5, 4] }];
+      chart.set({ x: { label: 'Time after intake', unit: 'd', min: st.span * 1e-3, max: st.span, log: true }, y: { label: st.view === 'ret' ? 'Fraction of the intake in the compartment' : 'Fraction of the intake in a 24-hour sample', log: lg, min: lg ? undefined : 0, decades: lg ? 8 : undefined }, series: series, legendAlways: true,
         marks: [{ x: Math.min(st.span, Math.max(st.span * 1e-3, mt.t)), label: 'measurement' }], label: 'Retention or excretion after a single intake, per unit of intake' });
       // coefficient
-      const dc = doseCoeff(p, l, st.route, st.E, st.mass), ALI = 0.05 / dc.perBq, DAC = ALI / 2400;
+      const dc = doseCoeff(p, l, st.route, st.E, st.mass), ALI = Math.min(0.05 / dc.perBq, dc.organ ? 0.5 / dc.organ : Infinity), DAC = ALI / 2400;
       BL.clear(pcBox);
       pcBox.appendChild(TABLE({ id: 'hpdose-i-coefftab', columns: [{ key: 'q', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }, { key: 'n', label: 'Note' }], rows: [
-        { q: 'Decays in 50 years per Bq taken in', v: g3(dc.decays), n: 'from the compartment model, with decay' },
-        { q: 'Committed dose per unit intake, illustrative', v: g3(dc.perBq) + ' Sv/Bq', n: 'decays × ' + st.E + ' MeV ÷ ' + st.mass + ' kg' },
-        { q: 'Model annual limit on intake', v: g3(ALI) + ' Bq', n: '0.05 Sv ÷ the coefficient (the US definition of an ALI)' },
+        { q: 'Decays in 50 years per Bq taken in' + (p.target ? ', in the thyroid' : ''), v: g3(dc.decays), n: 'from the compartment model, with decay' },
+      ].concat(p.target ? [
+        { q: 'Thyroid dose per unit intake', v: g3(dc.organ) + ' Sv/Bq', n: 'decays × ' + st.E + ' MeV ÷ ' + st.mass + ' kg' },
+        { q: 'Effective dose per unit intake', v: g3(dc.perBq) + ' Sv/Bq', n: '× ' + p.wT + ', the thyroid’s weight.' + (st.nuc === 'I-131' ? ' ICRP 119: ' + { inhal: '2.0 × 10⁻⁸ for iodine vapour, 1.1 × 10⁻⁸ for a 5 µm aerosol', ingest: '2.2 × 10⁻⁸ swallowed', inject: 'no value for an injection' }[st.route] : st.nuc === 'I-125' && st.route !== 'inject' ? ' IAEA Safety Reports Series 37: ' + { inhal: '1.4 × 10⁻⁸ for iodine vapour', ingest: '1.5 × 10⁻⁸ swallowed' }[st.route] : '') },
+      ] : [{ q: 'Committed dose per unit intake, illustrative', v: g3(dc.perBq) + ' Sv/Bq', n: 'decays × ' + st.E + ' MeV ÷ ' + st.mass + ' kg' }]).concat([
+        { q: 'Model annual limit on intake', v: g3(ALI) + ' Bq', n: dc.organ && 0.5 / dc.organ < 0.05 / dc.perBq ? '0.5 Sv to one organ ÷ its coefficient (the US definition of an ALI: the smaller of the two limits)' : '0.05 Sv ÷ the coefficient (the US definition of an ALI)' },
         { q: 'Model derived air concentration', v: g3(DAC) + ' Bq/m³', n: 'ALI ÷ 2.4 × 10³ m³ (2000 h at 1.2 m³/h)' },
-        { q: 'Dose from the air sampling entered', v: g3(st.dac.frac * st.dac.hours / 2000 * 50) + ' mSv', n: 'fraction of DAC × hours ÷ 2000 × 50 mSv' }] }));
+        { q: 'Dose from the air sampling entered', v: g3(st.dac.frac * st.dac.hours / 2000 * ALI * dc.perBq * 1000) + ' mSv', n: 'fraction of DAC × hours ÷ 2000 × the dose of one ALI, ' + g3(ALI * dc.perBq * 1000) + ' mSv' }]) }));
       pcBox.appendChild(h('p', { class: 'hpdose-note', text: 'For a nuclide on the US list, use the published ALI and DAC (10 CFR 20 Appendix B, Table 1) in real work. These model values show how the pieces connect: they are not substitutes.' }));
       // estimate
       const m = estimateIntake(p, l, st.route, mt.type, mt.t, mt.v, { gsd: mt.gsd, rel: mt.rel / 100, dt: mt.dt, n: 2000, seed: 3 });
@@ -776,9 +877,9 @@ html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdo
       tRange.update({ value: g3(m.p5) + ' to ' + g3(m.p95), unit: 'Bq', sub: 'median ' + g3(m.p50) + ' Bq' });
       tDose.update({ value: m.point * dc.perBq * 1000, sub: fmt.fix(100 * m.point / ALI, 1) + ' % of the model ALI' });
       const what = MEAS.find(x => x[0] === mt.type)[1].replace(/ \(.*\)/, '');
-      wb.status(what + ' at ' + g3(mt.t) + ' d after the intake: the model expects ' + g3(m.frac) + ' of the intake' + (/d$/.test(MEAS_UNIT[mt.type]) ? ' a day' : '') + '.', { chip: m.frac < 1e-4 ? { text: 'Weak measurement', kind: 'warn' } : null });
+      wb.status(what + ' at ' + g3(mt.t) + ' d after the intake: the model expects ' + g3(m.frac) + ' of the intake' + (/d$/.test(MEAS_UNIT[mt.type]) ? ' a day' : '') + '.', { chip: /^I-/.test(st.nuc) !== !!p.target ? { text: p.target ? 'Not iodine' : 'No thyroid in this set', kind: 'warn' } : m.frac < 1e-4 ? { text: 'Weak measurement', kind: 'warn' } : null });
       // histogram of intake estimates
-      const R = rng(3), vals = []; for (let i = 0; i < 2000; i++) { const q = mt.gsd > 1 ? perturb(p, mt.gsd, R) : p, tt = Math.max(1e-4, mt.t + (mt.dt > 0 ? (2 * R.u() - 1) * mt.dt : 0)), mm = mt.v * Math.max(0.01, 1 + mt.rel / 100 * R.g()), f = bio(q, l, st.route, tt); const x = mt.type === 'urine' ? f.urine : mt.type === 'wb' ? f.wb : mt.type === 'lung' ? f.lung : f.faeces; if (x > 0) vals.push(mm / x); }
+      const vals = m.vals;
       const lo = Math.log10(Math.max(1e-30, quant(vals, 0.01))), hi = Math.log10(quant(vals, 0.99)), nb = 28, cnt = new Array(nb).fill(0);
       for (const v of vals) { const k = Math.floor((Math.log10(v) - lo) / (hi - lo + 1e-12) * nb); if (k >= 0 && k < nb) cnt[k]++; }
       histChart.set({ x: { label: 'Estimated intake', unit: 'Bq', min: Math.pow(10, lo), max: Math.pow(10, hi), log: true }, y: { label: 'Samples (of 2000)', min: 0 }, series: [{ name: 'Intake estimates', type: 'bars', pts: cnt.map((n, k) => [Math.pow(10, lo + (k + 0.5) * (hi - lo) / nb), n]) }], marks: [{ x: m.point, label: 'point estimate' }], label: 'Histogram of intake estimates from 2000 random draws of the model rates, the timing and the measurement' });
@@ -814,7 +915,7 @@ html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdo
       if (!own) return;
       const p = mdl(), l = lam(), f = fitIntake(p, l, st.route, st.own.type, own.rows, st.own.rel / 100), tmax = Math.max(...own.rows.map(r => r.t)), tmin = Math.min(...own.rows.map(r => r.t));
       const ts = []; for (let k = 0; k <= 80; k++) ts.push(tmin / 1.5 * Math.pow(tmax * 1.5 / (tmin / 1.5), k / 80));
-      const sel = r => (st.own.type === 'urine' ? r.urine : st.own.type === 'wb' ? r.wb : st.own.type === 'lung' ? r.lung : r.faeces);
+      const sel = r => pick(r, st.own.type);
       ownChart.set({ x: { label: 'Time after intake', unit: 'd', log: true, min: tmin / 1.5, max: tmax * 1.5 }, y: { label: 'Measured quantity', unit: MEAS_UNIT[st.own.type], log: true, decades: 6 }, series: [{ name: 'Model with the fitted intake', pts: ts.map(t => [t, f.I * sel(bio(p, l, st.route, t))]) }, { name: 'Your data', pts: own.rows.map(r => [r.t, r.y]), markers: true, dash: [1, 6], width: 0.01 }], legendAlways: true, label: 'Your measured series and the model curve for the fitted intake' });
       const dc = st.last ? st.last.coeff : doseCoeff(p, l, st.route, st.E, st.mass);
       ownOut.appendChild(h('div', { class: 'ui-tiles' }, TILE('hpdose-i-own-int', 'Fitted intake', { value: f.I, unit: 'Bq', sub: '± ' + g3(f.sd) + ' Bq (1 sd, from the fit)' }), TILE('hpdose-i-own-chi', 'Reduced chi-squared', { value: f.chi2 / f.dof, sub: f.n + ' points, ' + f.dof + ' degrees of freedom', state: f.chi2 / f.dof > 3 ? 'warn' : 'good', stateLabel: f.chi2 / f.dof > 3 ? 'Check' : 'Fits' }), TILE('hpdose-i-own-dose', 'Committed dose (illustrative)', { value: f.I * dc.perBq * 1000, unit: 'mSv', sub: '± ' + g3(f.sd * dc.perBq * 1000) + ' mSv from the fit alone' })));
@@ -825,7 +926,7 @@ html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdo
     }
     function sampleBio() {
       const p = mdl(), l = lam(), R = rng(11), I = 2e6, lines = ['Time after intake (d)\tUrine activity (Bq/d)'];
-      for (const t of [1, 2, 3, 5, 7, 10, 14, 21]) { const f = bio(p, l, st.route, t); lines.push(t + '\t' + (I * f.urine * (1 + 0.1 * R.g())).toPrecision(4)); }
+      for (const t of [1, 2, 3, 5, 7, 10, 14, 21]) { const f = bio(p, l, st.route, t); lines.push(t + '\t' + (I * f.urine24 * (1 + 0.1 * R.g())).toPrecision(4)); }
       return lines.join('\n') + '\n';
     }
     API.sampleBio = sampleBio;
@@ -840,14 +941,14 @@ html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdo
   const TR0 = { nuc: 'Cs-137', act: 0.3, form: 'normal', a: 20, mat: 'lead', cm: 8, buildup: true, conv: 1.2, useTab: true, mix: [['Cs-137', 0.1], ['Ir-192', 0.2], ['Co-60', 0]], seed: 1 };
   const PT = {
     tcs: { title: 'Cs-137 in a lead-lined box', st: { nuc: 'Cs-137', act: 0.3, form: 'normal', a: 20, mat: 'lead', cm: 8 } },
-    tir: { title: 'Ir-192 source above the Type A limit', st: { nuc: 'Ir-192', act: 1.5, form: 'special', a: 20, mat: 'lead', cm: 7 } },
+    tir: { title: 'Ir-192 source above the Type A limit', st: { nuc: 'Ir-192', act: 1.5, form: 'special', a: 20, mat: 'lead', cm: 6 } },
     tco: { title: 'Co-60 in a lead container', st: { nuc: 'Co-60', act: 0.2, form: 'normal', a: 25, mat: 'lead', cm: 14 } },
     tmix: { title: 'A mixture of three nuclides', st: { nuc: 'Cs-137', act: 0.1, form: 'normal', a: 20, mat: 'lead', cm: 8, mix: [['Cs-137', 0.2], ['Ir-192', 0.2], ['Co-60', 0.1]] } },
     tex: { title: 'Packaging exercise', st: { seed: 7 } },
   };
   function mountTransport(body, pre) {
     const wb = FRAME('hpdose-tr', 'transport', { purpose: 'Work out the label category of a package from its transport index and surface dose rate, check the contents against A1 and A2, and practise choosing a package.',
-      limits: 'Jurisdiction: United States, 49 CFR (eCFR text of 1 November 2026, read 1 December 2026): sections 172.403 (label categories), 173.403 (transport index), 173.421 (excepted package surface limit), 173.431 and 173.433 (Type A limits and mixtures), 173.435 (A1 and A2) and 173.441 (dose-rate limits). The US values come from the IAEA transport regulations; other jurisdictions use the same scheme with their own wording, which was not read here. The dose rates are a point source at the centre of a box, in narrow-beam attenuation, so they are indicative; always measure the real package.',
+      limits: 'Jurisdiction: United States, 49 CFR (eCFR text of 1 November 2026, read 1 December 2026): sections 172.403 (label categories), 173.403 (transport index), 173.421 (excepted package surface limit), 173.431 and 173.433 (Type A limits and mixtures), 173.435 (A1 and A2) and 173.441 (dose-rate limits). The US values come from the IAEA transport regulations; other jurisdictions use the same scheme with their own wording, which was not read here. The dose rates are a point source at the centre of a box. With build-up on, scatter in the shield is counted with the published factors for a point source inside a large block (ANS-6.4.3, in NUREG/CR-5740); with build-up off the beam is narrow and every scattered photon is lost, which is too low. Those factors are lowered for the air outside a box of steel or concrete, which sends no scatter back; a Monte Carlo of spheres agrees within about a tenth. Always measure the real package.',
       about: [h('p', { html: 'Transport index (49 CFR 173.403): the maximum dose rate in mSv/h at 1 m from the surface, multiplied by 100 and rounded up to the next tenth; a value not above 0.05 is taken as zero (172.403(c), note 2). The label is the higher of the category given by the transport index and the one given by the surface dose rate: WHITE-I up to 0.005 mSv/h, YELLOW-II up to 0.5 mSv/h, YELLOW-III up to 2 mSv/h (and a TI above 1); a package with a TI above 10 or a surface rate above 2 mSv/h must travel under exclusive use, and 10 mSv/h at the surface is the ceiling (173.441).' }),
         h('p', { html: 'A Type A package may hold at most A<sub>1</sub> of special form material or A<sub>2</sub> of other (normal) form (173.431). For a mixture of known nuclides, A<sub>2</sub> of the mixture is 1 ÷ Σ(f<sub>i</sub> ÷ A<sub>2,i</sub>) with f<sub>i</sub> the fraction of the activity (173.433(d)(5)). The dose-rate calculation uses the photon lines and the NIST attenuation data in this program, and a coefficient from air kerma to ambient dose equivalent that depends on photon energy: the ICRP Publication 74 values as reproduced in the Chinese standard GBZ/T 144-2002 and, at 0.66 and 1.25 MeV, in the Japan Radioisotope Association reference sheet of 2019 (1.20 and 1.16), applied to each photon line (about 1.2 near 0.6 to 0.8 MeV, 1.17 near 1 MeV, 1.5 at 140 keV and 1.0 at 27 keV). The original ICRP table was not read. Switch it off under Assumptions to use one flat value instead.' })] });
     body.appendChild(wb.root);
@@ -860,7 +961,7 @@ html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdo
     wb.rail.appendChild(U().group('Package', [ctl.a = SL('hpdose-t-a', 'Half-width of the box (cm)', st.a, { min: 5, max: 50, step: 0.5, unit: 'cm', onChange: v => { st.a = v; upd(); } }),
       ctl.mat = SELECT('hpdose-t-mat', 'Shielding material', ['lead', 'iron', 'concrete', 'tungsten'].map(k => [k, MATNAME[k]]), st.mat, v => { st.mat = v; upd(); }),
       ctl.cm = SL('hpdose-t-cm', 'Shield thickness (cm)', st.cm, { min: 0, max: 30, step: 0.5, unit: 'cm', onChange: v => { st.cm = v; upd(); } })]));
-    wb.rail.appendChild(GROUP('Assumptions', [ctl.buildup = TOG('hpdose-t-bu', 'Crude build-up factor (1 + μx)', st.buildup, v => { st.buildup = v; upd(); }), ctl.useTab = TOG('hpdose-t-convtab', 'Ambient dose coefficient per photon line (ICRP 74 values, as reproduced)', st.useTab, v => { st.useTab = v; upd(); }), N('hpdose-t-conv', 'Flat ambient dose equivalent per unit air kerma, used when the line above is off (typical, not read)', st.conv, { min: 0.5, max: 2, step: 0.05, onChange: v => { st.conv = v; upd(); } })]));
+    wb.rail.appendChild(GROUP('Assumptions', [ctl.buildup = TOG('hpdose-t-bu', 'Build-up: scatter in the shield (published factors)', st.buildup, v => { st.buildup = v; upd(); }), ctl.useTab = TOG('hpdose-t-convtab', 'Ambient dose coefficient per photon line (ICRP 74 values, as reproduced)', st.useTab, v => { st.useTab = v; upd(); }), N('hpdose-t-conv', 'Flat ambient dose equivalent per unit air kerma, used when the line above is off (typical, not read)', st.conv, { min: 0.5, max: 2, step: 0.05, onChange: v => { st.conv = v; upd(); } })]));
     const cv = h('canvas', { id: 'hpdose-t-canvas' }); wb.stage.appendChild(cv);
     let cur = null;
     const stage = addStage(cv, { world: { x0: -50, x1: 180, y0: -60, y1: 60 }, yUp: true, pad: { l: 14, r: 14, t: 14, b: 14 }, aspect: 0.7, minH: 240, maxH: 760, draw: draw,
@@ -1020,7 +1121,7 @@ html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdo
   function mountEmerg(body, pre) {
     let readings = null, fitRes = null;
     const wb = FRAME('hpdose-em', 'emerg', { purpose: 'See the dose-rate contours round a point source, with and without shielding, plan responder time and distance against a dose guidance, decide protective actions, reconstruct a dose, and locate a source from readings.',
-      limits: 'A point source with inverse-square falloff and narrow-beam attenuation through a uniform shield or wall (with an optional crude build-up factor), no scatter from the ground or air, no skyshine, and only the photon lines that were read. The strength comes from the source activity and an air-kerma rate constant computed here from those lines; the conversion from air kerma to ambient dose equivalent uses the ICRP Publication 74 coefficient for each photon line, as reproduced in the Chinese standard GBZ/T 144-2002 (two of its values checked against the Japan Radioisotope Association sheet of 2019): the original ICRP table was not read, and the standard’s rounding applies. Behind a shield each photon line is attenuated and given its own coefficient, so the effective coefficient falls as the shield hardens the spectrum. It is the ambient dose equivalent for a point in free air, not a personal or organ dose. Guidance values are US ones: emergency worker guidelines, Table 3-1, and the public protective action guide, Table 2-1, of the EPA PAG Manual (EPA-400/R-17/001, January 2017). The shelter factor and the evacuation delay are teaching values.',
+      limits: 'A point source with inverse-square falloff and attenuation through a uniform shield or wall, with the published build-up factors for a point source in a large block (ANS-6.4.3, in NUREG/CR-5740) or, with build-up off, as a narrow beam that loses every scattered photon; the factors are lowered for the air outside steel or concrete, which sends no scatter back. Close behind a concrete wall of 20 cm the result is then right to a quarter too high, far behind it up to 1.7 times too high; no scatter from the ground or air, no skyshine, and only the photon lines that were read (for Cs-137 the 662 keV line without the x-rays of barium, which add about 2 % at a bare source). The strength comes from the source activity and an air-kerma rate constant computed here from those lines; the conversion from air kerma to ambient dose equivalent uses the ICRP Publication 74 coefficient for each photon line, as reproduced in the Chinese standard GBZ/T 144-2002 (two of its values checked against the Japan Radioisotope Association sheet of 2019): the original ICRP table was not read, and the standard’s rounding applies. Behind a shield each photon line is attenuated and given its own coefficient, so the effective coefficient falls as the shield hardens the spectrum. It is the ambient dose equivalent for a point in free air, not a personal or organ dose. Guidance values are US ones: emergency worker guidelines, Table 3-1, and the public protective action guide, Table 2-1, of the EPA PAG Manual (EPA-400/R-17/001, January 2017). The shelter factor and the evacuation delay are teaching values.',
       about: [h('p', { html: 'The dose rate at distance r from a bare point source is its strength divided by r<sup>2</sup>. A shield multiplies it by the transmission of the photon spectrum, calculated line by line from the NIST attenuation data of this program and weighted by each line’s share of the air kerma. A wall is a segment: points whose line of sight from the source crosses it are attenuated along the slanting path through it, and the others are not, which makes the shadow.' }),
         h('p', { html: 'EPA PAG Manual, Table 3-1: 5 rem (50 mSv) for all occupational exposures when all reasonably achievable actions have been taken; 10 rem (100 mSv) to protect critical infrastructure and 25 rem (250 mSv) for lifesaving or protecting large populations, where exceeding 5 rem is unavoidable, monitoring is available and the person is informed of the risks. Table 2-1: sheltering or evacuation of the public is justified when the projected dose is 1 rem (10 mSv) over four days; the range of the guide is 1 to 5 rem. The projected dose is the external dose plus the committed dose from inhaled material (only the external part is calculated here).' })] });
     body.appendChild(wb.root);
@@ -1034,7 +1135,7 @@ html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdo
       N('hpdose-e-shc', 'Shield thickness (cm)', st.shield.cm, { min: 0, max: 50, step: 0.5, onChange: v => { st.shield.cm = v; upd(); } }),
       TOG('hpdose-e-wall', 'A wall east of the source', st.wall.on, v => { st.wall.on = v; upd(); }), N('hpdose-e-wc', 'Concrete wall thickness (cm)', st.wall.cm, { min: 0, max: 200, step: 5, onChange: v => { st.wall.cm = v; upd(); } }),
       h('div', { class: 'hpdose-two' }, N('hpdose-e-wd', 'Wall distance (m)', st.wall.d, { min: 1, max: 300, step: 1, onChange: v => { st.wall.d = v; upd(); } }), N('hpdose-e-wh', 'Wall half-length (m)', st.wall.half, { min: 1, max: 300, step: 1, onChange: v => { st.wall.half = v; upd(); } })),
-      TOG('hpdose-e-bu', 'Crude build-up factor (1 + μx)', st.buildup, v => { st.buildup = v; upd(); })]));
+      TOG('hpdose-e-bu', 'Build-up: scatter in the shield (published factors)', st.buildup, v => { st.buildup = v; upd(); })]));
     const pxN = N('hpdose-e-px', 'Responder x (m)', st.px, { min: -1000, max: 1000, step: 1, onChange: v => { st.px = v; placed(); } }), pyN = N('hpdose-e-py', 'Responder y (m)', st.py, { min: -1000, max: 1000, step: 1, onChange: v => { st.py = v; placed(); } });
     wb.rail.appendChild(GROUP('Responder', [h('div', { class: 'hpdose-two' }, pxN, pyN), SELECT('hpdose-e-guide', 'Dose guidance (EPA PAG Manual, Table 3-1)', Object.keys(GUIDE).map(k => [k, GUIDE[k][0]]), st.resp.guide, v => { st.resp.guide = v; upd(); }),
       N('hpdose-e-custom', 'Your own limit (mSv)', st.resp.custom, { min: 0.01, max: 1000, step: 1, onChange: v => { st.resp.custom = v; upd(); } }),
@@ -1319,5 +1420,11 @@ html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdo
     hpd_cfr10: { kind: 'protocol', free: true, checked: true, cite: 'US Code of Federal Regulations, Title 10 (Energy), Part 20: 20.1003 (definitions), 20.1201 and the introduction to Appendix B. CFR 2024 edition (govinfo.gov), read 1 December 2026. The numerical Table 1 of Appendix B is a page image and was not read.' },
     hpd_epapag: { kind: 'report', free: true, checked: true, cite: 'US Environmental Protection Agency (2017). PAG Manual: Protective Action Guides and Planning Guidance for Radiological Incidents. EPA-400/R-17/001, January 2017 (Table 2-1 and Table 3-1 read 1 December 2026).' },
     hpd_lnhb: { kind: 'report', free: true, checked: true, cite: 'LNE-LNHB/CEA Table de Radionucleides, recommended-data sheets for Mo-99, Tc-99m, Tc-99, Sr-90, Y-90, Cs-137, Ba-137m, Ra-226, Co-60, Ir-192, Au-198 and others (www.lnhb.fr/nuclides), half-lives, branching and photon emission probabilities, read 1 December 2026.' },
+    hpd_gp: { kind: 'report', free: true, checked: true, cite: 'Trubey DK (1991). New Gamma-Ray Buildup Factor Data for Point Kernel Calculations: ANS-6.4.3 Standard Reference Data. NUREG/CR-5740, ORNL/RSIC-49/R1 (osti.gov, 5441669), exposure build-up factors and fit coefficients read 24 December 2026.' },
+    hpd_leggett: { kind: 'paper', free: true, checked: true, cite: 'Leggett RW (2010). A physiological systems model for iodine for use in radiation protection. Radiat Res 174, 496 to 516 (figure 1, the earlier ICRP model, read 24 December 2026).' },
+    hpd_icrp119: { kind: 'report', free: true, checked: true, cite: 'ICRP (2012). Compendium of Dose Coefficients based on ICRP Publication 60. ICRP Publication 119, Ann. ICRP 41 (Suppl.) (tables A.1 and B.1, iodine-131, read 24 December 2026).' },
+    hpd_srs37: { kind: 'report', free: true, checked: true, cite: 'IAEA (2004). Methods for Assessing Occupational Radiation Doses due to Intakes of Radionuclides. Safety Reports Series No. 37 (table 3, and table II-1 on inhaled iodine-131 vapour, read 24 December 2026).' },
+    hpd_berger: { kind: 'paper', free: true, checked: true, cite: 'Berger MJ, Doggett J (1956). Reflection and transmission of gamma radiation by barriers: semianalytic Monte Carlo calculation. J Res Natl Bur Stand 56, 89 to 98 (table 3, read 24 December 2026).' },
+    hpd_ninkovic: { kind: 'paper', free: true, checked: true, cite: 'Ninkovic MM, Adrovic F (2012). Air kerma rate constants for nuclides important to gamma ray dosimetry and practical application. In: Gamma Radiation, InTech (table 1, photons above 20 keV, read 24 December 2026).' },
   });
 })();

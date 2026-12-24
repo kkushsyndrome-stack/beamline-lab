@@ -1,15 +1,16 @@
 import { boot } from './dom.mjs';
 const app = boot({ mods: ['mods/a_beams.js', 'mods/kv.js', 'mods/ct.js', 'mods/xray.js', 'mods/xray_data.js', 'mods/brachy.js', 'mods/brachy_data.js'], quiet: true });
 let fails = 0, checks = 0;
+const words = sel => app.text(sel).replace(/\s+/g, ' ');   // a number and its unit stand together with a space that does not break
 const ok = (name, condition, evidence = '') => { checks++; if (!condition) fails++; console.log(`${condition ? 'PASS' : 'FAIL'} ${name}: ${evidence}`); };
 ok('boot', !app.errors.length, JSON.stringify(app.errors));
 app.visit('xray-tube-80');
 app.input('#xray-tube-track', '3'); app.input('#xray-tube-angle', '30'); app.pump(2);
-ok('focal projection follows track and angle', app.text('#xray-tube-apparatus').includes('1.50 mm'), app.text('#xray-tube-apparatus'));
+ok('focal projection follows track and angle', words('#xray-tube-apparatus').includes('1.50 mm'), app.text('#xray-tube-apparatus'));
 app.input('#xray-tube-part', 'filter'); app.click('#xray-tube-try'); app.pump(2);
 ok('selected filtration reports spectrum-linked HVL', /Filtration: first HVL/.test(app.text('#xray-tube-apparatus')), app.text('#xray-tube-hvl'));
 app.input('#xray-tube-part', 'detector'); app.input('#xray-tube-sid', '150'); app.pump(2);
-ok('detector selection follows SID', /SID 150 cm/.test(app.text('#xray-tube-apparatus')));
+ok('detector selection follows SID', /SID 150 cm/.test(words('#xray-tube-apparatus')));
 app.visit('linac-x6');
 ok('linac defaults to depth dose for guide', /depth dose/.test(app.text('#linac-output-note')));
 app.input('#linac-part', 'filter');

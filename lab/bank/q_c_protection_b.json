@@ -199,7 +199,7 @@
   "id": "prb-015",
   "t": "roomshielding",
   "lv": 3,
-  "q": "An HDR room has an Ir-192 source of 370 GBq (air-kerma rate constant 0.111 µGy m² MBq<sup>−1</sup> h<sup>−1</sup>) that is out for 4 h/week. A wall protects a point 3.5 m from the source, with T = 1 and P = 0.02 mSv/week. Take 1 mGy of air kerma as 1 mSv. How many tenth-value layers does the wall need?",
+  "q": "An HDR room has an Ir-192 source of 370 GBq (air-kerma rate constant 0.111 µGy m² MBq<sup>−1</sup> h<sup>−1</sup>, a design value) that is out for 4 h/week. A wall protects a point 3.5 m from the source, with T = 1 and P = 0.02 mSv/week. Take 1 mGy of air kerma as 1 mSv. How many tenth-value layers does the wall need?",
   "o": [
    "3.9",
    "3.4",
@@ -457,7 +457,7 @@
   "t": "roomshielding",
   "kind": "wp",
   "marks": 8,
-  "q": "An HDR room houses an Ir-192 source of 370 GBq at exchange (air-kerma rate constant Γ = 0.111 µGy m² MBq⁻¹ h⁻¹, typical). The source is out for a total of 8 h per week. A corridor wall is 3.0 m from the source position; the corridor is an uncontrolled area (P = 0.02 mSv/week) with T = 1/5 and the use factor is 1. Take 1 mGy as 1 mSv and a single TVL of 15 cm for concrete and 2.0 cm for lead (typical for Ir-192; use the design document for a real room). (a) Find the air-kerma rate at 1 m and the unshielded weekly kerma at the wall. (b) Find the required transmission, the number of tenth-value layers, and the thickness of concrete or of lead. (c) What concrete thickness would be needed if the corridor were occupied full time (T = 1)?",
+  "q": "An HDR room houses an Ir-192 source of 370 GBq at exchange (air-kerma rate constant Γ = 0.111 µGy m² MBq⁻¹ h⁻¹, a design value). The source is out for a total of 8 h per week. A corridor wall is 3.0 m from the source position; the corridor is an uncontrolled area (P = 0.02 mSv/week) with T = 1/5 and the use factor is 1. Take 1 mGy as 1 mSv and a single TVL of 15 cm for concrete and 2.0 cm for lead (typical for Ir-192; use the design document for a real room). (a) Find the air-kerma rate at 1 m and the unshielded weekly kerma at the wall. (b) Find the required transmission, the number of tenth-value layers, and the thickness of concrete or of lead. (c) What concrete thickness would be needed if the corridor were occupied full time (T = 1)?",
   "steps": [
    "(a) Air-kerma rate at 1 m = 370 000 MBq × 0.111 µGy m²/MBq/h = 41.07 mGy/h. Over 8 h per week: 328.6 mGy at 1 m.",
    "At 3.0 m: K = 328.6 / 9 = 36.51 mGy per week.",
@@ -474,7 +474,7 @@
   "t": "roomshielding",
   "kind": "wp",
   "marks": 8,
-  "q": "During an HDR treatment (370 GBq Ir-192, Γ = 0.111 µGy m² MBq⁻¹ h⁻¹) the source stops in the applicator and does not retract. A physicist enters with a survey meter, spending 20 s at 3.0 m to confirm the source position, then 60 s at 0.5 m from the source to operate the manual retraction. Ignore shielding by the patient and scattering, and take 1 mGy as 1 mSv. (a) Estimate the physicist's dose. (b) An alternative plan is to use long tongs for 20 s at 0.3 m from the source to remove the applicator to the emergency container; estimate the dose for that step alone. (c) Compare the total in (a) with an annual limit of 20 mSv (averaged over five years) and say what the estimate does not include.",
+  "q": "During an HDR treatment (370 GBq Ir-192, Γ = 0.111 µGy m² MBq⁻¹ h⁻¹, a design value) the source stops in the applicator and does not retract. A physicist enters with a survey meter, spending 20 s at 3.0 m to confirm the source position, then 60 s at 0.5 m from the source to operate the manual retraction. Ignore shielding by the patient and scattering, and take 1 mGy as 1 mSv. (a) Estimate the physicist's dose. (b) An alternative plan is to use long tongs for 20 s at 0.3 m from the source to remove the applicator to the emergency container; estimate the dose for that step alone. (c) Compare the total in (a) with an annual limit of 20 mSv (averaged over five years) and say what the estimate does not include.",
   "steps": [
    "Air-kerma rate at 1 m: K = 370 000 × 0.111 / 1000 = 41.07 mGy/h.",
    "(a) At 3.0 m for 20 s: 41.07 / 9 × 20/3600 = 0.025 mGy. At 0.5 m for 60 s: 41.07 × 4 × 60/3600 = 2.738 mGy.",

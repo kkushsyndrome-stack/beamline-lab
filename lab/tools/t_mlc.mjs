@@ -268,6 +268,10 @@ const N = 20, ROWS = 10, d = 0.5;
   app.click('#mlc-tab-ver'); ok(app.window.location.hash === '#mlc' || /verify/.test(app.window.location.hash), 'a topic keeps the address in step', app.window.location.hash);
   app.visit('mlc-gap'); app.input('#mlc-gapd', '0.27'); app.click('#mlc-tab-seq'); ok(sent[sent.length - 1] === '#mlc-sliding', 'a topic picked from the row writes its address', sent[sent.length - 1]);
   app.click('#mlc-tab-dose'); ok(near(S().dose.gapErr, 0.27), 'and keeps the values');
+  // a page chosen in the dock is a set-up of its own: opened with nothing changed it has its Reset, and a change marks it
+  { const seen = () => { const c = $('.setup-changed'), r = $('[id$="-setup-reset"]'); return [!!r && !r.hidden, !!c && !c.hidden].join(); }, was = history.state; history.state = { bl: 99 };
+    app.visit('mlc-leaf'); app.pump(8); app.fire('#mlc-mode-tongue', 'pointerdown', {}); app.click('#mlc-mode-tongue'); app.pump(8); const a = seen(), v = $('#mlc-endr').value; app.fire('#mlc-endr', 'keydown', { key: '1' }); app.input('#mlc-endr', '12'); app.pump(6); const b = seen(); app.click('#mlc-setup-reset'); app.pump(20); history.state = was;
+    ok(a === 'true,false' && b === 'true,true' && $('#mlc-endr').value === v, 'a page chosen in the dock offers Reset set-up, a change marks it, and Reset puts it back', [a, b, v, $('#mlc-endr').value].join(' ')); }
   app.visit('mlc-nonsense'); ok(/nonsense/.test(txt('#view')), 'an unknown set-up is said'); app.visit('home');
   ok(app.errors.length === 0, 'the frame checks leave no error', app.errors.map(e => String(e.error)).slice(0, 3).join(' | '));
 }

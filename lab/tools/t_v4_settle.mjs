@@ -1,15 +1,19 @@
-// The settling wave before main (package s-kit), in a real browser, one block for each fault the stage team's reviewers found:
+// What has to hold when a page opens, settles, is changed and is left, in a real browser: one block for each fault that a review found:
 //   1. missions in reach: every section with missions offers a way to them at 1440 x 900 and 375 x 812, also the pages that
-//      empty their stage toolbar (machines, mrl, shielding) or mount the dock with no toolbar (the mrphys overview); there a
+//      empty their stage toolbar (machines, mrl, shielding) or mount the dock with no toolbar (none today); there a
 //      press opens the missions sheet (questions, tutorials, uncert and challenges stay as they were in main: listed, not failed);
-//      on the mrphys overview the button sits in the page head's eyebrow, not on a row of its own
+//      on the mrphys overview, a workbench, the button sits in the toolbar, not on a row of its own
 //   2b. at 375 and 320 px on machines (whose toolbar end group the dock puts back), every tool the arrow keys reach shows at
 //      least 90 % beside the sticky end group, and the end group is the kit's own (its width is the row's scroll padding)
 //   2. toolbar keys: on linac, beams and geom at 1440 x 900 and 720 px wide, real Tab, Shift+Tab and arrow presses from the
 //      bar's stops reach every tool, and a choice group in the bar keeps its own arrows
-//   3. Reset set-up: for every set-up the switcher offers on the quick routes and the set-ups the reviewers tried, a dock
+//   3. Reset set-up: for every set-up the switcher offers on the quick routes and the set-ups that a review tried, a dock
 //      control is changed by real keys and a choice clicked; then either Reset set-up puts every control back, or that set-up
-//      offers neither the changed mark nor Reset (each such set-up is named in a note); at 375 the controls sheet's Reset
+//      offers neither the changed mark nor Reset (each such set-up is named in a note). A choice that opens another set-up (the
+//      experiments of the detector lab, the page of the MLC lab, the test of the calibrator) is no change of this one: it is passed
+//      over, the set-up it opened is not marked, and a set-up with no control of its own is named; no other control may lead to
+//      another address. Where the dock has no slider
+//      and no list, a number is typed or a box ticked. At 375 the controls sheet's Reset
 //      follows Reset set-up after the sheet repaints (fold and unfold), on machines-room after a view change and on accel
 //   3c. the first change: a choice whose page builds the dock again (linac, tank, dosimetry, beams) or a button of the page's own
 //      that sets values (mrphys, tps) marks the set-up at once, and after a second press Reset set-up puts every kit control
@@ -25,16 +29,20 @@
 //      changes nothing. A tissue taken off a list and put on again is no change, whatever the order; an open help text is none; a
 //      beam model that is fitted first is marked when it is there; so is a tick box that an access key presses first, and a number once
 //      it is entered, not while it is typed; a number typed back in shielding, an option ticked and unticked
-//      in planning and a guess locked in between are none; after a reload and Back, planning still offers Reset set-up.
-//      On a page made for the test, with one choice in two groups, no group is ever set to nothing
-//   3d. the place is kept: where a change by keys makes the page build its dock or itself again (iq, nm, linac, chamber, brachy,
-//      small, tps, the bench), the focus is on the same control afterwards, and a second key works; on a page made for the test
+//      in planning and a guess locked in between are none; after a reload and Back, planning shows the plan of the set-up it
+//      names and still offers Reset set-up. A number typed in a box that uncertainty made itself is a change like any other.
+//      The experiments of the detector lab open in place, one after another: the mark stays with the one that was changed, and the
+//      one opened beside it is not marked; a page of the MLC lab chosen in its dock has its Reset and its mark too. On a page made for the test, with one choice in two groups, no group is ever set to nothing
+//   3d. the place is kept: where a change by keys makes the page build its dock or itself again (iq, nm, linac, tps, the bench),
+//      the focus is on the same control afterwards, and a second key works; pages that change the control where it stands
+//      (chamber, brachy, small) are asked the same: each key gives the control a new value and the focus stays. On a page made for the test
 //      the focus is not pulled back into a box the trainee has left by a press beside it, nor when another control took it. At 375
 //      the open controls sheet goes over to the new dock with the focus, folds as before, and Controls closes it with one press
 //   4. the phone bar's Controls at 375 x 812: on detectors, qa, imaging and tank it opens the sheet with the page's own controls in it;
 //      Results with the sheet open lands on a heading, never on the analysis box
 //   5. listeners: ten simulator visits leave as many bl:guide listeners on the document as one visit does
-//   node tools/t_v4_settle.mjs [--page <file or URL>] [--only reach|keys|edge|reset|first|place|controls|listen]   (about 7 min; reset is 6 of them)
+//   node tools/t_v4_settle.mjs [--page <file or URL>] [--only reach|keys|edge|reset|first|place|controls|listen] [--setups <pattern>]
+//      (about 22 min; reset is 16 of them, first is a part of it. --setups: of reset only 3, for the set-ups whose address the pattern fits)
 // Expected output: one line per failed check and a few notes, then "ok: all N checks" (exit 0) or "FAILED: k of N checks" (exit 1).
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,6 +55,7 @@ const argv = process.argv.slice(2), pi = argv.indexOf('--page'), oi = argv.index
 const page = pi >= 0 && argv[pi + 1] ? argv[pi + 1] : join(lab, 'beamline-lab.html');
 const only = oi >= 0 && argv[oi + 1] ? argv[oi + 1].split(',') : null;
 const want = b => !only || only.indexOf(b) >= 0;
+const si = argv.indexOf('--setups'), some = si >= 0 && argv[si + 1] ? new RegExp(argv[si + 1]) : null;
 let B = null;
 try { const b = await import('./browser.mjs'); if (b.findBrowser()) B = b; } catch (e) { /* no browser module */ }
 if (!B || (!/^https?:/i.test(page) && !existsSync(page))) { console.log('note: no Edge or Chrome (or no built page), so the settling checks were not run'); process.exit(0); }
@@ -94,8 +103,8 @@ if (want('reach')) {
           const opened = id && await tap(s, id) ? (await s.wait(500), await J(s, `(() => { const d = document.getElementById(${JSON.stringify(sec + '-missions-sheet')}); const r = !!(d && (d.open || d.hasAttribute('open'))); if (r && d.close) d.close(); return r; })()`)) : false;
           ok(opened, sec + ' at ' + w + ' x ' + hh + ': its missions are in reach and a press opens the missions sheet', way || 'no way in sight');
           if (sec === 'mrphys') {
-            const at = await J(s, `(() => { const b = document.getElementById('mrphys-missions-btn'), eb = b && b.closest('header .wb-eyebrow'); return { eyebrow: !!eb && b.parentNode === eb && !!b.getClientRects().length, holder: !!document.getElementById('mrphys-missions-lent') }; })()`);
-            ok(at.eyebrow && !at.holder, 'mrphys at ' + w + ' x ' + hh + ': with no toolbar, the Missions button sits in the page head\'s eyebrow, not on a row of its own', JSON.stringify(at));
+            const at = await J(s, `(() => { const b = document.getElementById('mrphys-missions-btn'), tb = b && b.closest('#mrphys-lab-toolbar'); return { toolbar: !!tb && !!b.getClientRects().length, holder: !!document.getElementById('mrphys-missions-lent') }; })()`);
+            ok(at.toolbar && !at.holder, 'mrphys at ' + w + ' x ' + hh + ': the overview is a workbench, so the Missions button sits in its toolbar, not on a row of its own', JSON.stringify(at));
           }
           await press(s, 'Escape'); await s.wait(200);
         }
@@ -193,23 +202,48 @@ if (want('reset')) {
       const ids = await J(s, `(BL.PRESETS[${JSON.stringify(QUICK_VIEWS[r])}] || []).filter(p => !p.hidden).map(p => p.id)`);
       for (const p of ids) { const rt = QUICK_VIEWS[r] + '-' + p; if (all.indexOf(rt) < 0) all.push(rt); }
     }
-    const without = [], bare = [];
+    const without = [], bare = [], empty = [], opens = new Map();
+    // The only choices in a dock that may lead to another address. EXPERIMENT: the experiments of the detector lab, each opened as a set-up of its
+    // own, which offers Reset. PAGE: which page the MLC lab shows and which test of the calibrator; that page comes with what was changed
+    // before it, so it may be without Reset (it is named in the note). opens: the choices met, each with the set-up it was met in
+    const EXPERIMENT = /^det-(ion|diode|tl|film|solid|std|cmp)-exp$/, PAGE = /^(mlc-mode|nm-cal-sub)$/;
     let tried = 0, restored = 0;
-    for (const r of all) {
-      await go(s, 'about', 300); await go(s, r, 1700);
-      if (!(await s.eval("!!document.querySelector('.setup-open')"))) { note('Reset set-up: ' + r + ' opens no set-up switcher'); continue; }
-      await s.eval(OPEN); await s.wait(250);
-      const v0 = await J(s, SNAP);
-      const did = await s.eval(`(() => { const w = document.querySelector('.wb-rail'); if (!w) return ''; const vis = e => e.getClientRects().length && !e.disabled; const e = Array.from(w.querySelectorAll('input[type=range]')).find(vis) || Array.from(w.querySelectorAll('select')).find(vis); if (!e) return ''; e.scrollIntoView({ block: 'center' }); e.focus(); return (e.localName === 'select' ? 'select ' : 'slider ') + e.id; })()`);
-      if (did) { for (let i = 0; i < 3; i++) await press(s, /^select/.test(did) ? 'ArrowDown' : 'ArrowRight'); await s.wait(600); }
-      const rad = await s.eval("(() => { const w = document.querySelector('.wb-rail'); const b = w && Array.from(w.querySelectorAll('[role=radio][aria-checked=false]')).find(e => e.getClientRects().length && !e.disabled); if (!b) return ''; b.setAttribute('data-st', '1'); return b.id || 'radio'; })()");
-      if (rad) { await tap(s, '[data-st]'); await s.wait(800); }
-      const v1 = await J(s, SNAP), changed = diff(v0, v1);
+    for (const r of all.filter(x => !some || some.test(x))) {
+      let v0 = null, v1 = null, o0 = null;
+      for (let round = 0; round < 4; round++) {
+        await go(s, 'about', 300); await go(s, r, 1700); v0 = null;
+        if (!(await s.eval("!!document.querySelector('.setup-open')"))) { note('Reset set-up: ' + r + ' opens no set-up switcher'); break; }
+        await s.eval(OPEN); await s.wait(250);
+        v0 = await J(s, SNAP); o0 = await J(s, OFFER); const here = await s.eval('location.hash'), over = JSON.stringify([...opens.keys()]);
+        // a slider or a list that stands at its last value already (a page may keep what was chosen in the round before) goes the other way
+        const [kind, id, end] = String(await s.eval(`(() => { const w = document.querySelector('.wb-rail'); if (!w) return ''; const vis = e => e.getClientRects().length && !e.disabled && !e.closest('.ui-predict') && ${over}.indexOf(e.id) < 0;
+          for (const [kind, q] of [['slider', 'input[type=range]'], ['select', 'select'], ['number', 'input[inputmode=decimal], input[type=number]'], ['tick', 'input[type=checkbox]']]) { const e = Array.from(w.querySelectorAll(q)).find(vis); if (!e) continue; e.scrollIntoView({ block: 'center' }); e.focus(); if (kind === 'number') e.select();
+            const n = kind === 'select' ? Array.from(e.options).filter(x => !x.disabled) : []; return kind + ' ' + e.id + ((kind === 'slider' && +e.value >= +e.max) || (n.length && n[n.length - 1].value === e.value) ? ' end' : ''); } return ''; })()`)).split(' ');
+        if (kind === 'number') { const x = parseFloat(v0[id]); await s.send('Input.insertText', { text: String(x ? +(1.1 * x).toPrecision(4) : 1) }); await press(s, 'Tab'); }
+        else if (kind === 'tick') await press(s, ' ');
+        else if (kind) for (let i = 0; i < 3; i++) await press(s, kind === 'select' ? (end ? 'ArrowUp' : 'ArrowDown') : end ? 'ArrowLeft' : 'ArrowRight');
+        if (kind) await s.wait(600);
+        let by = id || '';
+        if (await s.eval('location.hash') === here) {
+          by = await s.eval(`(() => { const w = document.querySelector('.wb-rail'), g = e => (e.closest('[role=radiogroup]') || e).id; const b = w && Array.from(w.querySelectorAll('[role=radio][aria-checked=false]')).find(e => e.getClientRects().length && !e.disabled && ${over}.indexOf(g(e)) < 0); if (!b) return ''; b.setAttribute('data-st', '1'); return g(b) || 'a choice'; })()`);
+          if (by) { await tap(s, '[data-st]'); await s.wait(800); }
+        }
+        v1 = await J(s, SNAP);
+        if (await s.eval('location.hash') === here || !o0.chosen) break;      // (a page opened by its plain address has no set-up yet: there a choice may give it one)
+        // it opened another set-up: that one has just been opened, so it is not marked; back to this one, for its next control
+        const o2 = await J(s, OFFER); opens.set(by, r);
+        ok((EXPERIMENT.test(by) ? o2 && o2.chosen && o2.reset : PAGE.test(by) && o2) && !o2.mark, r + ': ' + by + ' leads to another set-up (' + (o2 && o2.hash) + '), as only the choice of an experiment or of a page may, and that one is not marked as changed', JSON.stringify(o2));
+        if (o2 && !o2.reset) (o2.chosen ? without : bare).push((o2.hash || '').slice(1) + ' (chosen in ' + r + ')');
+        v1 = v0;
+      }
+      if (!v0) continue;
+      const changed = diff(v0, v1);
       if (!changed.length) {
         // a page that takes only the head (its own controls beside it, not in a dock) offers no Reset: the kit cannot set them back
-        const off0 = await J(s, OFFER), railIn = await s.eval("(() => { const r = document.querySelector('.wb-rail'); return !!(r && r.isConnected && r.querySelector('input, select, [role=radio]')); })()");
-        if (!railIn) ok(!off0.reset && !off0.mark, r + ': its controls are not in a dock, so it offers neither Reset set-up nor the changed mark', JSON.stringify(off0));
-        note('Reset set-up: ' + r + ': nothing in a dock to change' + (railIn ? '' : ' (no dock in the page; no Reset offered)'));
+        const off0 = await J(s, OFFER), dock = await J(s, `(() => { const r = document.querySelector('.wb-rail'), all = r && r.isConnected ? Array.from(r.querySelectorAll('input:not([type=search]), select, textarea, [role=radio]')) : []; return { all: all.length, own: all.filter(e => e.getClientRects().length && !e.disabled && !e.closest('.ui-predict') && ${JSON.stringify([...opens.keys()])}.indexOf((e.closest('[role=radiogroup]') || e).id) < 0).map(e => e.id) }; })()`);
+        if (!dock.all) ok(!off0.reset && !off0.mark, r + ': its controls are not in a dock, so it offers neither Reset set-up nor the changed mark', JSON.stringify(off0));
+        else { ok(!off0.mark && !dock.own.length, r + ': no control in its dock took a change, so there is none, and it is not marked', JSON.stringify([off0, dock.own.slice(0, 5)])); empty.push(r); continue; }
+        note('Reset set-up: ' + r + ': nothing in a dock to change (no dock in the page; no Reset offered)');
         continue;
       }
       tried++;
@@ -227,14 +261,17 @@ if (want('reset')) {
       ok(left.length === 0, r + ': Reset set-up puts every control back (changed: ' + changed.join('; ') + ')', left.join('; '));
       ok(after && !after.mark && after.hash === off.hash, r + ': after Reset no changed mark, the same set-up', JSON.stringify(after));
     }
-    ok(tried >= 40, 'Reset set-up: at least 40 set-ups changed and judged (' + tried + ' of ' + all.length + ')');
+    const lost = bare.filter(x => x.indexOf('-') > 0 && !/ \(chosen in /.test(x));
+    ok(!lost.length, 'Reset set-up: a set-up opened by its own address is the one the switcher names', lost.join(', '));
+    if (!some) ok(tried >= 70, 'Reset set-up: at least 70 set-ups changed and judged (' + tried + ' of ' + all.length + ')');
+    note('Reset set-up: with no control of their own in the dock: ' + (empty.join(', ') || 'none') + '; choices that open another set-up: ' + ([...opens.keys()].join(', ') || 'none'));
     note('Reset set-up: ' + restored + ' set-ups restored by Reset; offered no Reset after the change: ' + (without.join(', ') || 'none') + '; no set-up chosen (so no Reset, as before): ' + (bare.join(', ') || 'none'));
     ok(s.errors().length === 0, 'Reset set-up: no script error', s.errors().slice(0, 3));
   } finally { await s.close(); }
 }
 
 // ------------------------------------------------------------------ 3b. the phone sheet's Reset follows Reset set-up
-if (want('reset')) {
+if (want('reset') && !some) {
   const s = await B.launch({ width: 375, height: 812, dpr: 1 });
   const ST = id => `(() => { const a = document.getElementById('${id}-setup-reset'), b = document.getElementById('${id}-sheet-reset'); return { setupReset: !!a && !a.hidden, sheetReset: !!b && !b.hidden && b.getClientRects().length > 0, sheet: BL.ui.controlsSheet.isOpen(), hash: location.hash }; })()`;
   const foldTwice = async id => { for (let i = 0; i < 2; i++) { await s.eval(`(() => { const g = document.getElementById('${id}-sheet-fold'); if (g) g.click(); return !!g; })()`); await s.wait(400); } };
@@ -263,16 +300,22 @@ if (want('reset')) {
 }
 
 // ------------------------------------------------------------------ 3c. the first change in the dock
-if (want('reset') || want('first')) {
-  const VALS = `(() => { const o = {}; for (const e of document.querySelectorAll('.wb-rail [id]')) if (typeof e.set === 'function' && Object.getOwnPropertyDescriptor(e, 'value')) { try { o[e.id] = JSON.stringify(e.value); } catch (x) { o[e.id] = String(e.value); } } return o; })()`;
+if ((want('reset') && !some) || want('first')) {
+  // what the dock holds: the value of every kit control by its id, and what stands in every box, list and slider (the geometry viewer
+  // keeps the ids off its controls, so there only these tell); not a guess in a prediction box
+  const VALS = `(() => { const o = {}; for (const e of document.querySelectorAll('.wb-rail [id]')) if (typeof e.set === 'function' && Object.getOwnPropertyDescriptor(e, 'value')) { try { o[e.id] = JSON.stringify(e.value); } catch (x) { o[e.id] = String(e.value); } }
+    for (const e of document.querySelectorAll('.wb-rail input[id], .wb-rail select[id], .wb-rail textarea[id]')) if (!/^(search|file)$/.test(e.type) && !e.closest('.ui-predict')) o['box ' + e.id] = e.type === 'checkbox' || e.type === 'radio' ? String(e.checked) : e.value; return o; })()`;
   const SEEN = `(() => { const o = document.querySelector('.setup-open'), wb = o && (o.closest('.wrap.wb') || document.querySelector('.wrap.wb')); if (!wb) return null; const r = document.getElementById(wb.id + '-setup-reset'); return { id: wb.id, mark: /, changed/.test(o.getAttribute('aria-label') || ''), reset: !!r && !r.hidden, hash: location.hash }; })()`;
   const UNFOLD = "(() => { document.querySelectorAll('.wb-rail details').forEach(d => { d.open = true; }); document.querySelectorAll('.wb-rail [aria-expanded=false]').forEach(b => { if (!b.getAttribute('aria-haspopup') && !/toggle|fold/.test(b.id)) b.click(); }); return true; })()";
   const off = (a, b) => Object.keys(Object.assign({}, a, b)).filter(k => a[k] !== b[k]).map(k => k + ': ' + a[k] + ' -> ' + b[k]);
   const REBUILD = [['linac-x6', '#linac-beam-mv10', '#linac-fff-out'], ['tank-pdd6', '#tank-type-cross', '#tank-mode-step'], ['dosimetry-photon398', '#dos-rad-electron', '#dos-proto-tg51']];
-  const WIDE = [['beams-x6pdd', '#beams-m-x6fff'], ['beams-x6pdd', '#beams-m-x10'], ['mrphys-contrast-t1w', '#mrphys-contrast-quick-pdw', '#mrphys-contrast-quick-t2w'], ['tps-lung', '#tps-beam-add'],
+  // a press is a click, or, with the name of a key behind it, that key on the control (the kind of beam is a list: No flattening filter
+  // comes after Photons, and its beams are shown once it is chosen)
+  const WIDE = [['beams-x6pdd', '#beams-kind ArrowDown', '#beams-m-x10fff'], ['beams-x6pdd', '#beams-m-x10'], ['mrphys-contrast-t1w', '#mrphys-contrast-quick-pdw', '#mrphys-contrast-quick-t2w'], ['tps-lung', '#tps-beam-add'],
     ['imaging-contrast', '#mr-seq-gre', '#mr-p-flair'], ['imaging-kspace', '#ks-mode-under'], ['imaging-registration', '#reg-noise-006']];
   for (const [w, hh] of [[1440, 900], [375, 812]]) {
     const s = await B.launch({ width: w, height: hh, dpr: 1 }), phone = w < 500;
+    const use = async p => { const [sel, key] = p.split(' '); if (!key) return tap(s, sel); const on = await s.eval("(() => { const e = document.querySelector('" + sel + "'); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.focus(); return document.activeElement === e; })()"); if (on) await press(s, key); return on; };
     const ready = async r => { await go(s, 'about', 250); await go(s, r, 1800); if (phone) { await s.eval('window.scrollTo(0, 0)'); await tap(s, '#tab-controls'); await s.wait(700); } await s.eval(UNFOLD); await s.wait(300); };
     try {
       await start(s);
@@ -283,7 +326,7 @@ if (want('reset') || want('first')) {
         const q = await J(s, SEEN);
         ok(q && q.reset && !q.mark, r + ' at ' + w + ': presses that change nothing do not mark the set-up, and Reset set-up is offered', JSON.stringify(q));
         for (const p of presses) {
-          ok(await tap(s, p), r + ' at ' + w + ': ' + p + ' is there to press'); await s.wait(700);
+          ok(await use(p), r + ' at ' + w + ': ' + p + ' is there to press'); await s.wait(700);
           const o = await J(s, SEEN), d = off(v0, await J(s, VALS));
           ok(d.length > 0 && o.mark, r + ' at ' + w + ': ' + p + ' changes the dock and marks the set-up at once', JSON.stringify([o, d.slice(0, 3)]));
         }
@@ -309,6 +352,28 @@ if (want('reset') || want('first')) {
         await tap(s, '.setup-open'); await s.wait(300); await tap(s, '#imaging-setup-reset'); await s.wait(2100);
         const left = off(v0, await J(s, VALS)), z = await J(s, SEEN);
         ok(!left.length && z && !z.mark && z.hash === a.hash, 'imaging: Reset set-up puts the controls of that topic back', JSON.stringify([left.slice(0, 5), z]));
+      }
+      if (!phone) {
+        // the experiments of the detector lab are set-ups that open one after another in place: the mark stays with the one that was changed
+        await ready('detectors-saturation');
+        const a = await J(s, SEEN), v0 = await J(s, VALS), other = async id => { const on = await tap(s, id); await s.wait(900); await s.eval(UNFOLD); await s.wait(200); return on; };
+        ok(await use('#det-ion-chamber ArrowDown'), 'detectors-saturation: the list of chambers is there'); await s.wait(700);
+        const b = await J(s, SEEN), v1 = await J(s, VALS);
+        ok(a && b && !a.mark && b.mark && off(v0, v1).length > 0, 'detectors-saturation: another chamber marks the set-up', JSON.stringify([a, b, off(v0, v1).slice(0, 3)]));
+        ok(await other('#det-ion-exp-jaffe'), 'detectors-saturation: the other experiments are there to choose');
+        const c = await J(s, SEEN);
+        ok(c && c.hash !== a.hash && c.reset && !c.mark, 'detectors: an experiment opened beside a changed one offers Reset set-up and is not marked', JSON.stringify(c));
+        await other('#det-ion-exp-sat');
+        const e = await J(s, SEEN), back = off(v1, await J(s, VALS));
+        ok(e && e.hash === a.hash && e.reset && e.mark && !back.length, 'detectors: back at the changed one, the chamber chosen there and its mark are still there', JSON.stringify([e, back.slice(0, 3)]));
+        await tap(s, '.setup-open'); await s.wait(300); await tap(s, '#det-wb-setup-reset'); await s.wait(2100); await s.eval(UNFOLD); await s.wait(300);
+        const left = off(v0, await J(s, VALS)), z = await J(s, SEEN);
+        ok(!left.length && z && !z.mark && z.hash === a.hash, 'detectors-saturation: Reset set-up then puts the first chamber back, and the mark goes', JSON.stringify([left.slice(0, 3), z]));
+        // the MLC lab names a set-up for each page its dock can show: one chosen there with nothing changed has its Reset like one opened by its address
+        await ready('mlc-leaf'); const on = await other('#mlc-mode-tongue'), g0 = await J(s, SEEN), w0 = await J(s, VALS), moved = await use('#mlc-endr-range ArrowRight'); await s.wait(700);
+        const g1 = await J(s, SEEN), w1 = off(w0, await J(s, VALS)); await tap(s, '.setup-open'); await s.wait(300); await tap(s, '#mlc-setup-reset'); await s.wait(2100); await s.eval(UNFOLD); await s.wait(300);
+        const g2 = await J(s, SEEN), w2 = off(w0, await J(s, VALS));
+        ok(on && moved && g0 && g0.hash === '#mlc-tongue' && g0.reset && !g0.mark && g1.mark && w1.length > 0 && g2.hash === g0.hash && !g2.mark && !w2.length, 'mlc: a page chosen in the dock offers Reset set-up, a change marks it, and Reset puts it back', JSON.stringify([on, moved, g0, g1, w1.slice(0, 2), g2, w2.slice(0, 2)]));
       }
       if (!phone) {
         const opened = async () => { await tap(s, '.setup-open'); await s.wait(300); };
@@ -402,15 +467,24 @@ if (want('reset') || want('first')) {
           await press(s, 'Tab'); await s.wait(500); const full = (await J(s, SEEN)).mark; ok(!half.includes(true) && full, 'tank-pdd6: a number marks the set-up when it is entered, not while it is typed', JSON.stringify([half, full]));
           // the controls are back, but the dock reads otherwise: the filter goes with the beam quality and does not come back by itself
           await ready('kv-own'); const kq = await s.eval("(() => { const e = Array.from(document.querySelectorAll('.wb-rail select')).find(x => Array.from(x.options).some(o => /150 kV/.test(o.text))); return e ? e.id : ''; })()"), step = async up => { await s.eval("(() => { const e = document.getElementById('" + kq + "'); e.scrollIntoView({ block: 'center' }); e.focus(); return true; })()"); await press(s, up ? 'ArrowUp' : 'ArrowDown'); await s.wait(600); };
-          const kv0 = await s.eval("document.getElementById('" + kq + "').value"), t0 = await s.eval("document.querySelector('.wb-rail').textContent"); await step(false); const kv1 = await s.eval("document.getElementById('" + kq + "').value"), m1 = (await J(s, SEEN)).mark; await step(true); const kv2 = await s.eval("document.getElementById('" + kq + "').value"), t2 = await s.eval("document.querySelector('.wb-rail').textContent"), m2 = (await J(s, SEEN)).mark;
+          const kv0 = await s.eval("document.getElementById('" + kq + "').value"), t0 = await s.eval("document.querySelector('.wb-rail').textContent"); await step(false); const kv1 = await s.eval("document.getElementById('" + kq + "').value"), m1 = (await J(s, SEEN)).mark; await step(true); const kv2 = await s.eval("document.getElementById('" + kq + "').value"), t2 = await s.eval("document.querySelector('.wb-rail').textContent"); let m2 = (await J(s, SEEN)).mark;
+          for (let i = 0; i < 8 && m2 !== (t2 !== t0); i++) { await s.wait(250); m2 = (await J(s, SEEN)).mark; }      // (the kit looks at the dock a frame after the key; on a busy machine that frame can be late)
           ok(!!kq && kv1 !== kv0 && kv2 === kv0 && m1 && m2 === (t2 !== t0), 'kv-own: the quality is put back, and the mark goes only if the dock reads as before', JSON.stringify([kq, kv0, kv1, kv2, m1, m2, t2 !== t0]));
           // a calibration that the CT section stores is no change of the plan
           await ready('tps-opposed'); await tap(s, '.wb-rail-title'); await s.wait(200); const had = await s.eval("JSON.stringify(BL.store.get('ctcal', null))"); await s.eval("BL.store.set('ctcal', { points: [[-1000, 0], [0, 1], [1200, 1.6]], kvp: 120, when: '2026-01-01' })"); await tap(s, '.wb-rail-title'); await s.wait(400);
           const c1 = await J(s, SEEN); await s.eval("BL.store.set('ctcal', null)"); ok(!c1.mark && c1.reset, 'tps-opposed: a calibration stored by the CT section does not mark the plan', JSON.stringify([had, c1]));
           // after a reload and Back there is no record of the set-up: planning puts it back by itself, so Reset is offered
           await go(s, 'about', 250); await go(s, 'tps-opposed', 1500); await go(s, 'tps-lung', 1500); await s.eval('BL.store.flush()'); await s.send('Page.reload'); await s.wait(2600);
-          await s.eval('history.back()'); await s.wait(2400); const r1 = await J(s, SEEN); await tap(s, '#tps-beam-add'); await s.wait(700); const r2 = await J(s, SEEN);
+          const beams = "(() => { document.querySelectorAll('.wb-rail details').forEach(d => { d.open = true; }); return document.querySelectorAll('[id^=tps-beam-rm-]').length; })()", n0 = await s.eval(beams);
+          await s.eval('history.back()'); await s.wait(2400); const n1 = await s.eval(beams), r1 = await J(s, SEEN); await tap(s, '#tps-beam-add'); await s.wait(700); const r2 = await J(s, SEEN);
           ok(r1.hash === '#tps-opposed' && r1.reset && !r1.mark && r2.mark && r2.reset, 'tps-opposed after a reload and Back: Reset set-up is offered, and a change is marked', JSON.stringify([r1, r2]));
+          ok(n0 === 1 && n1 === 2, 'tps-opposed after a reload and Back: the plan is the opposed pair the page names, not the one of tps-lung that was open last', JSON.stringify([n0, n1]));
+          // the same without a reload: a plan of this set-up that was changed comes back with the change, and is marked
+          await go(s, 'about', 250); await go(s, 'tps-opposed', 1500); await s.eval(beams); await tap(s, '#tps-beam-add'); await s.wait(700); await go(s, 'about', 600); await s.eval('history.back()'); await s.wait(2000);
+          const n2 = await s.eval(beams), r3 = await J(s, SEEN); ok(n2 === 3 && r3.hash === '#tps-opposed' && r3.reset && r3.mark, 'tps-opposed, changed, left and gone back to: the third beam is still there, and the set-up is marked', JSON.stringify([n2, r3]));
+          // the boxes a page made itself: a number that was entered marks, typed back it does not
+          await ready('uncert-roc'); const c5 = await J(s, SEEN), e1 = await type('un-rc-prev', '12'), e2 = await type('un-rc-prev', '5'); await s.eval("document.getElementById('un-rc-thr').focus()"); await press(s, 'ArrowRight'); await s.wait(400); const e3 = (await J(s, SEEN)).mark;
+          ok(c5.reset && !c5.mark && e1 && !e2 && e3, 'uncert-roc: a number entered in a box of the page\'s own marks the set-up, typed back it takes the mark away, and a step of its slider marks', JSON.stringify([c5, e1, e2, e3]));
           // a list of several: the order they were taken in is no change; an open help text is none
           await ready('mrphys-contrast-t1w'); await tap(s, '.wb-rail-title'); await s.wait(200); const tis = await s.eval("(() => { const l = Array.from(document.querySelectorAll('#mrphys-contrast-shown button')).filter(b => b.getAttribute('aria-pressed') === 'true'); return l.length > 1 ? l[0].id : ''; })()");
           await tap(s, '#' + tis); await s.wait(500); const g1 = await J(s, SEEN); await tap(s, '#' + tis); await s.wait(500); const g2 = await J(s, SEEN);
@@ -446,9 +520,9 @@ if (want('reset') || want('first')) {
         const w1 = await J(s, VALS); await slide('geom-cut-pos', 'ArrowRight', 3); const w2 = await J(s, SEEN);
         await tap(s, '#geom-view-xray'); await s.wait(1800); const w3 = await J(s, VALS); await slide('geom-energy', 'ArrowRight', 3); const w4 = await J(s, VALS);
         await tap(s, '#geom-view-solid'); await s.wait(900); await slide('geom-cut-pos', 'ArrowLeft', 3); await tap(s, '.wb-rail-title'); await s.wait(500); const w5 = await J(s, SEEN), w6 = off(w1, await J(s, VALS));
-        await tap(s, '#geom-view-xray'); await s.wait(1800); await opened(); await tap(s, '#geom-setup-reset'); await s.wait(2600); if (!(await s.eval("!!document.getElementById('geom-energy-field')"))) { await tap(s, '#geom-view-xray'); await s.wait(1800); }
+        await tap(s, '#geom-view-xray'); await s.wait(1800); await opened(); await tap(s, '#geom-setup-reset'); await s.wait(2600); if (!(await s.eval("!!document.getElementById('geom-energy')"))) { await tap(s, '#geom-view-xray'); await s.wait(1800); }
         const w7 = await J(s, VALS);
-        ok(w2.mark && w3['geom-energy-field'] !== w4['geom-energy-field'] && !w6.length && w5.mark && w7['geom-energy-field'] === w3['geom-energy-field'], 'geom-farmer: a change only the X-ray view shows keeps the mark, is not taken for the set-up, and Reset there puts it back', JSON.stringify([w2, w3['geom-energy-field'], w4['geom-energy-field'], w6, w5, w7['geom-energy-field']]));
+        const GE = 'box geom-energy'; ok(w2.mark && w3[GE] && w3[GE] !== w4[GE] && !w6.length && w5.mark && w7[GE] === w3[GE], 'geom-farmer: a change only the X-ray view shows keeps the mark, is not taken for the set-up, and Reset there puts it back', JSON.stringify([w2, w3[GE], w4[GE], w6, w5, w7[GE]]));
         // a changed control that another view hides
         await ready('geom-farmer'); await tap(s, '#geom-view-xray'); await s.wait(1800); await tap(s, '.wb-rail-title'); await s.wait(400);
         const g0 = await J(s, VALS);
@@ -483,19 +557,27 @@ if (want('place')) {
     const s = await B.launch({ width: 1440, height: 900, dpr: 1 });
     try {
       await start(s);
-      for (const [r, id, key] of [['iq-edge', 'iq-mtf-kind-edge', 'ArrowRight'], ['nm-cal-const', 'nm-cal-sub-const', 'ArrowRight'], ['linac-x6', 'linac-mode-x', 'ArrowRight'], ['chamber-fano', 'cav-gap-0_2', 'ArrowRight'],
-        ['brachy-sources', 'br-nuc-ir192', 'ArrowRight'], ['small-own', 'small-mbeam', 'ArrowDown'], ['tps-lung', 'tps-b-wedge', 'ArrowDown'], ['bench-atten', 'src-energy', 'ArrowDown']]) {
+      // again: the page builds its dock or itself again at this key, which is what is tried there. in place: the control stays where it
+      // is and only its value changes, so that much is asked: each key gave it a new value (else a dead key would pass for a kept place)
+      const FOCUS = id => "(() => { const e = document.getElementById('" + id + "'); if (!e) return false; for (let d = e.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; e.focus(); return document.activeElement === e; })()";
+      for (const [r, id, key, how] of [['iq-edge', 'iq-mtf-kind-edge', 'ArrowRight', 'again'], ['nm-cal-const', 'nm-cal-sub-const', 'ArrowRight', 'again'], ['linac-x6', 'linac-mode-x', 'ArrowRight', 'again'], ['chamber-fano', 'cav-gap-0_2', 'ArrowRight', 'in place'],
+        ['brachy-sources', 'br-nuc-ir192', 'ArrowRight', 'in place'], ['small-own', 'small-mbeam', 'ArrowDown', 'in place'], ['tps-lung', 'tps-b-wedge', 'ArrowDown', 'again'], ['bench-atten', 'src-energy', 'ArrowDown', 'again']]) {
         await go(s, 'about', 250); await go(s, r, 1600); const WAS = "(() => { window.__was = document.activeElement; return window.__was.id; })()", NEW = "!!window.__was && !window.__was.isConnected";
-        if (!(await s.eval("(() => { const e = document.getElementById('" + id + "'); if (!e) return false; for (let d = e.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; e.focus(); return document.activeElement === e; })()"))) { ok(false, r + ': ' + id + ' takes the focus'); continue; }
-        const at = []; let built = false;
-        for (let i = 0; i < 2; i++) { await s.eval(WAS); await press(s, key); await s.wait(600); built = built || await s.eval(NEW); at.push(await s.eval(AT)); }
-        const good = key === 'ArrowDown' ? at.every(x => x === id) : at.every(x => x.startsWith(id.replace(/-[^-]*$/, '-'))) && at[0] !== id && await s.eval("document.activeElement.getAttribute('aria-checked') === 'true'");
-        ok(built && good, r + ': after ' + key + ' twice on ' + id + ' the page has built it again and it has the focus', JSON.stringify([built, at]));
+        if (!(await s.eval(FOCUS(id)))) { ok(false, r + ': ' + id + ' takes the focus'); continue; }
+        // the value of the control the focus was put on: the entry a list shows, the choice made in a group
+        const list = key === 'ArrowDown', GOT = "(() => { const e = document.getElementById('" + id + "'), g = e && e.closest('[role=radiogroup]'); return !e ? '' : g ? (g.querySelector('[aria-checked=true]') || {}).id || '' : e.value; })()";
+        const at = [], got = [await s.eval(GOT)]; let built = false;
+        for (let i = 0; i < 2; i++) { await s.eval(WAS); await press(s, key); await s.wait(600); built = built || await s.eval(NEW); at.push(await s.eval(AT)); got.push(await s.eval(GOT)); }
+        const good = at.every((x, i) => x === (list ? id : got[i + 1])), took = got[0] && got[1] && got[2] && got[1] !== got[0] && got[2] !== got[1];
+        ok(good && took && (built || how !== 'again'), r + ': ' + key + ' twice on ' + id + ' gives it a new value each time' + (how === 'again' ? ', the page builds it again' : '') + ' and it keeps the focus', JSON.stringify([built, at, got]));
       }
-      // a beam model that is fitted first: planning builds its dock again when the fit ends, with no key pressed
-      await go(s, 'about', 250); await go(s, 'tps-lung', 1600); await s.eval("(() => { const e = document.getElementById('tps-b-model'); e.value = 'x6fff'; e.focus(); return true; })()");
-      await press(s, 'ArrowDown'); const m = []; for (let i = 0; i < 8; i++) { await s.wait(250); m.push(await s.eval(AT)); }
-      ok(m.every(x => x === 'tps-b-model'), 'tps-lung: a beam model that has to be fitted keeps the focus on the list while the page builds itself twice', JSON.stringify(m));
+      // a beam model that is fitted first: planning takes it into the plan when the fit ends, a while after the key. The list stands one
+      // above the first model not fitted yet, so that the key chooses that one
+      await go(s, 'about', 250); await go(s, 'tps-lung', 1600); const on = await s.eval(FOCUS('tps-b-model'));
+      const fit = await s.eval("(() => { const e = document.getElementById('tps-b-model'), o = Array.from(e.options), i = o.findIndex((x, k) => k > 0 && !BL.tpscalc.fitted(x.value)); if (i < 0) return ''; e.value = o[i - 1].value; return o[i].value; })()");
+      await press(s, 'ArrowDown'); const m = []; let done = -1;
+      for (let i = 0; i < 40 && (done < 0 || i < done + 6); i++) { await s.wait(250); m.push(await s.eval(AT)); if (done < 0 && await s.eval("BL.tps.state().beams[0].beam === '" + fit + "' && BL.tpscalc.fitted('" + fit + "')")) done = i; }
+      ok(on && !!fit && done >= 0 && m.every(x => x === 'tps-b-model') && await s.eval("document.getElementById('tps-b-model').value") === fit, 'tps-lung: a beam model that has to be fitted keeps the focus on the list until it is in the plan, and after', JSON.stringify([on, fit, done, m]));
       await s.eval(`(() => { let wb = null, kind = 'a'; window.BL.addPresets('zzplace', [{ id: 'one', title: 'One' }]); BL.addSection('physics', 'zzplace', 'Built again', 99);
         BL.views.zzplace = { enter(r, arg) { const make = () => { BL.clear(r); wb = BL.ui.workbench({ id: 'zzplace', eyebrow: 'Test', title: 'Built again', stageTitle: 'Nothing', purpose: 'A page made for a test.', presets: { view: 'zzplace', current: arg } }); r.appendChild(wb.root);
           const box = document.createElement('input'); box.type = 'text'; box.id = 'zzplace-box'; box.setAttribute('aria-label', 'A box'); box.value = kind; box.addEventListener('change', () => { kind = box.value; make(); });

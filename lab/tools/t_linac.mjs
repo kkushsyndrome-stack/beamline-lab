@@ -81,6 +81,9 @@ ok('BL.headScene is still available', typeof BL.headScene === 'function' && BL.h
   ok('Back to #linac-x18 shows 18 MV', BL.navKind() === 'back' && /18 MV/.test(first) && app.text('#linac-t-beam') + num('linac-t-dmax') === first, BL.navKind() + ' ' + app.text('#linac-t-beam'));
   app.click('#head-field-10'); app.pump(1); go('glossary'); back(); ok('and what the trainee changed in it', /18 MV/.test(app.text('#linac-t-beam')) && field() === '10', field());
   go('linac-electron'); go('glossary'); back(); ok('Back to #linac-electron shows 9 MeV electrons', BL.navKind() === 'back' && !!el('linac-t-r90') && num('linac-t-beam') === '9', app.text('#linac-t-beam'));
+  go('linac-fff'); go('linac-x18'); back(); ok('Back from another set-up shows the one the address names', BL.navKind() === 'back' && /6 MV/.test(app.text('#linac-t-beam')) && /filter out/.test(app.text('#linac-t-beam')) && app.text('#linac-t-beam').indexOf('18') < 0, app.text('#linac-t-beam'));
+  go('linac-x18'); go('linac'); app.click('#linac-beam-mv6'); app.pump(1); back(); ok('and Back from the plain page, where another beam was chosen, too', BL.navKind() === 'back' && /18 MV/.test(app.text('#linac-t-beam')), app.text('#linac-t-beam'));
+  go('linac-electron');
   go('linac-bench'); app.click('#linac-ebeam-12'); app.pump(1); back(); ok('Back from the bench to a set-up shows the machine, as the address says', BL.navKind() === 'back' && pressed('linac-low-head') && !!el('linac-machine'));
   if (h0) Object.defineProperty(G, 'history', h0); }
 // a page that is left leaves no listener on the document and no observer more than before

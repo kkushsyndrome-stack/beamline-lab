@@ -295,5 +295,36 @@ near('tenth-value layer estimate for the same slab (9.9 cm first layer)', tv, 0.
   performance.getEntriesByType = get;
 }
 
+// ---- layers: every energy, material and set has a published value with its source
+{
+  const tb = S.tables, name = (m, e, k) => m + ' ' + e + ' ' + (k || 'no set');
+  // IAEA SRS-47 (2006), Table 4, page 45, in mm, typed in from the page image; energies in the order of the table: Co-60, 4, 6, 10, 15, 18, 20, 24 MV
+  const T4 = { concrete: ['218 290 343 389 432 445 457 470', '218 254 279 305 330 330 343 356'], steel: ['71 91 98 105 108 111 111 107', '69 79 80 85 87 87 88 89'], lead: ['41 53 55 56 57 56 55 52', '40 47 45 46 47 47 49 51'] };
+  const row = (part, m, k) => tb.energies.map(e => (t => t && t.t1 === t.te && /Table 4/.test(t.src) ? Math.round(10 * t.t1) : '-')(tb[part](m, e, k))).join(' ');
+  for (const m of tb.materials) is('IAEA set, ' + m + ': the 16 layers of SRS-47, Table 4', row('tvl', m, 'iaea') === T4[m][0] && row('leak', m, 'iaea') === T4[m][1]);
+  // NCRP 151 primary layers (mm), first/equilibrium, 4 to 25 MV (the last for 24): Martin 2008, page 59
+  const P59 = { concrete: '350/300 370/330 410/370 440/410 450/430 460/440 490/460', steel: '99/99 100/100 110/110 110/110 110/110 110/110 110/110', lead: '57/57 57/57 57/57 57/57 57/57 57/57 57/57' };
+  for (const m of tb.materials) is('NCRP set, ' + m + ': the primary layers of NCRP 151', tb.energies.slice(1).map(e => (t => Math.round(10 * t.t1) + '/' + Math.round(10 * t.te))(tb.tvl(m, e, 'ncrp'))).join(' ') === P59[m]);
+  is('patient scatter in concrete at 30 degrees: SRS-47, Table 11', tb.energies.map(e => Math.round(10 * tb.scat('concrete', e).t1)).join(' ') === '213 248 261 275 285 288 290 293');
+  // leakage, first and equilibrium: Biggs 2014 (4 to 20 MV) and Martin 2008, page 74 (25 MV, used for 24)
+  const NCRP = { 4: [33, 28], 6: [34, 29], 10: [35, 31], 15: [36, 33], 18: [36, 34], 20: [36, 34], 24: [37, 35] };
+  is('leakage in concrete, NCRP pairs as printed', Object.keys(NCRP).every(e => { const t = tb.leak('concrete', e, 'ncrp'); return t && t.t1 === NCRP[e][0] && t.te === NCRP[e][1] && t.src; }));
+  is('leakage in concrete at 18 MV without a set: the published value, with its source', (t => !!t && t.t1 === 33 && t.te === 33 && /No\. 47/.test(t.src))(tb.leak('concrete', '18')));
+  const empty = [];
+  for (const m of tb.materials) for (const e of tb.energies) for (const k of [undefined, 'iaea', 'ncrp']) {
+    const t = tb.leak(m, e, k), p = tb.tvl(m, e, k);
+    if (![t, p].every(q => q && q.t1 > 0 && q.te > 0 && q.src)) empty.push(name(m, e, k));
+  }
+  is('no gap: primary and leakage layers for every energy, material and set' + (empty.length ? ': ' + empty.join(', ') : ''), !empty.length);
+  // the page itself: each energy with each set and material shows whole numbers for the secondary walls
+  app.visit('shielding-secondary'); app.pump(3); const wrong = [];
+  for (const m of tb.materials) for (const k of ['iaea', 'ncrp']) for (const e of tb.energies) {
+    for (const q of [['mat', m], ['set', k], ['energy', e]]) app.input('#shield-' + q[0], q[1]);
+    app.pump(2); const w = txt('#shield-sec-table'), says = $('#shield-sec').textContent;
+    if (/NaN|undefined|Infinity|null/.test(txt('#view')) || !/\d\.\d/.test(w) || /no leakage|not read/i.test(says)) wrong.push(name(m, e, k));
+  }
+  is('the secondary page is whole for every energy, material and set' + (wrong.length ? ': ' + wrong.join(', ') : ''), !wrong.length);
+}
+
 console.log(bad ? 'FAILED: ' + bad + ' check(s)' : 'all checks passed');
 process.exit(bad ? 1 : 0);

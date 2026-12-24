@@ -104,31 +104,34 @@ function near(a, b, t) { return Math.abs(a - b) <= t; }
 }
 // ---- 5. W1R-07: behind a shield the ambient dose rate is the sum over the photon lines of (kerma rate) x (transmission through all the shields) x (coefficient at that line's energy)
 {
-  const eng = k => BL.B.MATS[BL.ID[k]], mu = (k, E) => eng(k).muRho(E) * eng(k).rho;       // cm-1, from the engine's own tables
-  const T1 = (shields, E) => shields.reduce((t, s) => { const mx = mu(s.mat, E) * s.cm; return t * Math.exp(-mx) * (1 + mx); }, 1);   // narrow beam with the crude build-up 1 + mu x
+  // Fixed transmissions (air kerma, far away) of single photon lines through spheres, from a separate Monte Carlo with the XCOM attenuation (24 December 2026):
+  // [MeV, 1 cm of lead, 3 cm of lead, 3 cm of lead inside 20 cm of concrete]. Between them the logarithm is interpolated; the lines below 0.2 MeV do not come through.
+  const TAB = [[0.2057943, 5.43e-5, 1.1e-13, 3.6e-16], [0.2959565, 0.0155, 2.45e-6, 1.58e-8], [0.30845507, 0.0224, 7.86e-6, 8.1e-8], [0.31650618, 0.0278, 1.79e-5, 1.27e-7], [0.4680688, 0.193, 0.00553, 5.32e-4], [0.4845751, 0.214, 0.00738, 6.13e-4],
+    [0.588581, 0.329, 0.0282, 0.00276], [0.60441105, 0.343, 0.0323, 0.00357], [0.6124621, 0.353, 0.0345, 0.00375], [0.8845365, 0.533, 0.124, 0.0172]];
+  const pb = cm => [{ mat: 'lead', cm }], sw = [{ mat: 'lead', cm: 3 }, { mat: 'concrete', cm: 20 }];
+  const T1 = (shields, E) => { const c = shields.length > 1 ? 3 : shields[0].cm === 1 ? 1 : 2; if (E < TAB[0][0]) return 0; let i = 1; while (E > TAB[i][0]) i++; const a = TAB[i - 1], b = TAB[i], f = (E - a[0]) / (b[0] - a[0]); return Math.exp((1 - f) * Math.log(a[c]) + f * Math.log(b[c])); };
   // independent effective coefficient: sum(w T h) / sum(w T), with w the line's share of the air kerma
   const indep = (nuc, shields) => { let a = 0, b = 0; for (const l of H.lineSet(nuc)) { const t = T1(shields, l.E); a += l.w * t * H.h10k(l.E); b += l.w * t; } return a / b; };
   const kermaT = (nuc, shields) => { let a = 0, b = 0; for (const l of H.lineSet(nuc)) { a += l.w * T1(shields, l.E); b += l.w; } return a / b; };
-  const page = (nuc, shields) => { const A = 1e6, ls = H.lineSet(nuc); return H.ratePoint(ls, A, 1, shields, true) / (H.gammaK(nuc) * A / 1000 * kermaT(nuc, shields)); };
+  const page = (nuc, shields) => { const ls = H.lineSet(nuc); return H.ratePoint(ls, 1e6, 1, shields, true) / H.ratePoint(ls, 1e6, 1, shields, true, 1); };
   for (const cm of [1, 3]) {
-    const sh = [{ mat: 'lead', cm }], e = indep('Ir-192', sh), p = page('Ir-192', sh);
-    ok('Ir-192 behind ' + cm + ' cm of lead: the page\'s effective coefficient equals the sum over the lines (to 1e-9)', near(p, e, 1e-9), 'page ' + p.toFixed(4) + ', lines ' + e.toFixed(4) + ', unshielded ' + H.effConv('Ir-192').toFixed(4));
+    const sh = pb(cm), e = indep('Ir-192', sh), p = page('Ir-192', sh);
+    ok('Ir-192 behind ' + cm + ' cm of lead: the page\'s effective coefficient equals the sum over the lines with fixed transmissions (within 0.5 %)', near(p, e, 0.005), 'page ' + p.toFixed(4) + ', lines ' + e.toFixed(4) + ', unshielded ' + H.effConv('Ir-192').toFixed(4));
   }
-  ok('Ir-192 behind 3 cm of lead: the effective coefficient is at least 2 % below the unshielded one (so applying the unshielded value would fail)', indep('Ir-192', [{ mat: 'lead', cm: 3 }]) < 0.98 * H.effConv('Ir-192'));
-  ok('Ir-192 behind lead and then concrete: both shields enter every line', near(page('Ir-192', [{ mat: 'lead', cm: 2 }, { mat: 'concrete', cm: 10 }]), indep('Ir-192', [{ mat: 'lead', cm: 2 }, { mat: 'concrete', cm: 10 }]), 1e-9));
-  ok('Cs-137 (one line) is unchanged behind 5 cm of lead', near(page('Cs-137', [{ mat: 'lead', cm: 5 }]), H.effConv('Cs-137'), 1e-9) && near(indep('Cs-137', [{ mat: 'lead', cm: 5 }]), H.effConv('Cs-137'), 1e-9));
+  ok('Ir-192 behind 3 cm of lead: the effective coefficient is at least 2 % below the unshielded one (so applying the unshielded value would fail)', indep('Ir-192', pb(3)) < 0.98 * H.effConv('Ir-192') && page('Ir-192', pb(3)) < 0.98 * H.effConv('Ir-192'));
+  ok('Ir-192 behind lead and then concrete: both shields enter every line', near(page('Ir-192', sw), indep('Ir-192', sw), 0.005), page('Ir-192', sw).toFixed(4) + ' ' + indep('Ir-192', sw).toFixed(4));
+  ok('Cs-137 (one line) is unchanged behind 5 cm of lead', near(page('Cs-137', pb(5)), H.effConv('Cs-137'), 1e-9));
   for (const nuc of ['Co-60', 'Cs-137', 'Ir-192', 'Au-198', 'Tc-99m', 'I-125']) ok(nuc + ' with no shield: unchanged to 1 part in 1e9 (kerma rate times effConv)', near(H.ratePoint(H.lineSet(nuc), 1e6, 1, [], true) * 1000, H.gammaK(nuc) * 1e6 * H.effConv(nuc), 1e-9));
   // packageRates (transport page), makeRate (emergency page) with a shield, and with a shield and a wall
   const pr = H.packageRates('Ir-192', 1, 10, { mat: 'lead', cm: 3 }, true), shp = [{ mat: 'lead', cm: 3 }];
   const kk = H.gammaK('Ir-192') * 1e6 / 1000;
-  ok('package surface and 1 m rates use the line sum', near(pr.surface, kk * kermaT('Ir-192', shp) * indep('Ir-192', shp) / 0.01, 1e-9) && near(pr.oneM, kk * kermaT('Ir-192', shp) * indep('Ir-192', shp) / 1.21, 1e-9), pr.surface.toPrecision(5) + ' / ' + pr.oneM.toPrecision(5) + ' mSv/h');
+  ok('package surface and 1 m rates follow the line sum with the fixed transmissions within 8 %', near(pr.surface / (kk * kermaT('Ir-192', shp) * indep('Ir-192', shp) / 0.01), 1, 0.08) && near(pr.oneM / (kk * kermaT('Ir-192', shp) * indep('Ir-192', shp) / 1.21), 1, 0.08), (pr.oneM / (kk * kermaT('Ir-192', shp) * indep('Ir-192', shp) / 1.21)).toFixed(3) + ' of it, ' + pr.surface.toPrecision(5) + ' / ' + pr.oneM.toPrecision(5) + ' mSv/h');
   ok('transportAnswer carries the same rates', near(H.transportAnswer({ nuc: 'Ir-192', act: 1, form: 'special', a: 10, mat: 'lead', cm: 3 }, true).rates.surface, pr.surface, 1e-12));
   const kg = H.gammaK('Ir-192') * 1000 * 1e3 / 1000;   // 1000 GBq, mSv/h at 1 m per unit of effective coefficient
   const rs = H.makeRate({ nuc: 'Ir-192', A: 1000, x: 0, y: 0, shield: { on: true, mat: 'lead', cm: 3 }, wall: { on: false }, buildup: true });
-  ok('emergency page: a shielded source follows the line sum', near(rs(1, 0), kg * kermaT('Ir-192', shp) * indep('Ir-192', shp), 1e-9), rs(1, 0).toPrecision(5) + ' mSv/h at 1 m');
-  const sw = [{ mat: 'lead', cm: 3 }, { mat: 'concrete', cm: 20 }];
+  ok('emergency page: a shielded source follows the line sum within 8 %', near(rs(1, 0) / (kg * kermaT('Ir-192', shp) * indep('Ir-192', shp)), 1, 0.08), rs(1, 0).toPrecision(5) + ' mSv/h at 1 m');
   const rw = H.makeRate({ nuc: 'Ir-192', A: 1000, x: 0, y: 0, shield: { on: true, mat: 'lead', cm: 3 }, wall: { on: true, mat: 'concrete', cm: 20, d: 5, half: 50 }, buildup: true });
-  ok('emergency page: a shield and a wall in line (path 20 cm along the axis) follow the line sum', near(rw(10, 0), kg * kermaT('Ir-192', sw) * indep('Ir-192', sw) / 100, 1e-9), rw(10, 0).toPrecision(5) + ' mSv/h at 10 m');
+  ok('emergency page: a shield and a wall in line (path 20 cm along the axis) follow the line sum within 25 %', near(rw(10, 0) / (kg * kermaT('Ir-192', sw) * indep('Ir-192', sw) / 100), 1, 0.25), rw(10, 0).toPrecision(5) + ' for ' + (kg * kermaT('Ir-192', sw) * indep('Ir-192', sw) / 100).toPrecision(5) + ' mSv/h at 10 m');
   const rn = H.makeRate({ nuc: 'Ir-192', A: 1000, x: 0, y: 0, shield: { on: false }, wall: { on: false }, buildup: true });
   ok('emergency page with no shield: unchanged (kerma rate times effConv)', near(rn(1, 0), kg * H.effConv('Ir-192'), 1e-9));
 }

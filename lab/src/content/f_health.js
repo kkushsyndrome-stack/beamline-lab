@@ -192,11 +192,11 @@
   });
 
   // ---------------------------------------------------------------- hpintdose
-  // the soluble model has no thyroid: it is shown as a material with the half-life of I-131, not as iodine
+  // iodine: the simple ICRP model with a thyroid; the other sets are teaching values
   const model = (kind, nuc, route) => t => D().bio(D().KINDS[kind], LN2 / (D().halfSec(nuc) / 86400), route, t);
   BL.figure({
     lesson: 'hpintdose', section: 'Intake, dose coefficients and committed dose', after: 2, lab: 'hpdose-srorg',
-    caption: 'The part of the 50-year committed dose that has been received by a given time after one intake, for a soluble material with a half-life of 8 days, inhaled, and for swallowed Sr-90 that an organ holds for years (teaching models, daughters left out). All of it is counted in the year of the intake.',
+    caption: 'The part of the 50-year committed dose that has been received by a given time after one intake, for I-131 in the thyroid after vapour is inhaled, and for swallowed Sr-90 that an organ holds for years (simple models, daughters left out). All of it is counted in the year of the intake.',
     draw: F => {
       // the decays in the body so far: the model's own matrix, stepped on by doubling the time; the dose follows the decays
       const mul = (A, B) => { const C = []; for (let i = 0; i < 8; i++) { const q = [0, 0, 0, 0, 0, 0, 0, 0]; for (let k = 0; k < 8; k++) { const v = A[i][k]; if (v) for (let j = 0; j < 8; j++) q[j] += v * B[k][j]; } C.push(q); } return C; }, day = n => LN2 / (D().halfSec(n) / 86400);
@@ -209,33 +209,33 @@
         }
         return out.concat([[18262.5, 100]]).sort((u, v) => u[0] - v[0]);
       };
-      const a = c('rapid', 'I-131', 'inhal', 0), b = c('organ', 'Sr-90', 'ingest', 1), xb = F.cross(b, 50);
+      const a = c('iodine', 'I-131', 'inhal', 0), b = c('organ', 'Sr-90', 'ingest', 1), xb = F.cross(b, 50);
       return {
-        chart: { x: { label: 'Time after the intake', unit: 'd', min: 1, max: 20000, log: true }, y: { label: 'Part of the committed dose (%)', unit: '%', min: 0, max: 105 }, series: [{ name: '8-day, soluble', pts: a }, { name: 'Sr-90, organ', pts: b }], rings: [{ s: 1, x: 365.25, text: '1 year', value: fx(F.at(b, 365.25), 0) + '%' }] },
-        words: 'The 8-day material has given ' + F.n(F.at(a, 8), 0, '%') + ' of its dose after ' + F.n(8, 0, 'd') + '. Sr-90 has given only ' + F.n(F.at(b, 365.25), 0, '%') + ' after one year and half of it after ' + F.n(xb / 365.25, 1, 'years') + '. The rest is still to come, although the intake is over.',
+        chart: { x: { label: 'Time after the intake', unit: 'd', min: 1, max: 20000, log: true }, y: { label: 'Part of the committed dose (%)', unit: '%', min: 0, max: 105 }, series: [{ name: 'I-131, thyroid', pts: a }, { name: 'Sr-90, organ', pts: b }], rings: [{ s: 1, x: 365.25, text: '1 year', value: fx(F.at(b, 365.25), 0) + '%' }] },
+        words: 'I-131 has given ' + F.n(F.at(a, 8), 0, '%') + ' of its dose after ' + F.n(8, 0, 'd') + '. Sr-90 has given only ' + F.n(F.at(b, 365.25), 0, '%') + ' after one year and half of it after ' + F.n(xb / 365.25, 1, 'years') + '. The rest is still to come, although the intake is over.',
       };
     },
   });
   BL.figure({
     lesson: 'hpintdose', section: 'Biokinetics, retention and excretion', after: 2, lab: 'hpdose-iinhal',
-    caption: 'After a soluble material with a half-life of 8 days is inhaled: the part of the intake still in the body, and the part that leaves in the urine each day. This is a teaching model, not one of a real element; iodine, for example, collects in the thyroid. The urine signal fades within days.',
+    caption: 'After I-131 vapour is inhaled: the part of the intake in the thyroid, and the part in the urine of the last 24 hours (simple ICRP model, reference adult). The urine signal fades within days, down to the little that the thyroid gives back; the thyroid keeps its iodine for weeks.',
     draw: F => {
-      const f = model('rapid', 'I-131', 'inhal'), m = logCurve(t => t, 0.08, 30, 24).concat([[1, 1], [10, 10]]).sort((p, q) => p[0] - q[0]).map(p => [p[0], f(p[0])]), wb = m.map(p => [p[0], 100 * p[1].wb]), ur = m.map(p => [p[0], 100 * p[1].urine]);
+      const f = model('iodine', 'I-131', 'inhal'), m = logCurve(t => t, 0.08, 30, 24).concat([[1, 1], [10, 10]]).sort((p, q) => p[0] - q[0]).map(p => [p[0], f(p[0])]), th = m.map(p => [p[0], 100 * p[1].organ]), ur = m.map(p => [p[0], 100 * p[1].urine24]);
       return {
-        chart: { x: { label: 'Time after the intake', unit: 'd', min: 0, max: 30 }, y: { label: 'Per cent of the intake', unit: '%', min: 0.001, max: 200, log: true }, series: [{ name: 'In the body', pts: wb }, { name: 'Urine, per day', pts: ur }],
-          rings: [{ s: 1, x: 1, text: 'day 1', value: fx(F.at(ur, 1), 0) + '%' }, { s: 1, x: 10, text: 'day 10', value: fx(F.at(ur, 10), 2) + '%' }] },
-        words: 'On day ' + F.n(1, 0) + ' the urine carries ' + F.n(F.at(ur, 1), 0, '%') + ' of the intake per day, on day ' + F.n(10, 0) + ' only ' + F.n(F.at(ur, 10), 2, '%') + '. The body still holds ' + F.n(F.at(wb, 1), 0, '%') + ' on day ' + F.n(1, 0) + ' and ' + F.n(F.at(wb, 10), 1, '%') + ' on day ' + F.n(10, 0) + '.',
+        chart: { x: { label: 'Time after the intake', unit: 'd', min: 0, max: 30 }, y: { label: 'Per cent of the intake', unit: '%', min: 0.001, max: 200, log: true }, series: [{ name: 'In the thyroid', pts: th }, { name: 'Urine of 24 hours', pts: ur }],
+          rings: [{ s: 0, x: 10, text: 'day 10', value: fx(F.at(th, 10), 0) + '%' }, { s: 1, x: 10, text: 'day 10', value: fx(F.at(ur, 10), 3) + '%' }] },
+        words: 'The urine of day ' + F.n(1, 0) + ' carries ' + F.n(F.at(ur, 1), 0, '%') + ' of the intake, that of day ' + F.n(10, 0) + ' only ' + F.n(F.at(ur, 10), 3, '%') + '. The thyroid holds ' + F.n(F.at(th, 1), 0, '%') + ' on day ' + F.n(1, 0) + ' and still ' + F.n(F.at(th, 10), 0, '%') + ' on day ' + F.n(10, 0) + '.',
       };
     },
   });
   BL.figure({
     lesson: 'hpintdose', section: 'Interpretation, investigation and programme design', after: 1, lab: 'hpdose-ibio',
-    caption: 'A sample is taken every 30 days, and the intake is worked out as if it had happened on day 15. The curves show how wrong the result is if it happened on another day: for a soluble material (half-life 8 days) in urine and for Cs-137 in a whole-body counter (teaching models).',
+    caption: 'A sample is taken every 30 days, and the intake is worked out as if it had happened on day 15. The curves show how wrong the result is if it happened on another day: for I-131 in a 24-hour urine sample and for Cs-137 in a whole-body counter (simple models).',
     draw: F => {
-      const u = model('rapid', 'I-131', 'inhal'), c = model('wholebody', 'Cs-137', 'ingest'), u0 = u(15).urine, c0 = c(15).wb, a = F.curve(d => u(30 - d).urine / u0, 0, 29, 29), b = F.curve(d => c(30 - d).wb / c0, 0, 29, 6);
+      const u = model('iodine', 'I-131', 'inhal'), c = model('wholebody', 'Cs-137', 'ingest'), u0 = u(15).urine24, c0 = c(15).wb, a = F.curve(d => u(30 - d).urine24 / u0, 0, 29, 29), b = F.curve(d => c(30 - d).wb / c0, 0, 29, 6);
       return {
-        chart: { x: { label: 'Day on which the intake happened', unit: 'd', min: 0, max: 30 }, y: { label: 'Estimated / true intake', min: 0.01, max: 1000, log: true }, series: [{ name: 'Soluble, urine', pts: a }, { name: 'Cs-137, whole body', pts: b }], levels: [{ y: 1, label: 'correct' }], rings: [{ s: 0, x: 25, text: 'day 25', value: '× ' + fx(F.at(a, 25), 0) }] },
-        words: 'If the soluble material came in on day ' + F.n(0, 0) + ', the urine result gives only ' + F.n(F.at(a, 0), 2) + ' of the true intake. If it came in on day ' + F.n(25, 0) + ', it gives ' + F.n(F.at(a, 25), 0) + ' times the true intake. Cs-137 stays in the body for months, so in this model the whole-body result is right within ' + F.n(Math.ceil(100 * Math.max.apply(null, b.map(p => Math.abs(p[1] - 1)))), 0, '%') + ' for every day drawn.',
+        chart: { x: { label: 'Day on which the intake happened', unit: 'd', min: 0, max: 30 }, y: { label: 'Estimated / true intake', min: 0.1, max: 10000, log: true }, series: [{ name: 'I-131, urine', pts: a }, { name: 'Cs-137, whole body', pts: b }], levels: [{ y: 1, label: 'correct' }], rings: [{ s: 0, x: 28, text: 'day 28', value: '× ' + fx(F.at(a, 28), 0) }] },
+        words: 'If the iodine came in on day ' + F.n(0, 0) + ', the urine result gives only ' + F.n(F.at(a, 0), 2) + ' of the true intake. If it came in on day ' + F.n(28, 0) + ', two days before the sample, it gives ' + F.n(F.at(a, 28), 0) + ' times the true intake. Cs-137 stays in the body for months, so in this model the whole-body result is right within ' + F.n(Math.ceil(100 * Math.max.apply(null, b.map(p => Math.abs(p[1] - 1)))), 0, '%') + ' for every day drawn.',
       };
     },
   });
@@ -394,7 +394,7 @@
   // ---------------------------------------------------------------- hpindustrial
   BL.figure({
     lesson: 'hpindustrial', section: 'Sizing the controlled area', after: 1, lab: 'hpdose-eloss',
-    caption: 'The ground around an exposed Ir-192 source of 1.85 TBq, 600 m by 600 m, seen from above. The ring is where the air-kerma rate falls to 7.5 µGy/h. Right: the same source inside 25 mm of lead, with a simple allowance for scatter in the lead but none for ground and air.',
+    caption: 'The ground around an exposed Ir-192 source of 1.85 TBq, 600 m by 600 m, seen from above. The ring is where the air-kerma rate falls to 7.5 µGy/h. Right: the same source inside 25 mm of lead, with the scatter in the lead counted (published build-up factors) but none from ground and air.',
     draw: F => {
       const N = 128, m = 600 / N, ls = D().lineSet('Ir-192'), K = 1e3 * D().gammaK('Ir-192') * 1850, T = D().transmit(ls, 'lead', 2.5, true), r = k => Math.sqrt(k / 7.5), im = k => { const a = new Float32Array(N * N); for (let i = 0; i < N * N; i++) { const x = (i % N + 0.5 - N / 2) * m, y = (Math.floor(i / N) + 0.5 - N / 2) * m; a[i] = Math.log10(k / (x * x + y * y)); } return a; };
       const r0 = r(K), r1 = r(K * T);
@@ -403,7 +403,7 @@
           { w: N, h: N, data: im(K), lo: 0, hi: 3.5, map: 'dose', title: 'Source in the open', note: 'logarithmic, 1 to 3000 µGy/h', marks: [{ ring: [64, 64, r0 / m], text: fx(r0, 0) + ' m' }] },
           { w: N, h: N, data: im(K * T), lo: 0, hi: 3.5, map: 'dose', title: 'Behind 25 mm of lead', note: 'the same scale of colour', marks: [{ ring: [64, 64, r1 / m], text: fx(r1, 0) + ' m' }] },
         ],
-        words: 'In the open the boundary is ' + F.n(r0, 0, 'm') + ' from the source. The lead passes ' + F.n(100 * T, 1, '%') + ', and the boundary shrinks to ' + F.n(r1, 0, 'm') + '. The distance falls only with the square root of the dose rate.',
+        words: 'In the open the boundary is ' + F.n(r0, 0, 'm') + ' from the source. Calculated line by line, the lead passes ' + F.n(100 * T, 1, '%') + ', and the boundary shrinks to ' + F.n(r1, 0, 'm') + '. Five half-value layers of 5 mm, a rule for thick lead, give ' + F.n(r0 / Math.sqrt(32), 0, 'm') + ', which is on the safe side. The distance falls only with the square root of the dose rate.',
       };
     },
   });

@@ -56,7 +56,7 @@
     trs430: { kind: 'report', free: true, cite: 'IAEA (2004). Commissioning and Quality Assurance of Computerized Planning Systems for Radiation Treatment of Cancer. Technical Reports Series No. 430. IAEA, Vienna.', checked: true },
     // ---- protection and shielding
     ncrp151: { kind: 'report', cite: 'NCRP (2005). Structural Shielding Design and Evaluation for Megavoltage X- and Gamma-Ray Radiotherapy Facilities. NCRP Report No. 151.', checked: true },
-    srs47: { kind: 'report', free: true, cite: 'IAEA (2006). Radiation Protection in the Design of Radiotherapy Facilities. Safety Reports Series No. 47. IAEA, Vienna.', checked: false },
+    srs47: { kind: 'report', free: true, cite: 'IAEA (2006). Radiation Protection in the Design of Radiotherapy Facilities. Safety Reports Series No. 47. IAEA, Vienna. (Read here: Tables 4, 5, 11, 19, 20 and 22.)', checked: true },
     icrp103: { kind: 'report', cite: 'ICRP (2007). The 2007 Recommendations of the International Commission on Radiological Protection. ICRP Publication 103. Annals of the ICRP 37(2–4).', checked: true },
     // ---- prescribing and reporting
     icru83: { kind: 'report', cite: 'ICRU (2010). Prescribing, Recording, and Reporting Photon-Beam Intensity-Modulated Radiation Therapy (IMRT). ICRU Report 83. Journal of the ICRU 10(1).', checked: true },
