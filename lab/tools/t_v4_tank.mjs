@@ -61,7 +61,7 @@ try {
   ok(px.gaps === 0, 'the line of the SSD runs unbroken from the pane\'s top edge to the surface', px.gaps);
   ok(px.cross <= 1, 'nothing crosses the beam between the head and the water', px.cross);
   const words = await J("(() => { const st = document.getElementById('tank-cv'); return { aria: st.getAttribute('aria-label'), tab: st.tabIndex, d: (document.getElementById(st.getAttribute('aria-describedby') || '') || {}).textContent || '' }; })()");
-  ok(/SSD of 100 cm|SSD 100 cm/.test(words.aria + words.d) && words.tab === 0, 'the picture is focusable and its sentence names the SSD', words);
+  ok(/SSD of 100\scm|SSD 100\scm/.test(words.aria + words.d) && words.tab === 0, 'the picture is focusable and its sentence names the SSD', words);
 
   // ---------------------------------------------------------------- 2. the run, from the keyboard
   const h0 = await J("document.getElementById('tank-stage-body').getBoundingClientRect().height");
@@ -76,7 +76,7 @@ try {
   ok(count(end.said, /^Scan finished: /) === 1 && end.said.length <= 3, '"Scan finished: ..." is said once', end.said);
   ok(end.foc !== 'BODY', 'after the run the focus is not on the body', end.foc);
   ok(Math.abs(end.h - h0) <= 8, 'the stage keeps its height through a run', [h0, end.h]);
-  ok(end.tiles.some(t => /true 66\.1 %/.test(t)) && end.tiles.every(t => /true /.test(t)), 'every tile keeps its line with the true value', end.tiles);
+  ok(end.tiles.some(t => /true\s66\.1\s?%/.test(t)) && end.tiles.every(t => /true\s/.test(t)), 'every tile keeps its line with the true value', end.tiles);
   ok(end.run && end.run.id === 'tank' && end.run.series.length === 2 && end.run.lead.length === 3 && end.run.series.every(q => !q.dash), 'the run is kept for the home page: two curves in the kit\'s own forms and three figures', end.run && end.run.series.map(q => [q.name, q.dash]));
   ok(end.tiles.every(t => { const m = /([\d.]+)(?: cm| %)?true ([\d.]+)(?: cm| %)?, difference ([+−]?)([\d.]+)/.exec(t); return !m || Math.abs(Math.abs(m[1] - m[2]) - m[4]) < 1e-9; }) && end.tiles.some(t => /difference/.test(t)), 'the stated difference is that of the two numbers beside it', end.tiles);
   // a scan taken out of the log while another runs: the run goes on to its end, and the focus stays in the log or goes to the key
@@ -116,7 +116,7 @@ try {
 
   // ---------------------------------------------------------------- 5. the table, the statement, the headings
   const tab = await J(`(() => { const L = BL.tank.state.last, rows = [...document.querySelectorAll('#tank-analysis tbody tr')].map(r => r.textContent.replace(/\\s+/g, ' ').trim()); const N = document.getElementById('tank-notice'), t = document.getElementById('tank-notice-text'), cs = getComputedStyle(t), p = N.parentNode.getBoundingClientRect(), b = N.getBoundingClientRect(); return { rows, clamp: cs.webkitLineClamp, over: t.scrollHeight - t.clientHeight, nw: b.width, pw: p.width, vis: b.height > 0 }; })()`);
-  ok(tab.rows.some(r => /Dose at 0\.5 cm depth/.test(r) && / ?out$/i.test(r)) && tab.rows.some(r => /Dose at 10 cm/.test(r) && !/out$/i.test(r)), 'a difference beyond its limit carries the word "out"; one within it does not', tab.rows);
+  ok(tab.rows.some(r => /Dose at 0\.5\scm depth/.test(r) && / ?out$/i.test(r)) && tab.rows.some(r => /Dose at 10\scm/.test(r) && !/out$/i.test(r)), 'a difference beyond its limit carries the word "out"; one within it does not', tab.rows);
   ok(tab.vis && tab.over <= 1 && (tab.clamp === 'none' || !tab.clamp) && tab.nw > tab.pw * 0.8, 'the statement about names is full width and never cut', tab);
 
   // the verdicts: an output factor half of the true one differs, in the tile as in the table; no value reads as minus zero
@@ -129,7 +129,7 @@ try {
 
   // ---------------------------------------------------------------- 5b. the words of the picture: a wide field, a water level set too high, the groups
   const PIC = "(() => { const g = BL.tank.scene, W = Object.fromEntries(g.words.map(q => [q[0], q[1]])); return { dimX: g.dimX, head: g.headBox, inset: g.insetBox, W, name: document.getElementById('tank-cv').getAttribute('aria-label') }; })()";
-  const ssdOwn = g => { const k = Object.keys(g.W).find(t => /100 cm$/.test(t)); return !!k && g.W[k][2] <= g.dimX && g.dimX - g.W[k][2] < 14; };
+  const ssdOwn = g => { const k = Object.keys(g.W).find(t => /100\scm$/.test(t)); return !!k && g.W[k][2] <= g.dimX && g.dimX - g.W[k][2] < 14; };
   await fresh('tank'); const w1 = await J(PIC);
   ok(ssdOwn(w1) && w1.W.Lasers && w1.W['Reference detector'] && w1.dimX < w1.head[0] && /beam’s-eye view/.test(w1.name), 'the SSD stands at its own line, left of the head, and the lasers and the reference detector are named', w1);
   await fresh('tank', conf('{ fx: 40, fy: 40 }')); const w2 = await J(PIC);

@@ -458,8 +458,9 @@ else {
     await s.open(page, 'imaging-safety'); await s.waitFor("!!document.querySelector('#view .wb-toolbar-end')", 20000); await s.wait(400);
     { const r = J(await s.eval(`(() => { const I = BL.ui.workbenchNow(), id = I && I.wbId; return JSON.stringify({ id, trace: !!document.getElementById(id + '-trace'), expand: !!document.getElementById(id + '-expand'), traces: I ? I.wb.traces().length : -1 }); })()`));
       ok(r.id && r.expand && !r.trace && r.traces === 0, 'imaging-safety: the full window button, and no Trace button (it registers no chart)', JSON.stringify(r));
-      // detectors lays out its own pictures (its stage section is not shown): f opens no full window there
+      // a stage section that is not shown (here it is hidden by hand): f opens no full window
       await s.open(page, 'detectors'); await s.waitFor("!!document.querySelector('#view .wrap.wb')", 20000); await s.wait(400);
+      await s.eval("(() => { for (const e of document.querySelectorAll('#view .wb-stage')) e.style.display = 'none'; return true; })()"); await s.wait(200);
       await s.eval("(document.activeElement && document.activeElement.blur && document.activeElement.blur(), document.body.focus(), true)"); await press('f'); await s.wait(200);
       ok(await s.eval("!document.documentElement.hasAttribute('data-focus') && !BL.ui.fullWindow()"), 'a lab whose stage section is not shown has no full window (f does nothing)'); }
     ok(s.errors().length === 0, 'no errors in the page', JSON.stringify(s.errors().slice(0, 3)));

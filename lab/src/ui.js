@@ -1985,7 +1985,9 @@
         addX += c.getBoundingClientRect().height;
       }
       if (stEl.parentNode === K.main) addX += Math.max(0, stEl.getBoundingClientRect().top - K.main.getBoundingClientRect().top);
-      const extra = Math.round(statusX + stripX + addX + hOf(K.guide));
+      // --wb-chrome leaves 16 px under the strip; in a wide window 10 px do, and the picture has the rest
+      const foot = winW >= 1024 && stripH > 0 && addX < 1 ? 6 : 0;
+      const extra = Math.round(statusX + stripX + addX + hOf(K.guide)) - foot;
       let changed = false;
       if (hh > 0 && hh !== lastHead) { lastHead = hh; root.style.setProperty('--wb-head-h', hh + 'px'); changed = true; }
       if (extra !== lastExtra) { lastExtra = extra; root.style.setProperty('--wb-extra', extra + 'px'); changed = true; }

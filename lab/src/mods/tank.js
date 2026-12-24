@@ -515,7 +515,8 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
     // pane's title stand side by side
     const halfHead = q => Math.max(small ? 32 : 48, halfField(e, (jawY - ySurf) / q) * q + jw + 4), offOf = q => Math.max(halfField(e, 0) * q + (small ? 12 : 16), halfHead(q) + 10);
     let s = Math.min(waterH / needD, (w - 2 * mx) / needW);
-    for (const s0 = s; cx - offOf(s) < title.r + 8 && s > 0.7 * s0;) s *= 0.98;
+    const crowded = q => cx - offOf(q) < title.r + 8 || (inset && cx + halfHead(q) > w - iw - 12 - 4);      // the title at its left, the beam's-eye view at its right
+    for (const s0 = s; crowded(s) && s > 0.7 * s0;) s *= 0.98;
     const depth = waterH / s, width = Math.min(68, (w - 2 * mx) / s), W1 = Math.max(width / 2 - Math.abs(Math.sin(e.tiltA * TILT_X)) * depth, 0.35 * width);
     const jawD = (jawY - ySurf) / s, ap = halfField(e, jawD) * s, hw = Math.min(w - 8, 2 * halfHead(s));
     const Q = (px, py) => [v.k * px + v.x, v.k * py + v.y], P = (x, d) => Q(cx + x * s, ySurf + d * s);
