@@ -1,4 +1,4 @@
-# reviewer's run, 24 December 2026: tar_kerma.py, 2000000 photons: broad beam, separate photon calculation
+# separate run, 24 December 2026: tar_kerma.py, 2000000 photons: broad beam, separate photon calculation
 histories 2000000 CPU s 25.2  free air 0.037053 MeV/g; mu scale 1.000; mu 0.0631 per cm
 depth  0.6  collision-kerma ratio 1.0796 +- 0.0003   x beta 1.004: 1.084   and / 0.985: 1.100
 depth  5.0  collision-kerma ratio 1.0103 +- 0.0003   x beta 1.004: 1.014   and / 0.985: 1.030

@@ -1,4 +1,4 @@
-# reviewer's run, 24 December 2026: pdd_field.py lines 6000000 (seed 11), first form of the script, which read the NIST table from a saved page
+# separate run, 24 December 2026: pdd_field.py lines 6000000 (seed 11), first form of the script, which read the NIST table from a saved page
 lines: 6000000 photons, CPU 81 s; mean mu 0.0630 per cm; free air 0.03705 MeV/g
  5 x  5 cm, SSD 100: depth dose at 10 cm 54.7663 +- 0.0363 %, at 20 cm 26.0710 +- 0.0328 %
 10 x 10 cm, SSD 100: depth dose at 10 cm 59.8263 +- 0.0483 %, at 20 cm 30.6301 +- 0.0406 %

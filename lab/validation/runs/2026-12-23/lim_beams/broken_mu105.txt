@@ -1,4 +1,4 @@
-# reviewer's run, 24 December 2026: broken_engine.mjs mu105 --n 600000 --seed 6017, first form of tools/co60_broad.mjs (part 2 of the rule only)
+# separate run, 24 December 2026: broken_engine.mjs mu105 --n 600000 --seed 6017, first form of tools/co60_broad.mjs (part 2 of the rule only)
 case mu105, arguments --n 600000 --seed 6017
 free air (lines): engine's own 0.038978 MeV/g per photon/cm2, NIST mu_en/rho 0.037053, engine/NIST 1.0520
 cobalt-60 broad beam (lines): water 50 cm deep, mirrored edges, 600000 histories in 10 batches, seed 6017  (239 s)

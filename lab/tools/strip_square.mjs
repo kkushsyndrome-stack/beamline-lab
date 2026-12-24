@@ -14,6 +14,9 @@
 // gives the dose of the engine as it is, cell by cell, for the same seed.
 // What "check" cannot see is an error in z itself. For that every run compares the strip measured across y (from the
 // engine's own coordinate) with the strip measured across z: around the axis of a pencil beam both must be the same.
+// They are not exactly the same: the bench ends at |y| = 50 cm and has no end in z, so the strip across z misses what falls beyond.
+// At 10 cm depth that is 0.044, 0.029 and 0.019 % of the dose of a 20 cm strip (cobalt-60, 6 MV, 18 MV) and 0.077, 0.056 and 0.031 %
+// for 40 cm (validation/runs/2026-12-23/strip2/bench_edge.txt). In a longer run score both strips inside 50 cm, or allow 0.05 %.
 // "z0.9" after the seed shortens z by 10 % on purpose, to show that this comparison then fails.
 // Two beams are scored: parallel (field size at the depth of the point, as for a tissue-air ratio), and from a point at
 // 100 cm from the surface (field size on the surface): the offsets are divided by the magnification at the depth of the
@@ -144,7 +147,7 @@ function penumbra(edge, n, w, blur) {
 // IAEA handbook (Podgorsak 2005), Table 6.5, p. 186: tissue-air ratios of cobalt-60 for squares of 5, 10, 15, 20, 25 cm
 const SQ = [5, 10, 15, 20, 25], TAR = { 5: [0.864, 0.921, 0.953, 0.974, 0.986], 10: [0.654, 0.731, 0.779, 0.809, 0.831], 20: [0.354, 0.418, 0.470, 0.509, 0.536] };
 // the same book, Table 6.2, p. 182: depth dose of cobalt-60 at 10 cm depth, SSD 100 cm, squares of 5, 10, 15, 20 cm. Not judged.
-// NOT read for this tool (the page could not be opened): 5 to 15 cm from the register (BM-CO60-001), 20 cm from a reviewer
+// NOT read for this tool (the page could not be opened): 5 to 15 cm from the register (BM-CO60-001), 20 cm from a separate reading
 const PDD10 = { 5: 53.3, 10: 58.7, 15: 61.6, 20: 63.3 };
 // NCS report 12 (1998), doi 10.25030/ncs-012, Table 5.3, p. 62: phantom scatter factor at 10 cm depth, field size at that
 // depth, against the quality index TPR20,10 (columns 0.60 to 0.80 in steps of 0.02)

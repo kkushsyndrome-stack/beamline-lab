@@ -1,4 +1,4 @@
-# reviewer's run, 24 December 2026: pdd_field.py lines 1500000, first form of the script
+# separate run, 24 December 2026: pdd_field.py lines 1500000, first form of the script
 lines: 1500000 photons, CPU 14 s; mean mu 0.0630 per cm; free air 0.03705 MeV/g
  5 x  5 cm, SSD 100: depth dose at 10 cm 54.8760 +- 0.0743 %, at 20 cm 26.0264 +- 0.0563 %
 10 x 10 cm, SSD 100: depth dose at 10 cm 59.9610 +- 0.0777 %, at 20 cm 30.6015 +- 0.0770 %

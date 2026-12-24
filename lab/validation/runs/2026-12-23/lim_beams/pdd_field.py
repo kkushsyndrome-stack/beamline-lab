@@ -1,4 +1,4 @@
-# How much of the cobalt-60 excess is the spectrum? A separate photon Monte Carlo in three dimensions (reviewer of this item).
+# How much of the cobalt-60 excess is the spectrum? A separate photon Monte Carlo in three dimensions.
 # It shares no code with the program; both use the NIST coefficients. A pencil beam in 50 cm of water; the dose on the axis
 # of a field of side s equals the dose of the pencil summed over a square of side s (parallel beam). Depth dose at SSD 100
 # from the tissue-air ratios with the field size at the depth, times ((100 + 0.5)/(100 + d))^2. Quantity: collision kerma

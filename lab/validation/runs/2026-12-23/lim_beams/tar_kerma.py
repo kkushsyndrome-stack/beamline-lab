@@ -1,4 +1,4 @@
-# Reviewer of this item: broad parallel cobalt-60 beam on 50 cm of water, tissue-air ratio by a separate photon calculation.
+# Broad parallel cobalt-60 beam on 50 cm of water, tissue-air ratio by a separate photon calculation.
 # Shares no code with the program; both use the NIST coefficients (page saved from physics.nist.gov, ComTab/water). Klein-Nishina
 # from the formula, photoelectric = NIST mu_en minus the Klein-Nishina transfer; coherent scatter left out.
 # Collision kerma by the expected-value estimator in slabs of 2 cm; dose = kerma x beta (beta printed separately).

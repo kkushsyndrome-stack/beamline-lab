@@ -421,7 +421,7 @@
       if (allow('spot') && s.geom === 'point') { nums.push(num('spot', 'Source size (sigma)', 'cm', 0.05, 0, 2)); nums.push(num('scd', 'Source to collimator', 'cm', 5, 0, 990)); }
       if (allow('angle') && (s.geom === 'pencil' || s.geom === 'parallel')) nums.push(num('angle', 'Angle', 'deg', 5, -80, 80));
       for (const n of nums) box.appendChild(n);
-      if (s.geom === 'point') box.appendChild(h('p', { class: 'small dim', text: (s.q === 0 ? 'A strip of photons scatters like a wider square field. At 10 cm depth that square is about 1.9, 1.7 and 1.4 times as wide as a strip of 2, 5 and 20 cm with cobalt-60 and 6 MV, and 1.4 to 1.6 times at 18 MV. ' : '') + 'With a source size and a collimator distance the field edge gets its geometric penumbra.' }));
+      if (s.geom === 'point') box.appendChild(h('p', { class: 'small dim', text: (s.q === 0 ? 'A strip of photons scatters like a wider square field. At 10 cm depth that square is about 1.7 times as wide with cobalt-60 and 6 MV (1.9 to 2 times for a 2 cm strip, 1.4 times for 20 cm), and 1.4 to 1.6 times at 18 MV. ' : '') + 'With a source size and a collimator distance the field edge gets its geometric penumbra.' }));
     }
     render();
     return bench.on('scene', render);

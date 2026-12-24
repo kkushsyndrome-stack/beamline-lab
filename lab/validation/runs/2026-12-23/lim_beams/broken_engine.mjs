@@ -1,6 +1,6 @@
 // What the tools of this folder cannot see: runs one of them, unchanged, on an engine that is made wrong in memory.
-// Nothing is written.   node broken_engine.mjs <case> [arguments of the tool]        (cases of the reviewer of this item)
-//   co60_broad: mu105 (every photon cross-section 5 % too high), noelectrons (electrons stop where they start)
+// Nothing is written.   node broken_engine.mjs <case> [arguments of the tool]
+//   co60_broad: mu105 (every photon cross-section 5 % too high), tau105 (every photon path divided by 1.05), noelectrons (electrons stop where they start)
 //   sw_air:     stop10 (collision stopping powers 10 % too high), nodensity (no density effect), airI95 (air with 95 eV)
 //   none: the engine as it is, with co60_broad
 import { readFileSync } from 'node:fs';
@@ -15,6 +15,7 @@ const rep = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new 
 const CASES = {
   none: () => {},
   mu105: () => rep('tot = muRho(E), kn = Math.min(tot, comp(E));', 'tot = 1.05 * muRho(E), kn = Math.min(tot, 1.05 * comp(E));'),
+  tau105: () => rep('let tau = -Math.log(rand());', 'let tau = -Math.log(rand()) / 1.05;'),
   noelectrons: () => rep('  function chargedHistory(W, p) {\n', '  function chargedHistory(W, p) {\n    if (p.q <= 0) { const c = p.iy * W.nx + p.ix; deposit(W, c, W.mat[c], p.E, 1); return; }\n'),
   stop10: () => rep('const v = K_COL * m.zOverA / b2 * (', 'const v = 1.10 * K_COL * m.zOverA / b2 * ('),
   nodensity: () => rep('  function densityEffect(st, X) {', '  function densityEffect(st, X) { return 0;'),

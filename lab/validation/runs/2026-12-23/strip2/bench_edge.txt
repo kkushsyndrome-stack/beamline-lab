@@ -1,0 +1,17 @@
+# node validation/runs/2026-12-23/strip2/bench_edge.mjs . <co60|mv6|mv18> <histories> <seed> [cells in y, default 400] | 24 December 2026 | not part of the rule
+co60, 1000000 histories, seed 56011, bench 100 cm wide, 38 s CPU
+ beyond |z| = 50 cm, % of the strip:  1 cm 0.003 +- 0.001; 2 cm 0.005 +- 0.001; 3 cm 0.009 +- 0.001; 5 cm 0.014 +- 0.002; 10 cm 0.027 +- 0.002; 20 cm 0.044 +- 0.002; 30 cm 0.062 +- 0.003; 40 cm 0.077 +- 0.003
+ strip across y over strip across z - 1, %: 1 cm 0.188 +- 0.092; 2 cm 0.060 +- 0.092; 3 cm 0.155 +- 0.094; 5 cm 0.116 +- 0.077; 10 cm -0.044 +- 0.077; 20 cm -0.017 +- 0.043; 30 cm 0.058 +- 0.035; 40 cm 0.070 +- 0.021
+mv6, 1000000 histories, seed 56012, bench 100 cm wide, 37 s CPU
+ beyond |z| = 50 cm, % of the strip:  1 cm 0.002 +- 0.000; 2 cm 0.003 +- 0.000; 3 cm 0.004 +- 0.000; 5 cm 0.007 +- 0.001; 10 cm 0.016 +- 0.001; 20 cm 0.029 +- 0.002; 30 cm 0.043 +- 0.003; 40 cm 0.056 +- 0.003
+ strip across y over strip across z - 1, %: 1 cm 0.033 +- 0.136; 2 cm -0.001 +- 0.093; 3 cm 0.006 +- 0.110; 5 cm 0.002 +- 0.075; 10 cm 0.093 +- 0.060; 20 cm 0.070 +- 0.036; 30 cm 0.075 +- 0.024; 40 cm 0.074 +- 0.015
+mv18, 800000 histories, seed 56013, bench 100 cm wide, 41 s CPU
+ beyond |z| = 50 cm, % of the strip:  1 cm 0.001 +- 0.000; 2 cm 0.002 +- 0.000; 3 cm 0.003 +- 0.000; 5 cm 0.005 +- 0.001; 10 cm 0.009 +- 0.001; 20 cm 0.019 +- 0.001; 30 cm 0.025 +- 0.001; 40 cm 0.031 +- 0.001
+ strip across y over strip across z - 1, %: 1 cm 0.111 +- 0.260; 2 cm 0.057 +- 0.139; 3 cm 0.076 +- 0.099; 5 cm 0.025 +- 0.053; 10 cm -0.010 +- 0.037; 20 cm 0.002 +- 0.021; 30 cm 0.021 +- 0.014; 40 cm 0.037 +- 0.012
+--- the same on a bench three times as wide (300 cm)
+mv6, 1000000 histories, seed 56022, bench 300 cm wide, 39 s CPU
+ beyond |z| = 50 cm, % of the strip:  1 cm 0.002 +- 0.001; 2 cm 0.005 +- 0.001; 3 cm 0.006 +- 0.001; 5 cm 0.010 +- 0.001; 10 cm 0.017 +- 0.001; 20 cm 0.030 +- 0.001; 30 cm 0.043 +- 0.002; 40 cm 0.054 +- 0.002
+ strip across y over strip across z - 1, %: 1 cm 0.066 +- 0.133; 2 cm -0.081 +- 0.082; 3 cm -0.031 +- 0.083; 5 cm -0.034 +- 0.063; 10 cm -0.060 +- 0.047; 20 cm -0.044 +- 0.033; 30 cm -0.022 +- 0.032; 40 cm -0.018 +- 0.021
+co60, 1000000 histories, seed 56021, bench 300 cm wide, 38 s CPU
+ beyond |z| = 50 cm, % of the strip:  1 cm 0.003 +- 0.001; 2 cm 0.006 +- 0.001; 3 cm 0.009 +- 0.001; 5 cm 0.014 +- 0.001; 10 cm 0.024 +- 0.002; 20 cm 0.041 +- 0.002; 30 cm 0.058 +- 0.003; 40 cm 0.071 +- 0.003
+ strip across y over strip across z - 1, %: 1 cm -0.142 +- 0.091; 2 cm 0.018 +- 0.087; 3 cm -0.004 +- 0.127; 5 cm 0.094 +- 0.104; 10 cm -0.109 +- 0.077; 20 cm 0.008 +- 0.044; 30 cm 0.008 +- 0.035; 40 cm 0.006 +- 0.026

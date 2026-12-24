@@ -2,11 +2,11 @@
 
 ## Why, and what comes back
 
-The benchmark registry (`lab/validation/benchmarks.json`) marks nine benchmarks `needs_independent_reference`, and the open discrepancy D-05 (the 2D slice has never been compared with 3D) cannot be closed without them. The project has no cluster and does not run EGSnrc or Geant4, so someone who has them must do the runs. This sheet holds no results; engine numbers are quoted from the registry only.
+The benchmark registry (`lab/validation/benchmarks.json`) marks nine benchmarks `needs_independent_reference`. The project has no cluster and does not run EGSnrc or Geant4, so someone who has them must do the runs. This sheet holds no results; engine numbers are quoted from the registry only.
 
 Return for each run the input files (geometry, source, transport parameters, scoring) and the run file described at the end. A result without its input files will not be recorded. Send no patient or vendor data.
 
-Priority: **P1** BM-GEOM-001 and BM-MV-001 (D-05, D-08, D-09), BM-CO60-001 (D-07, D-08). **P2** BM-R50-001 (D-07), BM-CAV-001 (its 1.5 % noise cannot show sub-percent agreement). **P3** BM-BRAGG-001 (D-04), BM-MAG-001 (electron return, no open discrepancy). BM-PSTAR-001 is described in its own entry below (P3). BM-TVL-001 is not covered here: its comparison is like for like since 23 December 2026 (D-12, closed).
+Priority: **P1** BM-GEOM-001 and BM-MV-001 (D-05, D-08, D-09), BM-CO60-001 (D-07, D-08, D-10). **P2** BM-R50-001 (D-07), BM-CAV-001 (its 1.5 % noise cannot show sub-percent agreement). **P3** BM-BRAGG-001 (D-04), BM-MAG-001 (electron return, no open discrepancy). BM-PSTAR-001 is described in its own entry below (P3). BM-TVL-001 is not covered here: its comparison is like for like since 23 December 2026 (D-12, closed).
 
 ## What the engine does
 
@@ -16,7 +16,7 @@ A 2D grid uniform in z with 3D directions. Photon attenuation includes coherent 
 
 | Item | Requirement |
 |---|---|
-| Run A, engine-matched | EGSnrc: bound Compton off, relaxation off, Bethe-Heitler bremsstrahlung; Rayleigh on, with a Thomson-like forward-peaked angular distribution if the code allows, since the engine samples coherent scattering with approximate angles and no energy transfer (if the code cannot match the angles, say so). Rayleigh off is not matched: it attenuates less than the engine by coh/mu, about 3 % at 100 keV (a referee's approximate figure, not measured here). Geant4: no fluorescence if the list allows; same Rayleigh note |
+| Run A, engine-matched | EGSnrc: bound Compton off, relaxation off, Bethe-Heitler bremsstrahlung; Rayleigh on, with a Thomson-like forward-peaked angular distribution if the code allows, since the engine samples coherent scattering with approximate angles and no energy transfer (if the code cannot match the angles, say so). Rayleigh off is not matched: it attenuates less than the engine by coh/mu, about 3 % at 100 keV (NIST XCOM). Geant4: no fluorescence if the list allows; same Rayleigh note |
 | Run B, best physics | Same, with bound Compton, relaxation, Rayleigh with atomic form factors and NRC bremsstrahlung on; A to B shows what the engine omits or simplifies |
 | Cuts | EGSnrc: AE = ECUT = 0.541 MeV total (30 keV kinetic), AP = PCUT = 0.010 MeV. Geant4: cuts giving about 30 keV (electrons) and 10 keV (photons) in each material; report the thresholds |
 | Transport (recommended) | EGSnrc: EXACT boundary crossing, PRESTA-II, ESTEPE stated. Geant4: `G4EmStandardPhysics_option4` (TOPAS `g4em-standard_opt4`), step limits stated |
@@ -47,15 +47,15 @@ Water fills a bench of 40 cm (depth, x) by 25 cm (y), cells 0.25 cm, surface at 
 |---|---|
 | Quantities | Dose at 5, 10 and 20 cm (percent of maximum); depth of maximum; TPR20,10 as the engine computes it (1.2661 × D20/D10 − 0.0595) and true TPR (SDD 100 cm, 10 × 10 cm² at the detector); output = dose at 10 cm per unit primary fluence on the axis at the surface (dose per history × beam area, Gy cm²) and its ratio to the 10 × 10 square; 20 to 80 % penumbra (mm) at 10 cm |
 | Beams | `mv6` at SSD 100 and 80; `mv18` at SSD 100 (BM-MV-001) |
-| Fields (GEOM) | Strips w = 1, 2, 5, 10, 20 cm. Squares s = 1, 2, 5, 10, 20, 40 cm. Engine's own case: strip 5 cm, whose scatter is stated to match a square of about 10 cm |
+| Fields (GEOM) | Strips w = 1, 2, 5, 10, 20 cm. Squares s = 1, 2, 5, 10, 20, 40 cm. Engine's own case: strip 5 cm, whose scatter matches a square of about 8.5 cm at 10 cm depth (BM-GEOM-001) |
 | Uncertainty | To be set by the runner for k=1 below 0.3 % on each dose point (below 0.5 % for 1 cm fields) |
-| Acceptance | `as_coded`: none. Rule (registry): within 1 percentage point of a read dataset for a stated machine class; GEOM: to be set once the 3D numbers exist |
+| Acceptance | `as_coded`: none. Rule (registry): within 1 percentage point of a read dataset for a stated machine class; GEOM: the registry's rule covers squares against published data; for the strips themselves it is to be set by the runner before the run |
 
-Strips and squares are both required for every beam: D-05 is quantified as strip w against square s.
+Strips and squares are both required for every beam: D-05 is quantified as strip w against square s. The engine's own answer is in BM-GEOM-001; most needed are 18 MV strips, fields of 1 to 3 cm, strips of 20 cm and 12 MeV electrons.
 
-## P1. BM-CO60-001 (D-07, D-08)
+## P1. BM-CO60-001 (D-07, D-08, D-10)
 
-Same geometry and quantities as above, `co60` line spectrum, SSD 100 and 80. Fields: strip 5 cm, squares 5, 10 and 20 cm. Uncertainty: below 0.2 % at 10 cm. Acceptance (registry): within 2 percentage points of a read reference value; `as_coded`: none. A table read from BJR Supplement 25, with its page, is welcome as a separate file.
+Same geometry and quantities as above, SSD 100 and 80. Use a real unit's spectrum as well as the two lines (`co60`), and if possible the electrons of a real unit: the spectrum explains only 0.7 of the 1.7 points of D-10. Give also the tissue-air ratios of the 10 × 10 cm² field at 5, 10 and 20 cm, which need no dose at the maximum. Fields: strip 5 cm, squares 5, 10 and 20 cm. Uncertainty: below 0.2 % at 10 cm. Acceptance (registry): within 2 percentage points of a read reference value; `as_coded`: none. A table read from BJR Supplement 25, with its page, is welcome as a separate file.
 
 ## P2. BM-R50-001 (D-07)
 
@@ -76,7 +76,7 @@ Same geometry and quantities as above, `co60` line spectrum, SSD 100 and 80. Fie
 | Geometry | Water slab 3.2 cm thick, laterally infinite (use at least 100 cm square, or periodic/reflecting edges, and show the answer no longer changes with width). Air cavity 0.2 cm thick at depth 1.5 to 1.7 cm. Water layers at 1.3 to 1.5 and 1.7 to 1.9 cm. Vacuum outside the slab |
 | Source | Monoenergetic 1.25 MeV photons, parallel, normal incidence, over the whole face |
 | Settings | Runs A and B. egs_chamber or cavity is acceptable; describe any variance reduction |
-| Uncertainty | The registry gives one standard error of 0.017 on 1.115 (about 1.5 %) from 4,000,000 histories. Scaling as 1/√N, 0.2 % needs about 4e6 × (1.5 / 0.2)² ≈ 2.3e8 analogue histories in the engine's scheme; fewer with valid variance reduction. State the achieved value |
+| Uncertainty | The registry gives one standard error of 0.017 on 1.121 (about 1.5 %) from 4,000,000 histories. Scaling as 1/√N, 0.2 % needs about 4e6 × (1.5 / 0.2)² ≈ 2.3e8 analogue histories in the engine's scheme; fewer with valid variance reduction. State the achieved value |
 | Acceptance | `|ratio/(Lw/La) - 1| < max(0.02, 3 err/ratio)`; the registry aim is 1 % |
 
 ## P3. BM-BRAGG-001 (D-04)

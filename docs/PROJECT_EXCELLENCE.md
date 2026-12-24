@@ -51,12 +51,15 @@ Priority: P1 (scientific credibility or a correctness risk), P2 (product quality
 - Remaining (each needs the stated input; none may be invented):
   - The two proposed engine changes (D-01, D-03) and the thin-gap excess in D-01; each needs the owner's approval and
     then the checks named in the reports.
-  - D-05, D-09, D-10, D-11 stay open (see the roadmap).
+  - D-09 and D-10 stay open, both minor. D-21, major, is open: some numbers still rest on the old strip rule. D-05 is measured and
+    D-11 is closed. D-17 is closed for the photon transport (BM-SKIN-001); air cells and electrons: regression check only. The
+    register says what is left of each.
   - EGSnrc or Geant4 reference runs for the benchmarks marked `needs_independent_reference`. No cluster is available and the
     home PC must not run heavy simulations: someone with a cluster has to generate them, or published data must be used.
   - The large-cavity Fano bias (D-01): a step-size and boundary-crossing study (ESTEPE, cells, cavity size) run in
     Node at small history counts first, keeping the acceptance criterion as it is.
-  - The 2D-slice geometry: a quantitative study of strip against square fields with a 3D reference (D-05).
+  - The 2D-slice geometry, strip against square fields: done on 24 December 2026 (BM-GEOM-001, D-05), with the engine's own
+    physics in three dimensions and published data for photon squares of 5 to 26 cm.
   - Feasibility of an optional 3D transport mode for a few experiments (a design note; no build yet).
   - Audits of planning algorithms, beam fitting, reference dosimetry, small fields, detectors, brachytherapy,
     radiobiology, MRI, CT, nuclear medicine, imaging, protection, shielding, uncertainty, gamma and machine QA:
@@ -207,8 +210,8 @@ Waiting on the owner:
 Prioritised roadmap (each item its own session; P1 first). Status of items 1 to 6 as of 14 December 2026:
 1. P1. D-04: **closed** (traced; `pRange` is not built from PSTAR). Open: an independent proton reference
    (measured ranges, or a Geant4 or TOPAS run; docs/REFERENCE_RUNS.md, BM-PSTAR-001).
-2. P1. D-07: **closed** for R50, 1.133, cobalt-60 and the steel TVL. Open: NIST's own PSTAR table and TRS-398
-   Revision 1 were not opened.
+2. P1. D-07: **closed** for R50, 1.133, cobalt-60 and the steel TVL. Open: NIST's own PSTAR table was not
+   opened. TRS-398 Revision 1 was opened on 23 December 2026 (D-11).
 3. P1. D-06 and D-08: **closed** (table generated from the registry; run files of 14 December recorded with
    `bench_record.mjs`).
 4. P1. D-01: **open**. Cause found (path-length correction); needs the owner's decision on the engine change (item 7);
@@ -262,8 +265,11 @@ Open, and exactly what is needed:
   excess needs the noPLC gas dose tallied by distance from the wall and by direction.
 - D-03: the engine change (coherent scattering without energy transfer) needs the owner's approval; the 14.7 MeV
   budget needs more histories and a better tabulated g.
-- D-05: a 3D reference. D-09: a rerun of the 18 MV beam against typical clinical values. D-10: a 10 x 10 cm2
-  reference or a three-dimensional run. D-11: TRS-398 Revision 1 opened and read.
+- As of 24 December 2026. D-09: a reference for photons alone at 18 MV; until then BM-MV-001 is `unresolved`. D-10: the cause of about 1 point, by estimate in
+  the dose at the maximum; the spectrum of a real unit explains 0.7 of the 1.7 points. First test: the engine's tissue-air ratios of the
+  10 x 10 cm2 field against handbook Table 6.5. D-21: the measured strip factor in the planning numbers, the beam models and
+  the kilovoltage bench. D-05 (what is left): an independent reference for 18 MV strips, narrow 6 MV strips, strips of 20 cm
+  and electrons. D-11: closed.
 - D-12: closed on 23 December 2026 (`tools/tvl_kerma.mjs`).
 - Independent EGSnrc or Geant4 runs (docs/REFERENCE_RUNS.md); no cluster is available to the project.
 
@@ -338,7 +344,7 @@ Full tier after the change: `node tools/run_tests.mjs --full`: 101 of 102 passed
 - **D-17 regression only.** The skin-surface gate is now the ten-seed mean ± 3 single-run sd (0.9224 ± 3 × 0.0330, seeds 24 to 33, re-measured identically on this engine); no sourced reference was found (`d17/SEARCH.md`).
 - **About > Limits** electrons paragraph now states the 6 mm Fano bias, its cause and that a fix was set aside.
 - **Files changed** (`git status --short`): `lab/src/mods/about.js`, `lab/src/mods/brachy.js`, `lab/src/mods/brachy_data.js`, `lab/tools/t_brachy.mjs`, `lab/validation/benchmarks.json`, `docs/PROJECT_EXCELLENCE.md`, new `lab/validation/runs/2026-12-15/`. Also modified by another agent and left as found: `lab/src/mods/hpfield.js`, `lab/src/content/t_hpfield.js`.
-- **Open:** a kick fix that keeps thin-layer scattering; the thin-gap Fano excess; D-03 residual at 14.7 MeV; D-16; D-17 (no sourced reference); D-18; D-19.
+- **Open:** a kick fix that keeps thin-layer scattering; the thin-gap Fano excess; D-03 residual at 14.7 MeV; D-16; D-17 (no sourced reference; closed for the photon transport on 23 December 2026, BM-SKIN-001); D-18; D-19.
 
 Full tier: 100 of 102 passed (`lab/validation/runs/2026-12-15/run_tests_full.txt`, started 06:39 UTC, about 25 minutes). Failures: `t_brachy.mjs` (105 of 106; the I-125 consensus check, D-19, gate not changed) and `t_about.mjs` (one text check pinned the old Fano sentence; the check now matches the new sentence, and `t_about.mjs` passes alone, `t_about_alone.txt`). `tools/t_about.mjs` is therefore also changed.
 
@@ -359,7 +365,7 @@ Full tier: 102 of 102 passed (`lab/validation/runs/2026-12-15/d19/run_tests_full
 - **Moved.** Photon absorbed fractions fall, most at low energy and in large spheres (112.9 keV: 30 mL 0.0424 to 0.0357, R 20 cm 0.4529 to 0.4000). S values move by under 0.1 % (Lu-177 30 mL 2.5679 to 2.5663; I-131 30 mL 3.7497 to 3.7481 mGy per MBq h). No test expected value changed; the lesion example text reads S 2.56 (was 2.57). Every number: `lab/validation/runs/2026-12-16/d18/NOTES.md`.
 - **Reference.** The module cites no published absorbed-fraction reference. Against the NIST mu_en/mu of water (thin-sphere limit) the walk moves from 1.20 to 0.90 at 30 keV, 1.09 to 0.93 at 112.9 keV and 1.025 to 0.994 at 208.4 keV. The shortfall below about 150 keV is D-16 (free-electron Compton), not touched.
 - **Texts.** The sphere page's method note names coherent scattering; the collimator page no longer says the engine has no Rayleigh scattering. About > Limits does not mention this walk and is unchanged.
-- **Open:** D-03 residual at 14.7 MeV; D-16; D-17 (no sourced reference); D-19.
+- **Open:** D-03 residual at 14.7 MeV; D-16; D-17 (closed for the photon transport on 23 December 2026, BM-SKIN-001); D-19.
 - **Runner.** `run_tests.mjs` builds the page first (`--no-build` skips it; CI passes it). `calm_fold_check.mjs` not added: it passes but takes 2 min 19 s and needs headless Chrome and a dev server on 127.0.0.1:8791, and without them it skips and exits 0. The imagingrisk paragraph (section 2, 151 words) is one sentence, which `t_calm2_lessons.mjs` deliberately leaves whole up to 160 words (it is a note, not a failure), so it was not shortened; its text is generated (`c_dm_dose.js`).
 
 Full tier: 115 of 115 passed (`lab/validation/runs/2026-12-16/d18/run_tests_full.txt`, 05:59 to 06:26 UTC).

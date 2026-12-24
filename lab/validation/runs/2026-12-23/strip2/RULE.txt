@@ -26,6 +26,9 @@ reported as a failure; the rule stays.
 Restored on 24 December 2026. The first 1868 bytes, above the line, are the rule as saved at 02:37 on that day. At 04:12 the file was
 overwritten by mistake with the output of tools/strip_rule.mjs, written to "rule.txt": on Windows that is the same file.
 That output is now d21.txt. The text comes from the command that wrote the file and from a listing of the file made at
-02:47, before the first photon run had finished; the two are the same, byte for byte.
+02:47, before the first photon run had finished; the two are the same, byte for byte, once
+the time and the sha256 of the tool, which the command filled in as it ran, are put in.
 Every run named above was then repeated with the same seeds and the tool of the sha256 above; the result is in repeat.txt.
 After that only comments were changed in tools/strip_square.mjs.
+The first set (folder strip) has no dated rule file. A file "rule.txt" stood there too: it was the output of tools/strip_rule.mjs for that
+set, not a rule, and is now strip/d21.txt.

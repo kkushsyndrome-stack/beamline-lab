@@ -95,8 +95,8 @@ console.log('\n--- the limits and the check table ---');
   check('Data page: no single-scattering tail, trapped after 60 radians, stopping powers calculated, annihilation at rest',
     has('no single-scattering tail') && has('60 radians') && has('calculated, not read from tables') && has('annihilate at rest only'));
   check('Data page: the old one-line disclosure is gone', !has('heavy elements are rough'));
-  check('Check table: residuals carry an uncertainty and a direction (Fano 6 mm gap, air cavity, kerma)', has('−1.9 ± 0.45%') && has('1.115 ± 0.017') && has('All three are high'));
-  check('Check table: recalled values are labelled as recalled', has('values recalled from EGS4') && has('values recalled from NIST PSTAR') && has('recalled from NCRP 151') && has('compared with the IAEA handbook') && has('Not evidence of agreement') && !has('against EGS4 (Rogers') && !has('against NIST PSTAR'));
+  check('Check table: residuals carry an uncertainty and a direction (Fano 6 mm gap, air cavity, kerma)', has('−1.3 ± 0.5%') && has('1.121 ± 0.017') && has('probably about 1% high'));
+  check('Check table: recalled values are labelled as recalled', has('values recalled from EGS4') && has('values recalled from NIST PSTAR') && has('IAEA Safety Reports Series No. 47') && has('compared with the IAEA handbook') && has('Not evidence of agreement') && !has('against EGS4 (Rogers') && !has('against NIST PSTAR'));
   check('Check table: the heading no longer says "checked against"', !has('What it has been checked against'));
   const t2 = page('bench');
   check('Bench limits: Rayleigh sizes, fixed cone and backscatter are stated', t2.includes('Scattering without energy loss') && t2.includes('one fixed cone') && t2.includes('0.009, 0.062, 0.181 and 0.37'));

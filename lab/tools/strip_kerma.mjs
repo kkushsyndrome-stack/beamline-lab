@@ -2,7 +2,7 @@
 // three dimensions written separately from the program. It shares no code with it: own random numbers, own Klein-Nishina
 // sampling (plain rejection), own transport without a grid, own scoring. Data: NIST attenuation and energy-absorption
 // coefficients of water, typed from the NIST page; the 6 and 18 MV line lists are the program's (data only). The engine
-// uses the same NIST coefficients, so the comparison tests the transport and the scoring, not the attenuation data.
+// uses the same NIST coefficients, so the comparison tests the photon transport and the scoring, not the attenuation data.
 // Electrons are not followed: dose = collision kerma, so it can only be compared where lost electrons do not matter
 // (cobalt-60 from 2 cm, 6 MV from 3 cm). Coherent scattering is left out. In the lines "k" is the side of the square with
 // the dose of the strip, over the width of the strip.

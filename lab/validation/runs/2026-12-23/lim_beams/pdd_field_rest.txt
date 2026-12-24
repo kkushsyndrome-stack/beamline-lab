@@ -1,4 +1,4 @@
-# reviewer's run, 24 December 2026: pdd_field.py rest 400000 (the unit's spectrum without the two line bins), first form of the script
+# separate run, 24 December 2026: pdd_field.py rest 400000 (the unit's spectrum without the two line bins), first form of the script
 rest: 400000 photons, CPU 4 s; mean mu 0.0856 per cm; free air 0.01762 MeV/g
  5 x  5 cm, SSD 100: depth dose at 10 cm 46.4360 +- 0.1670 %, at 20 cm 18.1242 +- 0.1501 %
 10 x 10 cm, SSD 100: depth dose at 10 cm 52.8729 +- 0.1994 %, at 20 cm 22.4717 +- 0.1736 %
