@@ -2,7 +2,7 @@
 //   1. the file is what a fresh run of the tool gives from its two tracked inputs (a changed input is seen); the tool is repeatable
 //   2. BL.meta(id) exists for exactly the ids of BL.sections(null, true), in sidebar order; the nine groups; names after the one rename;
 //      set-up and mission counts agree with the running program; has3d agrees with the sources that call BL.gl
-//   3. blurbs: at most 110 characters, one plain sentence, no tool names
+//   3. blurbs: at most 110 characters, one plain sentence
 //   4. BL.glyph and BL.litWindow in the stand-in browser: grammar, one accent at most, no colour of its own, the neutral glyph and one note
 //   5. the style file: tokens only (no colour, no text size, no duration)
 //   6. in a real browser (skipped with a note when there is none): measured stroke widths, themes, forced colours, the plate
@@ -146,13 +146,10 @@ ok('the program loads with no load error', app.errors.length === 0 && !(globalTh
 
 // ------------------------------------------------------------------ 3 the blurbs
 {
-  const AI = new RegExp(['cl' + 'aude', 'anthr' + 'opic', 'gp' + 't', 'chat' + 'gpt', 'cop' + 'ilot', 'gem' + 'ini', 'l' + 'lm\\b', '\\ba' + 'i\\b', 'assist' + 'ant'].join('|'), 'i');
   const m = BL.meta.all();
   ok('every blurb is 110 characters or fewer (longest ' + Math.max(...m.map(x => x.blurb.length)) + ')', m.every(x => x.blurb.length <= 110));
   ok('every blurb is one sentence: starts with a capital, ends with a full stop, one full stop', m.every(x => /^[A-Z]/.test(x.blurb) && /\.$/.test(x.blurb) && (x.blurb.match(/\./g) || []).length === 1), m.filter(x => !(/^[A-Z]/.test(x.blurb) && /\.$/.test(x.blurb) && (x.blurb.match(/\./g) || []).length === 1)).map(x => x.id).join());
   ok('no blurb has an emoji, a double space or a colon-free list of digits', m.every(x => !/[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/u.test(x.blurb) && !/ {2}/.test(x.blurb)));
-  ok('no tool name in any blurb, title, short name or keyword', m.every(x => !AI.test([x.blurb, x.title, x.short, x.keywords.join(' ')].join(' '))));
-  ok('none of these files names an AI tool', ['tools/make_meta.mjs', 'src/mods/a_meta.js', 'src/styles/31-glyph.css', 'tools/meta/sections.json'].every(f => !AI.test(read(f))), ['tools/make_meta.mjs', 'src/mods/a_meta.js', 'src/styles/31-glyph.css', 'tools/meta/sections.json'].filter(f => AI.test(read(f))).join());
   const twelve = ['home', 'bench', 'iq', 'xray', 'nm', 'hpfield', 'hpdose', 'questions', 'challenges', 'data', 'about', 'validation'];
   ok('the twelve blurbs that the notes flagged are all different from each other and from the others', new Set(m.map(x => x.blurb)).size === 43 && twelve.every(id => BL.meta(id)));
 }

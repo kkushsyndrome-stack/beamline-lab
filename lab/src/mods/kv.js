@@ -581,12 +581,12 @@
     L.push('Polarity: k_pol = (|M+| + |M-|) / (2 |M+|) = (' + f(Math.abs(K.M)) + ' + ' + f(Math.abs(sc.Mneg)) + ') / (2 x ' + f(Math.abs(K.M)) + ') = ' + f(K.kpol));
     L.push('Recombination (continuous beam, 1/M = 1/M_sat + c/V^2, derived here from the two voltages ' + sc.V1 + ' V and ' + sc.V2 + ' V): k_ion = ' + f(K.kion));
     if (sc.mode === 'air') {
-      L.push('Dose to water at the surface: D = M k_TP k_pol k_ion N_K P_stem B_w (mu_en/rho)w,air = ' + f(K.M * K.kTP * K.kpol * K.kion) + ' nC x ' + sc.NK + ' mGy/nC x ' + sc.pst + ' x ' + sc.bw + ' x ' + sc.ratio);
+      L.push('Dose to water at the surface: D = M k_TP k_pol k_ion N_K P_stem B_w (μ_en/ρ)_w,air = ' + f(K.M * K.kTP * K.kpol * K.kion) + ' nC x ' + sc.NK + ' mGy/nC x ' + sc.pst + ' x ' + sc.bw + ' x ' + sc.ratio);
       L.push('= ' + f(K.D0, 4) + ' Gy per minute');
       const hv = hvl(qBeam(sc.qid).beam, 'aluminium').hvl1, t2 = tg61Mu(hv, 'inAir');
       L.push('Check: the TG-61 Table 2 value of the water-to-air ratio at HVL ' + f(hv, 3) + ' mm Al is ' + (isFinite(t2) ? f(t2, 4) : 'outside the table') + ' (read on the slides, secondary); the program\'s own calculation for this beam gives ' + f(muenWaterAir(qBeam(sc.qid).beam, 0), 4) + '.');
     } else {
-      L.push('Dose to water at 2 cm: D(2 cm) = M k_TP k_pol k_ion N_K (mu_en/rho)w,air P_sheath P_Q,cham = ' + f(K.M * K.kTP * K.kpol * K.kion) + ' nC x ' + sc.NK + ' mGy/nC x ' + f(sc.ratio, 4) + ' x ' + sc.pcham + ' = ' + f(K.D2, 4) + ' Gy per minute');
+      L.push('Dose to water at 2 cm: D(2 cm) = M k_TP k_pol k_ion N_K (μ_en/ρ)_w,air P_sheath P_Q,cham = ' + f(K.M * K.kTP * K.kpol * K.kion) + ' nC x ' + sc.NK + ' mGy/nC x ' + f(sc.ratio, 4) + ' x ' + sc.pcham + ' = ' + f(K.D2, 4) + ' Gy per minute');
       L.push('Surface: D(0) = D(2 cm) / (PDD(2 cm) / 100) = ' + f(K.D2, 4) + ' / ' + f(sc.pdd2 / 100, 4) + ' = ' + f(K.D0, 4) + ' Gy per minute');
       const hv = hvl(qBeam(sc.qid).beam, 'aluminium').hvl1, t3 = tg61Mu(hv, 'at2cm');
       L.push('Check: the water-to-air ratio at 2 cm calculated here (primary photons) is ' + f(sc.ratio, 4) + '; TG-61 Table 3 (100 cm2 field, SSD 50 cm, read on the slides, secondary) gives ' + (isFinite(t3) ? f(t3, 4) : 'a value outside the table') + ' at this HVL.');
@@ -604,7 +604,7 @@
     const ds5 = K0 * mw * bw, rate = ds5 * af * inv * cf * pdd / 100, t = Rx / rate;
     const text = 'A ' + kv + ' kV skin unit has an air-kerma rate of ' + K0 + ' Gy/min free in air at the reference point, 15 cm from the target, with the 5 cm applicator. ' +
       'The patient is treated with a ' + diam + ' cm applicator, the skin surface ' + gap + ' cm beyond the 15 cm distance' + (gap ? ' (stand-off)' : '') + ', through a lead cut-out with output factor ' + cf + '. ' +
-      'Prescription: ' + Rx + ' Gy at ' + (depth ? 'a depth of ' + depth + ' cm' : 'the skin surface') + '. Use B_w = ' + r4(bw, 4) + ' and (mu_en/rho) water to air = ' + r4(mw, 4) + ' for the 5 cm applicator, ' +
+      'Prescription: ' + Rx + ' Gy at ' + (depth ? 'a depth of ' + depth + ' cm' : 'the skin surface') + '. Use B_w = ' + r4(bw, 4) + ' and (μ_en/ρ) water to air = ' + r4(mw, 4) + ' for the 5 cm applicator, ' +
       'the applicator factor ' + r4(af, 4) + ' (measured in air, relative to the 5 cm applicator; leave out the small change of B_w), and, at the 15 cm distance, a depth dose at ' + (depth ? depth + ' cm' : 'the surface') + ' of ' + r4(pdd, 4) + '% of the surface dose. ' +
       'How long (seconds) is the beam on?';
     const steps = [
@@ -1186,8 +1186,8 @@
       }
 
       // ===== 5. dosimetry worksheets =====
-      const ENTRY = { air: [['M', 'Mean reading M', 'nC/min'], ['kTP', 'k_TP', ''], ['kpol', 'k_pol', ''], ['kion', 'k_ion', ''], ['bw', 'B_w', ''], ['ratio', '(mu_en/rho) water to air', ''], ['D0', 'Dose rate to water at the surface', 'Gy/min']],
-        phantom: [['M', 'Mean reading M', 'nC/min'], ['kTP', 'k_TP', ''], ['kpol', 'k_pol', ''], ['kion', 'k_ion', ''], ['ratio', '(mu_en/rho) water to air at 2 cm', ''], ['D2', 'Dose rate to water at 2 cm', 'Gy/min'], ['D0', 'Dose rate at the surface', 'Gy/min']] };
+      const ENTRY = { air: [['M', 'Mean reading M', 'nC/min'], ['kTP', 'k_TP', ''], ['kpol', 'k_pol', ''], ['kion', 'k_ion', ''], ['bw', 'B_w', ''], ['ratio', '(μ_en/ρ) water to air', ''], ['D0', 'Dose rate to water at the surface', 'Gy/min']],
+        phantom: [['M', 'Mean reading M', 'nC/min'], ['kTP', 'k_TP', ''], ['kpol', 'k_pol', ''], ['kion', 'k_ion', ''], ['ratio', '(μ_en/ρ) water to air at 2 cm', ''], ['D2', 'Dose rate to water at 2 cm', 'Gy/min'], ['D0', 'Dose rate at the surface', 'Gy/min']] };
       let wsShow = false, wsCheck = null;
       let wsPeek = false;
       function dosimMission(c) {
@@ -1217,13 +1217,13 @@
           if (ipemb) { body.appendChild(U.panel('The IPEMB code of practice, briefly', [h('p', { class: 'prose', text: 'The UK code (IPEMB 1996) covers x-rays up to 300 kV generating potential and divides the calibration by beam quality: a parallel-plate chamber at the surface for beams of half-value layer 0.035 to 1.0 mm Al; a chamber in air for 1.0 to 8.0 mm Al; and a chamber at 2 cm depth in a water phantom for 0.5 to 4 mm Cu. The addendum (Aukett 2005) changes the chamber factor for the very-low-energy range from 1 to tabulated values of 1.01 to 1.07, and allows the dose to be determined either at 2 cm depth or at the surface in the medium-energy range. Those ranges and the addendum change come from the abstracts; the equations and tables of the code were not read, so no factor table is printed here.' }), note('Sources: ' + BL.REFS.ipemb1996.cite + ' ' + BL.REFS.aukett2005.cite)], { id: 'kv-p-ipemb', span: 'all' })); return; }
           const sc = scenario(chain, st.wq, st.wseed);
           const banner = {
-            air: 'The in-air (backscatter) method, as printed on slide 25 of the TG-61 overview slides by the protocol\'s chair (the slides were read, the protocol text was not): D_w = M N_K (mu_en/rho)w,air P_stem,air B_w, with M the corrected reading. The protocol recommends it for a point on the surface, 40 to 300 kV. P_stem,air is a given entry of 1.000 here. B_w and the energy-absorption ratio are the values Sheu et al. used for this quality (their Table 4, taken from TG-61 by HVL).',
-            phantom: 'The in-phantom method, as printed on slide 27 of the TG-61 overview slides (the slides were read, the protocol text was not): D_w = M N_K (mu_en/rho)w,air P_sheath P_Q,cham, at 2 cm depth, recommended for a point at depth from 100 to 300 kV. P_sheath and P_Q,cham are given entries of 1.000 here: the protocol\'s chamber-factor table could not be read cleanly. The water-to-air ratio at 2 cm is calculated in this program from the spectrum after 2 cm of water (primary photons, NIST coefficients).',
+            air: 'The in-air (backscatter) method, as printed on slide 25 of the TG-61 overview slides by the protocol\'s chair (the slides were read, the protocol text was not): D_w = M N_K (μ_en/ρ)_w,air P_stem,air B_w, with M the corrected reading. The protocol recommends it for a point on the surface, 40 to 300 kV. P_stem,air is a given entry of 1.000 here. B_w and the energy-absorption ratio are the values Sheu et al. used for this quality (their Table 4, taken from TG-61 by HVL).',
+            phantom: 'The in-phantom method, as printed on slide 27 of the TG-61 overview slides (the slides were read, the protocol text was not): D_w = M N_K (μ_en/ρ)_w,air P_sheath P_Q,cham, at 2 cm depth, recommended for a point at depth from 100 to 300 kV. P_sheath and P_Q,cham are given entries of 1.000 here: the protocol\'s chamber-factor table could not be read cleanly. The water-to-air ratio at 2 cm is calculated in this program from the spectrum after 2 cm of water (primary photons, NIST coefficients).',
             trsl: 'The TRS-398 kilovoltage sections were not available when this page was written, so their equations and factor tables are not reproduced. This exercise practises the measurement chain the low-energy methods share: reading corrections, calibration coefficient, conversion to dose in water at the surface. It uses this program\'s in-air chain (the TG-61 form); use TRS-398 itself for the factors.',
             trsm: 'The TRS-398 kilovoltage sections were not available when this page was written, so their equations and factor tables are not reproduced. This exercise practises the chain for a measurement at 2 cm depth in water, using this program\'s in-phantom chain (the TG-61 form); use TRS-398 itself for the factors.' }[mode];
           const given = [['Quality', nameOf(st.wq)], ['Applicator and distance', '5 cm applicator, SSD 15 cm'], ['Calibration coefficient N_K', fmt.sig(sc.NK, 4) + ' mGy per nC (a Farmer-type chamber, typical size)'], ['Reference conditions of N_K', sc.T0 + ' C and ' + sc.P0 + ' kPa'], ['Temperature and pressure now', sc.T + ' C, ' + sc.P + ' kPa'],
             ['Readings at +' + sc.V1 + ' V (nC in 1 min)', sc.readings.join(', ')], ['Reading at -' + sc.V1 + ' V', String(sc.Mneg)], ['Reading at +' + sc.V2 + ' V', String(sc.M2)]];
-          if (chain === 'air') given.push(['P_stem,air (given)', '1.000'], ['B_w for this quality (Sheu 2015, Table 4)', fmt.fix(PUB.bw[sc.kv][0], 3) + ' to ' + fmt.fix(PUB.bw[sc.kv][1], 3) + ' (use the mean)'], ['(mu_en/rho) water to air, in air', fmt.fix(PUB.mu[sc.kv][0], 3) + ' to ' + fmt.fix(PUB.mu[sc.kv][1], 3) + ' (use the mean)']);
+          if (chain === 'air') given.push(['P_stem,air (given)', '1.000'], ['B_w for this quality (Sheu 2015, Table 4)', fmt.fix(PUB.bw[sc.kv][0], 3) + ' to ' + fmt.fix(PUB.bw[sc.kv][1], 3) + ' (use the mean)'], ['(μ_en/ρ) water to air, in air', fmt.fix(PUB.mu[sc.kv][0], 3) + ' to ' + fmt.fix(PUB.mu[sc.kv][1], 3) + ' (use the mean)']);
           else given.push(['P_sheath and P_Q,cham (given)', '1.000'], ['Depth dose at 2 cm, 5 cm applicator (Sheu 2015, Table 7)', num(sc.pdd2) + '%'], ['Water-to-air ratio at 2 cm', 'calculate: enter your own, or press Show working']);
           const entries = {}, ents = ENTRY[chain];
           const fields = ents.map(e => { const i = h('input', { class: 'input num', id: 'kv-ws-' + e[0], type: 'text', inputmode: 'decimal', autocomplete: 'off' }); entries[e[0]] = i; return U.field(e[1] + (e[2] ? ' (' + e[2] + ')' : ''), i, { id: 'kv-ws-' + e[0] }); });

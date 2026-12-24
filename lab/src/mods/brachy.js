@@ -4,7 +4,7 @@
  * Where the numbers come from (details are also printed on the page):
  *   READ     Dose-rate constants, mean photon energies, the mHDR-v2 core size and the two published fits of its radial
  *            dose function (Taylor and Rogers, CLRP database page, 2008; Safigholi et al. 2020 and 2023, arXiv:2005.02842
- *            and arXiv:2212.03948). The notes folder records exactly what was read.
+ *            and arXiv:2212.03948).
  *   DERIVED  The TG-43 geometry functions (pure geometry), decay, the LQ formulae for permanent implants.
  *   COMPUTED Radial dose functions of the other nuclides: this program's Monte Carlo engine. The engine is a 2D slice,
  *            uniform in z, so a point source in it is really a line source along z. The dose of an infinite uniform line

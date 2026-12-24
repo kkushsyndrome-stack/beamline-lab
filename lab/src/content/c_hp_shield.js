@@ -35,8 +35,6 @@
     henderson: { kind: 'text', cite: 'Henderson R, Schulmeister K (2004). Laser Safety. Institute of Physics Publishing, Bristol.', checked: true }
   });
 
-  const ITEMS_NOTE = 'Item ids are those of coverage_hp.md in the notes folder.';
-
   /* ------------------------------------------------------------------------------------------------ hpshieldcalc */
   BL.addModule({ id: 'hpshieldcalc', area: 'hpshielding', roles: ['hp'], title: 'Shielding and dose-rate calculation',
     blurb: 'Dose rate from point, line and area sources, attenuation and build-up, shielding of beta and neutron sources, activation, stay times and the design and approval of barriers.',
