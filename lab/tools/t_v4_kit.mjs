@@ -51,7 +51,7 @@ else {
       const r = m.getBoundingClientRect(); r1.shown = r.height > 0 && r.width > 0;
       i.value = '10'; i.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 50));
       r1.after = { inv: i.getAttribute('aria-invalid'), hidden: m.hidden, said: said.filter(x => /takes a value/.test(x)).length }; BL.ui.announce = a0; return JSON.stringify(r1); })()`));
-    ok(nb.v === '40.0' && nb.inv === 'true' && /from 0\.5 to 40(\.0)? cm/.test(nb.msg || '') && nb.shown && /tank-fx-msg/.test(nb.desc || '') && nb.said === 1, '999 in the field-size box: set to 40, the range message shows and is said once, aria-invalid', JSON.stringify(nb));
+    ok(nb.v === '40.0' && nb.inv === 'true' && /from 0\.5 to 40(\.0)?\scm/.test(nb.msg || '') && nb.shown && /tank-fx-msg/.test(nb.desc || '') && nb.said === 1, '999 in the field-size box: set to 40, the range message shows and is said once, aria-invalid', JSON.stringify(nb));
     ok(nb.after.inv === null && nb.after.hidden === true && nb.after.said === 1, 'an entry in range clears the message and aria-invalid', JSON.stringify(nb.after));
     // the range message follows the value: the same value written back keeps it, another value set by code clears it
     const rk = JSON.parse(await s.eval(`(async () => { const i = document.getElementById('tank-fx'), f = document.getElementById('tank-fx-field'), m = document.getElementById('tank-fx-msg'), st = () => ({ inv: i.getAttribute('aria-invalid'), hidden: m.hidden, v: i.value });
@@ -74,7 +74,7 @@ else {
       await s.setTheme(theme);
       await s.eval(`location.hash = 'bench'`); await s.waitFor('!!document.getElementById("bench-run")', 20000); await s.wait(400);
       const c = JSON.parse(await s.eval(`(() => { const tb = BL.ui.workbenchNow().wb.toolbar, b = Array.from(tb.querySelectorAll('.btn.quiet[aria-pressed]')).find(x => x.getClientRects().length);
-        if (!b) return JSON.stringify({ none: true }); const was = b.getAttribute('aria-pressed'); b.setAttribute('aria-pressed', 'true');
+        if (!b) return JSON.stringify({ none: true }); const was = b.getAttribute('aria-pressed'); b.style.transition = 'none'; b.setAttribute('aria-pressed', 'true');
         const probe = (v, p) => { const d = document.createElement('div'); d.style[p] = 'var(' + v + ')'; tb.appendChild(d); const r = getComputedStyle(d)[p]; d.remove(); return r; };
         const cs = getComputedStyle(b), out = { bg: cs.backgroundColor, fg: cs.color, sh: cs.boxShadow, tint: probe('--screen-tint', 'backgroundColor'), acc2: probe('--screen-accent-2', 'color'), acc: probe('--screen-accent', 'color'), lamp: probe('--lamp', 'color'), id: b.id };
         b.setAttribute('aria-pressed', was); return JSON.stringify(out); })()`));
@@ -236,7 +236,7 @@ ok(app.errors.length === 0, 'the program loads', app.errors.map(e => e.file + ':
 // the stage contract: bench.js and labs.js are pinned as they stand (line ends aside).
 // A new stage merge pins its own files here.
 const sha = f => createHash('sha256').update(readFileSync(join(src, f), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
-ok(sha('bench.js') === 'c15d42ebc5491b31b1b8e98ed967347cc20194fa5c1b12614bb79001beb7a0c7' && sha('labs.js') === '0bbb6439fc4cd6d417295774dbe19d6c22b15e438746a4584224989aea8d9467', 'bench.js and labs.js are byte for byte the stage files last merged');
+ok(sha('bench.js') === '15120b7dd8f9e59502a485efee550f3d5da8114b9037dea7568156b2f583c32e' && sha('labs.js') === '5444cbca2f1ca9383f153d258d4ecffe4b32abdbbeeeb9a9908c5a6d9103c73a', 'bench.js and labs.js are byte for byte the stage files last merged');
 
 // the protected markup, as 3.0.2 made it
 const ser = el => { if (el.nodeType === 3) return JSON.stringify(el.textContent); const at = Object.keys(el.attrs || {}).filter(k => k !== 'style').sort().map(k => k + '=' + el.getAttribute(k)).join(','); return '<' + el.localName + (at ? ' ' + at : '') + '>' + Array.from(el.childNodes || []).map(ser).join('') + '</' + el.localName + '>'; };

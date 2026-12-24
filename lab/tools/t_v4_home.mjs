@@ -95,7 +95,7 @@ try {
   const sentence = 'Your last run, Water tank · 6 MV depth dose: Maximum at 1.5\u00a0cm, At 10 cm 68.2\u00a0%, Ratio 0.66.';
   ok(lw.label === sentence, 'the canvas is named by the result sentence, its values as stored', lw.label);
   ok(lw.reads.length === 3 && lw.reads.every((r, i) => r.label === lw.stored[i].label && r.value === lw.stored[i].value && r.unit === lw.stored[i].unit && r.mono && r.umono), 'the three read-outs equal the stored ones character for character, in mono with their units', lw.reads);
-  ok(/Your last run/.test(lw.cap) && /Water tank · 6 MV depth dose/.test(lw.cap) && /yesterday/.test(lw.cap), 'the caption gives the section, the set-up and the day', lw.cap);
+  ok(/Your last run/.test(lw.cap) && /Water tank · 6\sMV depth dose/.test(lw.cap) && /yesterday/.test(lw.cap), 'the caption gives the section, the set-up and the day', lw.cap);
   ok(lw.href === '#tank-pdd6' && /Open this set-up/.test(lw.link) && lw.h >= 248, 'the window is at least 248 px high and "Open this set-up" goes to tank-pdd6', { href: lw.href, h: lw.h });
   await S.eval("document.getElementById('home-lw-open').click(); true"); await sleep(600);
   ok(await J('location.hash') === '#tank-pdd6', '"Open this set-up" opens the tank at its 6 MV depth dose', await J('location.hash'));

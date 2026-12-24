@@ -290,7 +290,7 @@ else {
     // k. an area's address opens on that area: its rack's name has the focus and the accent rule, the panel shows a section of it
     for (const g of ['beamlab', 'planning', 'imaging']) {
       await fresh('labs-' + g);
-      const a = await J("(() => { const b = document.querySelector('.labs-band.is-asked'), sh = BL.launcher.shown(), li = sh && document.getElementById('labs-t-' + sh).closest('section'), t = document.querySelector('.labs-a[tabindex=\"0\"]'); return { asked: b && b.id, at: document.activeElement.id, shown: sh, of: li && li.id, stop: t && t.closest('section').id, n: document.querySelectorAll('.labs-band.is-asked').length, rule: b ? getComputedStyle(b.querySelector('.labs-band-h')).boxShadow : '' }; })()");
+      const a = await J("(() => { const b = document.querySelector('.labs-band.is-asked'), sh = BL.launcher.shown(), li = sh && document.getElementById('labs-t-' + sh).closest('section'), t = b && b.querySelector('.labs-a[tabindex=\"0\"]'); return { asked: b && b.id, at: document.activeElement.id, shown: sh, of: li && li.id, stop: t && t.closest('section').id, n: document.querySelectorAll('.labs-band.is-asked').length, rule: b ? getComputedStyle(b.querySelector('.labs-band-h')).boxShadow : '' }; })()");
       ok(a.asked === 'labsband-' + g && a.n === 1 && a.at === 'labs-h-' + g && a.of === 'labsband-' + g && a.stop === 'labsband-' + g && /3px 0px 0px 0px/.test(a.rule), 'labs-' + g + ' opens on its own rack: the name has the focus and the rule, the panel shows a section of it', a);
     }
 
