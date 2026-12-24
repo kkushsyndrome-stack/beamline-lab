@@ -211,7 +211,7 @@
   "t": "hpshieldcalc",
   "kind": "wp",
   "marks": 6,
-  "q": "A 1 GBq P-32 source emits one beta per decay, with mean energy 0.695 MeV and maximum energy 1.71 MeV. Use Y = 3.5 × 10⁻⁴ Z E<sub>max</sub> (E<sub>max</sub> in MeV) for the bremsstrahlung fraction, with Z = 82 for lead and Z = 6 for perspex, 1 MeV = 1.602 × 10⁻¹³ J, and the beta range R = 0.412 E<sup>(1.265 − 0.0954 ln E)</sup> g/cm² (E in MeV), with perspex density 1.19 g/cm³. Assume all the betas stop in the first shield. Calculate (a) the power carried by the betas, (b) the bremsstrahlung power if they stop in lead, (c) the bremsstrahlung power if they stop in perspex, and (d) the minimum perspex thickness. Comment on the choice of shield.",
+  "q": "A 1 GBq P-32 source emits one beta per decay, with mean energy 0.695 MeV and maximum energy 1.71 MeV. Use Y = 3.5 × 10⁻⁴ Z E<sub>max</sub> (E<sub>max</sub> in MeV) for the bremsstrahlung fraction, with Z = 82 for lead and Z = 6 for perspex, 1 MeV = 1.602 × 10⁻¹³ J, and the beta range R = 0.412 E<sup>(1.265 − 0.0954 ln E)</sup> g/cm² (E in MeV), with perspex density 1.19 g/cm³. Assume all the betas stop in the first shield. Calculate (a) the power carried by the betas, (b) the bremsstrahlung power if they stop in lead, (c) the bremsstrahlung power if they stop in perspex, (d) the minimum perspex thickness, and (e) how many times more bremsstrahlung lead gives than perspex. Comment on the choice of shield.",
   "steps": [
    "Beta power: P = A × E<sub>mean</sub> = 10⁹ × 0.695 × 1.602 × 10⁻¹³ J = 1.11 × 10⁻⁴ W.",
    "Lead: Y = 3.5 × 10⁻⁴ × 82 × 1.71 = 0.0491, so the bremsstrahlung power is 1.11 × 10⁻⁴ × 0.0491 = 5.5 × 10⁻⁶ W = 5.5 µW.",
@@ -220,8 +220,8 @@
    "Range: exponent 1.265 − 0.0954 ln 1.71 = 1.214; E<sup>1.214</sup> = 1.918; R = 0.412 × 1.918 = 0.790 g/cm². Thickness = 0.790 / 1.19 = 0.66 cm of perspex.",
    "Comment: use at least 0.66 cm (in practice 1 cm) of perspex first. Lead outside it then handles the small residual X-ray component. Lead alone makes about 14 times more X-rays, which are penetrating."
   ],
-  "ans": "(a) 1.11 × 10<sup>−4</sup> W; (b) 5.5 µW; (c) 0.40 µW; (d) 0.66 cm of perspex; low-Z first gives about 14 times less bremsstrahlung",
-  "num": [{ "label": "(a)", "of": "power carried by the betas", "v": "1.11 × 10<sup>−4</sup>", "unit": "W" }, { "label": "(b)", "of": "bremsstrahlung power, stopped in lead", "v": "5.5", "unit": "µW" }, { "label": "(c)", "of": "bremsstrahlung power, stopped in perspex", "v": "0.40", "unit": "µW" }, { "label": "(d)", "of": "minimum perspex thickness", "v": "0.66", "unit": "cm" }, { "label": "(d)", "of": "comment: bremsstrahlung ratio, lead to perspex", "v": "14", "unit": "times" }],
+  "ans": "(a) 1.11 × 10<sup>−4</sup> W; (b) 5.5 µW; (c) 0.40 µW; (d) 0.66 cm of perspex; (e) about 14 times more in lead, so the low-Z shield comes first",
+  "num": [{ "label": "(a)", "of": "power carried by the betas", "v": "1.11 × 10<sup>−4</sup>", "unit": "W" }, { "label": "(b)", "of": "bremsstrahlung power, stopped in lead", "v": "5.5", "unit": "µW" }, { "label": "(c)", "of": "bremsstrahlung power, stopped in perspex", "v": "0.40", "unit": "µW" }, { "label": "(d)", "of": "minimum perspex thickness", "v": "0.66", "unit": "cm" }, { "label": "(e)", "of": "bremsstrahlung ratio, lead to perspex", "v": "14", "unit": "times" }],
   "x": "Common mistakes: using the maximum instead of the mean energy for the power carried, forgetting to divide the range by density, and placing the lead next to the source."
  },
  {
@@ -265,7 +265,7 @@
    "Two independent detectors have to agree before the criticality alarm sounds",
    "Two qualified persons have to check every transfer of fissile material",
    "The fissile mass stays below half of the smallest critical mass",
-   "Two unlikely, independent changes are needed before criticality is possible"
+   "Criticality needs at least two unlikely, independent, concurrent changes"
   ],
   "a": 3,
   "x": "The principle concerns the design of the process: at least two unlikely, independent and concurrent changes in the process conditions must be needed before a criticality accident can occur, so that no single error or failure can cause one. Agreement between two detectors is a way to avoid false alarms, and it acts only after the event. A check by two persons is an administrative control that may support the principle, but it is not the principle. Keeping below half a critical mass protects against one mistake, a batch loaded twice; it is a limit on a single parameter."
@@ -433,7 +433,7 @@
    "Meaning: the response to a small change in k grows rapidly near criticality (M = 200 at k = 0.995), so a small unplanned addition of moderator or fissile mass has a large effect, and a single error should not be able to bring the system close to k = 1.",
    "Therefore the process must need at least two unlikely, independent and concurrent changes (for example both an overload of material and an ingress of water) before the multiplication becomes dangerous."
   ],
-  "ans": "(a) M = 12.5 and 1.25 × 10<sup>5</sup> n/s; (b) M = 50 and 5.0 × 10<sup>5</sup> n/s; (c) about 270 counts/s; (d) near k = 1 small changes have large effects, so at least two independent changes must be needed",
+  "ans": "(a) M = 12.5 and 1.25 × 10<sup>5</sup> n/s; (b) M = 50 and 5.0 × 10<sup>5</sup> n/s; (c) about 270 counts/s; (d) near k = 1 small changes have large effects, so at least two unlikely, independent and concurrent changes must be needed",
   "num": [{ "label": "(a)", "of": "subcritical multiplication at k of 0.92", "v": "12.5", "unit": "" }, { "label": "(a)", "of": "neutron production rate at k of 0.92", "v": "1.25 × 10<sup>5</sup>", "unit": "n/s" }, { "label": "(b)", "of": "subcritical multiplication at k of 0.98", "v": "50", "unit": "" }, { "label": "(b)", "of": "neutron production rate at k of 0.98", "v": "5.0 × 10<sup>5</sup>", "unit": "n/s" }, { "label": "(c)", "of": "detector count rate at k of 0.97", "v": "270", "unit": "counts/s" }],
   "x": "Common mistakes: using M = 1/k, scaling the count rate by the ratio of the k values or by the change in k instead of by the ratio of the two multiplications, and taking k = 0.98 as safe because it is below 1."
  },
@@ -608,7 +608,7 @@
    "Photon energy: E = 1239.84 / 532 = 2.33 eV, well below ionisation."
   ],
   "ans": "(a) 1.6 × 10<sup>5</sup> W/m²; (b) about 158 m; (c) OD at least 3.8 on the beam irradiance, so choose OD 4 or more (2.7 if averaged over the 7 mm limiting aperture); (d) 2.33 eV",
-  "num": [{ "label": "(a)", "of": "beam irradiance at the exit aperture", "v": "1.6 × 10<sup>5</sup>", "unit": "W/m²" }, { "label": "(b)", "of": "nominal ocular hazard distance (NOHD)", "v": "158", "unit": "m" }, { "label": "(c)", "of": "calculated minimum optical density", "v": "3.8", "unit": "" }, { "label": "(c)", "of": "whole-number optical density to choose", "v": "4", "unit": "" }, { "label": "(d)", "of": "photon energy", "v": "2.33", "unit": "eV" }],
+  "num": [{ "label": "(a)", "of": "beam irradiance at the exit aperture", "v": "1.6 × 10<sup>5</sup>", "unit": "W/m²" }, { "label": "(b)", "of": "nominal ocular hazard distance (NOHD)", "v": "158", "unit": "m" }, { "label": "(c)", "of": "calculated minimum optical density", "v": "3.8", "unit": "" }, { "label": "(d)", "of": "photon energy", "v": "2.33", "unit": "eV" }],
   "x": "Common mistakes: using the beam radius where the formula needs the diameter, forgetting that the divergence is a full angle, using the natural logarithm for OD, and assuming eyewear designed for another wavelength is suitable."
  },
  {
@@ -627,7 +627,7 @@
    "Check on validity: S = EIRP/(4πr²) holds only in the far field, which as a rough guide begins at 2D²/λ for an antenna of longest dimension D. For a 2 m antenna at 100 MHz (λ = 3 m) this is 2 × 2² / 3 = 2.7 m: 3.45 m is in the far field, but 1.55 m and 2.44 m are not. ICNIRP (2020) Table 5 notes: from 30 MHz to 2 GHz, power density may not be used in the reactive near field; both E and H must be measured and compared with their reference levels, or the basic restriction (SAR) assessed."
   ],
   "ans": "(a) 300 W; (b) 3.45 m; (c) 1.55 m; (d) 2.44 m; (e) 27.5 V/m, in agreement with 27.7 V/m; the far-field model must be checked at close range",
-  "num": [{ "label": "(a)", "of": "equivalent isotropic radiated power (EIRP)", "v": "300", "unit": "W" }, { "label": "(b)", "of": "public-level distance, continuous transmission", "v": "3.45", "unit": "m" }, { "label": "(c)", "of": "occupational-level distance, continuous transmission", "v": "1.55", "unit": "m" }, { "label": "(d)", "of": "public-level distance, duty factor 0.5", "v": "2.44", "unit": "m" }, { "label": "(e)", "of": "calculated electric field strength", "v": "27.5", "unit": "V/m" }, { "label": "(e)", "of": "tabulated field strength quoted in the problem", "v": "27.7", "unit": "V/m" }],
+  "num": [{ "label": "(a)", "of": "equivalent isotropic radiated power (EIRP)", "v": "300", "unit": "W" }, { "label": "(b)", "of": "public-level distance, continuous transmission", "v": "3.45", "unit": "m" }, { "label": "(c)", "of": "occupational-level distance, continuous transmission", "v": "1.55", "unit": "m" }, { "label": "(d)", "of": "public-level distance, duty factor 0.5", "v": "2.44", "unit": "m" }, { "label": "(e)", "of": "calculated electric field strength", "v": "27.5", "unit": "V/m" }],
   "x": "Common mistakes: using the transmitter power instead of the EIRP, forgetting the 4π, applying the duty factor to the distance and not to the power, using the far-field model closer to the antenna than about 2D²/λ, and judging compliance in the reactive near field on power density alone."
  }
 ]

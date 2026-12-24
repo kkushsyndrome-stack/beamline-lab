@@ -648,10 +648,10 @@
    "Staff are trained, and drills are held at least annually; the vendor's operational and safety training is given before first use.",
    "First action: emergency stop and retract at the console; check the area monitor and indicator lights to learn whether the source is safe.",
    "If the source is still out: enter with a portable survey meter and use the hand-crank retraction, limiting time and using distance.",
-   "If that fails: remove the applicator, with the source in it, from the patient with forceps into an emergency shielded container, take the patient out, survey the patient to confirm that no source remains, and secure the room.",
+   "If that fails: remove the applicator, with the source in it, from the patient with forceps into an emergency shielded container, survey the patient and the container at once to confirm that no source remains in the patient, then take the patient out, survey the room and secure it.",
    "Afterwards: restrict and post the area, notify the RSO and the physicist, estimate doses, report as the regulator requires and investigate before the unit is used again."
   ],
-  "x": "Written, approved emergency procedures are kept at the console with the names and telephone numbers of the contacts. Staff have the vendor's operational and safety training before first use, and drills are held at least once a year, because under stress people forget the order. If the source does not retract, first use the controls that need no entry: press the emergency stop and retract at the console, and read the area monitor and the indicator lights. If the source is still out, enter with a portable survey meter and turn the hand crank, keeping the time near the source short and the distance large. If that fails, take the applicator, with the source in it, out of the patient and put it with long forceps into the emergency shielded container. Take the patient out, survey the patient to confirm that no source remains, and secure the room. Then restrict and post the area, notify the RSO and the physicist, estimate the doses to the patient and staff and report as the regulator requires. The cause is found before the unit is used again."
+  "x": "Written, approved emergency procedures are kept at the console with the names and telephone numbers of the contacts. Staff have the vendor's operational and safety training before first use, and drills are held at least once a year, because under stress people forget the order. If the source does not retract, first use the controls that need no entry: press the emergency stop and retract at the console, and read the area monitor and the indicator lights. If the source is still out, enter with a portable survey meter and turn the hand crank, keeping the time near the source short and the distance large. If that fails, take the applicator, with the source in it, out of the patient and put it with long forceps into the emergency shielded container. Survey the patient and the container at once to confirm that no source remains in the patient, then take the patient out, survey the room and secure it. Then restrict and post the area, notify the RSO and the physicist, estimate the doses to the patient and staff and report as the regulator requires. The cause is found before the unit is used again."
  },
  {
   "id": "bra-w05",
@@ -788,7 +788,7 @@
   "t": "brachysafety",
   "kind": "wp",
   "marks": 8,
-  "q": "An HDR room is designed for a source of 40,800 U. Take 1 mGy of air kerma as 1 mSv. Ten patients are treated each week, each with a source-out time of 15 minutes. The point of interest is in a corridor, 3.2 m from the nearest source position, with an occupancy factor T = 0.25, and the weekly design constraint is P = 0.02 mSv. The TVL in concrete for the source is 15 cm. (a) Find the weekly workload in hours. (b) Calculate the required transmission and the concrete thickness. (c) If the existing wall is 20 cm concrete, what weekly and annual (50 weeks) dose results at the point, including T, and what extra thickness is needed?",
+  "q": "An HDR room is designed for a source of 40,800 U. Take 1 mGy of air kerma as 1 mSv. Ten patients are treated each week, each with a source-out time of 15 minutes. The point of interest is in a corridor, 3.2 m from the nearest source position, with an occupancy factor T = 0.25, and the weekly design constraint is P = 0.02 mSv. The TVL in concrete for the source is 15 cm. (a) Find the weekly workload in hours. (b) Calculate the required transmission and the concrete thickness. (c) If the existing wall is 20 cm concrete, what weekly and annual (50 weeks) dose results at the point, including T, and what extra thickness is needed, rounded up to a whole centimetre?",
   "steps": [
    "(a) W = 10 × 15 min = 150 min = 2.50 h per week.",
    "(b) Unshielded dose rate at 1 m = 40.8 mSv/h. B = P d² / (S W T) = 0.02 × 10.24 / (40.8 × 2.5 × 0.25) = 0.205 / 25.50 = 0.00803.",
@@ -814,8 +814,8 @@
    "(b) 3.03 / 20 = 15.2% of the annual limit.",
    "(c) Rehearse the task so the time at 0.4 m is minimal; use long forceps or a tool so that the distance is larger (dose falls as 1/r²), and use a shielded container for the source."
   ],
-  "ans": "(a) 0.090, 2.852 and 0.090 mSv, total 3.03 mSv; (b) 15.2% of 20 mSv; (c) rehearse to cut time, and increase distance with tools (and use shielding).",
-  "num": [{"label": "(a)", "of": "dose in mSv while walking in", "v": "0.090", "unit": ""}, {"label": "(a)", "of": "dose in mSv taking the applicator out", "v": "2.852", "unit": ""}, {"label": "(a)", "of": "dose while leaving", "v": "0.090", "unit": "mSv"}, {"label": "(a)", "of": "total dose for all phases", "v": "3.03", "unit": "mSv"}, {"label": "(b)", "of": "total as share of the annual limit", "v": "15.2", "unit": "%"}],
+  "ans": "(a) 0.090 mSv, 2.852 mSv and 0.090 mSv, total 3.03 mSv; (b) 15.2% of 20 mSv; (c) rehearse to cut time, and increase distance with tools (and use shielding).",
+  "num": [{"label": "(a)", "of": "dose while walking in", "v": "0.090", "unit": "mSv"}, {"label": "(a)", "of": "dose while taking the applicator out", "v": "2.852", "unit": "mSv"}, {"label": "(a)", "of": "dose while leaving", "v": "0.090", "unit": "mSv"}, {"label": "(a)", "of": "total dose for all phases", "v": "3.03", "unit": "mSv"}, {"label": "(b)", "of": "total as share of the annual limit", "v": "15.2", "unit": "%"}],
   "x": "The 0.4 m phase dominates, which is why a few extra seconds there or a few centimetres of added distance matter more than the walk in and out."
  },
  {
@@ -823,7 +823,7 @@
   "t": "brachyplanning",
   "kind": "wp",
   "marks": 6,
-  "q": "A single dwell position of an HDR source (air-kerma strength 38,500 U, dose-rate constant Λ = 1.109 cGy h⁻¹ U⁻¹) irradiates a point on the transverse axis at 2.0 cm. For this exercise treat the source as a point (G(r)/G(1 cm) = 1/r²) with an isotropic dose (F = 1) and use g(2.0 cm) = 1.0058. (a) Calculate the dose rate at the point. (b) What dwell time delivers 7.0 Gy? (c) If the strength entered in the plan were 2% too high, what would be the dwell time, and what dose would the patient get if the true strength is 38,500 U?",
+  "q": "A single dwell position of an HDR source (air-kerma strength 38,500 U, dose-rate constant Λ = 1.109 cGy h⁻¹ U⁻¹) irradiates a point on the transverse axis at 2.0 cm. For this exercise treat the source as a point (G(r)/G(1 cm) = 1/r²) with an isotropic dose (F = 1) and use g(2.0 cm) = 1.0058. (a) Calculate the dose rate at the point. (b) What dwell time delivers 7.0 Gy? (c) If the strength entered in the plan were 2% too high, what would be the dwell time, what dose would the patient get if the true strength is 38,500 U, and by what percentage would it differ from the 7.0 Gy prescribed?",
   "steps": [
    "(a) Ḋ = S<sub>K</sub> Λ g(r) / r² = 38,500 × 1.109 × 1.0058 / 2.0² = 10,736.0 cGy/h = 107.360 Gy/h.",
    "(b) t = D/Ḋ = 7.0 / 107.360 = 0.06520 h = 235 s.",
@@ -848,8 +848,8 @@
    "Total rectum EQD2 = 43.20 + 24.19 = 67.39 Gy.",
    "(c) 67.4 Gy is below the 70 Gy aim, so the aim is met."
   ],
-  "ans": "(a) Target EQD2 44.2 + 39.7 = 83.9 Gy; (b) rectum 43.2 + 24.2 = 67.4 Gy; (c) met (67.4 Gy is below 70 Gy).",
-  "num": [{"label": "(a)", "of": "target EQD2 in Gy, external beam", "v": "44.2", "unit": ""}, {"label": "(a)", "of": "target EQD2 in Gy, HDR part", "v": "39.7", "unit": ""}, {"label": "(a)", "of": "target EQD2, total", "v": "83.9", "unit": "Gy"}, {"label": "(b)", "of": "rectum EQD2 in Gy, external beam", "v": "43.2", "unit": ""}, {"label": "(b)", "of": "rectum EQD2 in Gy, HDR part", "v": "24.2", "unit": ""}, {"label": "(b)", "of": "rectum EQD2, total", "v": "67.4", "unit": "Gy"}],
+  "ans": "(a) Target EQD2 44.2 Gy + 39.7 Gy = 83.9 Gy; (b) rectum 43.2 Gy + 24.2 Gy = 67.4 Gy; (c) met (67.4 Gy is below 70 Gy).",
+  "num": [{"label": "(a)", "of": "target EQD2, external beam", "v": "44.2", "unit": "Gy"}, {"label": "(a)", "of": "target EQD2, HDR part", "v": "39.7", "unit": "Gy"}, {"label": "(a)", "of": "target EQD2, total", "v": "83.9", "unit": "Gy"}, {"label": "(b)", "of": "rectum EQD2, external beam", "v": "43.2", "unit": "Gy"}, {"label": "(b)", "of": "rectum EQD2, HDR part", "v": "24.2", "unit": "Gy"}, {"label": "(b)", "of": "rectum EQD2, total", "v": "67.4", "unit": "Gy"}],
   "x": "The 45 Gy of external beam is almost exactly its own EQD2 (43.2 Gy for α/β = 3), so it is the HDR fractions that carry the biological uplift. The limits used clinically vary by protocol."
  },
  {

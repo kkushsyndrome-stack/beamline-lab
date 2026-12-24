@@ -8,7 +8,7 @@ def ax(B, a, b, g):
 def aB(x, a, b, g):
     return ((1 + b / a) * math.exp(a * g * x) - b / a) ** (-1 / g)
 
-PB = (2.264, 12.67, 0.560)   # NCRP 147 Table B.1, lead, Rad Room (chest bucky)
+PB = (2.264, 13.08, 0.560)   # NCRP 147 Table B.1, lead, Rad Room (chest bucky)
 def hl(n): print('==', n)
 
 hl('lesson inverse square')
@@ -53,7 +53,7 @@ print('2h after 09:15', 2 ** (-120 / 109.8))
 print('Tc 3h lesson 71%', 2 ** (-3 / 6.01), 'x740', 740 * 2 ** (-3 / 6.01))
 hl('review additions')
 print('contamination A_s', (120 - 6) / (0.20 * 15))
-print('HVL, TVL lead chest-bucky', math.log(2) / 2.264, math.log(10) / 2.264, 'initial slope', 2.264 + 12.67)
+print('HVL, TVL lead chest-bucky', math.log(2) / 2.264, math.log(10) / 2.264, 'initial slope', 2.264 + 13.08)
 print('p21 check: 08:00 volume', 240 / 90, 'delivers', 240 / 90 * 56.0558, 'fraction', 240 / 90 * 56.0558 / 240)
 print('p02 with B=3e-3: behind', 1.9215 * 3e-3, 'factor', 0.02 / (1.9215 * 3e-3))
 print('MCQ 009 distractors', 550 * 1.6, 0.2 * 550 + 0.8 * 1100)

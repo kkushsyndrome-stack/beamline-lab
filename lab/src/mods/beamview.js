@@ -474,7 +474,7 @@
     { id: 'beams-predict', section: 'beams', title: 'Predict the depth dose, then read it', level: 1, preset: 'x6pdd',
       goal: 'Choose a beam, lock in your guess of its depth dose at 10 cm (photons) or its R50 (electrons), and see how close you were. Try a second beam: the guess gets better.',
       steps: ['Choose a beam', 'Lock in your guess', 'Compare it with the model and the chart'],
-      learn: 'Beam quality sets how fast the dose falls with depth: a harder photon beam keeps more of its dose at 10 cm, and an electron beam stops at a depth set by its energy (about half the energy in MeV, in cm, for the 80 per cent depth).',
+      learn: 'Beam quality sets how fast the dose falls with depth: a harder photon beam keeps more of its dose at 10 cm, and an electron beam stops at a depth set by its energy (in cm, the 80 per cent depth is about a third of the energy in MeV and the practical range about half of it).',
       stars: ['Guess locked in and revealed', 'Within 3 points (photons) or 0.4 cm (electrons)', 'Within 1.5 points or 0.2 cm'] },
     { id: 'beams-import', section: 'beams', title: 'Put your curve over the model', level: 2, preset: 'import',
       goal: 'Load a curve (the synthetic example will do) and read the gamma pass rate. One star for loading it, two for 95 per cent or better at 2 % / 2 mm, three for 95 per cent at 1 % / 1 mm.',
@@ -882,7 +882,7 @@
         head = el ? HEAD_E : HEAD_X; rows = list.map(c => V.depthRow(c.row, c.pts, el));
         note = 'Percentage depth dose on the axis in water, normalised to its own maximum.' + (st.ssd !== null ? ' SSD set to ' + st.ssd + ' cm for every curve.' : cm && ssdOf(m) !== ssdOf(cm) ? ' Each model is drawn at its own usual SSD.' : '');
         defs = el ? 'R100 is the depth of maximum; R90, R80 and R50 are the depths beyond it where the dose falls to that percentage; Rp is where the tangent through the steepest part of the fall-off meets the bremsstrahlung tail. Ē0 = 2.33 R50 is the usual estimate of the mean energy at the surface (R50 in cm, Ē0 in MeV).'
-          : 'D5, D10 and D20 are percentages of the maximum. PDD20,10 is the ratio of the doses at 20 and 10 cm. TPR20,10 = 1.2661 PDD20,10 − 0.0595 is the usual conversion; it applies to a 10 × 10 cm field at SSD 100 cm, and for any other set-up the number only shows how far the rule drifts.';
+          : 'D5, D10 and D20 are percentages of the maximum. PDD20,10 is the ratio of the doses at 20 and 10 cm. TPR20,10 = 1.2661 PDD20,10 − 0.0595 is the usual conversion; it applies to a 10 × 10 cm field at SSD 100 cm in a beam with a flattening filter, and in any other case the number only shows how far the rule drifts.';
       } else if (st.tab === 'tpr') {
         spec = { x: { label: 'Depth', name: 'depth', unit: 'cm', min: 0 }, y: { label: 'TPR (1 at 10 cm deep)', min: 0 }, series: series, label: 'Tissue-phantom ratio of ' + m.name, file: st.id + '-tpr', empty: 'Tissue-phantom ratios are a photon-beam quantity. Electron beams are described by their ranges.' };
         head = ['Curve', 'TPR at 5 cm', 'at 10 cm', 'at 15 cm', 'at 20 cm', 'TPR<sub>20,10</sub>']; rows = list.map(c => [c.row].concat([5, 10, 15, 20].map(d => fix(C.interp(c.pts, d), 3)), [fix(C.interp(c.pts, 20) / C.interp(c.pts, 10), 3)]));

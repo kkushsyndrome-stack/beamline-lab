@@ -80,7 +80,7 @@ a238 = LN2 / (4.468e9 * 365.25 * 86400) * 6.022e23 / 238.05 / 1e3
 chk('N3 U-238 specific activity kBq/g', a238, 12.4, 0.01)
 w238, w235, w234 = 0.992745, 0.00720, 0.000054
 tot = a238 * w238 + LN2 / (2.455e5 * 365.25 * 86400) * 6.022e23 / 234.04 / 1e3 * w234 + LN2 / (7.04e8 * 365.25 * 86400) * 6.022e23 / 235.04 / 1e3 * w235
-chk('N3 natural uranium kBq/g (U-238 + U-234 + U-235)', tot, 25.4, 0.02)
+chk('N3 natural uranium kBq/g (U-238 + U-234 + U-235)', tot, 25.3, 0.02)
 chk('N3 Ra-226 (= U-238) activity in 1 kg of ore at 0.1 % U, kBq', a238 * w238 * 1e3 * 1e-3 * 1e-0 * 1e0, 12.3, 0.02)
 base = 4 * 6 * 2.5; chk('p05 collective dose without shield', base, 60, 0.001)
 setup = 2 * 1 * 2.5; after = 4 * 6 * 0.6; chk('p05 with shield (person-mSv)', setup + after, 19.4, 0.001)
@@ -116,7 +116,7 @@ chk('hus-008 1 m 30 s', 40.7 * 30 / 3600, 0.34, 0.01); chk('hus-008 30 min', 163
 for name, s in [('DLP', '480 mGy cm'), ('CT dose', '7.2 mSv'), ('eye dose', '138 mSv'), ('I-131 occupancy 0.25', '0.87 mSv'), ('I-131 occupancy 0.5', '1.73 mSv'),
                 ('Ir-192 rate', '203.5 mGy'), ('boundary', '165 m'), ('shielded boundary', '29 m'), ('Co-60 time', '46 s'), ('tracer flow', '12.0 m<sup>3</sup>'),
                 ('fission rate', '6.2 × 10<sup>17</sup>'), ('Cs-137 inventory', '4.4 PBq'), ('ALARA', '19.4 person-mSv'), ('Na-24 cooling', '121 h'), ('waste', '63 years'),
-                ('U specific activity', '25.4 kBq'), ('concrete', '9.1 × 10<sup>−3</sup>'), ('Am-241', '0.11 nGy')]:
+                ('U specific activity', '25.3 kBq'), ('concrete', '9.1 × 10<sup>−3</sup>'), ('Am-241', '0.11 nGy')]:
     has(name, s)
 print('\nFAILED: ' + ', '.join(fails) if fails else '\nall arithmetic checks passed')
 sys.exit(1 if fails else 0)

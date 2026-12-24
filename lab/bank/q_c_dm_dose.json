@@ -361,7 +361,7 @@
    "It adds about 1 cancer to the 800 expected in 2000 lifetimes"
   ],
   "a": 3,
-  "x": "Natural frequencies with one denominator show the added risk and the baseline together: about 1 in 2000 beside a lifetime risk of about 40% from other causes (800 in 2000). These are typical values with an uncertainty of a factor of several. The increase of about 0.1% of the usual value is the same risk in relative form (1/800), which few people can interpret without the baseline. A number of chest radiographs only moves the question to the risk of a radiograph. To say that no risk exists is false certainty: protection assumes no threshold. The benefit of the scan belongs in the same conversation."
+  "x": "Natural frequencies with one denominator show the added risk and the baseline together: about 1 in 2000 beside a lifetime risk of about 40% from other causes (800 in 2000). Both figures are for developing a cancer, not for dying of one. These are typical values with an uncertainty of a factor of several. The increase of about 0.1% of the usual value is the same risk in relative form (1/800), which few people can interpret without the baseline. A number of chest radiographs only moves the question to the risk of a radiograph. To say that no risk exists is false certainty: protection assumes no threshold. The benefit of the scan belongs in the same conversation."
  },
  {
   "id": "dds-027",
@@ -491,7 +491,7 @@
   "q": "A patient who is 10 weeks pregnant had a CT of the abdomen and pelvis (CTDI<sub>vol</sub> 12 mGy) before the pregnancy was known. Describe how a medical physicist would assess the risk and report it.",
   "points": [
    "Confirm the gestational age (distinguish weeks from the last menstrual period from weeks after conception) and the scan details (range, kV, CTDI<sub>vol</sub>, phases)",
-   "Establish that the uterus was within the scan range, so the fetus was in the primary beam, and estimate the fetal dose from the CTDI<sub>vol</sub> with a conversion factor of about 0.8 to 1.0 (about 11 mGy here) or with software",
+   "Establish that the uterus was within the scan range, so the fetus was in the primary beam, and estimate the fetal dose from the CTDI<sub>vol</sub> with a conversion factor of about 1 (roughly 0.6 to 1.9, highest in small patients; 0.9 gives about 11 mGy here) or with software",
    "State the uncertainty; if the position of the uterus is uncertain, assume that it was in the beam and call the result an upper bound",
    "Compare with thresholds for deterministic effects (malformations and severe intellectual disability, thresholds of the order of 100 mGy and above): none is expected",
    "Estimate the stochastic risk: about 6% per Gy for cancer in childhood gives an added risk of about 1 in 1500 (accept 1 in 1800 to 1 in 900, from 5 to 10% per Gy), to be compared with the baseline of about 1 in 500; also accept the added lifetime risk, about 1 in 900 to 1 in 600 from 10 to 15% per Sv, if it is named as such",
@@ -550,7 +550,7 @@
    "Compare like with like: the reference level is for incident air kerma, so the examination (6.99 mGy) is below the 10 mGy level; the entrance surface value of 9.44 mGy must not be compared with it. The comparison is only a rough guide: a reference level is meant for the median of a group of patients, not for one patient."
   ],
   "ans": "K<sub>i</sub> = 6.99 mGy (below the 10 mGy level); entrance surface air kerma = 9.44 mGy.",
-  "num": [{"label":"incident air kerma","v":"6.99","unit":"mGy"},{"label":"entrance surface air kerma","v":"9.44","unit":"mGy"}],
+  "num": [{"label":"incident air kerma","of": "incident air kerma","v":"6.99","unit":"mGy"},{"label":"entrance surface air kerma","of": "entrance surface air kerma","v":"9.44","unit":"mGy"}],
   "x": "Common mistakes: forgetting the calibration factor, mixing Gy cm<sup>2</sup> with mGy cm<sup>2</sup> (a factor of 1000), assuming a constant field area when the operator has collimated, and comparing the quantity with the wrong reference value."
  },
  {
@@ -612,7 +612,7 @@
   "t": "imagingrisk",
   "kind": "wp",
   "marks": 8,
-  "q": "A research protocol exposes each participant to a CT of DLP 380 mGy cm (k = 0.015 mSv per mGy cm), an FDG PET with 150 MBq (0.019 mSv per MBq), and two chest radiographs of 0.02 mSv each which the participants would have had anyway in routine care. Using a nominal risk of 5% per Sv, (a) find the additional effective dose and the additional lifetime risk, (b) say which risk band applies if the bands are minor (0.1 to 1 mSv), intermediate (1 to 10 mSv) and moderate (above 10 mSv), and (c) show the effect of replacing the CT by a low-dose CT of DLP 150 mGy cm.",
+  "q": "A research protocol exposes each participant to a CT of DLP 380 mGy cm (k = 0.015 mSv per mGy cm), an FDG PET with 150 MBq (0.019 mSv per MBq), and two chest radiographs of 0.02 mSv each which the participants would have had anyway in routine care. Using a nominal risk of 5% per Sv, (a) find the additional effective dose and the additional lifetime risk, (b) say which risk band applies if the bands are minor (0.1 to 1 mSv), intermediate (1 to 10 mSv) and moderate (above 10 mSv), and (c) find the additional dose and risk again with the CT replaced by a low-dose CT of DLP 150 mGy cm.",
   "steps": [
    "Count only the additional exposure: the chest radiographs would occur anyway, so they are excluded.",
    "CT: 0.015 × 380 = 5.70 mSv. PET: 0.019 × 150 = 2.85 mSv.",
@@ -621,9 +621,9 @@
    "Band: 8.55 mSv lies in the intermediate band (1 to 10 mSv), so the benefit of the study must be justified accordingly, and women of child-bearing age need a pregnancy check.",
    "Low-dose CT: 0.015 × 150 = 2.25 mSv; total 2.25 + 2.85 = 5.10 mSv, risk 2.6 × 10<sup>−4</sup>, about 1 in 3900; the band is unchanged but the dose is 40% lower, which should be done if the image quality is sufficient."
   ],
-  "ans": "(a) 8.55 mSv; risk 4.3 × 10<sup>−4</sup> (about 1 in 2300). (b) Intermediate band. (c) With the low-dose CT, 5.1 mSv, about 1 in 3900.",
-  "num": [{"label": "(a)", "of": "additional effective dose", "v": "8.55", "unit": "mSv"}, {"label": "(a)", "of": "additional lifetime risk", "v": "4.3 × 10<sup>−4</sup>", "unit": ""}, {"label": "(c)", "of": "additional effective dose with low-dose CT", "v": "5.1", "unit": "mSv"}],
-  "x": "Common mistakes: adding the clinical radiographs to the study dose, using the nominal risk as if it applied equally to all participants (children and the young have higher risk, the elderly lower), and quoting a risk without the uncertainty."
+  "ans": "(a) 8.55 mSv; risk 4.3 × 10<sup>−4</sup> (about 1 in 2300). (b) Intermediate band. (c) With the low-dose CT, 5.1 mSv; risk 2.6 × 10<sup>−4</sup> (about 1 in 3900).",
+  "num": [{"label": "(a)", "of": "additional effective dose", "v": "8.55", "unit": "mSv"}, {"label": "(a)", "of": "additional lifetime risk", "v": "4.3 × 10<sup>−4</sup>", "unit": ""}, {"label": "(c)", "of": "additional effective dose with low-dose CT", "v": "5.1", "unit": "mSv"}, {"label": "(c)", "of": "additional lifetime risk with low-dose CT", "v": "2.6 × 10<sup>−4</sup>", "unit": ""}],
+  "x": "The bands in the question are those of ICRP Publication 62. ARPANSA RPS 8 (2005) calls 8.55 mSv a low risk, but its dose constraint for adults is 5 mSv in any year. Both 8.55 mSv and 5.1 mSv are above it, so in Australia the report says so and a second medical physicist verifies the dose assessment. Common mistakes: adding the clinical radiographs to the study dose, using the nominal risk as if it applied equally to all participants (children and the young have higher risk, the elderly lower), and quoting a risk without the uncertainty."
  },
  {
   "id": "dds-p08",

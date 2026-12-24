@@ -330,13 +330,13 @@
   "marks": 5,
   "q": "Compare thermoluminescent (TLD), optically stimulated luminescence (OSL) and electronic personal dosimeters for routine occupational monitoring, and say when each is the better choice.",
   "points": [
-   "TLD: a phosphor such as LiF:Mg,Ti stores trapped charge and gives light on heating; nearly tissue-equivalent, inexpensive, wide dose range, but read once by heating (the signal is erased) and cannot show the dose in real time",
+   "TLD: a phosphor such as LiF:Mg,Ti stores trapped charge and gives light on heating; close to soft tissue in effective atomic number (it still reads about 40% high near 30 keV), inexpensive, wide dose range, but read once by heating (the signal is erased) and cannot show the dose in real time",
    "OSL: a phosphor such as Al<sub>2</sub>O<sub>3</sub>:C is read with light, so it can be re-read to confirm a result and retains the record; very sensitive, but the effective atomic number is higher than tissue so filters are needed for energy compensation",
    "Electronic dosimeters: a silicon diode with a display and alarms gives immediate readings and a dose-rate alarm, suiting high-dose-rate work and visitors, but can under-read in pulsed fields and needs battery and function checks",
    "Passive dosimeters (TLD, OSL) are the better choice for the legal dose of record over a wear period, being robust, small and independent of power, with results from an approved service",
    "Electronic dosimeters are better where dose must be controlled in real time (for example work in a high dose-rate area), with a passive dosimeter worn alongside to provide the dose of record where required"
   ],
-  "x": "All three are calibrated in the operational quantity H<sub>p</sub>(10), with filters and several detector elements used to estimate energy and type of radiation. LiF TLDs are nearly tissue-equivalent, inexpensive and cover a wide dose range. Al<sub>2</sub>O<sub>3</sub>:C (OSL) is very sensitive, but its effective atomic number is higher than that of tissue, so its reading needs energy compensation. A TLD loses its signal on read-out, whereas OSL can be re-read after the first result, which helps when a result is queried. Reader drift is controlled with calibration dosimeters given known doses and read with each batch, transit and background dose with control badges, and fading by the choice of phosphor and read-out schedule. Electronic dosimeters answer different questions: they give the worker and RSO immediate feedback, with alarms at preset dose or dose rate, but they have limits in pulsed fields and at very low energies, and they depend on a battery. The usual arrangement uses a passive dosimeter for the record and an electronic dosimeter as a working aid."
+  "x": "All three are calibrated in the operational quantity H<sub>p</sub>(10), with filters and several detector elements used to estimate energy and type of radiation. LiF TLDs have an effective atomic number close to that of soft tissue, though they still read about 40% high near 30 keV; they are inexpensive and cover a wide dose range. Al<sub>2</sub>O<sub>3</sub>:C (OSL) is very sensitive, but its effective atomic number is higher than that of tissue, so its reading needs energy compensation. A TLD loses its signal on read-out, whereas OSL can be re-read after the first result, which helps when a result is queried. Reader drift is controlled with calibration dosimeters given known doses and read with each batch, transit and background dose with control badges, and fading by the choice of phosphor and read-out schedule. Electronic dosimeters answer different questions: they give the worker and RSO immediate feedback, with alarms at preset dose or dose rate, but they have limits in pulsed fields and at very low energies, and they depend on a battery. The usual arrangement uses a passive dosimeter for the record and an electronic dosimeter as a working aid."
  },
  {
   "id": "hdo-w03",
@@ -382,8 +382,8 @@
    "With glasses, annual lens dose = 49.6 / 4 = 12.4 mSv, which is 62% of 20 mSv. The result depends on the assumed factor of 4 and on the collar badge representing the eye dose, both uncertain.",
    "Action: the effective dose is not the limiting quantity. Require leaded glasses (and a ceiling-suspended shield and table curtain where possible), consider a dosimeter worn at eye level to measure H<sub>p</sub>(3), and review the working practices and the dose in the next period."
   ],
-  "ans": "E = 0.71 mSv per period (2.84 mSv per year); unprotected lens dose about 49.6 mSv per year, about 12.4 mSv per year with glasses.",
-  "num": [{ "label": "", "of": "effective dose for one wear period", "v": "0.71", "unit": "mSv" }, { "label": "", "of": "annual lens dose without leaded glasses", "v": "49.6", "unit": "mSv" }, { "label": "", "of": "annual lens dose with leaded glasses", "v": "12.4", "unit": "mSv" }],
+  "ans": "(a) E = 0.71 mSv per period and 2.84 mSv per year; (b) unprotected lens dose about 49.6 mSv per year; (c) about 12.4 mSv per year with glasses.",
+  "num": [{ "label": "(a)", "of": "effective dose for one wear period", "v": "0.71", "unit": "mSv" }, { "label": "(a)", "of": "effective dose for a year", "v": "2.84", "unit": "mSv" }, { "label": "(b)", "of": "annual lens dose without leaded glasses", "v": "49.6", "unit": "mSv" }, { "label": "(c)", "of": "annual lens dose with leaded glasses", "v": "12.4", "unit": "mSv" }],
   "x": "A common error is to apply the algorithm to the annual badge readings and then stop: the effective dose is small, but the lens is the limiting organ for this worker. Another is to use the collar reading as the effective dose, which overstates it by a factor of about 17 here (12.4 against 0.71 mSv)."
  },
  {
@@ -418,8 +418,8 @@
    "A distance error of 0.5 m: at 4.0 m the dose is 1.13 × (4.5/4.0)<sup>2</sup> = 1.43 mSv (+27%); at 5.0 m it is 1.13 × (4.5/5.0)<sup>2</sup> = 0.92 mSv (−19%). The badge agrees within this range. It still does if the expected dose is raised by up to about 20%, because H<sub>p</sub>(10) is larger than the air kerma for these gamma rays.",
    "Distance for 0.1 mSv in 12 min: d = 4.5 × √(1.13 / 0.1) = 4.5 × 3.36 = 15.1 m."
   ],
-  "ans": "Calculated dose 1.13 mSv against a recorded 1.2 mSv; 0.1 mSv would be received at about 15 m.",
-  "num": [{ "label": "", "of": "expected dose at the worker's position", "v": "1.13", "unit": "mSv" }, { "label": "", "of": "distance for 0.1 mSv in 12 min", "v": "15", "unit": "m" }],
+  "ans": "(a) 115 mSv/h at 1 m and 5.66 mSv/h at 4.5 m; (b) calculated dose 1.13 mSv against a recorded 1.2 mSv; (c) 1.43 mSv at 4.0 m (+27%) and 0.92 mSv at 5.0 m (−19%); (d) 0.1 mSv would be received at about 15 m.",
+  "num": [{ "label": "(a)", "of": "dose rate at 1 m", "v": "115", "unit": "mSv/h" }, { "label": "(a)", "of": "dose rate at 4.5 m", "v": "5.66", "unit": "mSv/h" }, { "label": "(b)", "of": "expected dose at the worker's position", "v": "1.13", "unit": "mSv" }, { "label": "(c)", "of": "expected dose if the distance was 4.0 m", "v": "1.43", "unit": "mSv" }, { "label": "(c)", "of": "expected dose if the distance was 5.0 m", "v": "0.92", "unit": "mSv" }, { "label": "(d)", "of": "distance for 0.1 mSv in 12 min", "v": "15", "unit": "m" }],
   "x": "The distance error matters more than the time error, because dose varies as 1/d<sup>2</sup>. Do not use the badge to correct the calculation: the badge is the measurement of record, and the reconstruction is a cross-check on the story and the geometry."
  },
  {
@@ -469,11 +469,11 @@
    "Thyroid content at day 4 per unit intake: 0.30 × exp(−0.693 × 4 / 7.29) = 0.30 × exp(−0.380) = 0.30 × 0.684 = 0.205.",
    "Intake = 5200 Bq / 0.205 = 2.54 × 10<sup>4</sup> Bq (25 kBq).",
    "Committed effective dose = 2.54 × 10<sup>4</sup> Bq × 7.6 × 10<sup>−9</sup> Sv/Bq = 1.9 × 10<sup>−4</sup> Sv = 0.19 mSv.",
-   "ALI = 20 mSv / (7.6 × 10<sup>−9</sup> Sv/Bq) = 2.63 × 10<sup>6</sup> Bq, so the intake is 2.54 × 10<sup>4</sup> / 2.63 × 10<sup>6</sup> = 0.96% of an ALI, consistent with 0.19 / 20 = 0.96%.",
+   "ALI = 20 mSv / (7.6 × 10<sup>−9</sup> Sv/Bq) = 2.63 × 10<sup>6</sup> Bq, so the intake is 2.54 × 10<sup>4</sup> / 2.63 × 10<sup>6</sup> = 0.96% of an ALI, consistent with 0.193 / 20 = 0.96%.",
    "Nearly all the dose goes to the thyroid, whose tissue weighting factor is small, so the thyroid equivalent dose is much higher than the effective dose, and a thyroid-specific investigation level and rapid blocking (stable iodine within hours, if taken in time) are used in practice."
   ],
-  "ans": "T<sub>eff</sub> = 7.3 d; intake about 25 kBq; committed effective dose about 0.19 mSv (about 1% of an ALI).",
-  "num": [{ "label": "", "of": "effective half-life in the thyroid", "v": "7.3", "unit": "d" }, { "label": "", "of": "intake of I-131", "v": "25", "unit": "kBq" }, { "label": "", "of": "committed effective dose", "v": "0.19", "unit": "mSv" }],
+  "ans": "(a) T<sub>eff</sub> = 7.3 d; (b) 0.205 of the intake; (c) intake about 25 kBq; (d) committed effective dose about 0.19 mSv; (e) 0.96% of an ALI.",
+  "num": [{ "label": "(a)", "of": "effective half-life in the thyroid", "v": "7.3", "unit": "d" }, { "label": "(b)", "of": "thyroid content on day 4 per unit intake", "v": "0.205", "unit": "" }, { "label": "(c)", "of": "intake of I-131", "v": "25", "unit": "kBq" }, { "label": "(d)", "of": "committed effective dose", "v": "0.19", "unit": "mSv" }, { "label": "(e)", "of": "intake as a percentage of the ALI", "v": "0.96", "unit": "%" }],
   "x": "The most common error is to divide the count by the fraction deposited at day 0 instead of the retained fraction at day 4, which underestimates the intake by about 30%. Real assessment uses the full respiratory and iodine models, so treat this as an estimate."
  },
  {

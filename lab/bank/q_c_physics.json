@@ -201,7 +201,7 @@
   "t": "atomic",
   "kind": "wp",
   "marks": 8,
-  "q": "Ten grams of Co-59 (molar mass 58.933 g/mol) are irradiated in a thermal neutron flux of 1.0 × 10<sup>13</sup> cm<sup>−2</sup> s<sup>−1</sup>. The (n,γ) cross-section is 37 b (1 b = 10<sup>−24</sup> cm<sup>2</sup>) and the Co-60 half-life is 5.27 y. Ignore burn-up and flux depression. (a) What is the saturation activity? (b) What activity is present after one year of irradiation? (c) How long must the irradiation last to reach half of saturation?",
+  "q": "Ten grams of Co-59 (molar mass 58.933 g/mol) are irradiated in a thermal neutron flux of 1.0 × 10<sup>13</sup> cm<sup>−2</sup> s<sup>−1</sup>. The (n,γ) cross-section is 37 b (1 b = 10<sup>−24</sup> cm<sup>2</sup>) and the Co-60 half-life is 5.27 y. Ignore burn-up and flux depression. (a) What is the saturation activity? (b) What activity is present after one year of irradiation, and what percentage of saturation is that? (c) How long must the irradiation last to reach half of saturation?",
   "steps": [
    "Number of target atoms: N = 10.0 × 6.022 × 10<sup>23</sup>/58.933 = 1.022 × 10<sup>23</sup>.",
    "Production rate: R = Φ σ N = 1.0 × 10<sup>13</sup> × 37 × 10<sup>−24</sup> × 1.022 × 10<sup>23</sup> = 3.78 × 10<sup>13</sup> s<sup>−1</sup>.",
@@ -381,7 +381,7 @@
   "t": "quantities",
   "kind": "wp",
   "marks": 6,
-  "q": "A kilovoltage unit has a measured free-in-air air kerma rate of 0.80 Gy/min at a source-to-surface distance of 50 cm. A lesion is treated at a surface distance of 30 cm. At that distance the backscatter factor is 1.30 and the ratio of mass energy absorption coefficients, water to air, is 1.08 for this beam. Neglect the attenuation in air. How long must the beam be on to deliver 3.00 Gy to the surface of the water?",
+  "q": "A kilovoltage unit has a measured free-in-air air kerma rate of 0.80 Gy/min at a source-to-surface distance of 50 cm. A lesion is treated at a surface distance of 30 cm. At that distance the backscatter factor is 1.30 and the ratio of mass energy absorption coefficients, water to air, is 1.08 for this beam. Neglect the attenuation in air. How long must the beam be on to deliver 3.00 Gy to the surface of the water, and what is the dose rate there?",
   "steps": [
    "Inverse square law: free-in-air air kerma rate at 30 cm = 0.80 × (50/30)<sup>2</sup> = 0.80 × 2.778 = 2.222 Gy/min.",
    "Surface dose rate in water: D<sub>w</sub> = K<sub>air</sub> × B × (μ<sub>en</sub>/ρ)<sub>w,air</sub> = 2.222 × 1.30 × 1.08 = 3.120 Gy/min.",
@@ -632,7 +632,7 @@
   "t": "photon",
   "kind": "wp",
   "marks": 7,
-  "q": "A ray in a narrow beam passes through 10.0 cm of soft tissue (μ/ρ values assumed equal to those of water). A second ray passes through 8.0 cm of tissue and 2.0 cm of cortical bone of density 1.85 g cm<sup>−3</sup>. Use approximate mass attenuation coefficients: at 60 keV, tissue 0.206 and bone 0.315 cm<sup>2</sup> g<sup>−1</sup>; at 2 MeV (effective energy of a 6 MV beam), tissue 0.0494 and bone 0.0461 cm<sup>2</sup> g<sup>−1</sup>. Tissue density is 1.00 g cm<sup>−3</sup>. Find the ratio of the transmission of the second ray (with bone) to that of the first (tissue only) at each energy, and compare the contrast.",
+  "q": "A ray in a narrow beam passes through 10.0 cm of soft tissue (μ/ρ values assumed equal to those of water). A second ray passes through 8.0 cm of tissue and 2.0 cm of cortical bone of density 1.85 g cm<sup>−3</sup>. Use approximate mass attenuation coefficients: at 60 keV, tissue 0.206 and bone 0.315 cm<sup>2</sup> g<sup>−1</sup>; at 2 MeV (effective energy of a 6 MV beam), tissue 0.0494 and bone 0.0461 cm<sup>2</sup> g<sup>−1</sup>. Tissue density is 1.00 g cm<sup>−3</sup>. Find the ratio of the transmission of the second ray (with bone) to that of the first (tissue only) at each energy, and compare the contrast, taken as the percentage by which the second ray is weaker than the first.",
   "steps": [
    "At 60 keV: μ<sub>tissue</sub> = 0.206 cm<sup>−1</sup>; μ<sub>bone</sub> = 0.315 × 1.85 = 0.5828 cm<sup>−1</sup>.",
    "Replacing 2.0 cm of tissue by bone changes the exponent by 2.0 × (0.5828 − 0.206) = 0.7536.",
@@ -642,7 +642,7 @@
    "For reference, the tissue ray transmits exp(−2.06) = 12.7% at 60 keV and exp(−0.494) = 61.0% at 2 MeV."
   ],
   "ans": "Bone ray to tissue ray: 0.471 at 60 keV (53% contrast); 0.931 at 2 MeV (6.9% contrast)",
-  "num": [{ "label": "", "of": "transmission ratio, bone to tissue, 60 keV", "v": "0.471", "unit": "" }, { "label": "", "of": "transmission ratio, bone to tissue, 2 MeV", "v": "0.931", "unit": "" }],
+  "num": [{ "label": "", "of": "transmission ratio, bone to tissue, 60 keV", "v": "0.471", "unit": "" }, { "label": "", "of": "contrast, 60 keV", "v": "53", "unit": "%" }, { "label": "", "of": "transmission ratio, bone to tissue, 2 MeV", "v": "0.931", "unit": "" }, { "label": "", "of": "contrast, 2 MeV", "v": "6.9", "unit": "%" }],
   "x": "Using mass coefficients without multiplying by density wrongly puts bone and tissue on the same footing: at 2 MeV the bone mass coefficient is lower than that of tissue, and only the density makes bone attenuate more."
  },
  {
@@ -811,15 +811,15 @@
   "t": "charged",
   "kind": "wp",
   "marks": 7,
-  "q": "A proton beam must reach the distal edge of a target. The path passes through 2.0 cm of soft tissue (relative stopping power, RSP, 1.04), 3.0 cm of bone (RSP 1.65) and a further 4.0 cm of soft tissue (RSP 1.04) to the distal edge. The water range of a 100 MeV proton is 7.7 cm and range varies as E<sup>1.77</sup>. (a) What is the water-equivalent thickness (WET) to the distal edge? (b) What proton energy is needed? (c) What would be the WET and energy if the bone were replaced by 3.0 cm of soft tissue?",
+  "q": "A proton beam must reach the distal edge of a target. The path passes through 2.0 cm of soft tissue (relative stopping power, RSP, 1.04), 3.0 cm of bone (RSP 1.65) and a further 4.0 cm of soft tissue (RSP 1.04) to the distal edge. The water range of a 100 MeV proton is 7.7 cm and range varies as E<sup>1.77</sup>. (a) What is the water-equivalent thickness (WET) to the distal edge? (b) What proton energy is needed? (c) What would be the WET and energy if the bone were replaced by 3.0 cm of soft tissue, and how much lower is that energy?",
   "steps": [
    "(a) WET = Σ (thickness × RSP) = 2.0 × 1.04 + 3.0 × 1.65 + 4.0 × 1.04 = 2.08 + 4.95 + 4.16 = 11.19 cm.",
    "(b) R = 7.7 × (E/100)<sup>1.77</sup>, so E = 100 × (11.19/7.7)<sup>1/1.77</sup> = 100 × (1.4532)<sup>0.5650</sup> = 100 × 1.235 = 123.5 MeV.",
    "(c) With soft tissue only: WET = 2.08 + 3 × 1.04 + 4.16 = 2.08 + 3.12 + 4.16 = 9.36 cm.",
    "E = 100 × (9.36/7.7)<sup>0.5650</sup> = 100 × 1.1167 = 111.7 MeV.",
-   "The bone adds 3.0 × (1.65 − 1.04) = 1.83 cm of WET, which is 11.9 MeV more energy; a range error of this size shows why the conversion of CT numbers to RSP is critical."
+   "The bone adds 3.0 × (1.65 − 1.04) = 1.83 cm of WET, which is 11.9 MeV more energy (123.51 − 111.66 = 11.85 before rounding); a range error of this size shows why the conversion of CT numbers to RSP is critical."
   ],
-  "ans": "(a) 11.19 cm; (b) 123.5 MeV; (c) 9.36 cm, 111.7 MeV (11.9 MeV less)",
+  "ans": "(a) 11.19 cm; (b) 123.5 MeV; (c) 9.36 cm, 111.7 MeV (11.9 MeV less, from the unrounded energies)",
   "num": [{ "label": "(a)", "of": "WET to the distal edge, with bone", "v": "11.19", "unit": "cm" }, { "label": "(b)", "of": "proton energy needed, with bone", "v": "123.5", "unit": "MeV" }, { "label": "(c)", "of": "WET with bone replaced by tissue", "v": "9.36", "unit": "cm" }, { "label": "(c)", "of": "proton energy with bone replaced by tissue", "v": "111.7", "unit": "MeV" }, { "label": "(c)", "of": "energy difference between the two cases", "v": "11.9", "unit": "MeV" }],
   "x": "Using the physical thickness (9.0 cm) in place of the water-equivalent thickness would give 109 MeV, underestimating the energy by about 14 MeV, and place the distal edge short of the target."
  },
@@ -837,8 +837,8 @@
    "Number of collisions = 18.2/ξ: hydrogen 18.2 (about 18); carbon 18.2/0.158 = 115; oxygen 18.2/0.120 = 152.",
    "Carbon and oxygen need six to eight times as many collisions as hydrogen, which is why water, polyethylene and hydrogenous concrete are used in neutron shielding."
   ],
-  "ans": "(a) 1.00, 0.284, 0.221; (b) ξ = 1, 0.158, 0.120; (c) about 18, 115 and 152 collisions",
-  "num": [{ "label": "(a)", "of": "maximum energy fraction transferred, hydrogen", "v": "1.00", "unit": "" }, { "label": "(a)", "of": "maximum energy fraction transferred, carbon", "v": "0.284", "unit": "" }, { "label": "(a)", "of": "maximum energy fraction transferred, oxygen", "v": "0.221", "unit": "" }, { "label": "(b)", "of": "mean logarithmic energy loss ξ, hydrogen", "v": "1", "unit": "" }, { "label": "(b)", "of": "mean logarithmic energy loss ξ, carbon", "v": "0.158", "unit": "" }, { "label": "(b)", "of": "mean logarithmic energy loss ξ, oxygen", "v": "0.120", "unit": "" }, { "label": "(c)", "of": "number of collisions to thermal, hydrogen", "v": "18", "unit": "" }, { "label": "(c)", "of": "number of collisions to thermal, carbon", "v": "115", "unit": "" }, { "label": "(c)", "of": "number of collisions to thermal, oxygen", "v": "152", "unit": "collisions" }],
+  "ans": "(a) 1.00, 0.284, 0.221; (b) ξ = 0.158 (carbon), 0.120 (oxygen); (c) about 18, 115 and 152 collisions",
+  "num": [{ "label": "(a)", "of": "maximum energy fraction transferred, hydrogen", "v": "1.00", "unit": "" }, { "label": "(a)", "of": "maximum energy fraction transferred, carbon", "v": "0.284", "unit": "" }, { "label": "(a)", "of": "maximum energy fraction transferred, oxygen", "v": "0.221", "unit": "" }, { "label": "(b)", "of": "mean logarithmic energy loss ξ, carbon", "v": "0.158", "unit": "" }, { "label": "(b)", "of": "mean logarithmic energy loss ξ, oxygen", "v": "0.120", "unit": "" }, { "label": "(c)", "of": "number of collisions to thermal, hydrogen", "v": "18", "unit": "" }, { "label": "(c)", "of": "number of collisions to thermal, carbon", "v": "115", "unit": "" }, { "label": "(c)", "of": "number of collisions to thermal, oxygen", "v": "152", "unit": "" }],
   "x": "Using the maximum fractional transfer instead of ξ as the mean loss per collision overestimates the energy loss for heavy nuclei, because the average over scattering angle is only half the maximum (0.142 for carbon, 0.111 for oxygen)."
  },
  {

@@ -478,14 +478,14 @@
   "marks": 6,
   "q": "Compare the prompt and induced radiation hazards at a high-energy accelerator, and describe the controls for each.",
   "points": [
-   "Prompt radiation exists only while the beam is on: bremsstrahlung and neutrons (photoneutrons for electrons, nuclear reaction neutrons for protons) from beam loss and targets.",
+   "Prompt beam radiation exists only while the beam is on: bremsstrahlung and neutrons (photoneutrons for electrons, nuclear reaction neutrons for protons) from beam loss and targets. High-power RF cavities and klystrons can emit X-rays whenever the RF power is on, even without a beam.",
    "Controls for prompt radiation: thick concrete shielding designed from a source term, the inverse-square law and attenuation lengths, mazes, and hydrogenous or borated material for neutrons.",
    "A personnel protection system: search and secure, interlocked doors, a beam permit, area monitors and emergency-off switches.",
    "Induced radiation remains after the beam stops, from activation of components, water, air and soil (for example Na-24, Mn-56, Cu-64, Co-60, H-3, Be-7, Ar-41).",
    "Controls for induced activity: cooling time, a survey before work, remote handling, ALARA job planning, and control of activated items and contamination.",
    "Long-lived products such as Co-60 in steel set the dose rates in maintenance and decommissioning, and waste is segregated and measured against clearance levels."
   ],
-  "x": "Prompt radiation exists only while the beam is on. It is bremsstrahlung and neutrons from targets and beam losses: photoneutrons at electron machines, neutrons from nuclear reactions at proton machines. It is controlled by thick concrete, designed from a source term, the inverse-square law and attenuation lengths, by mazes, and by hydrogenous or borated material for neutrons. A personnel protection system keeps people out: search and secure, interlocked doors, a beam permit, area monitors and emergency-off switches. Induced radiation remains after the beam stops, because components, water, air and soil are activated, for example to Na-24, Mn-56, Co-60, H-3, Be-7 and Ar-41. It is controlled by cooling time, a survey before work, remote handling, ALARA planning, and control of activated items and contamination. The dominant nuclide changes with cooling time. Long-lived products such as Co-60 in steel set the dose rates in later maintenance and decommissioning, and waste is segregated and measured against clearance levels."
+  "x": "Prompt beam radiation exists only while the beam is on; high-power RF cavities and klystrons can also emit X-rays whenever the RF power is on, even without a beam. Prompt radiation is bremsstrahlung and neutrons from targets and beam losses: photoneutrons at electron machines, neutrons from nuclear reactions at proton machines. It is controlled by thick concrete, designed from a source term, the inverse-square law and attenuation lengths, by mazes, and by hydrogenous or borated material for neutrons. A personnel protection system keeps people out: search and secure, interlocked doors, a beam permit, area monitors and emergency-off switches. Induced radiation remains after the beam stops, because components, water, air and soil are activated, for example to Na-24, Mn-56, Co-60, H-3, Be-7 and Ar-41. It is controlled by cooling time, a survey before work, remote handling, ALARA planning, and control of activated items and contamination. The dominant nuclide changes with cooling time. Long-lived products such as Co-60 in steel set the dose rates in later maintenance and decommissioning, and waste is segregated and measured against clearance levels."
  },
  {
   "id": "hus-p01",
@@ -497,7 +497,7 @@
    "(a) Beam-on time = 0.25 h × 8 × 46 = 92 h per year.",
    "(b) Eye dose = 1.5 mGy/h × 92 h = 138 mGy, which is 138 mSv per year at 1 Sv per Gy.",
    "(c) To reach 20 mSv the transmission must be 20/138 = 0.145, a reduction factor of 138/20 = 6.9.",
-   "Leaded glasses or a ceiling screen (or both) with a combined protection factor of at least 7 are needed; this also keeps the annual dose well below the 50 mSv single-year provision.",
+   "A combined protection factor of at least 7 usually takes a ceiling screen and leaded glasses together, because glasses alone give only about 2 to 5 in practice (typical); such a factor also keeps the annual dose well below the 50 mSv single-year provision.",
    "(d) Trunk dose under the apron = 138 mSv × 0.04 = 5.5 mSv per year, well below 20 mSv.",
    "The apron protects the trunk but not the eyes, which is why the eyes need separate protection and a dosimeter near them."
   ],

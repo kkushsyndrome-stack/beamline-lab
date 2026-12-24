@@ -858,7 +858,7 @@
    "Fixed source-to-chamber distance of 100 cm, with a 20 cm × 20 cm field at the chamber"
   ],
   "a": 2,
-  "x": "TPR<sub>20,10</sub> is a tissue-phantom ratio: the chamber stays 100 cm from the source, with a field of 10 cm × 10 cm at the chamber, and the depth of water above it is changed from 10 cm to 20 cm. Because both readings are taken at one point, no inverse-square correction is needed, and at these depths electron contamination plays no part. A field of 20 cm × 20 cm would add phantom scatter and raise the ratio. With a fixed SSD of 100 cm the ratio of two percentage depth doses is obtained, PDD<sub>20,10</sub>. It is a different, smaller number, converted by TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595 for a 10 cm × 10 cm field."
+  "x": "TPR<sub>20,10</sub> is a tissue-phantom ratio: the chamber stays 100 cm from the source, with a field of 10 cm × 10 cm at the chamber, and the depth of water above it is changed from 10 cm to 20 cm. Because both readings are taken at one point, no inverse-square correction is needed, and at these depths electron contamination plays no part. A field of 20 cm × 20 cm would add phantom scatter and raise the ratio. With a fixed SSD of 100 cm the ratio of two percentage depth doses is obtained, PDD<sub>20,10</sub>. It is a different, smaller number, converted by TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595 for a 10 cm × 10 cm field of a beam with a flattening filter."
  },
  {
   "id": "xb-023",

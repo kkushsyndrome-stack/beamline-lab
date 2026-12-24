@@ -67,7 +67,7 @@
    "The difference between planned and actual leaf positions in delivery"
   ],
   "a": 1,
-  "x": "Rounded leaf ends let some dose through, so a gap acts wider than its nominal width. The dosimetric leaf gap is the offset, typically 1 to 2 mm, that makes the modelled dose of a narrow gap agree with measurement. Dose through the full height of closed leaves is the MLC transmission, a separate parameter. The space that prevents collisions is a mechanical setting. The difference between planned and actual positions is the leaf positional accuracy, tested with picket-fence patterns."
+  "x": "Rounded leaf ends let some dose through, so a gap acts wider than its nominal width. The dosimetric leaf gap is the offset, typically 1 to 2 mm at 6 MV with 5 mm central leaves and less with 2.5 mm leaves, that makes the modelled dose of a narrow gap agree with measurement. Dose through the full height of closed leaves is the MLC transmission, a separate parameter. The space that prevents collisions is a mechanical setting. The difference between planned and actual positions is the leaf positional accuracy, tested with picket-fence patterns."
  },
  {
   "id": "qaa-006",
@@ -333,7 +333,7 @@
    "−1000 ± 50 HU"
   ],
   "a": 2,
-  "x": "The Hounsfield scale is defined so that water is 0 HU, and the tolerance commonly used for a CT simulator, attributed to AAPM TG-66, is ±5 HU. A tolerance of ±50 HU is far too wide: it would allow a density error of about 5% in water-like tissue. The value −1000 HU belongs to air, so −1000 ± 5 HU and −1000 ± 50 HU name the wrong material, whatever tolerance is attached."
+  "x": "The Hounsfield scale is defined so that water is 0 HU, and AAPM TG-66 gives a daily tolerance of ±5 HU for a CT simulator. A tolerance of ±50 HU is far too wide: it would allow a density error of about 5% in water-like tissue. The value −1000 HU belongs to air, so −1000 ± 5 HU and −1000 ± 50 HU name the wrong material, whatever tolerance is attached."
  },
  {
   "id": "qaa-025",
@@ -550,10 +550,10 @@
    "Linearity of CT numbers with insert materials, and the CT-number-to-density calibration entered in the planning system for each kV",
    "Dose: CTDIvol for protocols compared with expected or reference values",
    "End-to-end test with a phantom through scanning, planning and delivery",
-   "Routine QA repeats a selection of these at set frequencies (for example lasers, water CT number and noise daily or weekly, table and tilt monthly, dose and resolution annually) against the baselines",
+   "Routine QA repeats a selection of these at set frequencies (for example gantry lasers and water CT number daily, noise daily or weekly, wall lasers and table movement monthly, tilt, dose and resolution annually) against the baselines",
    "Return-to-service tests after a tube, detector or software change: geometry, CT numbers, the calibration curve for each kV and transfer to the planning system"
   ],
-  "x": "Acceptance tests the scanner against its specification, commissioning adapts it to radiotherapy (couch top, lasers, protocols, calibration) and QA repeats a selection. Safety and mechanical tests come first: gantry, table, tilt and lasers. Marks at known positions then show that the image agrees with the room coordinates. Water must read 0 ± 5 HU; uniformity, noise, and spatial and low-contrast resolution are recorded as baselines. CTDI<sub>vol</sub> for each protocol is compared with the expected or reference value. Inserts of known density test the linearity of the CT numbers and give the density calibration entered in the planning system for each kV. A phantom taken through scanning, planning and delivery is the end-to-end test. Routine QA repeats these against the baselines, for example lasers, water CT number and noise daily or weekly, table and tilt monthly, and dose and resolution annually. After a tube, detector or software change, geometry, CT numbers, the calibration curve for each kV and the transfer to the planning system are tested again before use."
+  "x": "Acceptance tests the scanner against its specification, commissioning adapts it to radiotherapy (couch top, lasers, protocols, calibration) and QA repeats a selection. Safety and mechanical tests come first: gantry, table, tilt and lasers. Marks at known positions then show that the image agrees with the room coordinates. Water must read 0 ± 5 HU; uniformity, noise, and spatial and low-contrast resolution are recorded as baselines. CTDI<sub>vol</sub> for each protocol is compared with the expected or reference value. Inserts of known density test the linearity of the CT numbers and give the density calibration entered in the planning system for each kV. A phantom taken through scanning, planning and delivery is the end-to-end test. Routine QA repeats these against the baselines, for example gantry lasers and water CT number daily, noise daily or weekly, wall lasers and table movement monthly, and tilt, dose and resolution annually. After a tube, detector or software change, geometry, CT numbers, the calibration curve for each kV and the transfer to the planning system are tested again before use."
  },
  {
   "id": "qaa-w07",
@@ -610,7 +610,7 @@
   "t": "linacqa",
   "kind": "wp",
   "marks": 6,
-  "q": "A daily output check is made with an unsealed chamber whose baseline reading was corrected to 22.0 °C and 101.33 kPa. Today the raw reading, relative to baseline, is 0.985, at 25.1 °C and 100.9 kPa. Use k_TP = [(273.2 + T)/(273.2 + 22.0)] × [101.33/P]. Is the output within the 3% daily tolerance, and what does the uncorrected reading imply?",
+  "q": "A daily output check is made with an unsealed chamber whose baseline reading was corrected to 22.0 °C and 101.33 kPa. Today the raw reading, relative to baseline, is 0.985, at 25.1 °C and 100.9 kPa. Use k_TP = [(273.2 + T)/(273.2 + 22.0)] × [101.33/P]. Find k_TP, the corrected output relative to baseline and its deviation from baseline in per cent. Is the output within the 3% daily tolerance, and what does the uncorrected reading imply?",
   "steps": [
    "Temperature factor = (273.2 + 25.1)/(273.2 + 22.0) = 298.3/295.2 = 1.0105",
    "Pressure factor = 101.33/100.9 = 1.0043",
@@ -619,8 +619,8 @@
    "The output is 0.04% below baseline, within the 3% tolerance",
    "The uncorrected reading appears 1.5% low; the apparent change is the air density, not the machine"
   ],
-  "ans": "Corrected output is 0.9996 of baseline (−0.04%), so it passes; k_TP = 1.0148",
-  "num": [{ "label": "", "of": "corrected output relative to baseline", "v": "0.9996", "unit": "" }, { "label": "", "of": "deviation of corrected output from baseline", "v": "-0.04", "unit": "%", "tol": 0.04, "tolWhy": "The deviation is the small remainder of a ratio close to 1: with k_TP rounded to 1.015 it is −0.02%, with the pressure factor rounded to 1.004 it is −0.07%." }, { "label": "", "of": "k_TP (temperature and pressure correction)", "v": "1.0148", "unit": "" }],
+  "ans": "k_TP = 1.0148; the corrected output is 0.9996 of baseline (−0.04%), so it passes",
+  "num": [{ "label": "", "of": "k_TP (temperature and pressure correction)", "v": "1.0148", "unit": "" }, { "label": "", "of": "corrected output relative to baseline", "v": "0.9996", "unit": "" }, { "label": "", "of": "deviation of corrected output from baseline", "v": "-0.04", "unit": "%", "tol": 0.04, "tolWhy": "The deviation is the small remainder of a ratio close to 1: with k_TP rounded to 1.015 it is −0.02%, with the pressure factor rounded to 1.004 it is −0.07%." }],
   "x": "Common mistake: applying the correction in the wrong direction (dividing by 1.0148 gives 0.9706, an apparent 2.9% drop that nearly reaches tolerance)."
  },
  {
