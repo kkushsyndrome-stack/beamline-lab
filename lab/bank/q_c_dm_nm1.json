@@ -11,7 +11,7 @@
    "Isomeric transition"
   ],
   "a": 2,
-  "x": "A positron must be created and an extra orbital electron shed, so the atomic mass difference must exceed 2m<sub>e</sub>c<sup>2</sup> = 1.022 MeV. Electron capture has no threshold and is the only route when the gap is smaller (it competes with β<sup>+</sup> above it). β<sup>−</sup> decay and isomeric transition need only a positive energy release."
+  "x": "A positron must be created and an extra orbital electron shed, so the atomic mass difference must exceed 2m<sub>e</sub>c<sup>2</sup> = 1.022 MeV. Electron capture has no such threshold (the energy need only exceed the binding energy of the captured electron) and is the only route when the gap is smaller (it competes with β<sup>+</sup> above it). β<sup>−</sup> decay and isomeric transition need only a positive energy release."
  },
  {
   "id": "dna-002",
@@ -372,10 +372,10 @@
    "The rate of trues left when scatter and randoms are subtracted",
    "The highest coincidence rate before the detectors saturate",
    "The rate of false counts due to noise in the electronics",
-   "The rate of trues alone that would give the same image noise"
+   "The rate of trues alone giving the same signal-to-noise ratio"
   ],
   "a": 3,
-  "x": "This is the noise-equivalent count rate, NEC, with <i>k</i> = 1 or 2 depending on how the randoms are estimated. It is the rate of true coincidences that would give the same image noise if there were no scatter and no randoms. For T = 300, S = 100 and R = 150 kcps with <i>k</i> = 2 it is 129 kcps. The trues left after subtraction are still 300 kcps: subtraction removes the bias, not the noise of the unwanted counts. The highest rate before saturation is a dead-time limit, and noise pulses of the electronics lie below the energy window."
+  "x": "This is the noise-equivalent count rate, NEC, with <i>k</i> = 1 or 2 depending on how the randoms are estimated. It is the rate of true coincidences that would give the same signal-to-noise ratio if there were no scatter and no randoms. For T = 300, S = 100 and R = 150 kcps with <i>k</i> = 2 it is 129 kcps. The trues left after subtraction are still 300 kcps: subtraction removes the bias, not the noise of the unwanted counts. The highest rate before saturation is a dead-time limit, and noise pulses of the electronics lie below the energy window."
  },
  {
   "id": "dna-028",
@@ -526,8 +526,8 @@
    "Breakthrough at elution: 0.90 MBq = 900 kBq in 11 760 MBq of Tc-99m, a ratio of 900/11 760 = 0.0765 kBq per MBq.",
    "At 11:00 the Mo-99 has decayed by 2<sup>−3/66.0</sup> = 0.969 and the Tc-99m by 0.7071, so the ratio rises to 0.0765 × 0.969/0.7071 = 0.105 kBq per MBq, which is still below the limit of 0.15 kBq per MBq."
   ],
-  "ans": "(a) 13.8 GBq; (b) 11.8 GBq; (c) 8.3 GBq; (d) 0.077 kBq per MBq at elution and 0.105 at 11:00, so within the limit.",
-  "num": [{"label": "(a)", "of": "Tc-99m on the column on Tuesday", "v": "13.8", "unit": "GBq"}, {"label": "(b)", "of": "Tc-99m collected in the elution", "v": "11.8", "unit": "GBq"}, {"label": "(c)", "of": "Tc-99m remaining at 11:00", "v": "8.3", "unit": "GBq"}, {"label": "(d)", "of": "Mo-99 breakthrough at elution", "v": "0.077", "unit": "kBq per MBq"}, {"label": "(d)", "of": "Mo-99 breakthrough at 11:00, kBq per MBq", "v": "0.105", "unit": ""}],
+  "ans": "(a) 13.8 GBq; (b) 11.8 GBq; (c) 8.3 GBq; (d) 0.077 kBq per MBq at elution and 0.105 kBq per MBq at 11:00, so within the limit.",
+  "num": [{"label": "(a)", "of": "Tc-99m on the column on Tuesday", "v": "13.8", "unit": "GBq"}, {"label": "(b)", "of": "Tc-99m collected in the elution", "v": "11.8", "unit": "GBq"}, {"label": "(c)", "of": "Tc-99m remaining at 11:00", "v": "8.3", "unit": "GBq"}, {"label": "(d)", "of": "Mo-99 breakthrough at elution", "v": "0.077", "unit": "kBq per MBq"}, {"label": "(d)", "of": "Mo-99 breakthrough at 11:00", "v": "0.105", "unit": "kBq per MBq"}],
   "x": "A frequent error is to forget the branching fraction or to subtract the activities as if the daughter did not decay. The breakthrough ratio increases with time because Mo-99 decays more slowly than Tc-99m, so the limit applies at the time of administration."
  },
  {
@@ -544,8 +544,8 @@
    "The 6 h and 12 h readings are within ±5%; the 24 h reading is outside, so the instrument fails at low activity.",
    "Causes to investigate: a long-lived impurity (such as Mo-99 from a generator eluate) that decays more slowly than Tc-99m and raises the late readings, or background or electrometer offset not subtracted, which matters most at low activity."
   ],
-  "ans": "Expected values 500, 250 and 62.5 MBq; deviations +1.0%, −0.4% and +5.6%. The 24 h point fails (limit ±5%); check the radionuclidic purity of the source, and the background and offset.",
-  "num": [{"label": "", "of": "expected activity after 6 h, MBq", "v": "500", "unit": ""}, {"label": "", "of": "expected activity after 12 h, MBq", "v": "250", "unit": ""}, {"label": "", "of": "expected activity after 24 h", "v": "62.5", "unit": "MBq"}, {"label": "", "of": "deviation of the 6 h reading", "v": "+1.0", "unit": "%"}, {"label": "", "of": "deviation of the 12 h reading", "v": "−0.4", "unit": "%"}, {"label": "", "of": "deviation of the 24 h reading", "v": "+5.6", "unit": "%"}],
+  "ans": "Expected values 500 MBq, 250 MBq and 62.5 MBq; deviations +1.0%, −0.4% and +5.6%. The 24 h point fails (limit ±5%); check the radionuclidic purity of the source, and the background and offset.",
+  "num": [{"label": "", "of": "expected activity after 6 h", "v": "500", "unit": "MBq"}, {"label": "", "of": "expected activity after 12 h", "v": "250", "unit": "MBq"}, {"label": "", "of": "expected activity after 24 h", "v": "62.5", "unit": "MBq"}, {"label": "", "of": "deviation of the 6 h reading", "v": "+1.0", "unit": "%"}, {"label": "", "of": "deviation of the 12 h reading", "v": "−0.4", "unit": "%"}, {"label": "", "of": "deviation of the 24 h reading", "v": "+5.6", "unit": "%"}],
   "x": "The test source should be of high purity and the readings background-corrected; a failure at the low end is not a reason to change the calibration factor."
  },
  {
@@ -631,8 +631,8 @@
    "(d) The error in the line integral is (0.0996 − 0.02395) × 3 = 0.227.",
    "The applied factor is e<sup>−0.227</sup> = 0.797 times the correct one, so the correction is about 20% too low and the region looks cold."
   ],
-  "ans": "(a) 0.0996 and 0.02395 cm<sup>−1</sup>; (b) ACF 9.78 (10.2% survive); (c) 21.4; (d) the correction is 0.80 times the correct value (about 20% too low).",
-  "num": [{"label":"(a)","of":"attenuation coefficient μ, soft tissue, per cm","v":"0.0996","unit":""},{"label":"(a)","of":"attenuation coefficient μ, lung","v":"0.02395","unit":"cm<sup>−1</sup>"},{"label":"(b)","of":"attenuation correction factor","v":"9.78","unit":""},{"label":"(b)","of":"fraction of coincidences that survive","v":"10.2","unit":"%"},{"label":"(c)","of":"correction factor if all were water","v":"21.4","unit":""},{"label":"(d)","of":"applied correction relative to the correct one","v":"0.80","unit":"times"}],
+  "ans": "(a) 0.0996 cm<sup>−1</sup> and 0.02395 cm<sup>−1</sup>; (b) ACF 9.78 (10.2% survive); (c) 21.4; (d) the correction is 0.80 times the correct value (about 20% too low).",
+  "num": [{"label":"(a)","of":"attenuation coefficient μ, soft tissue","v":"0.0996","unit":"cm<sup>−1</sup>"},{"label":"(a)","of":"attenuation coefficient μ, lung","v":"0.02395","unit":"cm<sup>−1</sup>"},{"label":"(b)","of":"attenuation correction factor","v":"9.78","unit":""},{"label":"(b)","of":"fraction of coincidences that survive","v":"10.2","unit":"%"},{"label":"(c)","of":"correction factor if all were water","v":"21.4","unit":""},{"label":"(d)","of":"applied correction relative to the correct one","v":"0.80","unit":"times"}],
   "x": "In PET the total path matters, so the position of the lung region along the line does not change the factor. Errors in the map pass directly into the image."
  },
  {

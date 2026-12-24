@@ -567,7 +567,7 @@
   "t": "positioning",
   "kind": "wp",
   "marks": 6,
-  "q": "The transmission of a carbon-fibre couch top is measured with a chamber in a phantom above the couch: 1.2093 nC with the beam passing through the couch, 1.2493 nC with the couch removed (same MU, same gantry angle). A prostate VMAT arc delivers MU uniformly over 360° of gantry rotation, and the beam passes through the couch for 120° of the arc. The prescription is 78 Gy. If the planning system does not model the couch, what dose is actually delivered at the isocentre, and by what factor would the MU have to rise to correct it? Assume the same transmission at all angles through the couch and, apart from the couch, the same dose per MU at the isocentre from every gantry angle.",
+  "q": "The transmission of a carbon-fibre couch top is measured with a chamber in a phantom above the couch: 1.2093 nC with the beam passing through the couch, 1.2493 nC with the couch removed (same MU, same gantry angle). A prostate VMAT arc delivers MU uniformly over 360° of gantry rotation, and the beam passes through the couch for 120° of the arc. The prescription is 78 Gy. If the planning system does not model the couch, what dose is actually delivered at the isocentre, and by what percentage would the MU have to rise to correct it? Assume the same transmission at all angles through the couch and, apart from the couch, the same dose per MU at the isocentre from every gantry angle.",
   "steps": [
    "Transmission T = 1.2093/1.2493 = 0.9680 (a 3.2% loss).",
    "Fraction of the MU delivered through the couch = 120/360 = 0.333.",
@@ -611,7 +611,7 @@
    "Seven scans: 7 × 1.583 = 11.1 cGy = 0.111 Gy, that is 0.17% of 66 Gy."
   ],
   "ans": "(a) 1.58 cGy; (b) about 52 cGy (0.79% of 66 Gy); (c) 11.1 cGy (0.17%)",
-  "num": [{"label": "(a)", "of": "weighted dose index CTDIw", "v": "1.58", "unit": "cGy"}, {"label": "(b)", "of": "cumulative imaging dose, daily CBCT", "v": "52", "unit": "cGy"}, {"label": "(c)", "of": "cumulative imaging dose, 7 scans", "v": "11.1", "unit": "cGy"}],
+  "num": [{"label": "(a)", "of": "weighted dose index CTDIw", "v": "1.58", "unit": "cGy"}, {"label": "(b)", "of": "cumulative imaging dose, daily CBCT", "v": "52", "unit": "cGy"}, {"label": "(b)", "of": "daily CBCT dose as percentage of prescription", "v": "0.79", "unit": "%"}, {"label": "(c)", "of": "cumulative imaging dose, 7 scans", "v": "11.1", "unit": "cGy"}, {"label": "(c)", "of": "7-scan dose as percentage of prescription", "v": "0.17", "unit": "%"}],
   "x": "The central value is weighted by 1/3 and the periphery by 2/3, because the periphery of the phantom cross-section represents more of its area than the centre does. Averaging the five readings with equal weight gives a wrong value. CTDI<sub>w</sub> in a phantom is an index of dose in the scan volume, not an organ dose: doses to organs outside the scan volume are lower, and bone doses at kV are higher than in soft tissue."
  },
  {
@@ -628,8 +628,8 @@
    "Length of the total displacement = 4.84 mm, less than the arithmetic sum of the two terms (7.3 mm) because they act in different directions.",
    "4.8 mm is greater than 3 mm, so the tolerance is not met by translation alone: correct the rotation (a six-degree-of-freedom couch), reposition the patient, or accept the error with a margin that covers it. With the other sign or order conventions the exact result lies between 4.8 and 6.1 mm, so the conclusion does not change."
   ],
-  "ans": "Translation 2.29 mm; rotation-induced residual of the node about 4.8 mm for the stated convention (yaw 5.0 mm, roll 2.2 mm); the 3 mm tolerance is not met",
-  "num": [{"label": "", "of": "length of the translation vector", "v": "2.29", "unit": "mm"}, {"label": "", "of": "total node displacement, exact combined rotation", "v": "4.8", "unit": "mm"}],
+  "ans": "Translation 2.29 mm; displacement of the node 5.0 mm from yaw alone and 2.2 mm from roll alone; total about 4.8 mm for the stated convention; the 3 mm tolerance is not met",
+  "num": [{"label": "", "of": "length of the translation vector", "v": "2.29", "unit": "mm"}, {"label": "", "of": "node displacement from yaw alone", "v": "5.0", "unit": "mm"}, {"label": "", "of": "node displacement from roll alone", "v": "2.2", "unit": "mm"}, {"label": "", "of": "total node displacement, exact combined rotation", "v": "4.8", "unit": "mm"}],
   "x": "Rotation errors are small at the registration point but grow with distance from it; a cranial registration applied to a distant node, or the reverse, can give a large error even when the shifts look small."
  },
  {
@@ -637,7 +637,7 @@
   "t": "motion",
   "kind": "wp",
   "marks": 8,
-  "q": "Craniocaudal setup errors (mm) from daily imaging of six patients, five fractions each:<br>A: 1.0, 2.5, 0.5, 3.0, 1.5<br>B: -2.0, -0.5, -3.5, -1.0, -2.5<br>C: 0.5, -1.5, 1.0, -0.5, 2.0<br>D: 3.5, 1.5, 2.5, 4.0, 2.0<br>E: -1.0, 0.5, -2.0, 1.5, -0.5<br>F: 0.0, 1.0, -1.0, 2.0, -2.0<br>Calculate (a) the mean of each patient, (b) the population mean M, (c) the systematic error Σ as the standard deviation of the patient means, (d) the random error σ as the root mean square of the patients' standard deviations (use n − 1 in each standard deviation; ignore the small-sample correction), and (e) the margin M<sub>CTV-PTV</sub> = 2.5Σ + 0.7σ.",
+  "q": "Craniocaudal setup errors (mm) from daily imaging of six patients, five fractions each:<br>A: 1.0, 2.5, 0.5, 3.0, 1.5<br>B: -2.0, -0.5, -3.5, -1.0, -2.5<br>C: 0.5, -1.5, 1.0, -0.5, 2.0<br>D: 3.5, 1.5, 2.5, 4.0, 2.0<br>E: -1.0, 0.5, -2.0, 1.5, -0.5<br>F: 0.0, 1.0, -1.0, 2.0, -2.0<br>Find the mean of each patient, then calculate (a) the population mean M, (b) the systematic error Σ as the standard deviation of the patient means, (c) the random error σ as the root mean square of the patients' standard deviations (use n − 1 in each standard deviation; ignore the small-sample correction), and (d) the margin M<sub>CTV-PTV</sub> = 2.5Σ + 0.7σ.",
   "steps": [
    "Patient means: A 1.70, B -1.90, C 0.30, D 2.70, E -0.30, F 0.00 mm.",
    "Population mean M = 0.417 mm (a bias common to all patients, not part of Σ). It is corrected when it is clearly larger than its uncertainty, about Σ/√6 = 0.66 mm with the Σ of step 3, so 0.42 mm does not prove a bias.",
@@ -646,8 +646,8 @@
    "σ = √(mean of the squared standard deviations) = 1.273 mm.",
    "Margin = 2.5 × 1.608 + 0.7 × 1.273 = 4.02 + 0.89 = 4.91 mm."
   ],
-  "ans": "Σ = 1.61 mm, σ = 1.27 mm, margin about 4.9 mm (population mean 0.42 mm)",
-  "num": [{"label": "", "of": "systematic error Σ", "v": "1.61", "unit": "mm"}, {"label": "", "of": "random error σ", "v": "1.27", "unit": "mm"}, {"label": "", "of": "CTV-to-PTV margin", "v": "4.9", "unit": "mm"}],
+  "ans": "Population mean M = 0.42 mm, Σ = 1.61 mm, σ = 1.27 mm, margin about 4.9 mm",
+  "num": [{"label": "", "of": "population mean M", "v": "0.42", "unit": "mm"}, {"label": "", "of": "systematic error Σ", "v": "1.61", "unit": "mm"}, {"label": "", "of": "random error σ", "v": "1.27", "unit": "mm"}, {"label": "", "of": "CTV-to-PTV margin", "v": "4.9", "unit": "mm"}],
   "x": "Common mistakes: using the standard deviation of all 30 values as Σ (that mixes the two components), averaging the standard deviations instead of their squares, and including the population mean in the margin."
  },
  {
@@ -682,8 +682,8 @@
    "Cycles needed = 80/1.133 = 70.6; time = 70.6 × 4.0 s = 282 s = 4.7 min, about 3.5 times the ungated beam-on time.",
    "Residual motion in the window is 4 mm peak to peak instead of 16 mm, so the internal margin in this direction falls from about 8 mm to about 2 mm on each side of the middle of the motion (half the range, as for an ITV), provided that the surrogate-to-target relation holds; the saving is paid for in treatment time."
   ],
-  "ans": "Duty cycle 33.3%; beam-on 80 s; gated treatment time about 282 s (4.7 min); residual motion 4 mm",
-  "num": [{"label": "", "of": "duty cycle before the delay", "v": "33.3", "unit": "%"}, {"label": "", "of": "beam-on time", "v": "80", "unit": "s"}, {"label": "", "of": "total treatment time with gating", "v": "282", "unit": "s"}],
+  "ans": "Duty cycle 33.3%; beam-on 80 s; gated treatment time about 282 s (4.7 min); residual motion 4.0 mm peak to peak",
+  "num": [{"label": "", "of": "duty cycle before the delay", "v": "33.3", "unit": "%"}, {"label": "", "of": "beam-on time", "v": "80", "unit": "s"}, {"label": "", "of": "total treatment time with gating", "v": "282", "unit": "s"}, {"label": "", "of": "residual motion in the window, peak to peak", "v": "4.0", "unit": "mm"}],
   "x": "Using the ratio of window to amplitude (25%) as the duty cycle underestimates it, because a sinusoid dwells near its extremes. System delay, which is lost beam-on time, is often forgotten."
  },
  {
@@ -701,7 +701,7 @@
    "The true union of a sphere moved along a path is a sphere swept along the path (a capsule), not an ellipsoid, and the path is not a straight line (hysteresis); the ellipsoid is only a first estimate and the ITV should be contoured from the images."
   ],
   "ans": "GTV 4.19 cm³; ITV about 9.83 cm³ (2.35 × GTV); gated ITV about 5.49 cm³ (1.31 × GTV)",
-  "num": [{"label": "", "of": "GTV volume", "v": "4.19", "unit": "cm³"}, {"label": "", "of": "ITV volume without gating", "v": "9.83", "unit": "cm³"}, {"label": "", "of": "ITV volume with gating", "v": "5.49", "unit": "cm³"}],
+  "num": [{"label": "", "of": "GTV volume", "v": "4.19", "unit": "cm³"}, {"label": "", "of": "ITV volume without gating", "v": "9.83", "unit": "cm³"}, {"label": "", "of": "ratio of ITV to GTV volume, without gating", "v": "2.35", "unit": ""}, {"label": "", "of": "ITV volume with gating", "v": "5.49", "unit": "cm³"}],
   "x": "The ranges are peak-to-peak, so only half goes on each side of the GTV; adding the whole range to the radius double-counts the motion."
  }
 ]

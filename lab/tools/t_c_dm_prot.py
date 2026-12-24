@@ -3,7 +3,7 @@ Run: py -3 tools/t_c_dm_prot.py   It prints every number used in the lessons and
 It does not write the question bank.
 Archer model (NCRP 147, Appendix A, Eq. A.2): B(x) = [(1 + b/a) exp(a g x) - b/a]^(-1/g), x in mm.
 x(B) = 1/(a g) ln[(B^-g + b/a) / (1 + b/a)].   Parameters for lead, workload distribution 'Rad Room (chest bucky)',
-primary beam, as read in Table B.1 of the report: a = 2.264, b = 12.67, g = 0.5600 per mm.
+primary beam, as read in Table B.1 of the report: a = 2.264 per mm, b = 13.08 per mm, g = 0.5600.
 """
 import math
 
@@ -16,7 +16,7 @@ def archer_B(x, a, b, g):
 def close(x, y, tol):
     assert abs(x - y) <= tol, (x, y)
 
-PB_CHEST = (2.264, 12.67, 0.5600)
+PB_CHEST = (2.264, 13.08, 0.5600)
 CONC_CHEST = (3.552e-2, 1.177e-1, 6.007e-1)
 
 out = {}

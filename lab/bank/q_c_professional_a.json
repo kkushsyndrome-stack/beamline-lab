@@ -217,7 +217,7 @@
    "Limitations: the product treats the three scales as equal and multiplicative although the scores are ordinal, so different combinations give the same RPN (a severity of 10 with low occurrence can equal a trivial event that is frequent); the scores are subjective estimates; and the RPN is not a probability or a dose consequence. A failure mode with very high severity needs attention whatever its RPN."
   ],
   "ans": "(a) RPN 162 (mode 1), 128 (mode 2) and 150 (mode 3), so failure mode 1 ranks first, failure mode 3 second and failure mode 2 third. (b) New RPN of failure mode 1: 54, a 66.7% reduction. (c) The RPN is an ordinal ranking tool, not a probability, and it hides severity.",
-  "num": [{ "label": "(a)", "of": "RPN, wrong CT series", "v": "162", "unit": "(mode 1)" }, { "label": "(a)", "of": "RPN, prescription transcribed incorrectly", "v": "128", "unit": "(mode 2)" }, { "label": "(a)", "of": "RPN, couch shift in wrong direction", "v": "150", "unit": "(mode 3)" }, { "label": "(b)", "of": "new RPN, wrong CT series", "v": "54", "unit": "" }, { "label": "(b)", "of": "percentage reduction in RPN", "v": "66.7", "unit": "%" }],
+  "num": [{ "label": "(a)", "of": "RPN, wrong CT series", "v": "162", "unit": "" }, { "label": "(a)", "of": "RPN, prescription transcribed incorrectly", "v": "128", "unit": "" }, { "label": "(a)", "of": "RPN, couch shift in wrong direction", "v": "150", "unit": "" }, { "label": "(b)", "of": "new RPN, wrong CT series", "v": "54", "unit": "" }, { "label": "(b)", "of": "percentage reduction in RPN", "v": "66.7", "unit": "%" }],
   "x": "Common mistakes: adding the three scores; treating a lower RPN as a lower probability; failing to re-rank the three failure modes after the change."
  },
  {
@@ -376,7 +376,7 @@
    "The cochlea"
   ],
   "a": 0,
-  "x": "The optic nerves join at the optic chiasm immediately above the pituitary gland. A tumour that grows upwards presses on it, which causes loss of visual field, and the dose to the chiasm often limits the treatment. The brainstem lies behind the sella, so growth backwards would be needed to reach it. The temporal lobes lie to each side, beyond the cavernous sinuses. The cochleas lie further back and to the side, in the temporal bones."
+  "x": "The optic nerves join at the optic chiasm above the pituitary gland. A tumour that grows upwards presses on it, which causes loss of visual field, and the dose to the chiasm often limits the treatment. The brainstem lies behind the sella, so growth backwards would be needed to reach it. The temporal lobes lie to each side, beyond the cavernous sinuses. The cochleas lie further back and to the side, in the temporal bones."
  },
  {
   "id": "pfa-022",

@@ -509,7 +509,7 @@
   "t": "nmquant",
   "kind": "wp",
   "marks": 8,
-  "q": "A 78 kg patient has an FDG PET/CT. The syringe is assayed at 320 MBq at 08:50 and the injection is given at 09:00. The residual in the syringe is assayed at 14 MBq at 09:05. The scan starts at 10:00 and the reconstructed lesion mean concentration, decay-corrected to the scan start, is 12.4 kBq/mL. The half-life of F-18 is 1.8289 h (109.73 min). Calculate (a) the net activity injected, referenced to 09:00, (b) the activity at 10:00, (c) the SUV, and (d) the SUV found if the assay value of 320 MBq were used with no corrections.",
+  "q": "A 78 kg patient has an FDG PET/CT. The syringe is assayed at 320 MBq at 08:50 and the injection is given at 09:00. The residual in the syringe is assayed at 14 MBq at 09:05. The scan starts at 10:00 and the reconstructed lesion mean concentration, decay-corrected to the scan start, is 12.4 kBq/mL. The half-life of F-18 is 1.8289 h (109.73 min). Calculate (a) the net activity injected, referenced to 09:00, (b) the activity at 10:00, (c) the SUV, and (d) the SUV found if the assay value of 320 MBq were used with no corrections, and by what percentage it is too low.",
   "steps": [
    "Decay constant: λ = ln 2/109.73 min = 0.006317 min<sup>−1</sup>.",
    "Syringe activity at the time of injection (decay forward 10 min from the assay at 08:50 to 09:00): 320 × e<sup>−0.006317 × 10</sup> = 300.4 MBq.",
@@ -520,7 +520,7 @@
    "(d) With 320 MBq and no corrections: 12.4 × 10<sup>3</sup> × 78 000 / 320 × 10<sup>6</sup> = 3.02, an underestimate of 39%."
   ],
   "ans": "(a) 286.0 MBq at 09:00; (b) 195.8 MBq at 10:00; (c) SUV = 4.9; (d) 3.0, which is 39% too low",
-  "num": [{"label":"(a)","of":"net activity injected, at 09:00","v":"286.0","unit":"MBq"},{"label":"(b)","of":"activity at 10:00","v":"195.8","unit":"MBq"},{"label":"(c)","of":"SUV with the corrected activity","v":"4.9","unit":""},{"label":"(d)","of":"SUV with the uncorrected assay value","v":"3.0","unit":""},{"label":"(d)","of":"size of the uncorrected SUV's percentage error","v":"39","unit":"%"}],
+  "num": [{"label":"(a)","of":"net activity injected, at 09:00","v":"286.0","unit":"MBq"},{"label":"(b)","of":"activity at 10:00","v":"195.8","unit":"MBq"},{"label":"(c)","of":"SUV with the corrected activity","v":"4.9","unit":""},{"label":"(d)","of":"SUV with the uncorrected assay value","v":"3.0","unit":""},{"label":"(d)","of":"percentage by which the uncorrected SUV is too low","v":"39","unit":"%"}],
   "x": "Common mistakes: subtracting the residual without decaying it to the injection time, using the assay activity as the injected activity, and forgetting to decay the injected activity to the scan reference time. If only the decay from 09:00 to 10:00 were left out (286.0 MBq used) the SUV would be 3.38."
  },
  {
@@ -596,8 +596,8 @@
    "(d) 23/5.61 = 4.1, so four cycles, with a cumulative dose of 4 × 5.61 = 22.4 Gy.",
    "Comment: the effective half-life of 77.5 h is shorter than the physical half-life of about 160 h because of biological removal (a biological half-life of about 150 h)."
   ],
-  "ans": "T<sub>eff</sub> = 77.5 h; Ã = 2.05 × 10<sup>4</sup> MBq h; S = 0.274 mGy/(MBq h); D = 5.6 Gy per cycle; four cycles (22.4 Gy)",
-  "num": [{"label": "", "of": "effective half-life in the kidneys", "v": "77.5", "unit": "h"}, {"label": "", "of": "time-integrated activity in the kidneys", "v": "2.05 × 10<sup>4</sup>", "unit": "MBq h"}, {"label": "", "of": "S value for the kidneys", "v": "0.274", "unit": "mGy/(MBq h)"}, {"label": "", "of": "kidney dose per cycle", "v": "5.6", "unit": "Gy"}],
+  "ans": "T<sub>eff</sub> = 77.5 h; Ã = 2.05 × 10<sup>4</sup> MBq h; S = 0.274 mGy/(MBq h); D = 5.6 Gy per cycle; 4 cycles (22.4 Gy)",
+  "num": [{"label": "", "of": "effective half-life in the kidneys", "v": "77.5", "unit": "h"}, {"label": "", "of": "time-integrated activity in the kidneys", "v": "2.05 × 10<sup>4</sup>", "unit": "MBq h"}, {"label": "", "of": "S value for the kidneys", "v": "0.274", "unit": "mGy/(MBq h)"}, {"label": "", "of": "kidney dose per cycle", "v": "5.6", "unit": "Gy"}, {"label": "", "of": "whole cycles allowed within 23 Gy", "v": "4", "unit": "cycles", "tol": 0.2, "tolWhy": "4.1, the value before rounding down, is accepted; 3 or 5 cycles are not"}],
   "x": "The result assumes instant uptake and ignores the dose from gamma photons and cross-dose from other organs, which are small for a beta-dominated kidney dose. The limit of 23 Gy is a commonly used constraint taken from external beam experience; radiobiological modelling (biologically effective dose) is often preferred because of the low dose rate."
  },
  {

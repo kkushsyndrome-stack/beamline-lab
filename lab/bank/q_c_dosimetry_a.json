@@ -176,7 +176,7 @@
    "All three methods give 1.0050 to four decimals, i.e. a loss of about 0.5% at 300 V. A straight line in 1/V² confirms that general recombination dominates; initial recombination would add a component that is linear in 1/V. A Farmer-type chamber, with its much smaller gap, has far less general recombination in cobalt-60; its total correction is typically of the order of 0.1%."
   ],
   "ans": "P_ion(300 V) = 1.0050 (300/150 V), 1.0050 (300/100 V), 1.0050 (extrapolation); M_sat = 20.00 nC",
-  "num": [{ "label": "", "of": "recombination correction, 300/150 V pair", "v": "1.0050", "unit": "" }, { "label": "", "of": "saturation reading", "v": "20.00", "unit": "nC" }]
+  "num": [{ "label": "(a)", "of": "recombination correction, 300/150 V pair", "v": "1.0050", "unit": "" }, { "label": "(b)", "of": "recombination correction, 300/100 V pair", "v": "1.0050", "unit": "" }, { "label": "(c)", "of": "recombination correction at 300 V, line fit", "v": "1.0050", "unit": "" }, { "label": "(c)", "of": "saturation reading", "v": "20.00", "unit": "nC" }]
  },
  {
   "id": "dsa-p03",
@@ -395,7 +395,7 @@
    "Reproducibility and handling: OSLD readers are fast and give a repeatability of about 1 to 2% (typical); TLD needs more careful annealing, element correction factors and reader maintenance, with a typical reproducibility of 2 to 3%.",
    "Limitations: both fade (OSLD mainly in the first minutes) and both become supralinear above about 1 Gy to a few gray (typical); OSLD sensitivity falls with accumulated dose and must be tracked, and both are calibrated against a known dose with the same batch and reader."
   ],
-  "x": "TLD and OSLD both store the dose in crystal traps. TLD is read by heating, once, with annealing before reuse; OSLD is read by light, can be re-read and is reset by light. LiF is nearly tissue-equivalent, Al2O3:C has a higher effective atomic number and over-responds at low energy. OSLD is faster and more repeatable; TLD needs more handling. Both fade, OSLD mainly in the first minutes, and both become supralinear above about 1 Gy to a few gray; the sensitivity of OSLD falls with accumulated dose and must be tracked. Both are calibrated against a known dose with the same batch and reader. Both are small and need no cable, so they suit in vivo measurements and mailed audits; an OSLD can be read again if a result is in doubt."
+  "x": "TLD and OSLD both store the dose in crystal traps. TLD is read by heating, once, with annealing before reuse; OSLD is read by light, can be re-read and is reset by light. LiF is nearly tissue-equivalent, so its energy dependence is modest, though it too needs a correction in kilovoltage beams; Al2O3:C has a higher effective atomic number and over-responds at low energy. OSLD is faster and more repeatable; TLD needs more handling. Both fade, OSLD mainly in the first minutes, and both become supralinear above about 1 Gy to a few gray; the sensitivity of OSLD falls with accumulated dose and must be tracked. Both are calibrated against a known dose with the same batch and reader. Both are small and need no cable, so they suit in vivo measurements and mailed audits; an OSLD can be read again if a result is in doubt."
  },
  {
   "id": "dsa-p05",
@@ -413,7 +413,7 @@
    "Region A is within 3% (0.1%); region B is within 3% (0.8%). Linear interpolation between sparse points slightly overestimates the dose on a concave curve, so a fitted function through more points is preferable."
   ],
   "ans": "D_A = 0.95 Gy (0.1% from the plan); D_B = 1.57 Gy (−0.8% from the plan)",
-  "num": [{ "label": "", "of": "measured dose in region A", "v": "0.95", "unit": "Gy" }, { "label": "", "of": "measured dose in region B", "v": "1.57", "unit": "Gy" }],
+  "num": [{ "label": "", "of": "measured dose in region A", "v": "0.95", "unit": "Gy" }, { "label": "", "of": "difference from the plan, region A", "v": "0.1", "unit": "%" }, { "label": "", "of": "measured dose in region B", "v": "1.57", "unit": "Gy" }, { "label": "", "of": "difference from the plan, region B, with its sign", "v": "−0.8", "unit": "%", "tol": 0.2, "tolWhy": "The dose rounded to 1.57 Gy gives −0.6%." }],
   "x": "Using the pixel value instead of the optical density, or the natural logarithm, changes the answers by a large amount; check that the same definition of net OD was used for calibration and test."
  },
  {
@@ -553,7 +553,7 @@
   "id": "dsa-027",
   "t": "refdos",
   "lv": 3,
-  "q": "A photon beam has PDD<sub>10</sub> = 73.0% and PDD<sub>20</sub> = 45.3% at SSD 100 cm. TRS-398 (2000) gives TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595. For the NE 2571 chamber it lists these k<sub>Q</sub> values: 0.998 at TPR<sub>20,10</sub> = 0.62, 0.991 at 0.70, 0.989 at 0.72, 0.986 at 0.74, 0.975 at 0.78 and 0.969 at 0.80. What is k<sub>Q</sub> for this beam?",
+  "q": "A photon beam with a flattening filter has PDD<sub>10</sub> = 73.0% and PDD<sub>20</sub> = 45.3% at SSD 100 cm. TRS-398 (2000) gives TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595. For the NE 2571 chamber it lists these k<sub>Q</sub> values: 0.998 at TPR<sub>20,10</sub> = 0.62, 0.991 at 0.70, 0.989 at 0.72, 0.986 at 0.74, 0.975 at 0.78 and 0.969 at 0.80. What is k<sub>Q</sub> for this beam?",
   "o": [
    "0.998",
    "0.988",
@@ -601,7 +601,7 @@
   "t": "refdos",
   "kind": "wp",
   "marks": 10,
-  "q": "A 10 MV beam is calibrated following TRS-398 (2000) with an NE 2571-type chamber, N<sub>D,w,Q0</sub> = 4.763 × 10⁷ Gy C⁻¹ (cobalt-60, referred to 20 °C and 101.3 kPa). Set-up: water, z<sub>ref</sub> = 10 g cm⁻², 10 cm × 10 cm at SSD 100 cm. Percentage depth doses: 73.8% at 10 cm and 46.0% at 20 cm. Readings for 100 MU: 15.402 nC at +300 V (the routine polarity), 15.236 nC at +100 V, and 15.470 nC (magnitude) at −300 V. Water temperature 21.8 °C, pressure 100.4 kPa, electrometer factor 1.000. k<sub>Q</sub> for this chamber: 0.989 at TPR<sub>20,10</sub> = 0.72 and 0.986 at 0.74. Find the dose to water per MU at z<sub>ref</sub> and at the depth of maximum dose, and the deviation from the nominal 1.000 cGy per MU at the depth of maximum dose.",
+  "q": "A 10 MV beam with a flattening filter is calibrated following TRS-398 (2000) with an NE 2571-type chamber, N<sub>D,w,Q0</sub> = 4.763 × 10⁷ Gy C⁻¹ (cobalt-60, referred to 20 °C and 101.3 kPa). Set-up: water, z<sub>ref</sub> = 10 g cm⁻², 10 cm × 10 cm at SSD 100 cm. Percentage depth doses: 73.8% at 10 cm and 46.0% at 20 cm. Readings for 100 MU: 15.402 nC at +300 V (the routine polarity), 15.236 nC at +100 V, and 15.470 nC (magnitude) at −300 V. Water temperature 21.8 °C, pressure 100.4 kPa, electrometer factor 1.000. k<sub>Q</sub> for this chamber: 0.989 at TPR<sub>20,10</sub> = 0.72 and 0.986 at 0.74. Find TPR<sub>20,10</sub> and k<sub>Q</sub>, then the dose to water per MU at z<sub>ref</sub> and at the depth of maximum dose, and the deviation from the nominal 1.000 cGy per MU at the depth of maximum dose.",
   "steps": [
    "Beam quality: TPR<sub>20,10</sub> = 1.2661 × (46.0/73.8) − 0.0595 = 1.2661 × 0.6233 − 0.0595 = 0.7297.",
    "k<sub>Q</sub> by linear interpolation: 0.989 + (0.7297 − 0.72)/0.02 × (0.986 − 0.989) = 0.98755 (0.9875 to four figures; the unrounded value is carried).",
@@ -614,8 +614,8 @@
    "Deviation from the nominal: (1.0040 − 1.000) × 100 = 0.40%.",
    "This is within a typical 1% action level for the monitor calibration; the result should be confirmed with an independent measurement before any change is made."
   ],
-  "ans": "D_w = 0.741 cGy per MU at 10 g cm⁻² and 1.004 cGy per MU at dmax (0.40% from nominal); TPR20,10 = 0.730, k_Q = 0.9875",
-  "num": [{ "label": "", "of": "dose to water per MU at z_ref", "v": "0.741", "unit": "cGy per MU" }, { "label": "", "of": "dose per MU at depth of maximum", "v": "1.004", "unit": "cGy per MU" }, { "label": "", "of": "beam quality TPR20,10", "v": "0.730", "unit": "" }, { "label": "", "of": "beam quality correction factor k_Q", "v": "0.9875", "unit": "" }],
+  "ans": "TPR20,10 = 0.730, k_Q = 0.9875; D_w = 0.741 cGy per MU at 10 g cm⁻² and 1.004 cGy per MU at dmax (0.40% above nominal)",
+  "num": [{ "label": "", "of": "beam quality TPR20,10", "v": "0.730", "unit": "" }, { "label": "", "of": "beam quality correction factor k_Q", "v": "0.9875", "unit": "" }, { "label": "", "of": "dose to water per MU at z_ref", "v": "0.741", "unit": "cGy per MU" }, { "label": "", "of": "dose per MU at depth of maximum", "v": "1.004", "unit": "cGy per MU" }, { "label": "", "of": "deviation from nominal at depth of maximum", "v": "0.40", "unit": "%", "tol": 0.1, "tolWhy": "The deviation is the small remainder of a ratio close to 1: with the other corrections rounded to three decimals it is 0.33% with k_Q = 0.9875 and 0.38% with k_Q = 0.988." }],
   "x": "Using the TG-51 reference conditions (22 °C) in the k_TP of a certificate referred to 20 °C, or multiplying the average of the two polarities by k_pol, which it already contains, are common errors. The tabulated k_Q is for the 2000 edition; a later edition has different data."
  },
  {
