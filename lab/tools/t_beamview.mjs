@@ -281,7 +281,7 @@ ok(!!app.$('#beams-iso-probe') && app.$('#beams-iso-probe').getAttribute('role')
   ok(!/\bstyle: '/.test(src) && !/role: 'status'/.test(src) && !/stage: 'surface'/.test(src) && !/document.addEventListener/.test(src), 'no inline style, no live region and no listener on the document'); }
 // ---- numbers: what the page shows, copies and draws is what the model gives
 { const start = r => { app.visit('home'); BL.store.set('beams', {}); V.session.curves = []; V.session.active = null; app.visit(r); app.pump(4); };
-  const m = BL.beams.get('x6'), opt = { fx: 10, fy: 10, ssd: m.ssd0 }, sub = id => app.$(id).querySelector('.ui-tile-sub').textContent;
+  const m = BL.beams.get('x6'), opt = { fx: 10, fy: 10, ssd: m.ssd0 }, sub = id => app.text(app.$(id).querySelector('.ui-tile-sub'));
   const said = []; { const a = BL.ui.announce; BL.ui.announce = (t, o) => { said.push(String(t)); return a(t, o); }; const r = BL.ui.announceResults; BL.ui.announceResults = t => { said.push(String(t)); return r(t); }; }
   const specs = []; { const set = BL.Chart.prototype.set; BL.Chart.prototype.set = function (sp) { specs.push(sp); return set.apply(this, arguments); }; }
   const last = f => specs.filter(f).pop();

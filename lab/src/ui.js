@@ -36,7 +36,7 @@
   // again later is announced again (the region is emptied first). While a modal dialog is open the rest of the page is hidden
   // from assistive technology, so the text goes into a status region inside the open dialog (data-announcer) and not into
   // #announcer.
-  const ann = { q: { p: null, r: null }, kept: [], t: 0, clear: 0, gap: 0, keptAt: 0 };
+  const ann = { q: { p: null, r: null }, kept: [], t: 0, clear: 0, gap: 0, keptAt: 0, n: 0 };      // n: how often something was said
   function announcer() {
     let el = BL.$('announcer'); if (el) return el;
     el = h('div', { id: 'announcer', class: 'sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
@@ -84,6 +84,7 @@
     const msg = String(text === undefined || text === null ? '' : text).replace(/\s+/g, ' ').trim(), kind = o && o.keep ? 'k' : o && o.delay > 60 ? 'r' : 'p';
     announcer(); annTarget();                  // the regions exist before text goes into them
     if (!msg) { ann.q.p = ann.q.r = null; ann.kept = []; ann.gap = 0; clearTimeout(ann.t); clearTimeout(ann.clear); ann.t = 0; annWipe(); return; }
+    ann.n++;
     // a kept message said a moment ago stays its 150 ms, so it is heard; anything else is emptied at once (the same text again is then new)
     if (Date.now() - ann.keptAt >= 150) { clearTimeout(ann.clear); annWipe(); }
     const it = { kind: kind, msg: msg, tag: (o && o.tag) || '', due: Date.now() + (o && o.delay >= 0 ? o.delay : 60) };
@@ -1307,7 +1308,7 @@
   };
   // page({ id, section, purpose, glyph, tabs, title, eyebrow, actions }) -> { root, head, body, tabs, panel }: the reference frame
   // for the pages that are not simulators: tutorials, map, library, plan, about, data, validation, search,
-  // Questions, Missions, Challenges, Assignments. The head is the workbench head without its switcher or stage (.wb-head.pg-frame):
+  // Questions, Missions, Assignments. The head is the workbench head without its switcher or stage (.wb-head.pg-frame):
   // the eyebrow (the section's area) and the h1 from BL.meta(section), the glyph tile, the purpose line clamped to one line with
   // "Show more", and the tabs as the head's last line. tabs: { items, value, onChange, label, hash } as ui.tabs takes them; then
   // panel is the tab panel and the content goes in it; without tabs panel is the body. glyph: false leaves the tile out, a node
@@ -1554,7 +1555,10 @@
         const by = I.busyBy; I.busyBy = null;
         for (const x of [by, I.primary()]) if (x && x.getAttribute('aria-disabled') === 'true' && x.getAttribute('data-kit-off') !== 'true') x.removeAttribute('aria-disabled');
         K.runline.hidden = true;
-        if (b.done === false) { lampSet('off', 'Ready'); sayOnce(b.say || b.text || (b.label || I.busyName || 'Run') + ' stopped'); }
+        if (b.done === false) {      // said once: not where the page speaks for itself (quiet, or its own words in the same moment), nor where the run went on at once
+          lampSet('off', 'Ready'); const words = b.say || b.text || (b.label || I.busyName || 'Run') + ' stopped', n = ann.n;
+          if (!b.quiet) setTimeout(() => { if (!I.busy && ann.n === n && root.isConnected) sayOnce(words); }, 0);
+        }
         else {
           lampSet('done', 'Done'); I.doneT = setTimeout(() => { if (!I.busy) lampSet('off', 'Ready'); }, 2000);
           W.tiles.setAttribute('data-state', 'land'); setTimeout(() => W.tiles.removeAttribute('data-state'), 1200);
@@ -4643,7 +4647,7 @@
     parts.forEach((w, i) => { if (is[i]) frag.appendChild(h('span', { class: 'sym', text: w })); else if (w) frag.appendChild(document.createTextNode(w)); });
     el.textContent = ''; el.appendChild(frag);
   }
-  function symHead(th) { if (th.hasAttribute('data-sym')) return; symSplit(th); for (const s of Array.from(th.querySelectorAll('span:not(.u)'))) symSplit(s); th.setAttribute('data-sym', ''); }
+  function symHead(th) { if (th.hasAttribute('data-sym')) return; symSplit(th); for (const s of Array.from(th.querySelectorAll('span:not(.u):not(.sym)'))) symSplit(s); th.setAttribute('data-sym', ''); }
   function tidyTables(root) {
     for (const t of Array.from(root.querySelectorAll('table'))) {
       if (t.closest('[data-tidy="no"]')) continue;
@@ -4713,6 +4717,27 @@
       walk(el);
     }
   }
+  // A symbol typed with an underscore (k_Q, N_D,w, mu_en) is set with its subscript lowered, and a spelled Greek letter in it as the letter,
+  // in every text of a page that is laid out: no stored string changes. Names of files and of values in a program (a_beams.js, bound_incoh) are
+  // no symbols: a symbol is one letter, or a spelled Greek one, and what is under it. Text that is typed, copied or drawn stays, and so does a
+  // part that carries data-raw
+  const RAWSYM = /(^|[^A-Za-z0-9_.#-])(theta|alpha|beta|mu|[A-Za-z\u0370-\u03ff\u00b5])_([A-Za-z0-9\u0370-\u03ff]{1,10}(?:,[A-Za-z0-9]{1,4})*)(?![A-Za-z0-9_]|\.[a-z]{2})|(\))_([A-Za-z0-9]{1,6}(?:,[A-Za-z0-9]{1,4})*)(?![A-Za-z0-9_])/g;
+  const SPELLED = { theta: '\u03b8', alpha: '\u03b1', beta: '\u03b2', mu: '\u03bc' };
+  function lowerSubs(root) {
+    if (typeof document.createTreeWalker !== 'function') return;
+    const tw = document.createTreeWalker(root, 4), hits = [];
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) if (n.nodeValue.indexOf('_') > 0) hits.push(n);
+    for (const n of hits) {
+      const p = n.parentElement, v = n.nodeValue, frag = document.createDocumentFragment(); let at = 0;
+      if (!p || p.closest('code, pre, kbd, samp, script, style, svg, math, textarea, select, option, [contenteditable="true"], [data-raw], [aria-live]:not([aria-live="off"])')) continue;
+      for (const m of v.matchAll(RAWSYM)) {
+        if (m[1] === '/' && /[a-z]{2}$/.test(v.slice(0, m.index))) continue;      // a folder before it: the name of a file
+        frag.appendChild(document.createTextNode(v.slice(at, m.index) + (m[4] ? ')' : m[1] + (SPELLED[m[2]] || m[2]))));
+        frag.appendChild(h('sub', { text: m[4] ? m[5] : m[3] })); at = m.index + m[0].length;
+      }
+      if (at) { if (at < v.length) frag.appendChild(document.createTextNode(v.slice(at))); p.replaceChild(frag, n); }
+    }
+  }
   function tidyPage(root) {
     root = root || BL.$('view'); if (!root || !root.querySelectorAll) return;
     // no level is skipped: a heading stands one level under the one it belongs to (the last one before it with a lower number), or at
@@ -4750,7 +4775,7 @@
     }
     for (const b of Array.from(root.querySelectorAll('.btn.icon-only[aria-label]:not([data-short])'))) { const s = shortName(b.getAttribute('aria-label')); if (s) b.setAttribute('data-short', s); }
     try { tidyTables(root); } catch (e) { console.error(e); }
-    try { for (const e of Array.from(root.querySelectorAll('.ui-tile-label > span:first-child, .wb-pane-name'))) symSplit(e); joinWords(root); } catch (e) { console.error(e); }
+    try { for (const e of Array.from(root.querySelectorAll('.ui-tile-label > span:first-child, .wb-pane-name'))) symSplit(e); joinWords(root); lowerSubs(root); } catch (e) { console.error(e); }
   }
   ui.tidyPage = tidyPage;
   let tidyT = 0;

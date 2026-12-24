@@ -101,6 +101,7 @@
       let cur = byRoute || all.find(b => b.id === st.id) || all.find(b => (b.points || []).length > 1) || all[0];
       const page = ux.page({ id: 'valc', section: 'validation', title: 'Validation centre',
         purpose: 'Every benchmark the engine is checked against, with its reference, the result of its last recorded run and its limits.' });
+      page.root.setAttribute('data-raw', '');      // names of files and of the engine's values stay as they are typed
       root.appendChild(page.root);
       if (arg && !byRoute) BL.unknownArg('validation', arg, 'benchmark');
       const panel = (title, kids, o) => ux.panel(title, kids, Object.assign({}, o, { class: 'pp' + (o.class ? ' ' + o.class : '') }));

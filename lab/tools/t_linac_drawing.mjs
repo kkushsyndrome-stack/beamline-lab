@@ -34,7 +34,7 @@ const FRAMES = `(async () => { const raf = window.requestAnimationFrame; let c =
 for (const [w, h] of SIZES) {
   const S = await B.launch({ width: w, height: h, dpr: 1 }), at = w + 'x' + h + ' ';
   const fresh = async (route, set) => { await S.open(page, 'about'); await S.eval(`(() => { BL.store.set('role', 'romp'); BL.store.set('tour', { done: true }); BL.store.set('linac', ${JSON.stringify(set || {})}); BL.store.flush(); return true; })()`); await S.open(page, route); await S.wait(500); };
-  const toPane = async i => { await S.eval(`(() => { const b = document.getElementById('linac-pane-switch-${i}'), p = document.getElementById('linac-pane-switch'); if (b && p && p.offsetParent) b.click(); return true; })()`); await S.wait(150); };
+  const toPane = async i => { await S.eval(`(() => { const b = document.getElementById('linac-pane-switch-${i}'), p = document.getElementById('linac-pane-switch'), l = document.querySelector('.wb-pane-pick'); if (b && p && (p.offsetParent || (l && l.offsetParent))) b.click(); return true; })()`);      // where the names do not fit, a list stands in their place await S.wait(150); };
   const audit = async (k, big) => {
     for (const mode of ['x', 'fff', 'e']) {
       await S.eval(press(mode === 'e' ? 'linac-mode-e' : 'linac-mode-x')); if (mode !== 'e') await S.eval(press(mode === 'fff' ? 'linac-fff-out' : 'linac-fff-in')); await S.wait(150);

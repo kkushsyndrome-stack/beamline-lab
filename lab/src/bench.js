@@ -242,7 +242,7 @@
       this.mounted = false;
       if (this.wb) {                                                    // a run ends quietly with the page
         this.endTok++;
-        if (this.wbOn) { this.wbOn = false; try { this.wb.busy(false, { done: false }); } catch (e) { /* the page is going */ } }
+        if (this.wbOn) { this.wbOn = false; try { this.wb.busy(false, { done: false, quiet: true }); } catch (e) { /* the page is going */ } }
         if (this.nums && this.nums.parentNode) this.nums.parentNode.removeChild(this.nums);
       }
       if (this.sheetMo) { this.sheetMo.disconnect(); this.sheetMo = null; }
@@ -532,7 +532,7 @@
         Promise.resolve().then(() => {
           if (tok !== this.endTok || this.running || !this.wb || !this.wbOn) return;
           this.wbOn = false;
-          this.wb.busy(false, how === 'done' ? { say: this.doneSentence() } : { done: false });
+          this.wb.busy(false, how === 'done' ? { say: this.doneSentence() } : { done: false, quiet: true });      // the bench says itself how far a stopped run came
         });
       }
     }
