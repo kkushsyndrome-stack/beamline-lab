@@ -67,11 +67,11 @@
     L('gradNormalPct', 'Switched gradients, normal mode: percentage of the average perception threshold', 80, '%', MH, 'Table A2.2', 'page 82 checked'),
     L('gradFirstPct', 'Switched gradients, first level: percentage of the average perception threshold', 100, '%', MH, 'Table A2.2', 'page 82 checked'),
     L('gradSecondPct', 'Switched gradients, second-level limit as Sec 3.3.2 states it', 120, '%', MH, 'Sec 3.3.2', 'page 23, text read'),
-    L('eq1Rheobase', 'Equation 1 of Annex 2, rheobase term: dB/dt = 20 (1 + 0.36 / t)', 20, 'T/s', MH, 'Equation 1', 'page 82 checked'),
-    L('eq1Chronaxie', 'Equation 1 of Annex 2, time constant, with t in ms', 0.36, 'ms', MH, 'Equation 1', 'page 82 checked'),
+    L('eq1Rheobase', 'Equation 1 of Appendix 2, rheobase term: dB/dt = 20 (1 + 0.36 / t)', 20, 'T/s', MH, 'Equation 1', 'page 82 checked'),
+    L('eq1Chronaxie', 'Equation 1 of Appendix 2, time constant, with t in ms', 0.36, 'ms', MH, 'Equation 1', 'page 82 checked'),
     L('eq2Rheobase', 'Equation 2, cardiac limit: dB/dt < 20 / sqrt(1 − exp(−t / 3)), first term', 20, 'T/s', MH, 'Equation 2', 'page 82 checked'),
     L('eq2Tau', 'Equation 2, cardiac limit, time constant, with t in ms', 3, 'ms', MH, 'Equation 2', 'page 82 checked'),
-    L('transportRate', 'Patient transport into the bore (IEC 2022): the patient sees at most', 3, 'T/s', MH, 'Annex 2', 'page 81 checked'),
+    L('transportRate', 'Patient transport into the bore (IEC 2022): the patient sees at most', 3, 'T/s', MH, 'Appendix 2', 'page 81 checked'),
     // static field
     L('staticIecNormal', 'Static field, patient, IEC 2022: normal mode up to and including', 3, 'T', MH, 'Table A2.1', 'page 81 checked'),
     L('staticIecFirst', 'Static field, patient, IEC 2022: first level up to', 8, 'T', MH, 'Table A2.1', 'page 81 checked'),
@@ -506,7 +506,7 @@
     for (const k of ['dbdt', 'body', 'teff', 'eq1', 'ratio', 'mode']) wb.tiles.appendChild(tiles[k]);
     M.strip(wb, tiles.dbdt);
     wb.panels.appendChild(panel('Gradient limits', [limitList(['gradNormalPct', 'gradFirstPct', 'gradSecondPct', 'eq1Rheobase', 'eq1Chronaxie', 'eq2Rheobase', 'eq2Tau', 'transportRate'], ID + 'grad-lims'),
-      h('p', { id: ID + 'second-why' }, 'The second-level limit: Sec 3.3.2 of the guideline gives 120 % of the average perception threshold and cites IEC, while Annex A2.1.5 says IEC and ICNIRP give no direct second-level limit (ICNIRP: never above 100 % of the median). The two passages describe the standards’ second-level provision in different words, and the notes record no resolution, so this lab shows both and takes neither side: check the current text of the guideline and your scanner’s own limits. ', BL.mrphys.cite('mhra2026', 'Sec 3.3.2 and A2.1.5'))], ID + 'grad-panel'));
+      h('p', { id: ID + 'second-why' }, 'The second-level limit: Sec 3.3.2 of the guideline gives 120 % of the average perception threshold and cites IEC, while Appendix 2 (A2.1.5) says IEC and ICNIRP give no direct second-level limit (ICNIRP: never above 100 % of the median). The two passages describe the standards’ second-level provision in different words, so this lab shows both and takes neither side: check the current text of the guideline and your scanner’s own limits. ', BL.mrphys.cite('mhra2026', 'Sec 3.3.2 and A2.1.5'))], ID + 'grad-panel'));
     wb.panels.appendChild(panel('Acoustic noise and hearing protection', noisePanel(ctx, St, noiseTiles, noise), ID + 'noise-panel', 'all'));
     wb.panels.appendChild(teachNote());
     update();
@@ -609,7 +609,7 @@
       h('p', { class: 'mrphys-text', id: ID + 'sar-ambient' }, 'Ambient temperature: the whole-body limits are valid up to ' + S.fmtLimit('sarAmbient') + ' °C; above that the first-level SAR is cut by ' + S.fmtLimit('sarAmbientSlope') + ' W/kg per degree, down to the normal-mode value. ', M.cite('mhra2026', 'Sec 3.3.3, Table A2.4'), ' RANZCR states its SAR reference levels for rooms below 24 °C and 60 % humidity. ', M.cite('ranzcr2021', 'Sec 5')),
       h('p', { class: 'mrphys-text' }, 'The partial-body limits for a volume transmit coil run from 2 to 10 W/kg (normal) and 4 to 10 W/kg (first level), scaled by the exposed share of the body mass; they are not calculated here. ', M.cite('mhra2026', 'Table A2.3 and equations 4 and 5'))], ID + 'sar-panel'));
     wb.panels.appendChild(panel('Temperature limits: the standards differ', [limitList(['tempWbNormalIcnirp', 'tempWbFirstIcnirp', 'tempWbNormalIec', 'tempWbFirstIec', 'tempLocalHead', 'tempLocalTrunk', 'tempLocalExt'], ID + 'temp-lims'),
-      h('p', { id: ID + 'temp-why' }, 'The guideline’s Table 3 and the ICNIRP column give 0.5 °C (normal) and 1 °C (first level) for the whole-body temperature rise, while the IEC column of Annex Table A2.6 gives 0.7 and 1.3 °C: they differ because they follow different source standards. RANZCR writes 0.5 and 1.0 °C. Use the one your site and scanner follow.')], ID + 'temp-panel'));
+      h('p', { id: ID + 'temp-why' }, 'The guideline’s Table 3 and the ICNIRP column give 0.5 °C (normal) and 1 °C (first level) for the whole-body temperature rise, while the IEC column of Table A2.6 in Appendix 2 gives 0.7 and 1.3 °C: they differ because they follow different source standards. RANZCR writes 0.5 and 1.0 °C. Use the one your site and scanner follow.')], ID + 'temp-panel'));
     wb.panels.appendChild(teachNote());
     update();
   }

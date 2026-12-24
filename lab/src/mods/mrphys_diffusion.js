@@ -784,7 +784,7 @@
     { id: 'mrphys-diffusion-shine', section: SEC, title: 'Shine-through or restriction? Three cases', level: 2, preset: 'diffusion-shine',
       goal: 'Open the ADC map, then diagnose each of the three bright lesions as restricted diffusion, T2 shine-through or facilitated diffusion.',
       steps: ['Predict the lesion ADC before opening the map', 'Diagnose the cases'], hint: 'A lesion that stays bright at high b could be either restricted or T2 shine-through. Only the ADC separates them.',
-      learn: 'A diffusion-weighted image mixes T2 and diffusion. The ADC map removes the T2 part, so a lesion that is bright on both is restricted, and one bright only on the high-b image is shine-through.',
+      learn: 'A diffusion-weighted image mixes T2 and diffusion. The ADC map removes the T2 part: a lesion that is bright on the high-b image and dark on the ADC map is restricted, and one that is bright on the high-b image but not dark on the ADC map is shine-through.',
       stars: ['All three diagnosed', 'At most one wrong try', 'No wrong tries'] },
     { id: 'mrphys-diffusion-floor', section: SEC, title: 'Catch the noise floor, then beat it', level: 3, preset: 'diffusion-adc',
       goal: 'Raise the highest b-value until the expected ADC bias reaches minus 15 per cent or worse, then bring it within 3 per cent by raising the signal-to-noise ratio, keeping b where it is.',
