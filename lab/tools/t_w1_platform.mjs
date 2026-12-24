@@ -194,6 +194,10 @@ const SCENARIOS = {
   // two windows of the same page share one storage
   twowindows({ check, boot, makeEvent }) {
     const app = boot({ quiet: true }), BL = app.BL, ls = globalThis.localStorage;
+    // the name of a chart's axis
+    const ax = (label, unit) => BL.chartTicks.axisText({ label, unit });
+    check('an axis is named with its unit, unless the unit stands there as a word of its own', ax('Time after the injection', 'h') === 'Time after the injection (h)' && ax('Distance from the patient', 'm') === 'Distance from the patient (m)'
+      && ax('Depth (cm)', 'cm') === 'Depth (cm)' && ax('Depth in cm', 'cm') === 'Depth in cm' && ax('Dose, % of maximum', '%') === 'Dose, % of maximum' && ax('Depth', 'cm') === 'Depth (cm)' && ax('', 'cm') === '(cm)' && ax('Depth', '') === 'Depth');
     const other = f => { const o = JSON.parse(ls.getItem(KEY)); f(o); ls.setItem(KEY, J(o)); };
     BL.store.set('mine', 1); BL.store.flush();
     other(o => { o.theirs = 2; });                                    // the other window saves, unseen by this one

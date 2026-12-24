@@ -1463,7 +1463,9 @@
     return v => (v === 0 ? '0' : (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: dec, maximumFractionDigits: dec }));
   }
   const tickText = v => (v === 0 ? '0' : Math.abs(v) >= 1e4 || Math.abs(v) < 1e-3 ? v.toExponential(0).replace('e+', 'e') : fmt.sig(v, 4));
-  const axisText = A => { const l = A.label || '', u = A.unit || ''; return !u || !l ? l || (u ? '(' + u + ')' : '') : l.indexOf(u) >= 0 ? l : l + ' (' + u + ')'; };
+  // the unit is added unless it stands in the label as a word of its own (the h of "Time after the injection" does not count)
+  const hasUnit = (l, u) => { const w = c => !!c && /[\p{L}\d]/u.test(c); for (let i = l.indexOf(u); i >= 0; i = l.indexOf(u, i + 1)) if (!(w(l[i - 1]) && w(u[0])) && !(w(u[u.length - 1]) && w(l[i + u.length]))) return true; return false; };
+  const axisText = A => { const l = A.label || '', u = A.unit || ''; return !u || !l ? l || (u ? '(' + u + ')' : '') : hasUnit(l, u) ? l : l + ' (' + u + ')'; };
   const sorted = new WeakMap();
   function isSorted(pts) { if (sorted.has(pts)) return sorted.get(pts); let ok = true; for (let i = 1; i < pts.length; i++) if (!(pts[i][0] >= pts[i - 1][0])) { ok = false; break; } sorted.set(pts, ok); return ok; }
   // the value of a series at x: straight-line interpolation (a step for 'step', the nearest bar for 'bars'); NaN outside
