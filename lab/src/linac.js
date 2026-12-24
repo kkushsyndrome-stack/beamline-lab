@@ -11,17 +11,6 @@
     for (let i = 2; i < arguments.length; i++) add(arguments[i]);
     return e;
   }
-  const BODY_UNUSED = 0, BODY = 'fill:var(--well);stroke:var(--line-2);stroke-width:1.2', COPPER = 'fill:var(--tint);stroke:var(--ink-2);stroke-width:1.2',
-    THIN = 'fill:none;stroke:var(--ink-3);stroke-width:1', LBL = 'font-size:12.5px', EL = 'var(--s1)', PH = 'var(--s2)', RF = 'var(--s3)';
-
-  // Hardware has soft gradients (the gradient ids are per figure, so a hidden figure never breaks the other one).
-  let GP = 'lx0-';
-  const mt = () => 'fill:url(#' + GP + 'metal);stroke:var(--ink-2);stroke-width:1.2', hv = () => 'fill:url(#' + GP + 'heavy);stroke:var(--ink);stroke-width:1.2', cu = () => 'fill:url(#' + GP + 'cu);stroke:var(--ink-2);stroke-width:1.2';
-  function grad(id, a, ao, b, bo) { return S('linearGradient', { id: GP + id, x1: 0, y1: 0, x2: 0, y2: 1 }, S('stop', { offset: '0', style: 'stop-color:' + a + ';stop-opacity:' + ao }), S('stop', { offset: '1', style: 'stop-color:' + b + ';stop-opacity:' + bo })); }
-  function defs(beamColor) {
-    return S('defs', null, grad('metal', 'var(--surface)', 1, 'var(--line-2)', 1), grad('heavy', 'var(--ink-3)', 1, 'var(--ink)', 0.9), grad('cu', 'var(--tint)', 1, 'var(--accent)', 0.45),
-      S('linearGradient', { id: GP + 'beam', x1: 0, y1: 0, x2: 0, y2: 1 }, S('stop', { offset: '0', style: 'stop-color:' + beamColor + ';stop-opacity:.5' }), S('stop', { offset: '1', style: 'stop-color:' + beamColor + ';stop-opacity:.1' })));
-  }
 
   // ---------- what each part is and does ----------
   const PARTS = {
@@ -100,150 +89,199 @@
   const TYPICAL = { mv6: ['1.5 cm', '67%'], mv10: ['2.5 cm', '74%'], mv15: ['about 3 cm', 'about 77%'], mv18: ['3.5 cm', '80%'] };
   const ETYP = { 6: ['1.7', '2.2', '2.9', '81'], 9: ['2.7', '3.5', '4.4', '85'], 12: ['3.7', '4.8', '6.0', '90'], 18: ['5.5', '7.3', '9.1', '96'] };
 
-  // ---------- figure 1: the whole machine ----------
-  function part(id, kids) { const g = S('g', { class: 'part', 'data-part': id, tabindex: '0', role: 'button', 'aria-label': PARTS[id].name }, kids); return g; }
-  // a piece that lights up with its part and takes a click, but is no button of its own (too small, or in the way of others)
-  const quiet = (id, kids) => S('g', { class: 'part', 'data-part': id, 'aria-hidden': 'true' }, kids);
+  // ---------- the drawings: made in the pixels of their box, so that words keep their size at every width ----------
+  // Each drawing is written in units of its own; a frame turns units into pixels: X and Y a point, path() an outline, and rect, line and
+  // circle a shape (a thin plate keeps 3 px). The colours are the classes of styles/55-linac.css.
+  const px = n => Math.round(n * 100) / 100;
+  function frameOf(x0, y0, ox, oy, sx, sy) {
+    const X = u => px(ox + (u - x0) * sx), Y = v => px(oy + (v - y0) * sy);
+    // the letters used are M L H V (a place), h v l a (from the last point) and z
+    const path = d => {
+      const t = d.match(/[a-zA-Z]|-?[\d.]+/g), out = []; let c = '', i = 0;
+      const n = () => parseFloat(t[i++]);
+      while (i < t.length) {
+        if (/[a-zA-Z]/.test(t[i])) { c = t[i++]; if (c === 'z' || c === 'Z') { out.push('Z'); continue; } }
+        if (c === 'M' || c === 'L') out.push(c, X(n()), Y(n())); else if (c === 'H') out.push(c, X(n())); else if (c === 'V') out.push(c, Y(n()));
+        else if (c === 'h') out.push(c, px(n() * sx)); else if (c === 'v') out.push(c, px(n() * sy)); else if (c === 'l') out.push(c, px(n() * sx), px(n() * sy));
+        else if (c === 'a') out.push(c, px(n() * sx), px(n() * sy), n(), n(), n(), px(n() * sx), px(n() * sy)); else i++;
+      }
+      return out.join(' ');
+    };
+    return { X: X, Y: Y,
+      path: (d, cls) => S('path', { d: path(d), class: cls }),
+      rect: (x, y, w, hh, cls, r) => { const t = Math.max(3, hh * sy); return S('rect', { x: X(x), y: px(oy + (y + hh / 2 - y0) * sy - t / 2), width: px(w * sx), height: px(t), rx: r ? px(r * Math.min(sx, sy)) : 0, class: cls }); },
+      line: (x1, y1, x2, y2, cls) => S('line', { x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), class: cls }),
+      circle: (x, y, r, cls) => S('circle', { cx: X(x), cy: Y(y), r: px(Math.max(3, r * Math.min(sx, sy))), class: cls }) };
+  }
+  const zone = (x, y, w, hh) => S('rect', { class: 'zone', x: px(x), y: px(y), width: px(w), height: px(hh), rx: 3 });
+  // a word of a drawing, in pixels; the buttons carry their own names, so no word is read out by itself
+  const word = (x, y, text, anchor, cls) => S('text', { x: px(x), y: px(y), class: 'lbl' + (cls ? ' ' + cls : ''), 'text-anchor': anchor || 'start', 'aria-hidden': 'true', text: text });
+  let pen = null;
+  function wide(text, size) { try { if (!pen) pen = document.createElement('canvas').getContext('2d'); pen.font = '600 ' + size + 'px ' + (BL.css('--font-d') || 'sans-serif'); return pen.measureText(text).width; } catch (e) { return text.length * size * 0.5; } }
+  // a part you can choose: a button with its stage in the name. The parts of a drawing are one Tab stop; the arrow keys move between them
+  const part = (id, name, kids) => S('g', { class: 'part', 'data-part': id, tabindex: '-1', role: 'button', 'aria-pressed': 'false', 'aria-label': name + ', stage ' + (PARTS[id].stage + 1) }, kids);
+  // a piece that lights up with its part and takes a click, but is no button of its own (too small, or named beside the drawing)
+  const quiet = (id, kids, move) => S('g', { class: 'part', 'data-part': id, 'aria-hidden': 'true', transform: move || null }, kids);
+  // the number of a stage, as on the bar
+  const ring = (x, y, id, cls) => S('g', { class: 'ring' + (cls ? ' ' + cls : ''), 'data-part': id, 'aria-hidden': 'true' }, S('circle', { cx: px(x), cy: px(y), r: px(BL.ui.px(8.5)) }), S('text', { x: px(x), y: px(y + BL.ui.px(4.2)), 'text-anchor': 'middle', class: 'lbl', text: String(PARTS[id].stage + 1) }));
   const HEAD = ['target', 'primary', 'filter', 'chamber', 'mirror', 'jaws', 'mlc', 'applicator'];
-  let FS = 12.5;                          // label size, in the units of the figure being drawn
-  function label(x, y, text, anchor) { return S('text', { x: x, y: y, style: 'font-size:' + FS + 'px', 'text-anchor': anchor || 'start', text: text }); }
-  // words of the drawing that say nothing on their own when read out one by one (the parts are buttons with names)
-  const unread = el => { el.setAttribute('aria-hidden', 'true'); return el; };
-  function lead(x1, y1, x2, y2) { return S('line', { x1: x1, y1: y1, x2: x2, y2: y2, style: THIN }); }
-  function machine(st) {
-    FS = 16; GP = 'lx1-';
-    const svg = S('svg', { viewBox: '34 64 880 436', class: 'wide', role: 'group', 'aria-label': 'Cutaway of a generic medical linear accelerator: stand with modulator and RF source, gantry arm with gun, accelerating guide and bending magnet, treatment head, couch and isocentre' });
-    const el = st.mode === 'e';
-    svg.appendChild(defs(el ? EL : PH));
-    svg.appendChild(S('line', { x1: 20, y1: 486, x2: 940, y2: 486, style: 'stroke:var(--line-2);stroke-width:2' }));
-    // casework
-    svg.appendChild(S('rect', { x: 40, y: 96, width: 170, height: 390, rx: 6, style: BODY }));
-    svg.appendChild(S('path', { d: 'M210 96 H760 a14 14 0 0 1 14 14 V300 a8 8 0 0 1 -8 8 H602 a8 8 0 0 1 -8 -8 V206 H210 Z', style: BODY }));
-    svg.appendChild(unread(label(48, 88, 'STAND'))); svg.appendChild(unread(label(400, 88, 'GANTRY ARM')));
-    // modulator
-    svg.appendChild(part('modulator', [S('rect', { class: 'hit', x: 60, y: 372, width: 130, height: 88, rx: 4, style: mt() }),
-      S('path', { d: 'M74 440 h14 v-34 h18 v34 h14 v-34 h18 v34 h14 v-34 h18 v34 h8', style: 'fill:none;stroke:var(--ink);stroke-width:1.6' }), label(125, 392, 'Modulator', 'middle')]));
-    // RF source
-    svg.appendChild(part('rfsource', [S('rect', { class: 'hit', x: 86, y: 236, width: 78, height: 112, rx: 8, style: mt() }), S('circle', { cx: 125, cy: 262, r: 12, style: 'fill:none;stroke:var(--ink);stroke-width:1.4' }), S('circle', { cx: 125, cy: 322, r: 12, style: 'fill:none;stroke:var(--ink);stroke-width:1.4' }),
-      S('line', { x1: 125, y1: 274, x2: 125, y2: 310, style: 'stroke:var(--ink);stroke-width:1.4' }), label(133, 365, 'RF source')]));
-    svg.appendChild(S('line', { x1: 125, y1: 372, x2: 125, y2: 348, style: 'stroke:var(--ink-2);stroke-width:2' }));
-    // transmission waveguide with circulator
-    // (the run is drawn apart from its button, the circulator: a button around the whole run would lie over the gun)
-    const rfPath = 'M125 236 V150 H232 V124 H290';
-    svg.appendChild(quiet('rfguide', [S('path', { class: 'hit', d: rfPath, style: 'fill:none;stroke:var(--ink-2);stroke-width:9;stroke-linejoin:round' }), S('path', { d: rfPath, style: 'fill:none;stroke:var(--surface);stroke-width:5;stroke-linejoin:round' })]));
-    svg.appendChild(part('rfguide', [S('circle', { class: 'hit', cx: 178, cy: 150, r: 15, style: mt() }), S('path', { d: 'M170 150 a8 8 0 1 1 8 8', style: 'fill:none;stroke:var(--ink);stroke-width:1.4' }), S('path', { d: 'M178 162 l-5 -5 M178 162 l5 -4', style: 'fill:none;stroke:var(--ink);stroke-width:1.4' }),
-      label(178, 190, 'Circulator', 'middle')]));
-    const wave = S('path', { d: rfPath, style: 'fill:none;stroke:' + RF + ';stroke-width:2.4;stroke-dasharray:7 9;stroke-linejoin:round', class: 'rfwave' });
-    svg.appendChild(wave);
-    // gun
-    svg.appendChild(part('gun', [S('path', { class: 'hit', d: 'M246 136 h34 l10 8 v12 l-10 8 h-34 z', style: mt() }), S('path', { d: 'M254 142 v16 M254 150 h10', style: 'stroke:var(--ink);stroke-width:1.6;fill:none' }), label(262, 186, 'Gun', 'middle')]));
-    // accelerating guide
-    const cells = [];
-    for (let i = 0; i < 12; i++) cells.push(S('rect', { x: 292 + i * 25, y: 132, width: 21, height: 36, rx: 6, style: cu() }));
-    for (let i = 0; i < 11; i++) cells.push(S('rect', { x: 309 + i * 25, y: 122, width: 12, height: 9, rx: 2, style: cu() }));
-    svg.appendChild(part('guide', [S('rect', { class: 'hit', x: 288, y: 118, width: 310, height: 54, rx: 6, style: 'fill:var(--surface);stroke:var(--ink-2);stroke-width:1.2' }), cells, label(443, 188, 'Accelerating waveguide', 'middle')]));
-    // bending magnet
-    svg.appendChild(part('bend', [S('path', { class: 'hit', d: 'M612 108 h120 a26 26 0 0 1 26 26 v40 a26 26 0 0 1 -26 26 h-120 z', style: mt() }), label(790, 130, 'Bending'), label(790, 148, 'magnet')]));
-    svg.appendChild(lead(760, 140, 786, 136));
-    // treatment head components (schematic; the close-up has the detail)
-    const hx = 684;
-    const head = [];
-    head.push(quiet(el ? 'filter' : 'target', [S('rect', { class: 'hit', x: el ? hx + 22 : hx - 11, y: 212, width: 22, height: 6, style: hv() })]));
-    head.push(quiet('primary', [S('path', { class: 'hit', d: `M${hx - 40} 222 h36 l-6 20 h-30 z M${hx + 40} 222 h-36 l6 20 h30 z`, style: hv() })]));
-    head.push(quiet('filter', [el ? S('rect', { class: 'hit', x: hx - 14, y: 246, width: 28, height: 3, style: mt() }) : (st.fff ? S('rect', { class: 'hit', x: hx - 14, y: 250, width: 28, height: 2, style: mt() }) : S('path', { class: 'hit', d: `M${hx - 16} 254 h32 l-16 -12 z`, style: mt() }))]));
-    head.push(quiet('chamber', [S('rect', { class: 'hit', x: hx - 22, y: 258, width: 44, height: 5, style: 'fill:var(--surface);stroke:var(--ink-2);stroke-width:1.2' })]));
-    head.push(quiet('jaws', [S('path', { class: 'hit', d: `M${hx - 46} 270 h34 v14 h-34 z M${hx + 46} 270 h-34 v14 h34 z`, style: hv() })]));
-    head.push(quiet('mlc', [S('path', { class: 'hit', d: `M${hx - 46} 288 h31 v10 h-31 z M${hx + 46} 288 h-31 v10 h31 z`, style: hv() })]));
-    if (el) head.push(quiet('applicator', [S('path', { class: 'hit', d: `M${hx - 30} 308 h8 v64 h10 v5 h-18 z M${hx + 30} 308 h-8 v64 h-10 v5 h18 z`, style: mt() })]));
-    // the pieces of the head are too small here to press one by one: together they are one button, which leads to the larger drawing
-    svg.appendChild(S('g', { class: 'headall', tabindex: '0', role: 'button', 'aria-label': 'Treatment head, larger below' }, S('rect', { class: 'zone', x: 600, y: 212, width: 308, height: 94, rx: 8 }), label(782, 250, 'TREATMENT HEAD'), label(782, 270, 'larger below')));
-    svg.appendChild(S('g', { class: 'headbits' }, head));
-    // beam to the patient
-    const iy = 404;
-    svg.appendChild(S('path', { d: `M${hx} 215 L${hx - 26} ${iy + 30} H${hx + 26} Z`, style: 'pointer-events:none;fill:url(#' + GP + 'beam)' }));
-    svg.appendChild(S('line', { x1: hx, y1: 200, x2: hx, y2: iy + 40, style: 'stroke:var(--ink-3);stroke-width:1;stroke-dasharray:3 4' }));
-    // couch and patient
-    svg.appendChild(S('rect', { x: 560, y: iy + 22, width: 330, height: 9, rx: 3, style: mt() }));
-    svg.appendChild(S('rect', { x: 800, y: iy + 31, width: 46, height: 51, style: BODY }));
-    svg.appendChild(S('ellipse', { cx: hx + 10, cy: iy - 2, rx: 96, ry: 24, style: 'fill:var(--surface);stroke:var(--ink-2);stroke-width:1.2' }));
-    svg.appendChild(S('line', { x1: 210, y1: iy, x2: 900, y2: iy, style: 'stroke:var(--ink-3);stroke-width:1;stroke-dasharray:8 4 2 4' }));
-    svg.appendChild(unread(label(214, iy - 7, 'gantry rotation axis')));
-    svg.appendChild(part('patient', [S('circle', { class: 'hit', cx: hx, cy: iy, r: 7, style: 'fill:var(--accent);stroke:var(--surface);stroke-width:2' }), label(hx + 110, iy - 30, 'Isocentre')]));
-    svg.appendChild(lead(hx + 6, iy - 5, hx + 106, iy - 33));
-    svg.appendChild(S('path', { d: `M${hx - 62} 215 v${iy - 215}`, style: THIN })); svg.appendChild(S('path', { d: `M${hx - 67} 215 h10 M${hx - 67} ${iy} h10`, style: THIN }));
-    svg.appendChild(unread(label(hx - 70, 330, '100 cm', 'end')));
-    // the electrons: gun, guide, loop, target
-    const ePath = S('path', { d: `M282 150 H640 a30 30 0 0 1 30 30 a22 22 0 0 1 -22 22 a26 26 0 0 1 -26 -26 a34 34 0 0 1 34 -34 a28 28 0 0 1 28 28 V212`, style: 'fill:none;stroke:' + EL + ';stroke-width:1.6;opacity:.55' });
-    svg.appendChild(ePath);
-    const dots = [];
-    for (let i = 0; i < 9; i++) { const c = S('circle', { r: 3.2, style: 'fill:' + EL + ';stroke:' + EL + ';stroke-opacity:.3;stroke-width:6' }); dots.push(c); svg.appendChild(c); }
-    svg._anim = { path: ePath, dots: dots, wave: wave };
-    return svg;
+  const grad = (id, cls) => S('linearGradient', { id: id, x1: 0, y1: 0, x2: 0, y2: 1 }, S('stop', { offset: '0', class: cls + '-a' }), S('stop', { offset: '1', class: cls + '-b' }));
+  // the gradients carry the name of their drawing, so that a hidden drawing never takes them from the one shown
+  function begin(svg, W, H, own, el) {
+    BL.clear(svg); svg.setAttribute('viewBox', '0 0 ' + px(W) + ' ' + px(H)); svg.setAttribute('data-own', own);
+    svg.appendChild(S('defs', null, grad(own + '-metal', 'g-metal'), grad(own + '-heavy', 'g-heavy'), grad(own + '-copper', 'g-copper'), grad(own + '-beam', el ? 'g-electron' : 'g-photon')));
   }
 
-  // ---------- figure 2: the treatment head, distances from the target ----------
-  function headFigure(st) {
-    const small = !!(BL.ui && BL.ui.tier && BL.ui.tier() === 'compact');      // a phone: larger words, in two lines
-    FS = small ? 20 : 15; GP = 'lx2-';
-    const svg = S('svg', { viewBox: small ? '-6 -4 546 648' : '0 0 610 640', role: 'group', 'aria-label': 'The treatment head in order from the target: primary collimator, flattening filter or scattering foils, monitor chambers, mirror, jaws, multileaf collimator' });
-    const el = st.mode === 'e', cx = 262, y0 = 44, k = 8.6, Y = d => y0 + d * k, half = d => d * 0.105 * k;       // a 21 cm wide field at 100 cm
-    const col = el ? EL : PH;
-    svg.appendChild(defs(col));
-    // ruler
-    svg.appendChild(S('line', { x1: 64, y1: y0, x2: 64, y2: Y(58), style: THIN }));
-    for (const d of [0, 10, 20, 30, 40, 50]) { svg.appendChild(S('line', { x1: 58, y1: Y(d), x2: 64, y2: Y(d), style: THIN })); svg.appendChild(unread(label(52, Y(d) + 4, d + ' cm', 'end'))); }
-    svg.appendChild(S('path', { d: `M56 ${Y(60)} l16 -6 M56 ${Y(62)} l16 -6`, style: THIN }));
-    svg.appendChild(unread(label(52, 614, '100 cm', 'end')));
-    svg.appendChild(unread(label(8, 18, 'DISTANCE FROM THE SOURCE')));
-    // beam
-    svg.appendChild(S('path', { d: `M${cx} ${y0} L${cx - half(58)} ${Y(58)} L${cx - 62} 610 H${cx + 62} L${cx + half(58)} ${Y(58)} Z`, style: 'fill:url(#' + GP + 'beam)' }));
-    svg.appendChild(S('line', { x1: cx, y1: y0 - 26, x2: cx, y2: 626, style: 'stroke:var(--ink-3);stroke-width:1;stroke-dasharray:3 4' }));
-    svg.appendChild(S('path', { d: `M${cx} ${y0 - 30} v22`, style: 'stroke:' + EL + ';stroke-width:3' })); svg.appendChild(S('path', { d: `M${cx - 5} ${y0 - 12} l5 8 l5 -8`, style: 'fill:' + EL }));
-    if (small) { svg.appendChild(unread(label(cx + 12, 12, 'electrons from the'))); svg.appendChild(unread(label(cx + 12, 33, 'bending magnet'))); } else svg.appendChild(unread(label(cx + 12, y0 - 18, 'electrons from the bending magnet')));
-    // a thin piece takes the pointer over a band 42 units high, which is 24 px on a phone; "|" is where its name breaks in two there
-    const row = (id, y, text, shapes, band) => { const t = small ? text.split('|') : [text.replace('|', ' ')];
-      const g = part(id, [band ? S('rect', { class: 'zone', x: cx - 124, y: band[0], width: (small ? 536 : 606) - cx + 124, height: band[1] - band[0] }) : null, shapes]); g.appendChild(lead(cx + 132, y, cx + 150, y));
-      t.forEach((s, i) => g.appendChild(label(cx + 154, y + (t.length > 1 ? (i ? 13 : -5) : FS / 3 - 1), s)));
-      if (st.headView === 'exploded') g.setAttribute('transform', 'translate(' + (PARTS[id].stage % 2 ? -28 : 0) + ',0)'); svg.appendChild(g); };
-    // target
-    // (a phone: one line, set between the words over it and the primary collimator's, in both head views)
-    row('target', Y(0) + (small ? 8 : 3), el ? (small ? 'Target (aside)' : 'Target (moved aside)') : 'Target', [S('rect', { class: 'hit', x: el ? cx + 60 : cx - 20, y: Y(0), width: 40, height: 7, style: hv() })], [15, 57]);
-    // primary collimator
-    row('primary', Y(5), 'Primary|collimator', [S('path', { class: 'hit', d: `M${cx - 120} ${Y(1.6)} H${cx - half(1.6) - 5} L${cx - half(8) - 9} ${Y(8)} H${cx - 120} Z M${cx + 120} ${Y(1.6)} H${cx + half(1.6) + 5} L${cx + half(8) + 9} ${Y(8)} H${cx + 120} Z`, style: hv() })]);
-    // filter or foils
-    if (el) row('filter', Y(small ? 11 : 10.5), 'Scattering|foils', [S('rect', { class: 'hit', x: cx - 26, y: Y(9.6), width: 52, height: 3, style: mt() }), S('path', { class: 'hit', d: `M${cx - 30} ${Y(12)} h60 l-22 -5 h-16 z`, style: mt() })], [115, 157]);
-    else if (st.fff) row('filter', Y(11), 'No filter|(thin plate)', [S('rect', { class: 'hit', x: cx - 34, y: Y(11), width: 68, height: 3, style: mt() })], [115, 157]);
-    else row('filter', Y(11), 'Flattening|filter', [S('path', { class: 'hit', d: `M${cx - 36} ${Y(12.6)} h72 v-4 l-36 -${st.beam === 'mv6' ? 20 : st.beam === 'mv10' ? 27 : 34} l-36 ${st.beam === 'mv6' ? 20 : st.beam === 'mv10' ? 27 : 34} z`, style: mt() })], [115, 157]);
-    // monitor chambers
-    row('chamber', Y(15.4) + (small ? 4 : 0), 'Monitor|chambers', [S('rect', { class: 'hit', x: cx - 56, y: Y(14.6), width: 112, height: 5, style: 'fill:var(--surface);stroke:var(--ink-2);stroke-width:1.2' }), S('rect', { class: 'hit', x: cx - 56, y: Y(15.6), width: 112, height: 5, style: 'fill:var(--surface);stroke:var(--ink-2);stroke-width:1.2' })], [158, 199]);
-    // mirror
-    row('mirror', Y(20.5) + (small ? 3 : 0), 'Mirror|and lamp', [S('line', { class: 'hit', x1: cx - 44, y1: Y(23), x2: cx + 44, y2: Y(18), style: 'stroke:var(--ink-2);stroke-width:2.5' }), S('circle', { class: 'hit', cx: cx - 96, cy: Y(20.5), r: 7, style: 'fill:var(--warn-bg);stroke:var(--ink-2);stroke-width:1.2' })], [200, 242]);
-    // jaws
-    row('jaws', Y(32), 'Jaws,|two pairs', [S('path', { class: 'hit', d: `M${cx - 124} ${Y(28)} H${cx - half(28) - 3} L${cx - half(36) - 3} ${Y(36)} H${cx - 124} Z M${cx + 124} ${Y(28)} H${cx + half(28) + 3} L${cx + half(36) + 3} ${Y(36)} H${cx + 124} Z`, style: hv() }),
-      S('rect', { class: 'hit', x: cx - 76, y: Y(37.4), width: 152, height: 7.6 * k, style: 'fill:var(--ink-3);stroke:var(--ink);stroke-width:1.2;opacity:.45' })]);
-    svg.appendChild(label(cx, Y(41.9), 'second pair, end on', 'middle'));
-    // MLC
-    const leaves = [];
-    for (let i = 0; i < 9; i++) { const w = 10, x = cx - half(47) - 12 - (i % 3) * 5; leaves.push(S('rect', { class: 'hit', x: x - 70, y: Y(47) + i * 6.6, width: 70, height: 5.4, style: hv() })); leaves.push(S('rect', { class: 'hit', x: 2 * cx - x, y: Y(47) + i * 6.6, width: 70, height: 5.4, style: hv() })); }
-    row('mlc', Y(50.5), 'Multileaf|collimator', leaves);
-    if (el) row('applicator', Y(57.2), 'Electron|applicator', [S('path', { class: 'hit', d: `M${cx - 96} ${Y(56)} h30 v16 h-30 z M${cx + 96} ${Y(56)} h-30 v16 h30 z`, style: mt() }), S('path', { class: 'hit', d: `M${cx - 84} 586 h26 v7 h-26 z M${cx + 84} 586 h-26 v7 h26 z`, style: mt() })]);
-    // isocentre plane
-    svg.appendChild(S('line', { x1: 70, y1: 610, x2: 410, y2: 610, style: 'stroke:var(--ink-2);stroke-width:1.5' }));
-    svg.appendChild(part('patient', [S('rect', { class: 'zone', x: cx - 40, y: 596, width: 80, height: 42 }), S('circle', { class: 'hit', cx: cx, cy: 610, r: 6, style: 'fill:var(--accent);stroke:var(--surface);stroke-width:2' })]));
-    if (small) { svg.appendChild(label(cx + 154, 598, 'Isocentre')); svg.appendChild(label(cx + 154, 619, 'plane')); } else svg.appendChild(label(cx + 154, 606, 'Isocentre plane'));
-    return svg;
+  // ---------- drawing 1: the whole machine ----------
+  // On a phone, and where the stage is low, the words that name the hardware move to where there is room; with large words on a small drawing only the numbers stay
+  // (the bar and the words beside the drawing name them).
+  function drawMachine(svg, W, H, st) {
+    const u = BL.ui.px(1), small = Math.min(W - 16, (H - 16) / 404 * 1.35 * 880) < 0.66 * 880 * u, named = W >= 280 * u, el = st.mode === 'e', fs = 12 * u, put = e => svg.appendChild(e);
+    begin(svg, W, H, 'lx1', el);
+    const top = small && named ? fs + 10 : 8, room = H - top - 8, sy = Math.min(room / 404, (W - 16) / 880 * (small ? 1.6 : 1.35)), sx = Math.min((W - 16) / 880, sy * 1.35);
+    const F = frameOf(34, 92, (W - 880 * sx) / 2, top + (room - 404 * sy) / 2, sx, sy), X = F.X, Y = F.Y;
+    put(F.line(20, 486, 930, 486, 'k-floor'));
+    // casework
+    put(F.rect(40, 96, 170, 390, 'k-case', 6));
+    put(F.path('M210 96 H760 a14 14 0 0 1 14 14 V300 a8 8 0 0 1 -8 8 H602 a8 8 0 0 1 -8 -8 V206 H210 Z', 'k-case'));
+    if (!small) { put(word(X(48), Y(486) - 5, 'STAND', 'start', 'cap')); put(word(X(400), Y(206) + fs + 6, 'GANTRY ARM', 'start', 'cap')); }
+    // modulator
+    put(part('modulator', 'Modulator', [zone(X(60), Y(372), 130 * sx, 88 * sy + (small && named ? fs + 2 : 0)), F.rect(60, 372, 130, 88, 'hit k-metal', 4), F.path('M74 446 h14 v-34 h18 v34 h14 v-34 h18 v34 h14 v-34 h18 v34 h8', 'k-ink'),
+      named ? word(X(125), small && 26 * sy >= fs ? Y(486) - 4 : Y(372) + fs + (small ? 0 : 3), 'Modulator', 'middle') : null]));
+    // RF source (in the small form its name stands beside the stand, for the two boxes leave it no room)
+    const rw = Math.max(24, 78 * sx);
+    put(F.line(125, 372, 125, 348, 'k-pipe'));
+    put(part('rfsource', 'RF source', [zone(X(125) - rw / 2, Y(236), rw, 112 * sy), F.rect(86, 236, 78, 112, 'hit k-metal', 8), F.circle(125, 262, 12, 'k-ink'), F.circle(125, 322, 12, 'k-ink'), F.line(125, 274, 125, 310, 'k-ink'),
+      named ? (small ? [S('line', { x1: X(166), y1: Y(310), x2: X(210) + 3, y2: Y(310), class: 'k-lead' }), word(X(210) + 6, Y(310) + 4 * u, 'RF source')] : word(Math.min(X(133), X(210) - 3 - wide('RF source', fs)), Y(230), 'RF source')) : null]));
+    // transmission waveguide with circulator (the run is drawn apart from its button: a button around the whole run would lie over the gun)
+    const run = 'M125 236 V150 H232 V124 H290', cr = Math.max(3, 15 * Math.min(sx, sy)), cw = Math.max(24, 30 * sx), ch = Math.max(24, 30 * sy), gw = Math.max(24, 44 * sx), gh = Math.max(24, 28 * sy);
+    put(quiet('rfguide', [F.path(run, 'hit k-duct'), F.path(run, 'k-bore')]));
+    put(part('rfguide', 'Circulator', [zone(Math.min(X(178) - cw / 2, X(289) - gw - cw - 1), Y(150) - ch / 2, cw, ch), F.circle(178, 150, 15, 'hit k-metal'), F.path('M170 150 a8 8 0 1 1 8 8', 'k-ink'), F.path('M178 162 l-5 -5 M178 162 l5 -4', 'k-ink'),
+      named ? (small ? [S('line', { x1: X(178), y1: Y(96) - 1, x2: X(178), y2: px(Y(150) - cr - 1), class: 'k-lead' }), word(X(240) - 10, Y(96) - 5, 'Circulator', 'end')] : word(Math.min(X(178) + wide('Circulator', fs) / 2, X(210) - 5), Y(150) - cr - 6, 'Circulator', 'end')) : null]));
+    const wave = put(F.path(run, 'k-wave'));
+    // gun: its number and its name side by side under it
+    const gx = small ? Math.max(X(226), X(160) + 17.5 * u) : X(232), gy = Y(small ? 168 : 164) + fs + 2, gt = small ? gx + 8.5 * u + 4 : Math.max(X(262) - wide('Gun', fs) / 2, gx + 8.5 * u + 4);
+    put(part('gun', 'Electron gun', [zone(X(289) - gw, Y(150) - gh / 2, gw, gh), F.path('M246 136 h34 l10 8 v12 l-10 8 h-34 z', 'hit k-metal'), F.path('M254 142 v16 M254 150 h10', 'k-ink'), named ? word(gt, gy, 'Gun') : null]));
+    // accelerating guide
+    const cells = [], gdh = Math.max(24, 54 * sy);
+    for (let i = 0; i < 12; i++) cells.push(F.rect(292 + i * 25, 132, 21, 36, 'k-copper', 6));
+    for (let i = 0; i < 11; i++) cells.push(F.rect(309 + i * 25, 122, 12, 9, 'k-copper', 2));
+    put(part('guide', 'Accelerating waveguide', [zone(X(290), Y(145) - gdh / 2, 308 * sx, gdh), F.rect(288, 118, 310, 54, 'hit k-vac', 6), cells, named ? (small ? word(X(240), Y(96) - 5, 'Accelerating waveguide') : word(X(443), Y(172) + fs + 3, 'Accelerating waveguide', 'middle')) : null]));
+    // bending magnet
+    put(part('bend', 'Bending magnet', [zone(X(612), Y(108), 146 * sx, 102 * sy - 1), F.path('M612 108 h120 a26 26 0 0 1 26 26 v50 a26 26 0 0 1 -26 26 h-120 z', 'hit k-metal'),
+      named ? (small ? word(Math.min(W - 4, Math.max(X(800), X(240) + wide('Accelerating waveguide', fs) + 14 + wide('Bending magnet', fs))), Y(96) - 5, 'Bending magnet', 'end') : [word(X(790), Y(134), 'Bending'), word(X(790), Y(134) + fs + 2, 'magnet'), F.line(760, 140, 786, 134, 'k-lead')]) : null]));
+    // treatment head (schematic; the drawing of the head has the detail)
+    const hx = 684, iy = 404, bits = [];
+    bits.push(quiet(el ? 'filter' : 'target', [F.rect(el ? hx + 22 : hx - 11, 212, 22, 6, 'hit k-heavy')]));
+    bits.push(quiet('primary', [F.path(`M${hx - 40} 222 h36 l-6 20 h-30 z M${hx + 40} 222 h-36 l6 20 h30 z`, 'hit k-heavy')]));
+    bits.push(quiet('filter', [el ? F.rect(hx - 14, 246, 28, 3, 'hit k-metal') : st.fff ? F.rect(hx - 14, 250, 28, 2, 'hit k-metal') : F.path(`M${hx - 16} 254 h32 l-16 -12 z`, 'hit k-metal')]));
+    bits.push(quiet('chamber', [F.rect(hx - 22, 258, 44, 5, 'hit k-vac')]));
+    bits.push(quiet('jaws', [F.path(`M${hx - 46} 270 h34 v14 h-34 z M${hx + 46} 270 h-34 v14 h34 z`, 'hit k-heavy')]));
+    bits.push(quiet('mlc', [F.path(`M${hx - 46} 288 h31 v10 h-31 z M${hx + 46} 288 h-31 v10 h31 z`, 'hit k-heavy')]));
+    if (el) bits.push(quiet('applicator', [F.path(`M${hx - 30} 308 h8 v64 h10 v5 h-18 z M${hx + 30} 308 h-8 v64 h-10 v5 h18 z`, 'hit k-metal')]));
+    // the beam to the patient
+    put(F.path(`M${hx} 215 L${hx - 26} ${iy + 30} H${hx + 26} Z`, 'k-beam'));
+    put(F.line(hx, 200, hx, iy + 40, 'k-axis'));
+    // the pieces of the head are too small here to press one by one: together they are one button, which leads to the drawing of the head
+    put(S('g', { class: 'headall', tabindex: '-1', role: 'button', 'aria-label': 'Treatment head, drawn larger, stages 6 to 9' }, zone(X(600), Y(212), (small ? 174 : 308) * sx, 94 * sy),
+      named ? (small ? [word(X(588), Y(250), 'Treatment head', 'end'), word(X(588), Y(250) + fs + 2, 'drawn larger', 'end', 'dim')] : [word(X(782), Y(252), 'Treatment head'), word(X(782), Y(252) + fs + 3, 'drawn larger', 'start', 'dim')]) : null));
+    put(S('g', { class: 'headbits' }, bits));
+    // couch and patient
+    put(F.rect(560, iy + 22, 330, 9, 'k-metal', 3)); put(F.rect(800, iy + 31, 46, 51, 'k-case'));
+    put(S('ellipse', { cx: X(hx + 10), cy: Y(iy - 2), rx: px(96 * sx), ry: px(24 * sy), class: 'k-vac' }));
+    put(F.line(210, iy, 900, iy, 'k-dash'));
+    if (named) put(word(X(214), small ? Y(iy) + fs + 2 : Y(iy) - 6, 'gantry rotation axis', 'start', 'dim'));
+    put(part('patient', 'Isocentre', [zone(X(hx) - 14, Y(iy) - 14, 28, 28), F.circle(hx, iy, 7, 'hit k-iso'), named ? (small ? word(X(588), Y(iy) - 5, 'Isocentre', 'end') : [word(X(hx + 110), Y(iy - 30), 'Isocentre'), F.line(hx + 14, iy - 9, hx + 106, iy - 33, 'k-lead')]) : null]));
+    put(F.path(`M${hx - 62} 215 v${iy - 215} M${hx - 67} 215 h10 M${hx - 67} ${iy} h10`, 'k-lead'));
+    if (named) put(word(X(hx - 70), Y(small ? 344 : 330), '100 cm', 'end', 'dim'));
+    // the electrons: gun, guide, loop, target
+    const way = put(F.path('M282 150 H640 a30 30 0 0 1 30 30 a22 22 0 0 1 -22 22 a26 26 0 0 1 -26 -26 a34 34 0 0 1 34 -34 a28 28 0 0 1 28 28 V212', 'k-way')), dots = [];
+    for (let i = 0; i < 9; i++) dots.push(put(S('circle', { r: small ? 2.4 : 3.2, class: 'k-dot' })));
+    if (way.getTotalLength) { const L = way.getTotalLength(); dots.forEach((d, i) => { const p = way.getPointAtLength(i / dots.length * L); d.setAttribute('cx', px(p.x)); d.setAttribute('cy', px(p.y)); }); }
+    // the numbers of the stages; those of the head stand in a column of their own beside it
+    const at = { modulator: small ? [60, 416] : [60, 372], rfsource: [86, 236], guide: [598, 118], patient: [hx + 10, 430] };
+    const step = Math.max(18 * u, 24 * sy), rx = X(hx + 72) + (small ? 2 : 0), y0 = Y(258) - 1.5 * step;
+    [['target', el ? 46 : 14, 215], ['primary', 42, 232], ['chamber', 24, 261], ['jaws', 48, 284]].forEach((q, i) => { put(S('line', { x1: rx, y1: px(y0 + i * step), x2: X(hx + q[1]), y2: Y(q[2]), class: 'k-lead' })); put(ring(rx, y0 + i * step, q[0], 'of-head')); });
+    put(ring(X(758), small ? Math.min(Y(146), y0 - 18 * u) : Y(108), 'bend'));
+    // the applicator is of stage 9 as the jaws are: its own number only where it fits above the 10
+    const ya = Math.max(Y(344), y0 + 3 * step + 18 * u); if (el && ya + 18 * u <= Y(430)) put(ring(X(hx + 46), ya, 'applicator', 'of-head'));
+    put(small ? ring(X(160), Y(178), 'rfguide') : ring(X(178), Y(150) + cr + 10 * u, 'rfguide')); put(ring(gx, gy - 4.2 * u, 'gun'));
+    for (const k of Object.keys(at)) put(ring(X(at[k][0]), Y(at[k][1]), k));
+    return { way: way, dots: dots, wave: wave };
+  }
+
+  // ---------- drawing 2: the treatment head ----------
+  // In section the pieces stand at their distance from the source (8.6 units to the centimetre, the source at 44), and their names stand
+  // in a column beside them, never closer than a finger needs; taken apart, each piece has a row of the same height, in beam order.
+  function headParts(st) {
+    const el = st.mode === 'e', cx = 262, k = 8.6, D = d => 44 + d * k, half = d => d * 0.105 * k;       // a 21 cm wide field at 100 cm
+    const bump = st.beam === 'mv6' ? 20 : st.beam === 'mv10' ? 27 : 34, L = [];
+    const leaves = F => { const out = []; for (let i = 0; i < 9; i++) { const x = cx - half(47) - 12 - (i % 3) * 5; out.push(F.rect(x - 70, D(47) + i * 6.6, 70, 5.4, 'hit k-heavy')); out.push(F.rect(2 * cx - x, D(47) + i * 6.6, 70, 5.4, 'hit k-heavy')); } return out; };
+    // [part, its words, top and bottom, the right edge, the shapes]
+    L.push(['target', el ? 'Target (moved aside)' : 'Target', D(0), D(0) + 7, el ? 100 : 20, F => [F.rect(el ? cx + 60 : cx - 20, D(0), 40, 7, 'hit k-heavy')]]);
+    L.push(['primary', 'Primary collimator', D(1.6), D(8), 120, F => [F.path(`M${cx - 120} ${D(1.6)} H${cx - half(1.6) - 5} L${cx - half(8) - 9} ${D(8)} H${cx - 120} Z M${cx + 120} ${D(1.6)} H${cx + half(1.6) + 5} L${cx + half(8) + 9} ${D(8)} H${cx + 120} Z`, 'hit k-heavy')]]);
+    if (el) L.push(['filter', 'Scattering foils', D(9.6), D(12), 30, F => [F.rect(cx - 26, D(9.6), 52, 3, 'hit k-metal'), F.path(`M${cx - 30} ${D(12)} h60 l-22 -5 h-16 z`, 'hit k-metal')]]);
+    else if (st.fff) L.push(['filter', 'No filter (thin plate)', D(11), D(11) + 3, 34, F => [F.rect(cx - 34, D(11), 68, 3, 'hit k-metal')]]);
+    else L.push(['filter', 'Flattening filter', D(12.6) - 4 - bump, D(12.6), 36, F => [F.path(`M${cx - 36} ${D(12.6)} h72 v-4 l-36 -${bump} l-36 ${bump} z`, 'hit k-metal')]]);
+    L.push(['chamber', 'Monitor chambers', D(14.6), D(15.6) + 5, 56, F => [F.rect(cx - 56, D(14.6), 112, 5, 'hit k-vac'), F.rect(cx - 56, D(15.6), 112, 5, 'hit k-vac')]]);
+    L.push(['mirror', 'Mirror and lamp', D(18), D(23), 44, F => [F.line(cx - 44, D(23), cx + 44, D(18), 'hit k-glass'), F.circle(cx - 96, D(20.5), 7, 'hit k-lamp')]]);
+    L.push(['jaws', 'Jaws, two pairs', D(28), D(37.4) + 7.6 * k, 124, F => [F.path(`M${cx - 124} ${D(28)} H${cx - half(28) - 3} L${cx - half(36) - 3} ${D(36)} H${cx - 124} Z M${cx + 124} ${D(28)} H${cx + half(28) + 3} L${cx + half(36) + 3} ${D(36)} H${cx + 124} Z`, 'hit k-heavy'), F.rect(cx - 76, D(37.4), 152, 7.6 * k, 'hit k-behind')]]);
+    L.push(['mlc', 'Multileaf collimator', D(47), D(47) + 58.2, half(47) + 92, leaves]);
+    if (el) L.push(['applicator', 'Electron applicator', D(56), 593, 96, F => [F.path(`M${cx - 96} ${D(56)} h30 v16 h-30 z M${cx + 96} ${D(56)} h-30 v16 h30 z`, 'hit k-metal'), F.path(`M${cx - 84} 586 h26 v7 h-26 z M${cx + 84} 586 h-26 v7 h26 z`, 'hit k-metal')]]);
+    L.push(['patient', 'Isocentre plane', 604, 616, 110, F => [F.line(cx - 110, 610, cx + 110, 610, 'k-plane'), F.circle(cx, 610, 6, 'hit k-iso')]]);
+    return { list: L.map(q => ({ id: q[0], name: q[1], a: q[2], b: q[3], m: (q[2] + q[3]) / 2, right: q[4], shapes: q[5] })), cx: cx, D: D, half: half };
+  }
+  function drawHead(svg, W, H, st, exploded) {
+    const u = BL.ui.px(1), P = headParts(st), L = P.list, n = L.length, fs = (W < 300 * u ? 12 : 13) * u, put = e => svg.appendChild(e);
+    begin(svg, W, H, 'lx2', st.mode === 'e');
+    // across: the distances, the picture, the numbers, the names
+    const names = Math.max(...L.map(q => wide(q.name, fs))) + 10, dist = wide('100 cm', 12 * u) + 18, ruler = !exploded && W - dist - 20 - names >= 44, scale = ruler ? dist : 8;     // no scale where the names need its room
+    const top = exploded ? Math.max(16, Math.min(28 * u, H - 4 - 24 * n)) : 24 * u + 6, foot = exploded ? 4 : 18 * u;
+    let num = 24 * u, pw = Math.min(W - scale - 14 - num - names - 6, 248 / 566 * (H - top - foot) * 1.5);
+    if (pw < 80) { pw += num; num = 0; } pw = Math.max(44, pw);
+    const ox = Math.max(0, (W - scale - pw - 14 - num - names) / 2), mid = ox + scale + pw / 2, lx = ox + scale + pw + 14, ux = pw / 248, uy = (H - top - foot) / 566, rh = (H - top - foot) / n;
+    const F = frameOf(P.cx, 44, mid, top, ux, uy), rowY = i => top + (i + 0.5) * rh, ys = [];
+    // where each name stands: at its piece in section, pushed apart so that no two are closer than 24 px
+    const gap = Math.max(24, fs + 8), last = H - gap / 2 - 1;
+    L.forEach((q, i) => ys.push(exploded ? rowY(i) : Math.max(F.Y(q.m), i ? ys[i - 1] + gap : 0)));
+    if (!exploded) { ys[n - 1] = Math.min(ys[n - 1], last); for (let i = n - 2; i >= 0; i--) ys[i] = Math.min(ys[i], ys[i + 1] - gap); }
+    // the beam, and the electrons that come in
+    if (exploded) {
+      const e = L.map((q, i) => [rowY(i), q.id === 'patient' ? 62 : q.id === 'target' ? 0 : P.half((q.m - 44) / 8.6)]), side = s => e.map(p => px(mid + s * p[1] * ux) + ' ' + px(p[0]));
+      put(S('path', { class: 'k-beam', d: 'M' + side(-1).concat(side(1).reverse()).join(' L') + ' Z' }));
+    } else put(F.path(`M${P.cx} 44 L${P.cx - P.half(58)} ${P.D(58)} L${P.cx - 62} 610 H${P.cx + 62} L${P.cx + P.half(58)} ${P.D(58)} Z`, 'k-beam'));
+    const y0 = exploded ? rowY(0) - 4 : F.Y(44), long = 'electrons from the bending magnet';
+    put(S('line', { x1: px(mid), y1: 2, x2: px(mid), y2: px(H - 3), class: 'k-axis' }));
+    put(S('path', { d: `M${px(mid)} 2 V${px(y0 - 5)}`, class: 'k-electron' })); put(S('path', { d: `M${px(mid - 5)} ${px(y0 - 9)} l5 8 l5 -8 Z`, class: 'k-tip' }));
+    // the words beside the arrow go to its left where the first name comes too close
+    { const text = wide(long, 12 * u) < W - mid - 18 ? long : 'electrons', left = ys[0] - fs * 0.7 < 16 * u && mid - 12 - wide('electrons', 12 * u) > 0; put(word(left ? mid - 12 : mid + 12, 12 * u, left ? 'electrons' : text, left ? 'end' : 'start', 'dim')); }
+    // the distances from the source
+    if (ruler) {
+      const rx = ox + scale - 8, every = F.Y(P.D(10)) - F.Y(P.D(0)) < 17 * u ? 20 : 10;
+      put(S('line', { x1: px(rx), y1: F.Y(44), x2: px(rx), y2: F.Y(P.D(58)), class: 'k-lead' }));
+      for (let d = 0; d <= 50; d += every) { put(S('line', { x1: px(rx - 5), y1: F.Y(P.D(d)), x2: px(rx), y2: F.Y(P.D(d)), class: 'k-lead' })); put(word(rx - 9, F.Y(P.D(d)) + 4 * u, d + ' cm', 'end', 'dim')); }
+      put(S('path', { d: `M${px(rx - 7)} ${px(F.Y(P.D(60)) + 3)} l14 -6 M${px(rx - 7)} ${px(F.Y(P.D(62)) + 3)} l14 -6`, class: 'k-lead' }));
+      put(word(rx - 9, F.Y(610) + 4 * u, '100 cm', 'end', 'dim'));
+    }
+    // each piece, its line, its number and its name
+    L.forEach((q, i) => {
+      const y = ys[i], from = exploded ? y : F.Y(q.m), x1 = mid + q.right * ux + 4, own = exploded ? frameOf(P.cx, q.m, 0, 0, ux, Math.min(uy, rh * 0.72 / (q.b - q.a))) : F;
+      put(part(q.id, q.name, [exploded ? zone(ox + 2, y - rh / 2, lx + num + names - ox - 4, rh) : zone(lx - 2, y - gap / 2, num + names, gap), word(lx + num, y + fs * 0.34, q.name, 'start', fs > 12.5 * u ? 'big' : '')]));
+      if (lx - 6 > x1) put(S('path', { d: `M${px(x1)} ${px(from)} H${px(Math.max(x1, lx - 10))} L${px(lx - 3)} ${px(y)}`, class: 'k-lead' }));
+      put(quiet(q.id, q.shapes(own), exploded ? 'translate(' + px(mid) + ',' + px(y) + ')' : null));
+      if (num) put(ring(lx + 9.5 * u, y, q.id));
+    });
   }
 
   // ---------- the pulse train ----------
-  function pulses() {
-    FS = 13;
-    const svg = S('svg', { viewBox: '0 0 520 124', role: 'img', style: 'max-width:520px', 'aria-label': 'Radiation is delivered in pulses a few microseconds long, a few milliseconds apart' });
-    svg.appendChild(S('line', { x1: 16, y1: 84, x2: 504, y2: 84, style: THIN }));
-    for (let i = 0; i < 4; i++) svg.appendChild(S('rect', { x: 50 + i * 136, y: 30, width: 5, height: 54, style: 'fill:' + PH }));
-    svg.appendChild(S('path', { d: 'M52 100 h136 M52 95 v10 M188 95 v10', style: THIN })); svg.appendChild(label(120, 119, 'about 5 ms', 'middle'));
-    svg.appendChild(S('path', { d: 'M325 24 l-6 -9 M325 24 l6 -9', style: THIN })); svg.appendChild(label(336, 20, 'about 5 μs wide'));
-    svg.appendChild(label(504, 119, 'time', 'end'));
-    return svg;
+  function drawPulses(svg, W, H) {
+    const u = BL.ui.px(1), fs = 13 * u, x0 = 16, x1 = W - 16, gap = (x1 - x0) * 0.27, y1 = Math.round(H * 0.66), y0 = Math.round(H * 0.24), at = i => px(x0 + (x1 - x0) * 0.08 + i * gap), put = e => svg.appendChild(e);
+    begin(svg, W, H, 'lx3', false);
+    put(S('line', { x1: x0, y1: y1, x2: x1, y2: y1, class: 'k-ruler' }));
+    for (let i = 0; i < 4; i++) put(S('rect', { x: at(i), y: y0, width: 5, height: y1 - y0, class: 'k-pulse' }));
+    put(S('path', { d: `M${at(1) + 2.5} ${y0 - 6} l-5 -9 M${at(1) + 2.5} ${y0 - 6} l5 -9`, class: 'k-ruler' })); put(word(at(1) + 14, y0 - 6, 'about 5 μs wide', 'start', 'big'));
+    put(S('path', { d: `M${at(0) + 2.5} ${y1 + 18} H${at(1) + 2.5} M${at(0) + 2.5} ${y1 + 12} v12 M${at(1) + 2.5} ${y1 + 12} v12`, class: 'k-ruler' }));
+    put(word((at(0) + at(1)) / 2 + 2.5, y1 + 24 + fs, 'about 5 ms', 'middle', 'big')); put(word(x1, y1 + 24 + fs, 'time', 'end', 'big dim'));
   }
 
   // ---------- the head on the bench ----------
@@ -285,24 +323,24 @@
   BL.addPresets('linac', LPRESETS.map(p => ({ id: p.id, title: p.title })));
   BL.linac = { PARTS: PARTS, STAGES: STAGES };
   S2.mission({ id: 'linac-tour', section: 'linac', title: 'Follow the electron through the machine', level: 1, preset: 'x6',
-    goal: 'Visit all ten stages, from the pulse in the modulator to the isocentre: click the parts in the drawing or the numbered bar under it.',
+    goal: 'Visit all ten stages, from the pulse in the modulator to the isocentre: click the parts in the drawing or the numbers of the stage bar.',
     steps: ['Choose stage 1, the modulator', 'Follow the beam stage by stage, in order', 'End at the isocentre'],
-    hint: 'The bar under the drawing numbers the stages in beam order.',
+    hint: 'The numbers on the drawing are those of the stage bar, in beam order.',
     learn: 'A medical linac is a chain: pulsed power makes microwaves, the microwaves accelerate electrons, a magnet turns them onto a target, and the X-rays are flattened, monitored and shaped on the way to the patient.',
     stars: ['All ten stages visited', 'Followed in beam order', 'Looked at electron mode as well'] });
   S2.mission({ id: 'linac-filter', section: 'linac', title: 'See what the flattening filter does', level: 2, preset: 'x6',
-    goal: 'Open The head on the bench, run the 6 MV head with the filter in, then with the filter out, and compare the flatness of the field at the exit plane.',
-    steps: ['Open the Head on the bench tab and press Run', 'Take the filter out in the controls', 'Run again and compare the flatness'],
+    goal: 'Open the tab On the bench, run the 6 MV head with the filter in, then with the filter out, and compare the flatness of the field at the exit plane.',
+    steps: ['Open the tab On the bench and press Run', 'Take the filter out in the controls', 'Run again and compare the flatness'],
     hint: 'A full run needs a minute or two: only about one electron in a hundred makes a photon that gets out.',
     learn: 'The raw X-ray beam is peaked on the axis; the flattening filter trades dose rate for a flat profile at the reference depth, which is why filter-free beams are several times more intense but peaked.',
     stars: ['Both runs compared', 'The filtered field is the flatter', 'Without it, at least 1.5 times less flat'] });
-  const FILT = { runs: {} };
+  const FILT = { runs: {}, last: {} };          // last: the finished runs as the read-outs show them, each with its field
   BL.linacMission = FILT;
   // Starting a linac mission puts the page back to its own set-up (the saved beam, filter, part and field are dropped; the preset is applied
   // when the page is entered again) and forgets the head runs of earlier visits, so that a run made before Start is not compared or credited.
   if (BL.missions && BL.missions.on) BL.missions.on(ev => {
     if (!ev || ev.type !== 'start' || !ev.mission || ev.mission.section !== 'linac') return;
-    FILT.runs = {};
+    FILT.runs = {}; FILT.last = {};
     try { BL.store.set('linac', {}); } catch (e) { /* storage may be unavailable */ }
   });
   // the flatness of a finished run of the head; the mission completes when the same beam has been run with and without the filter
@@ -311,108 +349,141 @@
     const a = FILT.runs[beam + '-in'], b = FILT.runs[beam + '-out'];
     if (isFinite(a) && isFinite(b)) S2.done('linac-filter', { stars: S2.stars([true, a < b, b >= 1.5 * a]), value: b / a, unit: 'times less flat without the filter', note: 'flatness ' + (100 * a).toFixed(1) + '% with it, ' + (100 * b).toFixed(1) + '% without' });
   };
-  // numbered markers that tie each part of the drawing to its stage in the flow bar
-  function badge(x, y, n) { return S('g', { class: 'badge', 'aria-hidden': 'true' }, S('circle', { cx: x, cy: y, r: 11, style: 'fill:var(--surface);stroke:var(--accent);stroke-width:1.5' }), S('text', { x: x, y: y + 5, 'text-anchor': 'middle', style: 'font-size:16px;fill:var(--ink);font-weight:700', text: String(n) })); }
-  function addBadges(svg, st) {
-    const hx = 684, el = st.mode === 'e', at = { modulator: [60, 372], rfsource: [164, 236], rfguide: [178, 122], gun: [230, 172], guide: [598, 118], bend: [758, 108], target: [hx + 72, 216], primary: [hx + 72, 240], chamber: [hx + 72, 264], jaws: [hx + 72, 288], patient: [hx + 10, 428] };
-    if (el) at.applicator = [hx + 44, 340];
-    for (const [y, x2, y2] of [[216, 26, 215], [240, 42, 234], [264, 24, 261], [288, 48, 286]]) svg.appendChild(lead(hx + 61, y, hx + x2, y2));
-    for (const k of Object.keys(at)) svg.appendChild(badge(at[k][0], at[k][1], PARTS[k].stage + 1));
-  }
   let stop = null;
+  const TOPICS = [['head', 'The machine'], ['pulses', 'Pulses'], ['bench', 'On the bench']];
+  // a set-up says everything the page shows: what it does not name is as the page first opens
+  const FIRST = { mode: 'x', beam: 'mv6', ebeam: '9', fff: false, part: 'guide', field: 40, low: 'head', headView: undefined };
+  // the sentence beside the drawing: the first about the part, or the one that fits the beam where the part is out of it or is another piece
+  const LINE = {};
+  { const lines = k => (PARTS[k].what + ' ' + PARTS[k].does).replace(/\.\s+/g, '.\n').split('\n'), of = (k, re) => lines(k).find(s => re.test(s)) || lines(k)[0];
+    for (const k of Object.keys(PARTS)) LINE[k] = [k, lines(k)[0]];
+    LINE['target-e'] = ['target', of('target', /^For electron treatments/)]; LINE['filter-e'] = ['filter', of('filter', /^For electrons/)]; LINE['filter-fff'] = ['filter', of('filter', /filter removed/)]; }
+  const lineOf = st => { const k = st.part + (st.mode === 'e' ? '-e' : st.fff ? '-fff' : ''); return LINE[k] ? k : st.part; };
+  const ofStage = (i, electrons) => Object.keys(PARTS).find(k => PARTS[k].stage === i && (k !== 'applicator' || electrons));
   BL.views.linac = {
     enter(root, arg) {
-      const ux = BL.ui, saved = BL.store.get('linac', {}), pre = LPRESETS.find(p => p.id === arg);
-      const st = Object.assign({ mode: 'x', beam: 'mv6', ebeam: '9', fff: false, part: 'guide', field: 40, low: 'head' }, saved, pre ? pre.set : {});
-      if (['head', 'pulses', 'bench'].indexOf(st.low) < 0) st.low = 'head';
-      const visited = new Set(), seen = { seq: 0, modes: new Set([st.mode]) };
-      BL.addStyle('linac', '.linac-room{container:linacroom / inline-size;min-width:0}.linac-low{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}.linac-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-4);padding:var(--sp-3)}@container linacroom (min-width:985px){.linac-stage{grid-template-columns:minmax(0,2fr) minmax(300px,1fr)}}.linac-info{background:transparent;color:var(--ink);border:0;border-top:1px solid var(--line);border-radius:0;padding:var(--sp-3) 0 0;min-width:0;align-self:start}@container linacroom (min-width:985px){.linac-info{border-top:0;border-left:1px solid var(--line);padding:var(--sp-1) 0 var(--sp-1) var(--sp-4)}}.linac-fig{background:transparent;border:0;padding:0}.linac-fig svg text{stroke:var(--bg)}.linac-info h3{margin:0 0 var(--sp-2);font-size:var(--t-xl)}.linac-info .linac-stg{font:600 var(--t-xs) var(--font-d);letter-spacing:var(--ls);text-transform:none;color:var(--ink-2);margin-bottom:var(--sp-1)}.linac-flow{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:0 var(--sp-3) var(--sp-3)}.linac-flow button{min-height:34px}.linac-fig .badge{pointer-events:none}.linac-fig svg.has-sel .part:not(.sel)>:not(text){opacity:.55}.linac-fig .zone{fill:transparent}.linac-fig .headall{cursor:pointer}.linac-fig .headall .zone{stroke:transparent;stroke-width:2}.linac-fig .headall .zone{vector-effect:non-scaling-stroke}.linac-fig .headall:hover .zone{stroke:var(--line-ctl)}.linac-fig .headall:focus-visible{outline:none}.linac-fig .headall:focus-visible .zone{stroke:var(--focus);stroke-width:var(--focus-w)}.linac-fig .part:focus-visible .hit{stroke:var(--focus);stroke-width:3}.linac-fig .part.sel .hit{fill:var(--tint)}.linac-fig svg text{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}.linac-note{margin:0;color:var(--ink-2);font-size:var(--t-s)}');
-      const wb = ux.workbench({ id: 'linac', eyebrow: 'Physics lab', title: 'The linear accelerator', stage: 'surface', stageTitle: 'Linear accelerator',
+      const ux = BL.ui, saved = BL.store.get('linac', {}), pre = LPRESETS.find(p => p.id === arg), place = arg !== 'head' && TOPICS.find(t => t[0] === arg);
+      const st = Object.assign({}, FIRST, saved);
+      if (place) st.low = arg; else if (pre) st.low = 'head';          // the address says which topic shows
+      if (!TOPICS.some(t => t[0] === st.low)) st.low = 'head';
+      if (['section', 'exploded'].indexOf(st.headView) < 0) st.headView = undefined;
+      const save = () => BL.store.set('linac', { mode: st.mode, beam: st.beam, ebeam: st.ebeam, fff: st.fff, part: st.part, field: st.field, low: st.low, headView: st.headView });
+      const wb = ux.workbench({ id: 'linac', eyebrow: 'Physics lab', title: 'The linear accelerator', stageTitle: 'Linear accelerator',
         purpose: 'From mains power to a beam at the isocentre: a generic isocentric linac, part by part. Choose a part in the drawing or step through the ten stages, then run the treatment head on the bench.',
-        presets: { view: 'linac', current: arg },
+        presets: { view: 'linac', current: pre ? arg : undefined },
         limits: 'The machine drawn is a teaching composite with a horizontal guide and a 270° bending magnet. It is not the design of any manufacturer, and the distances in the head figure show the order of the parts, not one machine’s dimensions. The bench run is a two-dimensional slice of the head with the engine’s own transport; it shows the principle (what the filter does to the beam), not a commissioned head model.',
         about: [h('p', { text: 'Typical values for depth of maximum, dose at 10 cm and the electron ranges are those printed in the IAEA handbook (tables 6.4 and 8.2; the 15 MV values and the 9 MeV row are typical or interpolated, as marked). The mean photon energy is that of the generic beam of this program.' }),
           h('p', { text: 'Generic here means a single, textbook arrangement. Real designs differ in the RF source, the guide, the bending system, the beam-flattening choice and the collimators; the Treatment machines section shows named designs side by side.' })] });
       BL.calmL2.setup(wb);
       root.appendChild(wb.root);
-      const fig1 = h('figure', { class: 'linac-fig', id: 'linac-fig1' }), fig2 = h('figure', { class: 'linac-fig', id: 'linac-fig2' }), info = h('div', { class: 'linac-info', id: 'linac-info', 'aria-live': 'polite' }), flow = h('div', { class: 'linac-flow', id: 'linac-flow', role: 'group', 'aria-label': 'Stages of the machine' });
-      // (side by side only where the drawing keeps the width its words need)
-      wb.stage.appendChild(h('div', { class: 'linac-room' }, h('div', { class: 'linac-stage' }, fig1, info)));
-      wb.stage.appendChild(flow);
-      BL.calmL2.hint(wb, 'linac-try', 'click a part of the drawing, or step along the numbered bar, to see what it does.');
-      const factsBox = h('div', { class: 'wb-slot', id: 'linac-facts' }), notes = h('div', { class: 'wb-slot', id: 'linac-notes' }), labSlot = h('div', { class: 'wb-slot', id: 'linac-lab' }), headSlot = h('div', { class: 'wb-slot', id: 'linac-head' });
-      wb.tiles.appendChild(factsBox);
-      const outputBox = h('div'), outputNote = h('p', { id: 'linac-output-note', class: 'small', 'aria-live': 'polite' });
-      const outputChart = new BL.Chart(outputBox, { aspect: 0.5, minH: 190, maxH: 300 });
-      wb.panels.appendChild(ux.panel('Selected component and output in water', [outputNote, outputBox], { id: 'linac-output', span: 'all' }));
-      const headView = ux.seg({ id: 'linac-head-view', label: 'Head view', items: [['section', 'Section'], ['exploded', 'Exploded schematic']], value: st.headView || 'section', onChange: v => { st.headView = v; draw(); } });
-      wb.toolbar.appendChild(headView);
-      wb.toolbar.appendChild(ux.button({ id: 'linac-camera-reset', label: 'Reset view', onClick: () => { st.headView = 'section'; headView.set('section'); draw(); } }));
-      const lowTabs = ux.tabs({ id: 'linac-low', label: 'More about the machine', items: [['head', 'The treatment head'], ['pulses', 'Pulses and typical values'], ['bench', 'The head on the bench']], value: st.low, onChange: t => { st.low = t; save(); showLow(); drawLab(); } });
-      wb.panels.appendChild(h('div', { class: 'span-all linac-low', id: 'linac-low-hold' }, lowTabs, headSlot, notes, labSlot));
-      function showLow() { headSlot.style.display = st.low === 'head' ? '' : 'none'; notes.style.display = st.low === 'pulses' ? '' : 'none'; labSlot.style.display = st.low === 'bench' ? '' : 'none'; if (lowTabs.value !== st.low) lowTabs.set(st.low); }
+      if (arg && !pre && !place && BL.unknownArg) BL.unknownArg('linac', arg);
+      // saved at once: going back to the set-up does not apply it again, and shows it as the trainee left it
+      wb.setup(pre ? arg : null, () => { if (pre) { Object.assign(st, FIRST, pre.set); save(); } });
+      const visited = new Set(), seen = { seq: 0, modes: new Set([st.mode]) };
+      const phone = () => !!(ux.tier && ux.tier() === 'compact'), headView = () => st.headView || (phone() ? 'exploded' : 'section');
       const predMean = S2.predictNow({ id: 'linac-predict', prompt: 'Predict the mean photon energy of the 6 MV beam, in MeV.', unit: 'MeV', tolerance: 0.2, relative: true }, () => (BL.SPECTRA.mv6 ? BL.SPECTRA.mv6.mean : NaN));
-      let anim = null, raf = 0, benchOff = null, benchOn = false, partSel = null;
-      const save = () => BL.store.set('linac', { mode: st.mode, beam: st.beam, ebeam: st.ebeam, fff: st.fff, part: st.part, field: st.field, low: st.low });
-      const partItems = () => Object.keys(PARTS).filter(k => k !== 'applicator' || st.mode === 'e').map(k => [k, (PARTS[k].stage + 1) + '. ' + PARTS[k].name]);
+      const beamName = () => (st.mode === 'x' ? BEAMS.x.find(b => b[0] === st.beam)[1] : st.ebeam + ' MeV');
+      const beamWords = () => beamName() + (st.mode === 'x' ? ' X-rays, flattening filter ' + (st.fff ? 'out' : 'in') : ' electrons, target moved aside, scattering foils in');
+      let partSel = null, T = {};                      // T: what the topic on the stage has made
+      const leaves = [];
+
+      // ---- the chosen part
       // The mission starts on the accelerating guide (stage 4), which is not counted as visited: the trainee has to choose a stage to visit it.
       // Choosing from the list the part that is already chosen is not a visit (the list also reports a value that is only entered again);
       // a click on a part in the drawing or on the bar always is.
       function select(id, fromList) {
         if (id === 'applicator' && st.mode !== 'e') id = 'mlc';
         if (fromList && id === st.part) return;
-        st.part = id; save(); drawInfo(); drawOutput(); mark(); if (partSel && partSel.value !== id) partSel.set(id);
-        const stg = PARTS[id].stage; visited.add(stg); if (stg === seen.seq) seen.seq++;
+        const p = PARTS[id], stg = p.stage;
+        st.part = id; save(); drawInfo(); drawOutput(); mark(); show(id); if (partSel && partSel.value !== id) partSel.set(id);
+        // on the shortest phones the words lie under the bar of buttons at the foot: they come up by just what is missing
+        if (!fromList && T.now && phone() && T.now.scrollIntoView) T.now.scrollIntoView({ block: 'nearest', behavior: ux.reduced() ? 'auto' : 'smooth' });
+        ux.announce(p.name + ', stage ' + (stg + 1) + ' of ' + STAGES.length + '. ' + LINE[lineOf(st)][1]);
+        visited.add(stg); if (stg === seen.seq) seen.seq++;
         if (stg === 0) S2.step('linac-tour', 0);
         if (seen.seq >= 2) S2.step('linac-tour', 1);
         if (stg === STAGES.length - 1 && visited.size >= STAGES.length) S2.step('linac-tour', 2);
         S2.progress('linac-tour', visited.size / STAGES.length, visited.size + ' of ' + STAGES.length + ' stages');
         if (visited.size >= STAGES.length) S2.done('linac-tour', { stars: S2.stars([true, seen.seq >= STAGES.length, seen.modes.has('e') && seen.modes.has('x')]), value: visited.size, unit: 'stages' });
       }
+      const figs = () => [T.machine, T.head].filter(Boolean);
+      // the drawings, the bar and the words beside them say which part is chosen
       function mark() {
-        const stg = PARTS[st.part].stage;
-        for (const f of [fig1, fig2]) { for (const g of f.querySelectorAll('.part')) g.classList.toggle('sel', g.dataset.part === st.part); const sv = f.querySelector('svg'); if (sv) sv.classList.add('has-sel'); }
-        inView();
-        for (const b of flow.children) b.setAttribute('aria-pressed', String(+b.dataset.s === stg));
+        for (const f of figs()) {
+          for (const g of f.svg.querySelectorAll('.part, .ring')) { const on = g.getAttribute('data-part') === st.part; g.classList.toggle('sel', on); if (g.getAttribute('role') === 'button') g.setAttribute('aria-pressed', String(on)); }
+          f.say(); f.aim();
+        }
+        if (!T.now) return;
+        for (const b of T.flow.children) b.setAttribute('aria-pressed', String(+b.dataset.s === PARTS[st.part].stage));
+        const now = lineOf(st);
+        for (const x of T.now.children) { const on = x.dataset.now === now; x.classList.toggle('is-now', on); if (on) x.removeAttribute('aria-hidden'); else x.setAttribute('aria-hidden', 'true'); }
       }
-      // a drawing wider than its box (a phone) is scrolled so that the chosen part shows
-      function inView() {
-        const box = fig1.querySelector('.linac-scroll'), g = box && (box.querySelector('.part.sel[tabindex]') || (HEAD.indexOf(st.part) >= 0 ? box.querySelector('.headall') : null));
-        if (!g || !(box.scrollWidth > box.clientWidth + 2)) return;
-        const a = g.getBoundingClientRect(), b = box.getBoundingClientRect();
-        if (a.left < b.left || a.right > b.right) box.scrollLeft += (a.left + a.right - b.left - b.right) / 2;
-      }
-      // from the treatment head of the overview to its larger drawing: the chosen piece, or the target
+      // where one drawing shows at a time, the one that holds the part comes up (the isocentre is in both)
+      const pane = i => { const b = BL.$('linac-pane-switch'); if (T.panes && T.panes.panes[i] && T.panes.panes[i].hidden && b && b.set) b.set(String(i), true); };
+      const show = id => { if (id !== 'patient') pane(HEAD.indexOf(id) >= 0 ? 1 : 0); };
+      // from the treatment head of the whole machine to the drawing of the head: the chosen piece, or the target
       function toHead() {
-        if (st.low !== 'head') { st.low = 'head'; save(); showLow(); drawLab(); }
-        if (HEAD.indexOf(st.part) < 0) select('target');
-        const g = fig2.querySelector('.part[data-part="' + st.part + '"]') || fig2.querySelector('.part');
-        if (g && g.focus) { g.focus({ preventScroll: true }); if (g.scrollIntoView) g.scrollIntoView({ block: 'center', behavior: ux.reduced && ux.reduced() ? 'auto' : 'smooth' }); }
+        if (HEAD.indexOf(st.part) < 0) select('target'); else show(st.part);
+        const go = () => {
+          const g = T.head && T.head.svg.querySelector('.part[role="button"][data-part="' + st.part + '"]'); if (!g || !g.focus) return false;
+          g.focus({ preventScroll: true }); if (g.scrollIntoView) g.scrollIntoView({ block: 'nearest', behavior: ux.reduced() ? 'auto' : 'smooth' });
+          return true;
+        };
+        if (T.head && !go()) T.head.then = go;           // a drawing that has never shown is drawn first
       }
-      let headForm = null;                    // the form drawn: true for a phone's
-      function drawHead() {
-        // redrawn while a part of it has the focus: the same part of the new drawing takes it
-        const at = document.activeElement, had = at && fig2.contains(at) && at.getAttribute('data-part');
-        headForm = ux.tier && ux.tier() === 'compact';
-        BL.clear(fig2); fig2.appendChild(h('div', { class: 'linac-scroll' }, headFigure(st))); fig2.appendChild(h('figcaption', { class: 'linac-note', text: 'The treatment head in beam order, with distances from the source that are typical of the order of the parts, not of any one design. The field is drawn 21 cm wide at 100 cm.' })); wire(fig2);
-        const g = had && fig2.querySelector('.part[data-part="' + had + '"]'); if (g && g.focus) g.focus({ preventScroll: true });
+      // a drawing on the stage: drawn again when its box, the size of the words or the beam changes; the part that had the focus keeps it
+      function figure(id, box, shape, label, paint, describe) {
+        const svg = S('svg', { id: id, viewBox: shape }), host = h('div', { class: 'linac-fig', id: box }, svg);
+        const f = { host: host, svg: svg, last: null, say: () => {}, aim: () => {}, then: null };
+        const nameOf = g => g.getAttribute('data-part') || 'headall';
+        const stopAt = k => { const L = Array.from(svg.querySelectorAll('[role="button"]')), of = i => L.find(g => nameOf(g) === i); return of(k) || of(st.part) || (HEAD.indexOf(st.part) >= 0 ? of('headall') : null) || L[0]; };
+        let drawn = '';
+        const draw = s => {
+          const key = [Math.round(s.w), Math.round(s.h), ux.px(1), st.mode, st.beam, st.fff, headView()].join('|');
+          if (key === drawn) return;
+          drawn = key;
+          const at = document.activeElement, had = at && at !== svg && svg.contains(at) ? nameOf(at) : null;
+          f.last = paint(svg, s.w, s.h);
+          const first = stopAt(had);
+          if (first) first.setAttribute('tabindex', '0');
+          if (had && first && first.focus) first.focus({ preventScroll: true });
+          mark();
+          if (f.then) { const go = f.then; f.then = null; go(); }
+        };
+        const stage = ux.stage.svg(svg, { label: label, keys: 'The arrow keys move from part to part, Enter describes the part', describe: describe, minH: 200, maxH: 760, draw: draw });
+        f.say = stage.say; f.redraw = stage.redraw;
+        svg.setAttribute('tabindex', '-1');              // the one Tab stop of the drawing is a part
+        const roving = () => ux.roving(svg, '[role="button"]', { onActivate: g => (g.classList.contains('headall') ? toHead() : select(nameOf(g))) });
+        let rove = roving();
+        // the Tab stop follows the part chosen elsewhere (the bar, the list, the other drawing); while the focus is inside, it is where the focus is
+        f.aim = () => {
+          const at = document.activeElement, to = stopAt(null); if (!to || rove.current() === to || (at && at !== svg && svg.contains(at))) return;
+          rove.off(); for (const g of svg.querySelectorAll('[role="button"]')) g.setAttribute('tabindex', g === to ? '0' : '-1'); rove = roving();
+        };
+        svg.addEventListener('click', ev => {
+          const g = ev.target && ev.target.closest ? ev.target.closest('.headall, [data-part]') : null; if (!g || !svg.contains(g)) return;
+          if (g.classList.contains('headall')) toHead(); else select(nameOf(g));
+        });
+        leaves.push(() => { rove.off(); stage.destroy(); });
+        return f;
       }
-      function wire(fig) { const all = fig.querySelector('.headall'); if (all) { all.addEventListener('click', toHead); all.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toHead(); } }); }
-        for (const g of fig.querySelectorAll('.part')) { g.addEventListener('click', () => select(g.dataset.part)); g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(g.dataset.part); } }); } }
+
+      // ---- the panels under the stage
       function drawInfo() {
+        const info = T.info; if (!info) return;
         const p = PARTS[st.part];
         BL.clear(info);
-        info.appendChild(h('div', { class: 'linac-stg', text: 'Stage ' + (p.stage + 1) + ' of ' + STAGES.length + ': ' + STAGES[p.stage] }));
-        info.appendChild(h('h3', { id: 'linac-part-name', text: p.name }));
-        const b = h('div', { class: 'stack' });
-        b.appendChild(h('p', { class: 'prose', text: p.what })); b.appendChild(h('p', { class: 'prose', text: p.does }));
-        if (p.numbers.length) { b.appendChild(h('div', { class: 'ui-label', text: 'Worth remembering' })); b.appendChild(h('ul', { class: 'prose' }, p.numbers.map(n => h('li', { text: n })))); }
-        if (p.fails) b.appendChild(ux.callout('warn', h('p', { text: p.fails }), { title: 'When it goes wrong' }));
-        if (st.part === 'bend' || st.part === 'guide' || st.part === 'rfsource') b.appendChild(h('p', { class: 'linac-note' }, 'Named machines differ here: ', h('a', { href: '#machines-bending', text: 'the bending systems of Varian and Elekta designs' }), ' and ', h('a', { href: '#machines-gallery', text: 'the machine gallery' }), '.'));
-        b.appendChild(h('p', { class: 'small' }, h('a', { href: '#questions-linac', text: 'Ten questions on the linac' })));
-        info.appendChild(b);
+        info.appendChild(h('p', { class: 'linac-stg', text: 'Stage ' + (p.stage + 1) + ' of ' + STAGES.length + ': ' + STAGES[p.stage] }));
+        info.appendChild(h('h4', { id: 'linac-part-name', tabindex: '-1', text: p.name }));
+        info.appendChild(h('p', { class: 'prose', text: p.what })); info.appendChild(h('p', { class: 'prose', text: p.does }));
+        if (p.numbers.length) { info.appendChild(h('p', { class: 'ui-label', text: 'Worth remembering' })); info.appendChild(h('ul', { class: 'prose' }, p.numbers.map(n => h('li', { text: n })))); }
+        if (p.fails) info.appendChild(ux.callout('warn', h('p', { text: p.fails }), { title: 'When it goes wrong' }));
+        if (st.part === 'bend' || st.part === 'guide' || st.part === 'rfsource') info.appendChild(h('p', { class: 'small' }, 'Named machines differ here: ', h('a', { href: '#machines-bending', text: 'the bending systems of Varian and Elekta designs' }), ' and ', h('a', { href: '#machines-gallery', text: 'the machine gallery' }), '.'));
+        info.appendChild(h('p', { class: 'small' }, h('a', { href: '#questions-linac', text: 'Ten questions on the linac' })));
       }
       function drawOutput() {
+        if (!T.chart) return;
+        const outputNote = T.note, outputChart = T.chart;
         const key = st.mode === 'e' ? 'e' + st.ebeam : 'x' + st.beam.slice(2) + (st.fff ? 'fff' : '');
         const m = BL.beams && BL.beams.get(key), name = PARTS[st.part].name;
         if (!m) { outputNote.textContent = name + ': no registered output model for this beam. The head drawing remains schematic.'; outputChart.set({ series: [], empty: 'No registered beam model' }); return; }
@@ -422,80 +493,177 @@
         outputChart.set({ x: { label: profile ? 'Off-axis position' : 'Depth in water', unit: 'cm' }, y: { label: profile ? 'Relative to central axis' : 'Relative to maximum', unit: '%', min: 0 }, series: [{ name: m.name, color: '--s1', pts }], label: name + ': ' + (profile ? 'profile' : 'depth dose') + ' from the registered beam model' });
         outputNote.textContent = name + ' → ' + (profile ? 'profile at ' + depth + ' cm depth' : 'depth dose') + ', ' + fs + ' × ' + fs + ' cm field, SSD 100 cm. ' + (st.mode === 'e' ? 'Target out; scattering foils in.' : 'Flattening filter ' + (st.fff ? 'out (FFF).' : 'in.')) + ' Selecting a part chooses the relevant observable; it does not perturb that component. This is the registered beam model, separate from the head Monte Carlo run. Section and exploded views are schematic and do not alter output.';
       }
+      function drawReading() {
+        if (!T.read) return;
+        BL.clear(T.read);
+        T.read.appendChild(h('p', { class: 'prose' }, h('b', { text: 'The machine. ' }), 'Energy flows left to right: the modulator pulses the RF source; microwaves travel to the guide, where electrons from the gun are accelerated; the magnet turns them onto the ' + (st.mode === 'x' ? 'target, and the X-rays are filtered, monitored and collimated on their way to the isocentre.' : 'scattering foils, which spread them into a field that the applicator shapes.')));
+        T.read.appendChild(h('p', { class: 'prose' }, h('b', { text: 'The treatment head. ' }), 'In section, the head stands in beam order, with distances from the source that are typical of the order of the parts, not of any one design. The field is drawn 21 cm wide at 100 cm. The exploded view takes the pieces apart and is not to scale.'));
+      }
+      function drawSource() {
+        if (!T.source) return;
+        const src = st.mode === 'x' ? 'Depth of maximum and dose at 10 cm are typical values for a 10 × 10 cm² field at 100 cm (IAEA handbook, table 6.4; the 15 MV figures are typical values, not from that table). ' + (st.beam !== 'mv6' ? 'Above about 10 MV the head also produces neutrons.' : '') : 'Typical values (IAEA handbook, table 8.2; the 9 MeV row is interpolated). In electron mode the target is out of the beam, the foils replace the filter, an applicator is fitted, and the beam current is a hundred to a thousand times lower than for X-rays.';
+        T.source.textContent = src;
+      }
+      // ---- the read-outs: the typical values of the beam
       function drawFacts() {
-        BL.clear(factsBox);
+        const cut = (v, u) => String(v).replace(new RegExp('\\s*' + u + '$'), '');
         if (st.mode === 'x') {
           const t = TYPICAL[st.beam], key = st.fff && BL.SPECTRA['fff' + st.beam.slice(2)] ? 'fff' + st.beam.slice(2) : st.beam, sp = BL.SPECTRA[key];
-          factsBox.appendChild(ux.tile({ id: 'linac-t-beam', label: 'Beam', value: BEAMS.x.find(b => b[0] === st.beam)[1], sub: 'flattening filter ' + (st.fff ? 'out' : 'in') }));
-          factsBox.appendChild(ux.tile({ id: 'linac-t-dmax', label: 'Depth of maximum', value: t[0], sub: 'typical, 10 × 10 cm² at 100 cm' }));
-          factsBox.appendChild(ux.tile({ id: 'linac-t-d10', label: 'Dose at 10 cm depth', value: st.fff ? 'lower' : t[1], sub: st.fff ? 'about 64% for 6 MV, against 67% flattened' : 'typical, % of maximum' }));
-          factsBox.appendChild(ux.tile({ id: 'linac-t-emean', label: 'Mean photon energy', value: sp ? BL.fmt.fix(sp.mean, 1) : '–', unit: 'MeV', sub: 'this program’s generic beam' }));
+          wb.strip.set([
+            ux.tile({ id: 'linac-t-dmax', label: 'Depth of maximum', value: cut(t[0], 'cm'), unit: 'cm', sub: 'typical, 10 × 10 cm² at 100 cm' }),
+            ux.tile({ id: 'linac-t-d10', label: 'Dose at 10 cm depth', value: st.fff ? 'lower' : cut(t[1], '%'), unit: st.fff ? '' : '%', sub: st.fff ? 'about 64%, not 67% (6 MV)' : 'typical, % of maximum' }),
+            ux.tile({ id: 'linac-t-emean', label: 'Mean photon energy', value: sp ? BL.fmt.fix(sp.mean, 1) : '–', unit: 'MeV', sub: 'this program’s generic beam' }),
+            ux.tile({ id: 'linac-t-beam', label: 'Beam', value: beamName(), sub: 'flattening filter ' + (st.fff ? 'out' : 'in') })], { lead: 0 });
         } else {
           const e = ETYP[st.ebeam];
-          factsBox.appendChild(ux.tile({ id: 'linac-t-beam', label: 'Electron beam', value: st.ebeam, unit: 'MeV', sub: 'target out, foils in' }));
-          factsBox.appendChild(ux.tile({ id: 'linac-t-r90', label: 'R90', value: e[0], unit: 'cm', sub: 'typical' }));
-          factsBox.appendChild(ux.tile({ id: 'linac-t-r50', label: 'R50', value: e[1], unit: 'cm', sub: 'typical' }));
-          factsBox.appendChild(ux.tile({ id: 'linac-t-rp', label: 'Practical range', value: e[2], unit: 'cm', sub: 'typical' }));
-          factsBox.appendChild(ux.tile({ id: 'linac-t-surf', label: 'Surface dose', value: e[3], unit: '%', sub: 'typical' }));
+          wb.strip.set([
+            ux.tile({ id: 'linac-t-r90', label: 'R90', value: e[0], unit: 'cm', sub: 'typical' }),
+            ux.tile({ id: 'linac-t-r50', label: 'R50', value: e[1], unit: 'cm', sub: 'typical' }),
+            ux.tile({ id: 'linac-t-rp', label: 'Practical range', value: e[2], unit: 'cm', sub: 'typical' }),
+            ux.tile({ id: 'linac-t-surf', label: 'Surface dose', value: e[3], unit: '%', sub: 'typical' }),
+            ux.tile({ id: 'linac-t-beam', label: 'Electron beam', value: st.ebeam, unit: 'MeV', sub: 'target out, foils in' })], { lead: 0 });
         }
-        BL.clear(notes);
-        const src = st.mode === 'x' ? 'Depth of maximum and dose at 10 cm are typical values for a 10 × 10 cm² field at 100 cm (IAEA handbook, table 6.4; the 15 MV figures are typical values, not from that table). ' + (st.beam !== 'mv6' ? 'Above about 10 MV the head also produces neutrons.' : '') : 'Typical values (IAEA handbook, table 8.2; the 9 MeV row is interpolated). In electron mode the target is out of the beam, the foils replace the filter, an applicator is fitted, and the beam current is a hundred to a thousand times lower than for X-rays.';
-        notes.appendChild(ux.panel('Pulses and typical values', [h('p', { class: 'small dim', text: src }), h('figure', null, pulses(), h('figcaption', { class: 'small', text: 'The dose arrives in short pulses, a few hundred a second: the beam is on about 0.1% of the time. Dose per pulse, not mean dose rate, is what governs recombination in an ionisation chamber.' }))], { id: 'linac-pulses-panel' }));
+        wb.predictSlot(st.mode === 'x' && predMean.el ? predMean.el : null);
       }
+
+      // ---- the dock: built again only when the mode or the topic changes what it holds
+      const change = f => v => { f(v); save(); redraw(); };
       function controls() {
         BL.clear(wb.rail);
         wb.rail.appendChild(ux.group('Beam', [
-          ux.seg({ id: 'linac-mode', label: 'Mode', items: [['x', 'X-rays'], ['e', 'Electrons']], value: st.mode, onChange: m => { st.mode = m; seen.modes.add(m); if (m === 'x' && st.part === 'applicator') st.part = 'mlc'; save(); draw(); } }),
-          st.mode === 'x' ? ux.seg({ id: 'linac-beam', label: 'Energy', items: BEAMS.x, value: st.beam, onChange: b => { st.beam = b; save(); draw(); } }) : ux.seg({ id: 'linac-ebeam', label: 'Energy', items: BEAMS.e, value: st.ebeam, onChange: b => { st.ebeam = b; save(); draw(); } }),
-          st.mode === 'x' ? ux.seg({ id: 'linac-fff', label: 'Flattening filter', items: [['in', 'In'], ['out', 'Out']], value: st.fff ? 'out' : 'in', onChange: v => { st.fff = v === 'out'; save(); draw(); } }) : null]));
-        partSel = ux.select({ id: 'linac-part', label: 'Selected part', items: partItems(), value: st.part, onChange: v => select(v, true) });
-        if (st.mode === 'x' && predMean.el) wb.rail.appendChild(ux.group('Predict', [predMean.el], { id: 'linac-g-predict' }));
-        wb.rail.appendChild(ux.group('Part', [partSel, h('p', { class: 'ui-hint', text: 'Or click a part in the drawing. The numbers on the drawing are the stages in the bar under it.' })]));
-        if (st.mode === 'x') wb.rail.appendChild(ux.group('Head on the bench', [ux.seg({ id: 'head-field', label: 'Field at 100 cm', items: [[10, '10 cm'], [20, '20 cm'], [30, '30 cm'], [40, '40 cm']], value: st.field, onChange: f => { st.field = +f; save(); drawOutput(); drawLab(); } })]));
-      }
-      function draw() {
-        BL.clear(fig1); BL.clear(flow);
-        controls();
-        STAGES.forEach((s, i) => flow.appendChild(h('button', { type: 'button', class: 'ui-chip', 'data-s': String(i), id: 'linac-stage-' + i, text: (i + 1) + ' ' + s, on: { click: () => { const id = Object.keys(PARTS).find(k => PARTS[k].stage === i && (k !== 'applicator' || st.mode === 'e')); select(id); } } })));
-        const m = machine(st); addBadges(m, st);
-        fig1.appendChild(h('div', { class: 'linac-scroll' }, m)); fig1.appendChild(h('figcaption', { class: 'linac-note', text: 'Energy flows left to right: the modulator pulses the RF source; microwaves travel to the guide, where electrons from the gun are accelerated; the magnet turns them onto the ' + (st.mode === 'x' ? 'target, and the X-rays are filtered, monitored and collimated on their way to the isocentre.' : 'scattering foils, which spread them into a field that the applicator shapes.') }));
-        anim = m._anim; wire(fig1);
-        drawHead();
-        BL.clear(headSlot); headSlot.appendChild(ux.panel('The treatment head, part by part', [fig2], { id: 'linac-head-panel', help: 'Click a part to see it described beside the machine drawing.' }));
-        if (anim) { const L = anim.path.getTotalLength(); anim.dots.forEach((d, i) => { const p = anim.path.getPointAtLength(i / anim.dots.length * L); d.setAttribute('cx', p.x); d.setAttribute('cy', p.y); }); }
-        drawInfo(); drawOutput(); drawFacts(); mark(); showLow(); drawLab();
-      }
-      // the head on the bench
-      function drawLab() {
-        if (benchOff) { benchOff(); benchOff = null; }
-        BL.clear(labSlot);
-        if (st.low !== 'bench') { if (benchOn) { BL.bench.unmount(); benchOn = false; } return; }
-        if (st.mode !== 'x') { if (benchOn) BL.bench.unmount(); benchOn = false; labSlot.appendChild(ux.panel('The head on the bench', [ux.callout('note', h('p', { class: 'prose', text: 'The bench run models the X-ray head. For electrons, try “Electron field in water” and “Electron depth dose” on the Bench.' }))], { id: 'linac-bench-panel', span: 'all' })); return; }
-        const sc = BL.headScene({ beam: st.beam, filter: !st.fff, field: st.field });
-        const stage = h('div'), instr = h('div', { class: 'stack' }), build = h('div', { class: 'stack' });
-        labSlot.appendChild(ux.panel('The head on the bench', [
-          h('p', { class: 'prose', html: 'The same parts as a slice 40 cm long, with the real transport physics: ' + sc.source.E + ' MeV electrons strike the target on the left, and photons are counted where they cross the right-hand edge. Press <b>Run</b> and give it a minute or two: only about one electron in a hundred makes a photon that gets out. Then take the filter out with the switch in the controls, and try 18 MV, where the raw beam is more sharply peaked. The filter is yours to reshape: the build zone is the space around it.' }),
-          stage, instr, h('div', { class: 'ui-label', text: 'Reshape the filter' }), build,
-          h('p', { class: 'small dim prose', text: 'This is a slice, so the “cone” is a wedge. Only photons travelling within about 5° of the plane of the slice are counted, so that the profile is a true cut through the beam and not a sum over every direction out of the screen; that costs statistics. The spectrum panel compares the axis with a point three-quarters of the way to the field edge: with the filter in, the axis is the harder of the two.' })], { id: 'linac-bench-panel', span: 'all' }));
-        BL.bench.mount(stage); BL.bench.load(sc); benchOn = true;
-        const offI = BL.instruments(BL.bench, instr, sc.instruments), offB = BL.buildPanel(BL.bench, build);
-        const offD = BL.bench.on('done', () => { const p = BL.benchPlane ? BL.benchPlane(BL.bench) : null; if (p && BL.bench.W.nPrim >= 1000000) BL.linacFlat(st.beam, st.fff, p.f.flat); });
-        benchOff = () => { offI(); offB(); offD(); };
-      }
-      const loop = t => {
-        if (anim && !(ux.motionPaused ? ux.motionPaused() : ux.reduced())) {
-          const L = anim.path.getTotalLength();
-          anim.dots.forEach((d, i) => { const u = ((t / 2600) + i / anim.dots.length) % 1, p = anim.path.getPointAtLength(u * L); d.setAttribute('cx', p.x); d.setAttribute('cy', p.y); });
-          anim.wave.setAttribute('stroke-dashoffset', String(-(t / 28) % 16));
+          ux.seg({ id: 'linac-mode', label: 'Mode', items: [['x', 'X-rays'], ['e', 'Electrons']], value: st.mode, onChange: m => { st.mode = m; seen.modes.add(m); if (m === 'x' && st.part === 'applicator') st.part = 'mlc'; save(); if (st.low === 'bench') build(); else { ux.keepFocus(controls); redraw(); } } }),
+          st.mode === 'x' ? ux.seg({ id: 'linac-beam', label: 'Energy', items: BEAMS.x, value: st.beam, onChange: change(b => { st.beam = b; }) }) : ux.seg({ id: 'linac-ebeam', label: 'Energy', items: BEAMS.e, value: st.ebeam, onChange: change(b => { st.ebeam = b; }) }),
+          st.mode === 'x' ? ux.seg({ id: 'linac-filter', buttonId: v => 'linac-fff-' + v, label: 'Flattening filter', items: [['in', 'In'], ['out', 'Out']], value: st.fff ? 'out' : 'in', onChange: change(v => { st.fff = v === 'out'; }) }) : null]));
+        partSel = null; if (st.low === 'pulses') return;
+        if (st.low === 'head') {
+          partSel = ux.select({ id: 'linac-part', label: 'Selected part', items: Object.keys(PARTS).filter(k => k !== 'applicator' || st.mode === 'e').map(k => [k, (PARTS[k].stage + 1) + '. ' + PARTS[k].name]), value: st.part, onChange: v => select(v, true) });
+          wb.rail.appendChild(ux.group('Part', [partSel, h('p', { class: 'ui-hint', text: 'Or click a part in the drawing. The numbers on the drawing are those of the stage bar.' })]));
         }
-        raf = requestAnimationFrame(loop);
-      };
-      draw();
-      raf = requestAnimationFrame(loop);
-      if (ux.animates) ux.animates();
-      const offMotion = ux.onMotion ? ux.onMotion(() => { if (anim && ux.motionPaused && ux.motionPaused()) anim.wave.setAttribute('stroke-dashoffset', '0'); }) : () => {};
-      const offTier = ux.onTier ? ux.onTier(() => { if ((ux.tier() === 'compact') !== headForm) { drawHead(); mark(); } }) : () => {};      // the larger drawing has a form for phones
-      stop = () => { offTier(); outputChart.destroy(); cancelAnimationFrame(raf); offMotion(); if (benchOff) benchOff(); BL.bench.unmount(); };
+        if (st.mode === 'x') wb.rail.appendChild(ux.group(st.low === 'head' ? 'Field of the chart' : 'Head on the bench', [ux.seg({ id: 'head-field', label: 'Field at 100 cm', items: [[10, '10 cm'], [20, '20 cm'], [30, '30 cm'], [40, '40 cm']], value: st.field, onChange: change(f => { st.field = +f; }) }),
+          st.low === 'head' ? h('p', { class: 'ui-hint', text: 'It sets the chart “Its beam in water”. The head is drawn for a 21 cm field.' }) : null]));
+      }
+      // the same topic with another beam or field
+      function redraw() {
+        for (const f of figs()) f.redraw();
+        if (T.load) T.load(); else drawFacts();
+        drawInfo(); drawOutput(); drawReading(); drawSource(); mark(); wb.status(beamWords());
+      }
+
+      // ---- the three topics
+      function machineTopic() {
+        const chosen = () => { const p = PARTS[st.part]; return 'Chosen: ' + p.name + ', stage ' + (p.stage + 1) + ' of ' + STAGES.length + '.'; };
+        T.machine = figure('linac-machine', 'linac-fig1', '0 0 880 760', 'Cutaway of a generic medical linear accelerator: stand with modulator and RF source, gantry arm with gun, accelerating guide and bending magnet, treatment head, couch and isocentre',
+          (svg, W, H) => drawMachine(svg, W, H, st), () => beamWords() + '. ' + chosen());
+        T.head = figure('linac-head', 'linac-fig2', '0 0 400 900', 'The treatment head in order from the target: primary collimator, flattening filter or scattering foils, monitor chambers, mirror, jaws, multileaf collimator',
+          (svg, W, H) => { drawHead(svg, W, H, st, headView() === 'exploded'); return null; }, () => (headView() === 'exploded' ? 'The pieces taken apart, in beam order, not to scale. ' : 'In section, each piece at its distance from the source. ') + chosen());
+        // the electrons and the microwaves move only while the drawing can be seen and motion is allowed
+        const clock = ux.loop((t, s) => {
+          const a = T.machine && T.machine.last; if (!a || !a.way.getTotalLength) return;
+          const L = a.way.getTotalLength(), run = s.still ? 0 : t / 2600;
+          a.dots.forEach((d, i) => { const p = a.way.getPointAtLength((run + i / a.dots.length) % 1 * L); d.setAttribute('cx', px(p.x)); d.setAttribute('cy', px(p.y)); });
+          a.wave.setAttribute('stroke-dashoffset', s.still ? '0' : String(px(-(t / 28) % 16)));
+        }, { host: T.machine.host });
+        leaves.push(() => clock.off());
+        T.panes = wb.panes([{ id: 'machine', title: 'Machine', el: T.machine.host, min: ux.px(450) }, { id: 'head', title: 'Head', el: T.head.host, min: ux.px(450) }], { layouts: ['two'] });
+        // the bar of the ten stages, and what the chosen part is, beside the drawing at every size; every text keeps its place, so that a choice
+        // never moves the drawing
+        T.flow = h('div', { class: 'linac-flow', id: 'linac-flow', role: 'group', 'aria-label': 'Stages of the machine' }, STAGES.map((s, i) => h('button', { type: 'button', class: 'linac-step', 'data-s': String(i), id: 'linac-stage-' + i, title: s, 'aria-label': (i + 1) + ' ' + s, 'aria-pressed': 'false', on: { click: () => select(ofStage(i, st.mode === 'e')) } }, h('span', { class: 'n', text: String(i + 1) }), h('span', { class: 's', text: s }))));
+        T.now = h('div', { class: 'linac-now', id: 'linac-now' }, Object.keys(LINE).map(k => { const p = PARTS[LINE[k][0]]; return h('div', { class: 'linac-now-one', 'data-now': k, 'aria-hidden': 'true' }, h('p', { class: 'linac-now-h' }, h('b', { text: p.name }), h('span', { text: 'Stage ' + (p.stage + 1) + ' of ' + STAGES.length + ': ' + STAGES[p.stage] })), h('p', { text: LINE[k][1] })); }));
+        const more = ux.button({ id: 'linac-now-more', label: 'More about this part', icon: 'chevron-down', kind: 'quiet', size: 'small', onClick: () => { const t = BL.$('linac-part-name'), b = BL.$('linac-part-panel'); if (!t || !b) return; t.focus({ preventScroll: true }); if (b.scrollIntoView) b.scrollIntoView({ block: 'start', behavior: ux.reduced() ? 'auto' : 'smooth' }); } });
+        const foot = h('div', { class: 'linac-band-foot' }, more), band = h('div', { class: 'linac-band', id: 'linac-band' }, T.flow, T.now, foot);
+        wb.stage.appendChild(band);
+        // the view of the head shows only while the head does: in the toolbar, on a phone under the words, for want of room
+        T.seg = wb.own(ux.seg({ id: 'linac-head-view', ariaLabel: 'View of the treatment head', size: 'small', items: [['section', 'Section', 'The pieces at their distance from the source'], ['exploded', 'Exploded', 'The pieces taken apart, in beam order']], value: headView(), onChange: v => { st.headView = v; save(); T.head.redraw(); T.head.say(); } }));
+        const reset = wb.own(ux.button({ id: 'linac-camera-reset', icon: 'reset', kind: 'quiet', size: 'small', ariaLabel: 'Reset view', title: 'Reset view: the treatment head as it first showed', onClick: () => { st.headView = undefined; save(); T.seg.set(headView()); T.head.redraw(); T.head.say(); } }));
+        T.place = () => { if (phone()) foot.appendChild(T.seg); else if (T.seg.parentNode !== wb.toolbar) wb.toolbar.insertBefore(T.seg, reset); };
+        T.place();
+        T.tidy = () => { const off = !!T.panes.panes[1].hidden; for (const e of [T.seg, reset]) { e.hidden = off && !(e === T.seg && phone()); e.classList.toggle('linac-off', off); } };       // under the words it keeps its room, so that the page does not move
+        if (window.MutationObserver) { const mo = new MutationObserver(T.tidy); mo.observe(T.panes.panes[1], { attributes: true, attributeFilter: ['hidden'] }); leaves.push(() => mo.disconnect()); }
+        // wider spacing of the letters makes the words taller and the picture's place lower: the drawings follow
+        if (window.ResizeObserver) { const ro = new ResizeObserver(() => { for (const f of figs()) f.redraw(); }); for (const p of T.panes.panes) ro.observe(p); leaves.push(() => ro.disconnect()); }
+        show(st.part);
+        T.tidy();
+        // under the stage: the part in full, its beam in water, how to read the drawings
+        const box = h('div');
+        T.info = h('div', { class: 'linac-info stack', id: 'linac-info' });
+        T.note = h('p', { id: 'linac-output-note', class: 'small' }); T.chart = new BL.Chart(box, { aspect: 0.5, minH: 190, maxH: 300 }); T.read = h('div', { class: 'stack' });
+        const chart = T.chart; leaves.push(() => chart.destroy());
+        wb.panels.appendChild(ux.panel('The chosen part', [T.info], { id: 'linac-part-panel' }));
+        wb.panels.appendChild(ux.panel('Its beam in water', [box, T.note], { id: 'linac-output' }));
+        wb.panels.appendChild(ux.panel('Reading the drawings', [T.read], { id: 'linac-reading', span: 'all' }));
+        wb.trace({ chart: chart });
+      }
+      function pulsesTopic() {
+        const svg = S('svg', { id: 'linac-pulse-train', viewBox: '0 0 880 700' });
+        wb.stage.appendChild(h('div', { class: 'linac-fig' }, svg));
+        const s = ux.stage.svg(svg, { label: 'Radiation is delivered in pulses a few microseconds long, a few milliseconds apart', describe: () => 'Four pulses in time, drawn much wider than they are.', minH: 200, maxH: 760, draw: s0 => drawPulses(svg, s0.w, s0.h) });
+        leaves.push(() => s.destroy());
+        T.source = h('p', { class: 'prose' });
+        wb.panels.appendChild(ux.panel('Pulses and typical values', [h('p', { class: 'prose', text: 'The dose arrives in short pulses, a few hundred a second: the beam is on about 0.1% of the time. Dose per pulse, not mean dose rate, is what governs recombination in an ionisation chamber. The pulses are drawn much wider than they are.' }), T.source], { id: 'linac-pulses-panel', span: 'all' }));
+      }
+      // the head on the bench: the run, its lamp, its line and its last word are the frame's (wb.busy, through the bench)
+      function benchTopic() {
+        const B = BL.bench, fmt = BL.fmt;
+        if (st.mode !== 'x') {
+          wb.stage.appendChild(h('p', { class: 'linac-none', text: 'No picture for electrons: the bench run models the X-ray head. Choose X-rays to run it.' }));
+          wb.panels.appendChild(ux.panel('The head on the bench', [h('p', { class: 'prose', text: 'The bench run models the X-ray head. For electrons, try “Electron field in water” and “Electron depth dose” on the Bench.' })], { id: 'linac-bench-panel', span: 'all' }));
+          return;
+        }
+        const flat = () => { const p = BL.benchPlane ? BL.benchPlane(B) : null; return p ? p.f.flat : NaN; }, pc = v => (isFinite(v) ? fmt.fix(100 * v, 1) : '–');
+        B.mount(wb.stage, { toolbar: wb.toolbar, footHost: wb.stageEl, wb: wb, counters: false,
+          doneText: () => 'Run finished: ' + fmt.int(B.W.nPrim) + ' histories with the filter ' + (st.fff ? 'out' : 'in') + (isFinite(flat()) ? ', flatness ' + pc(flat()) + '%.' : '.') });
+        for (const s of wb.stageEl.querySelectorAll('.lab-run-status[role]')) s.removeAttribute('role');       // one voice: the frame's
+        BL.calmL2.tidy(wb, 'linac', { ids: ['bench-clear', 'bench-png'] });
+        const instr = h('div', { class: 'wb-slot', id: 'linac-instruments' }), text = h('p', { class: 'prose' }), shape = h('div', { class: 'stack' }), group = ux.group('Reshape the filter', [shape], { id: 'linac-g-shape' });
+        const tF = ux.tile({ id: 'linac-t-flat', label: 'Flatness', unit: '%', help: 'The highest less the lowest photon energy fluence, over their sum, across the central 80% of the field at the exit plane. The smaller, the flatter.' }),
+          tI = ux.tile({ id: 'linac-t-in', label: 'Filter in', unit: '%', sub: '' }), tO = ux.tile({ id: 'linac-t-out', label: 'Filter out', unit: '%', sub: '' }), tN = ux.tile({ id: 'linac-t-n', label: 'Histories' });
+        // a finished run stands beside the other only for the field that is set, and says so when the head was rebuilt by hand
+        const last = way => { const r = FILT.last[st.beam + way], cm = st.field + ' cm field'; return r && r.field === st.field ? { value: pc(r.flat), sub: 'flatness, last run, ' + cm + (r.own ? ', head rebuilt by you' : '') } : { value: '–', sub: 'flatness, no finished run with a ' + cm }; };
+        const rebuilt = () => { const a = B.W.mat, b = B.baseMat; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return true; return false; };
+        const tiles = () => {
+          if (!B.W) return;
+          tF.update({ value: pc(flat()), sub: beamName() + ', filter ' + (st.fff ? 'out' : 'in') + ', central 80%' });
+          tI.update(last('-in')); tO.update(last('-out'));
+          tN.update({ value: fmt.int(B.W.nPrim), sub: B.scene && B.scene.target ? 'a full run adds ' + fmt.count(B.scene.target) : '' });
+        };
+        let offI = null, offB = null;
+        T.load = () => {
+          const sc = BL.headScene({ beam: st.beam, filter: !st.fff, field: st.field });
+          if (offI) offI(); if (offB) offB();
+          B.load(sc); offI = BL.instruments(B, instr, sc.instruments); offB = BL.buildPanel(B, shape);
+          text.innerHTML = 'The same parts as a slice 40 cm long, with the real transport physics: ' + sc.source.E + ' MeV electrons strike the target on the left, and photons are counted where they cross the right-hand edge. Press <b>Run</b> and give it a minute or two: only about one electron in a hundred makes a photon that gets out. Then take the filter out with the switch in the controls, and try 18 MV, where the raw beam is more sharply peaked. The filter is yours to reshape: the build zone is the space around it.';
+          tiles();
+        };
+        wb.strip.set([tF, tI, tO, tN], { lead: 0 });
+        wb.panels.appendChild(ux.panel('The head on the bench', [text, h('p', { class: 'prose', text: 'This is a slice, so the “cone” is a wedge. Only photons travelling within about 5° of the plane of the slice are counted, so that the profile is a true cut through the beam and not a sum over every direction out of the screen; that costs statistics. The spectrum panel compares the axis with a point three-quarters of the way to the field edge: with the filter in, the axis is the harder of the two.' })], { id: 'linac-bench-panel', span: 'all' }));
+        wb.panels.appendChild(instr); wb.rail.appendChild(group);
+        T.load();
+        const offs = [B.on('done', () => { const f = flat(); if (isFinite(f) && B.W.nPrim >= 1000000) { FILT.last[st.beam + (st.fff ? '-out' : '-in')] = { flat: f, field: st.field, own: rebuilt() }; BL.linacFlat(st.beam, st.fff, f); } tiles(); }), B.on('update', tiles), B.on('state', tiles)];
+        leaves.push(() => { for (const f of offs) f(); if (offI) offI(); if (offB) offB(); B.unmount(); group.remove(); for (const id of ['linac-more-menu', 'linac-more']) { const e = BL.$(id); if (e) e.remove(); } });
+      }
+      function clear() {
+        for (const f of leaves.splice(0).reverse()) { try { f(); } catch (e) { console.error(e); } }
+        wb.clearOwn(); if (T.seg) T.seg.remove();         // on a phone the view of the head stands under the words
+        wb.panes(null); T = {};
+      }
+      function build() {
+        clear();
+        BL.clear(wb.stage); wb.strip.clear(); wb.predictSlot(null); wb.trace(null); BL.clear(wb.panels);
+        wb.stageEl.setAttribute('data-topic', st.low);
+        ux.keepFocus(controls);
+        (st.low === 'bench' ? benchTopic : st.low === 'pulses' ? pulsesTopic : machineTopic)();
+        if (!T.load) drawFacts();
+        drawInfo(); drawOutput(); drawReading(); drawSource(); mark(); wb.status(beamWords());
+        BL.calmL2.hint(wb, 'linac-try', st.low === 'bench' ? 'press Run with the filter in, then take the filter out and run again.' : st.low === 'pulses' ? 'choose another energy and see how the typical values change.' : 'click a part of the drawing, or step along the stage bar, to see what it does.');
+      }
+      wb.topics(ux.tabs({ id: 'linac-low', label: 'Topic', items: TOPICS, value: st.low, panel: false, onChange: v => { st.low = v; save(); if (v === 'head') BL.link(pre ? 'linac-' + pre.id : 'linac'); else BL.link('linac-' + v, TOPICS.find(t => t[0] === v)[1]); build(); } }));
+      build();
+      if (!arg && st.low !== 'head') BL.link('linac-' + st.low, TOPICS.find(t => t[0] === st.low)[1]);       // the topic of the last visit: the address says so
+      // on a phone the head first shows taken apart; a window that becomes one, or stops being one, takes the view that suits it
+      const offTier = ux.onTier ? ux.onTier(() => { if (T.seg) { T.seg.set(headView()); T.place(); } for (const f of figs()) f.redraw(); }) : () => {};
+      // the panes were measured for the size of the words: with another size the page is laid out again
+      let size = ux.px(1); const offTheme = BL.onTheme(() => { if (ux.px(1) === size) return; size = ux.px(1); if (st.low === 'head') ux.keepFocus(build); });
+      stop = () => { offTier(); if (typeof offTheme === 'function') offTheme(); clear(); };
     },
     leave() { if (stop) { stop(); stop = null; } },
   };

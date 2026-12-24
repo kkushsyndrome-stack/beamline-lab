@@ -103,9 +103,6 @@ ok('the body text takes its size from a token', /\nbody \{[^}]*font-size: var\(-
 // a new pixel size there, or one of these converted, fails the test so that the list stays exact.
 const ALLOW = [
   // SVG pictures drawn in code: their text is in the picture's own units and scales with the viewBox, not with --ts
-  { file: 'src/linac.js', re: /S\('text', \{ x: x, y: y, style: 'font-size:' \+ FS \+ 'px'/, n: 1, why: 'linac diagram: SVG label size' },
-  { file: 'src/linac.js', re: /S\('text', \{[^}]*'font-size:16px/, n: 1, why: 'linac diagram: the number in an SVG badge' },
-  { file: 'src/linac.js', re: /LBL = 'font-size:12\.5px'/, n: 1, why: 'linac diagram: an SVG label style constant' },
   // the 3D view (gl.js): its HTML labels over the canvas were outside this change (brief, 22 Dec 2026); kept for the text-size sweep
   { file: 'src/gl.js', re: /^\.gl-(label|inset-cap|hint|meter) \{/, n: 4, why: '3D view labels (gl.js)' },
 ];

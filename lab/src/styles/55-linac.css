@@ -1,18 +1,124 @@
-/* ---------- linac ---------- */
-.linac-fig { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; min-width: 0; }
-.linac-scroll { overflow-x: auto; }
-.linac-fig svg { display: block; width: 100%; height: auto; }
-.linac-fig svg.wide { min-width: 605px; }   /* its words are 11 px at this width */
-.linac-fig svg:not(.wide) { max-width: 640px; min-width: 312px; margin-inline: auto; }   /* the treatment head fits in one window; its bands are 24 px high at the least width */
-/* under a finger the small pieces of the head leave the press to the button they lie on */
-#view[data-tier="compact"] .linac-fig .headbits { pointer-events: none; }
-@media (pointer: coarse) { .linac-fig .headbits { pointer-events: none; } }
-.linac-fig .part { cursor: pointer; }
-.linac-fig .part:hover .hit, .linac-fig .part.sel .hit { stroke: var(--accent); stroke-width: 2.4; }
-.linac-fig .part.dim { opacity: .28; }
-.linac-fig text { font-family: var(--font-d); font-weight: 600; fill: var(--ink-2); }
+/* ---------- linac: two drawings on the stage, and the bar of the ten stages with the chosen part beside them ----------
+   The drawings are made in the pixels of their box (src/linac.js), so a size here is a size on the screen. Stage tokens only: the
+   drawings are dark in both themes. Copper is the warm series colour, electrons the blue one, X-rays the lamp's amber. */
+.linac-fig { min-width: 0; }
+.linac-fig .ui-stage-svg { overflow: hidden; }
+.linac-fig svg { display: block; width: 100%; }
+/* words: a name takes the press of the button it belongs to, every other word lets it through */
+.linac-fig .lbl { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); fill: var(--screen-ink); stroke: var(--screen); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; pointer-events: none; }
+.linac-fig :is(.part, .headall)[role="button"] > .lbl { pointer-events: auto; }
+.linac-fig .lbl.big { font-size: var(--t-s); }
+.linac-fig .lbl.dim, .linac-fig .lbl.cap { fill: var(--screen-dim); }
+.linac-fig .lbl.cap { letter-spacing: var(--ls-cap); }
+/* hardware: soft gradients, one set a drawing */
+.g-metal-a { stop-color: var(--screen-ctl); stop-opacity: .75; } .g-metal-b { stop-color: var(--screen-line); }
+.g-heavy-a { stop-color: var(--screen-dim); } .g-heavy-b { stop-color: var(--screen-ctl); }
+.g-copper-a { stop-color: var(--ss2); stop-opacity: .75; } .g-copper-b { stop-color: var(--ss2); stop-opacity: .3; }
+.g-photon-a { stop-color: var(--lamp); stop-opacity: .55; } .g-photon-b { stop-color: var(--lamp); stop-opacity: .14; }
+.g-electron-a { stop-color: var(--ss1); stop-opacity: .6; } .g-electron-b { stop-color: var(--ss1); stop-opacity: .16; }
+.linac-fig :is(.k-metal, .k-heavy, .k-vac, .k-copper, .k-behind) { stroke: var(--screen-dim); stroke-width: 1px; }
+.linac-fig [data-own="lx1"] .k-metal { fill: url(#lx1-metal); } .linac-fig [data-own="lx2"] .k-metal { fill: url(#lx2-metal); }
+.linac-fig [data-own="lx1"] .k-heavy { fill: url(#lx1-heavy); } .linac-fig [data-own="lx2"] .k-heavy { fill: url(#lx2-heavy); }
+.linac-fig .k-copper { fill: url(#lx1-copper); stroke: var(--ss2); }
+.linac-fig [data-own="lx1"] .k-beam { fill: url(#lx1-beam); } .linac-fig [data-own="lx2"] .k-beam { fill: url(#lx2-beam); }
+.linac-fig .k-beam, .linac-fig :is(.k-axis, .k-lead, .k-way, .k-dot, .k-wave, .k-electron, .k-tip, .k-dash) { pointer-events: none; }
+.linac-fig .k-case { fill: var(--screen-2); stroke: var(--screen-ctl); stroke-width: 1px; }
+.linac-fig .k-vac { fill: var(--screen-3); }
+.linac-fig .k-behind { fill: var(--screen-dim); opacity: .4; }
+.linac-fig .k-glass { stroke: var(--screen-ink); stroke-width: 2.5px; }
+.linac-fig .k-lamp { fill: var(--lightfield); stroke: var(--screen-dim); }
+.linac-fig .k-iso { fill: var(--screen-datum); stroke: var(--screen); stroke-width: 2px; }
+.linac-fig .k-ink { fill: none; stroke: var(--screen-ink); stroke-width: 1.4px; }
+.linac-fig .k-pipe { stroke: var(--screen-dim); stroke-width: 2px; }
+.linac-fig .k-duct { fill: none; stroke: var(--screen-dim); stroke-width: 7px; stroke-linejoin: round; }
+.linac-fig .k-bore { fill: none; stroke: var(--screen); stroke-width: 4px; stroke-linejoin: round; }
+.linac-fig .k-wave { fill: none; stroke: var(--ss3); stroke-width: 2.4px; stroke-dasharray: 7 9; stroke-linejoin: round; }
+.linac-fig .k-way { fill: none; stroke: var(--ss1); stroke-width: 1.6px; opacity: .7; }
+.linac-fig .k-dot { fill: var(--ss1); stroke: var(--ss1); stroke-opacity: .35; stroke-width: 5px; }
+.linac-fig .k-electron { fill: none; stroke: var(--ss1); stroke-width: 3px; } .linac-fig .k-tip { fill: var(--ss1); }
+.linac-fig .k-floor { stroke: var(--screen-ctl); stroke-width: 2px; }
+.linac-fig .k-lead { fill: none; stroke: var(--screen-ctl); stroke-width: 1px; }
+.linac-fig .k-axis { stroke: var(--screen-dim); stroke-width: 1px; stroke-dasharray: 3 4; }
+.linac-fig .k-dash { stroke: var(--screen-ctl); stroke-width: 1px; stroke-dasharray: 8 4 2 4; }
+.linac-fig .k-plane { stroke: var(--screen-dim); stroke-width: 1.5px; }
+.linac-fig .k-ruler { fill: none; stroke: var(--screen-dim); stroke-width: 1.5px; } .linac-fig .k-pulse { fill: var(--lamp); }
+/* a part that can be chosen: the place it takes, the chosen one, the one with the focus */
+.linac-fig .part, .linac-fig .headall, .linac-fig .ring { cursor: pointer; }
+.linac-fig .zone { fill: transparent; stroke: transparent; stroke-width: 1.5px; }
+.linac-fig .part:hover > .hit, .linac-fig .part.sel > .hit { stroke: var(--screen-accent); stroke-width: 2.4px; }
+.linac-fig .part.sel > .k-duct { stroke-width: 8px; }
+.linac-fig .headall:hover > .zone { stroke: var(--screen-ctl); }
+#linac-head .part[role="button"]:hover > .zone { fill: var(--screen-2); }
+#linac-head .part[role="button"].sel > .zone { fill: var(--screen-tint); }
+.linac-fig .part.sel > .lbl { fill: var(--screen-accent-2); }
+.linac-fig :is(.part, .headall):focus { outline: none; }
+.linac-fig :is(.part, .headall):focus-visible > .zone { stroke: var(--screen-focus); stroke-width: 3px; }
+.linac-fig .ring circle { fill: var(--screen); stroke: var(--screen-ctl); stroke-width: 1.5px; }
+.linac-fig .ring .lbl { stroke: none; }
+.linac-fig .ring.sel circle { fill: var(--screen-accent); stroke: var(--screen-accent); }
+.linac-fig .ring.sel .lbl { fill: var(--screen-on-accent); }
+/* under a finger the small pieces of the head in the whole machine, and their numbers, leave the press to the button they lie on */
+#view[data-tier="compact"] #linac-machine :is(.headbits, .ring.of-head) { pointer-events: none; }
+@media (pointer: coarse) { #linac-machine :is(.headbits, .ring.of-head) { pointer-events: none; } }
+
+/* ---------- where they stand: the machine wide and the head at its right side, the bar and the words under the machine; one drawing at a
+   time below 900 px of stage: the words under the machine, beside the head; on a phone always under the drawing, below the picture's own height */
+#linac-stage-body.has-panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+#linac-stage-body.has-panes[data-layout="two"] { grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); }
+#linac-pane-machine { grid-area: 1 / 1; }
+#linac-pane-head { grid-area: 1 / 1; }
+#linac-stage-body[data-layout="two"] > #linac-pane-head { grid-area: 1 / 2 / 3 / 3; }
+.linac-band { container: linac-band / inline-size; font-size: var(--t-xs); grid-area: 2 / 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: var(--sp-1) var(--sp-3); min-width: 0; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--screen-line); background: var(--screen-2); color: var(--screen-ink); }
+#view:not([data-tier="compact"]) #linac-stage-body[data-layout="single"]:has(> #linac-pane-head:not([hidden])) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+#view:not([data-tier="compact"]) #linac-stage-body[data-layout="single"]:has(> #linac-pane-head:not([hidden])) > .linac-band { grid-area: 1 / 2; border-top: 0; border-left: 1px solid var(--screen-line); grid-template-columns: minmax(0, 1fr); justify-items: start; }
+/* the topic row takes a line of the page: the free line under the strip goes to the stage, which so keeps half of the window */
+@media (min-width: 1280px) and (min-height: 860px) { #linac-stage-body.has-panes { height: calc(var(--stage-h) + var(--sp-2)); } }
+/* with large words the bar and the words take more height than a flat stage has: they stand beside the drawing, and the stage may grow */
+html:is([data-text="125"], [data-text="150"]) #view:not([data-tier="compact"]) #linac-stage-body[data-layout="single"] { height: auto; min-height: var(--stage-h); grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: var(--stage-h) auto; }
+html:is([data-text="125"], [data-text="150"]) #view:not([data-tier="compact"]) #linac-stage-body[data-layout="single"] > .linac-band { grid-area: 1 / 2 / 3 / 3; border-top: 0; border-left: 1px solid var(--screen-line); grid-template-columns: minmax(0, 1fr); justify-items: start; }
+html:is([data-text="125"], [data-text="150"]) .linac-flow { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#view[data-tier="compact"] #linac-stage-body.has-panes { height: auto; grid-template-rows: max(calc(var(--stage-h) - var(--hit) - var(--sp-1)), calc(240px * var(--ts))) auto; }
+#view[data-tier="compact"] #linac-stage-body .wb-pane-title { display: none; }
+/* the bar: ten equal steps with their numbers; two rows with their names where the band is wide and the window tall
+   enough (in a low window the second row would take a fifth of the drawing), two rows of numbers on a phone, where the picture gives the height.
+   The words under it name the chosen stage at every size */
+.linac-flow { grid-column: 1 / -1; justify-self: stretch; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--sp-0); min-width: 0; }
+.linac-step { display: flex; align-items: center; justify-content: center; gap: var(--sp-1); min-width: 0; min-height: calc(28px * var(--ts)); padding: 0 var(--sp-1); border: 0; border-radius: var(--r-xs); background: var(--screen-3); box-shadow: inset 0 0 0 1px var(--screen-line); color: var(--screen-ink); font: var(--w-head) var(--t-s)/var(--lh-head) var(--font-d); cursor: pointer; }
+.linac-step .s { display: none; }
+.linac-step:hover { box-shadow: inset 0 0 0 1px var(--screen-ctl); }
+.linac-step[aria-pressed="true"] { background: var(--screen-tint); box-shadow: inset 0 0 0 2px var(--screen-accent); color: var(--screen-accent-2); }
+.linac-step:focus-visible { outline: var(--focus-w) solid var(--screen-focus); outline-offset: calc(-1 * var(--focus-w)); }
+#view[data-tier="compact"] .linac-flow { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#view[data-tier="compact"] .linac-step { min-height: var(--hit); }
+@media (min-height: 860px) { @container linac-band (min-width: 46em) {
+  .linac-flow { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .linac-step { justify-content: flex-start; padding: 0 var(--sp-1) 0 var(--sp-2); }
+  .linac-step .s { display: inline; font-weight: var(--w-body); font-size: var(--t-xs); text-align: left; }
+} }
+/* a contrast theme takes the shadow that draws the edge of a step, and the tint of the chosen one */
+@media (forced-colors: active) {
+  .linac-step { border: 1px solid ButtonText; }
+  .linac-step[aria-pressed="true"] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+}
+/* the chosen part: its name and first sentence; all the texts lie in one place, so its height is that of the longest */
+.linac-now { display: grid; min-width: 0; font-size: var(--t-s); line-height: var(--lh); }
+.linac-now-one { grid-area: 1 / 1; visibility: hidden; min-width: 0; }
+.linac-now-one.is-now { visibility: visible; }
+.linac-now p { margin: 0; max-width: 72ch; }
+.linac-now-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-3); }
+.linac-now-h b { font: var(--w-head) var(--t-l)/var(--lh-head) var(--font-d); color: var(--screen-ink); }
+.linac-now-h span { font-size: var(--t-xs); color: var(--screen-dim); }
+.linac-band-foot { align-self: end; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); }
+.linac-off { visibility: hidden; }
+#view[data-tier="compact"] .linac-band { grid-template-columns: minmax(0, 1fr); justify-items: start; padding-top: var(--sp-1); }
+.linac-none { margin: 0; padding: var(--sp-6) var(--sp-4); color: var(--screen-ink); }
+/* the part in full */
+.linac-info h4 { margin: 0; font: var(--w-head) var(--t-xl)/var(--lh-head) var(--font-d); }
+.linac-info h4:focus { outline: none; }
+.linac-info .linac-stg { margin: 0; font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); color: var(--ink-3); }
+
+/* ---------- figures and flow pills of other pages ---------- */
 .flow { display: flex; flex-wrap: wrap; gap: 6px; }
 .flow button { border: 1px solid var(--line-2); background: var(--surface); border-radius: 999px; padding: 4px 11px; font-family: var(--font-d); font-weight: 600; font-size: var(--t-s); letter-spacing: .03em; color: var(--ink-2); cursor: pointer; }
 .flow button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 figure { margin: 0; } figcaption { color: var(--ink-2); font-size: var(--t-s); margin-top: 8px; max-width: 72ch; }
-
