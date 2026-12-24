@@ -147,15 +147,6 @@
    "what": "the first picture or control starts at 883 px, below the first view (640 px)"
   },
   {
-   "key": "fold|tps-lung|320x640|dark|select#tps-f-s-hetero",
-   "check": "fold",
-   "route": "tps-lung",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "select#tps-f-s-hetero",
-   "what": "the first picture or control starts at 608 px, below the first view (640 px)"
-  },
-  {
    "key": "fold|questions|320x640|dark|input#quiz-auto",
    "check": "fold",
    "route": "questions",
