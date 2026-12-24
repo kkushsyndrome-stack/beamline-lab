@@ -793,8 +793,6 @@
     + '#view[data-tier="compact"] #kv-shield-run{display:none}#view[data-tier="compact"] #kv-tview button{padding-inline:var(--sp-1)}');
   // a head with a row of topics is 53 px taller than the budget of the stage counts on: the gap under the strip goes to the picture
   BL.addStyle('topic-lab', '.wb.topic-lab{--wb-chrome:192px}'
-    // the arrows of a topic row that scrolls stand beside the topics, not over them
-    + '.topic-lab .wb-topics:is(.is-cut,.is-cut-start) .tabs{margin-right:calc(2*var(--hit));-webkit-mask-image:none;mask-image:none}.topic-lab .wb-topics .tabs-back{left:auto;right:var(--hit)}.topic-lab .wb-topics:is(.is-cut,.is-cut-start) :is(.tabs-more,.tabs-back){display:inline-flex}.topic-lab .wb-topics.is-cut:not(.is-cut-start) .tabs-back,.topic-lab .wb-topics.is-cut-start:not(.is-cut) .tabs-more{opacity:.45}'
     // the prediction in the strip's place is as low as the strip: its answer stands beside the question
     + '#view:is([data-tier="expanded"],[data-tier="wide"],[data-tier="ultra"]) .topic-lab .wb-predict-slot .ui-predict{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);column-gap:var(--sp-6)}#view:is([data-tier="expanded"],[data-tier="wide"],[data-tier="ultra"]) .topic-lab .wb-predict-slot :is(.ui-predict-head,.ui-predict-q){grid-column:1}#view:is([data-tier="expanded"],[data-tier="wide"],[data-tier="ultra"]) .topic-lab .wb-predict-slot .ui-predict-row{grid-area:1/2/3/3}#view:is([data-tier="expanded"],[data-tier="wide"],[data-tier="ultra"]) .topic-lab .wb-predict-slot .ui-predict-out{grid-column:1/-1}');
   BL.addStyle('kv', '.kv-work{font-family:var(--font-m);font-size:var(--t-s);line-height:var(--lh);white-space:pre-wrap;overflow-wrap:anywhere}'

@@ -155,7 +155,9 @@ function inPage(opt) {
     return true; });
   const inText = el => { if (el.tagName !== 'A') return false; const p = el.closest('p, li, dd, td, .prose, .callout, .wb-purpose, blockquote'); if (!p) return false;
     const rest = (p.innerText || '').replace(el.innerText || '', '').replace(/\s+/g, ' ').trim(); return rest.length > 12; };
-  const rects = ints.map(el => ({ el, b: el.getBoundingClientRect() }));
+  // a part of a drawing that is a button takes a press on its .zone: its name may reach over a neighbour without taking a press there
+  const own = el => (el instanceof SVGElement && el.querySelector(':scope > .zone')) || el;
+  const rects = ints.map(el => ({ el, b: own(el).getBoundingClientRect() }));
   // the part of a box that shows: cut by every ancestor that scrolls or clips (a control rail scrolled by its page, a tab strip)
   // A pair made of one key of the bottom bar (nav#tabbar, fixed along the foot of the window) and one page element is not an
   // overlap: the page scrolls under the bar by design, and whether the focus can land under it is the check "covered". Two page
@@ -166,7 +168,7 @@ function inPage(opt) {
   const shown = el => { const r = el.getBoundingClientRect(); let L = r.left, T = r.top, R = r.right, B = r.bottom;
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue; const q = p.getBoundingClientRect(); L = Math.max(L, q.left); T = Math.max(T, q.top); R = Math.min(R, q.right); B = Math.min(B, q.bottom); }
     return { left: L, top: T, right: R, bottom: B }; };
-  for (const r of rects) r.s = shown(r.el);
+  for (const r of rects) r.s = shown(own(r.el));
   const stickyIn = el => { for (let p = el; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.position === 'sticky') return p; if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') return null; } return null; };
   const underSticky = (top, low) => { const st = stickyIn(top); if (!st || st.contains(low)) return false; const sc = st.parentElement; if (!sc || !sc.contains(low)) return false; const cs = getComputedStyle(sc); return (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && sc.scrollWidth > sc.clientWidth + 1; };
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
