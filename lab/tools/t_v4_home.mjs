@@ -332,7 +332,7 @@ try {
   await size(1440, 900, { motion: 'reduce' }); await fresh(ROMP + UNDERWAY + LASTRUN, 'home', 50);
   const m2 = await J("(() => { const c = document.querySelector('#home-continue-card canvas'); return getComputedStyle(c).transitionDuration; })()");
   ok(parseFloat(m2) === 0, 'under reduced motion the curve is simply shown (no transition time)', m2);
-  // coming back to home: the whole page is rebuilt from the store; it stays under 80 ms (M-13)
+  // coming back to home: the whole page is rebuilt from the store; it stays under 80 ms
   await S.eval("(() => { const v = BL.views.home, e = v.enter; window.__homeT = []; v.enter = function () { const t = performance.now(); const r = e.apply(this, arguments); window.__homeT.push(performance.now() - t); return r; }; return true; })()");
   for (let i = 0; i < 6; i++) { await S.eval("BL.go('about'); true"); await sleep(250); await S.eval("BL.go('home'); true"); await sleep(350); }
   const times = await J('window.__homeT.slice().sort((a, b) => a - b)');

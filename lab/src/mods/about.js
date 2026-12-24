@@ -493,22 +493,23 @@
         h('li', { text: 'Everything a trainee saves, including answers and progress, stays in the browser on the device. The program has no accounts and sends nothing anywhere.' })])], 'about-licences'));
   }
 
-  // The Accessibility page. Every figure here is from the access audit of release 3.0.2 (22 December 2026); nothing is stated that was
-  // not measured. When a release is measured again, AUDIT and ACCESS change together.
-  const AUDIT = { release: '3.0.2', date: '22 December 2026' };
+  // The Accessibility page. Every figure here was measured on 24 December 2026 on the rebuilt pages; nothing is stated that was not
+  // measured. When the pages are measured again, AUDIT and ACCESS change together.
+  const AUDIT = { date: '24 December 2026' };
   const ACCESS = [
-    ['Keyboard: moving through a page', '46 pages at 1440 px wide', 'Of 2,804 places the Tab key stops, one showed no sign of the focus (the search box) and 15 lay under another part of the page. None held the focus and would not let it go. The link that skips the menu worked on 45 of the 46.'],
-    ['Keyboard: six tasks from start to end', 'Choosing a pathway, a water tank scan, a quiz, the contents of a lesson, the search and a 3D room', 'All six could be finished without a mouse. In the quiz, after a tank scan and in the chart menu the focus was lost on the way and had to be found again. Other tools that are dragged with a pointer were not walked through.'],
-    ['Text contrast', '7,162 pieces of text, dark theme, 1440 px wide', '2 were below the limit of 4.5 to 1, both in the search. 137 could not be read by the check. Text drawn inside a picture or a chart was not measured.'],
-    ['Contrast: light theme and hint text', '7,167 pieces of text, light theme, 1440 px wide, and the grey hint text in empty boxes', 'On the planning system page a status word stood at 2.27 to 1 and the quiet text of a legend at 3.44 to 1, under the limit of 4.5. On the chamber page the ring round a tab stood at 1.75 to 1, under the limit of 3. Hint text stood at 3.6 to 1 in the dark theme and 4.48 to 1 in the light one.'],
-    ['Page structure and names', '46 pages', 'Every page had one main heading and one main region, and every picture and chart had a name. 33 boxes had no label, and on 39 pages a heading level was skipped. 252 times a control named another part of the page that was not there, most often a tab whose panel was missing. Seven ids were used twice.'],
-    ['Single-key shortcuts', 'The keys that act without Ctrl or Alt', '/, ?, A to D and 1 to 4 acted on the whole page and could not be turned off. This is a failure of level A.'],
-    ['Page changes', '46 pages', 'On 45, opening a page moved the focus to its heading and gave its name to a screen reader as an announcement.'],
-    ['Narrow windows', '46 pages at 320 px wide', 'One page was 11 px too wide, and one toolbar was cut off at its edge.'],
-    ['Wider text spacing', '46 pages at 1440 and 375 px wide', 'With the spacing the standard asks for, 14 pieces of text ran out of their box at 1440 px. At 375 px 17 did, and one was cut off.'],
-    ['Size of targets', '46 pages at 1440 px wide', '25 buttons or handles were smaller than 24 px with no space around them to make up for it.'],
-    ['Motion', '46 pages with the reduced motion setting of the system on', 'Nothing moved by itself. Without the setting, six pages moved by themselves; each has a Pause motion button.'],
-    ['Forced colours (Windows contrast themes)', 'Four pages', 'Text, borders, chosen states and the focus stayed visible. These did not: the status lamp, the grip between two halves of a page, one progress line, and the fill of the main buttons and of the step numbers on Home. In the light theme the text and the axes of an empty chart were pale.']];
+    ['Keyboard: moving through a page', '46 pages at 1440 px wide', 'At each of the 3,049 places where the Tab key stopped, the focus could be seen and nothing lay over it. No part of a page held the focus and would not let it go. The link that skips the menu comes first on 45 of the 46; on the search page the focus starts in the search box. On Uncertainty and statistics the walk was ended after 100 of 147 stops.'],
+    ['Keyboard: narrow windows', '46 pages at 375 px wide', 'Of 1,737 stops, 15 could not be seen: eight lay under a message at the foot of the window until it went away, five were column headings of one table that stands as cards there, and two were tools under the end of their toolbar.'],
+    ['Keyboard: three walks', 'From Home to a laboratory through the menu at the side, through the search, and through the menu and the sheets of a narrow window', 'Over 125 steps the focus stayed on a part of the page that could be seen.'],
+    ['Text contrast', '7,332 pieces of text at 1440 px wide, in the dark and in the light theme, and 5,472 at 375 px wide', 'None was below the limit of 4.5 to 1, or 3 to 1 for large text. 123 could not be read by the check at 1440 px, and 58 at 375 px. Text drawn inside a picture or a chart was not measured.'],
+    ['Contrast of hint text', 'The grey text in 12 empty boxes on 10 pages, both themes', 'At least 6.3 to 1 in the dark theme and 5.0 to 1 in the light one.'],
+    ['Page structure and names', '46 pages', 'Every page had one main heading and one main region. Every control, picture and chart had a name. No heading level was left out, no control named a part of the page that was not there, and no id was used twice. On four pages two parts of the page had the same name.'],
+    ['Single-key shortcuts', 'The keys that act without Ctrl or Alt', 'They can be turned off in Display and access.'],
+    ['Page changes', '46 pages', 'On 45, opening a page moved the focus to its heading and gave its name to a screen reader as an announcement. The search page keeps the focus in its box and is not announced.'],
+    ['Narrow windows', '46 pages at 320 and at 720 px wide', 'No page was wider than the window, and no toolbar was cut off at its edge.'],
+    ['Wider text spacing', '46 pages at 1440 and 375 px wide, then 89 pages in seven sizes and themes', 'With the spacing the standard asks for, the lowest 25 to 85 px of a picture or a chart fell out of its frame on six pages at 1440 px. Over the 89 pages, 24 boxes on 16 pages were cut or overlapped. This falls short of level AA.'],
+    ['Size of targets', '46 pages at 1440 px wide', 'Of 3,391 buttons, links and handles, one was smaller than 24 px, with enough space around it.'],
+    ['Motion', '46 pages with the reduced motion setting of the system on', 'Nothing moved by itself. Without the setting, four pages moved by themselves (Monte Carlo bench, Linac, Accelerator physics and Small fields); each has a Pause motion button.'],
+    ['Forced colours (Windows contrast themes)', 'Four pages, dark and light', 'Text, borders, chosen states, the status lamp, the grip between two halves of a page and the focus stayed visible. The filled circle behind the step numbers on Home did not; the numbers did.']];
   const UNTESTED = ['A screen reader. No page has been listened to with one, and there has been no manual pass with NVDA, JAWS, VoiceOver, Narrator or TalkBack. The checks read what the browser hands to a screen reader, not what it says.',
     'Equations as MathML. Equations are written as text with raised and lowered characters, not as MathML, so how a screen reader speaks them is not known.',
     'Charts as sound. No chart can be played as sound, and none has been tested that way.',
@@ -516,13 +517,13 @@
     'Browsers other than Microsoft Edge.',
     'The browser’s own zoom at 200% and 400%.',
     'Contrast inside pictures and charts, flashing content, instructions that depend on shape or position alone, and text that appears when a pointer rests on something.',
-    'Timed papers, written answers, assignments and tutorials from start to end by keyboard.'];
+    'Whole tasks from start to end by keyboard: a quiz, a water tank scan, a 3D room, timed papers, written answers, assignments and tutorials. In release 3.0.2 six such tasks could be finished without a mouse; they were not walked through again.'];
   function pageAccess(wrap) {
     wrap.appendChild(card('The standard aimed at', [
-      h('p', { id: 'about-access-aim', text: 'Beamline Lab aims at the Web Content Accessibility Guidelines (WCAG) version 2.2, level AA. It does not claim to meet that standard. The last full check found that it did not yet.' }),
-      h('p', { id: 'about-access-asof', text: 'The results on this page are for release ' + AUDIT.release + ', checked on ' + AUDIT.date + '. The pages have been rebuilt since then, and the checks are to be repeated on the rebuilt pages. Until that is done, no result here describes the version you are using.' })], 'about-access-standard', 'prose pp-fit'));
-    wrap.appendChild(card('What has been checked', [h('p', { class: 'small muted', text: 'A script opened each page in one browser (Microsoft Edge 159, with no window) and measured it; the six keyboard tasks were done with real key presses.' }),
-      table(['Check', 'What was looked at', 'What was found'], ACCESS, 'about-access-table', { caption: 'Access checks of release ' + AUDIT.release, stack: true })], 'about-access-checked', 'flush'));
+      h('p', { id: 'about-access-aim', text: 'Beamline Lab aims at the Web Content Accessibility Guidelines (WCAG) version 2.2, level AA. It does not claim to meet that standard. The last check found where it falls short: wider text spacing, and in narrow windows some places where the focus cannot be seen. Much has not been tested.' }),
+      h('p', { id: 'about-access-asof', text: 'The results on this page were measured on ' + AUDIT.date + ', after the pages had been rebuilt. When pages change, the checks have to be made again.' })], 'about-access-standard', 'prose pp-fit'));
+    wrap.appendChild(card('What has been checked', [h('p', { class: 'small muted', text: 'A script opened each page in one browser (Microsoft Edge 159, with no window), measured it, and moved through it with real key presses.' }),
+      table(['Check', 'What was looked at', 'What was found'], ACCESS, 'about-access-table', { caption: 'Access checks of ' + AUDIT.date, stack: true })], 'about-access-checked', 'flush'));
     wrap.appendChild(h('div', { class: 'pp-two' },
       card('What has not been tested', bullets(UNTESTED.map(t => h('li', { text: t })), { id: 'about-access-not' }), 'about-access-untested'),
       card('What you can change', [

@@ -192,7 +192,7 @@ else {
       await s.eval(`(() => { document.querySelector('#tank-chart').blChart.clearCursor(); return true; })()`);
       ok(cs.every(c => c.shown && c.hit === 0 && c.inPlot), 'the crosshair chip covers no mark tag and stays in the plot (far right, far left, at the peak)', JSON.stringify(cs)); }
 
-    // ---- the stage: N14 screen by default, the cap, a pane, bl:stagebudget; outside the stage maxH 320 stands
+    // ---- the stage: a screen by default, the cap, a pane, bl:stagebudget; outside the stage maxH 320 stands
     const st = J(await s.eval(`(async () => { const fr = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       const spec = { label: 'Stage', x: { name: 'x', unit: 'cm' }, y: { name: 'y', unit: '%' }, series: [{ name: 'A', pts: [[0, 1], [10, 50], [20, 30]] }] };
       const scr = document.createElement('div'); scr.className = 'screen'; scr.style.cssText = 'position:absolute;left:0;top:0;width:900px'; document.body.appendChild(scr);

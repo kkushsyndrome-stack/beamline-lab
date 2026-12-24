@@ -110,11 +110,11 @@ reduction of motion, words beside icons, chart marks that do not rely on colour,
 table and a summary, which helps trainees who cannot use the picture. On a phone or tablet a bar of keys at the foot
 gives the main actions.
 
-What has been tested for access, and what has not, is in the user guide. In short: the last full check was of release 3.0.2
-and found failures. The pages have been rebuilt since, and the check is to be repeated. It ran in desktop Edge. Screen
-readers, real phones and tablets, other browsers, the browser's zoom at 200% and 400%, and how colour maps look to people
-with colour-vision differences have not been tested, and no conformance with any standard is claimed. Try the program
-with your trainees' own tools before relying on it.
+What has been tested for access, and what has not, is in the user guide. In short: a script measured the rebuilt pages in
+desktop Edge on 24 December 2026, and two points fall short, wider text spacing and, in narrow windows, places where the
+focus cannot be seen. Screen readers, real phones and tablets, other browsers, the browser's zoom at 200% and 400%, and how
+colour maps look to people with colour-vision differences have not been tested, and no conformance with any standard is
+claimed. Try the program with your trainees' own tools before relying on it.
 
 ## Values corrected since 3.0.2
 

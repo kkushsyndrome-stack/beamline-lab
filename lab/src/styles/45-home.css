@@ -132,7 +132,7 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] .home-s
 #view[data-tier="compact"] .home-path { display: none; }
 #view[data-tier="compact"] .lw, #view[data-tier="medium"] .lw { min-height: 0; border-radius: 0 0 var(--r) var(--r); }
 #view[data-tier="compact"] .lw-plot, #view[data-tier="medium"] .lw-plot { min-height: 160px; }
-#view[data-tier="compact"] .lw-plot:not(.has-run) { aspect-ratio: 16 / 9; }
+#view[data-tier="compact"] .lw-plot:not(.has-run) { aspect-ratio: 16 / 9; min-height: 0; }
 #view[data-tier="compact"] .lw-plot.has-run { min-height: 176px; }
 #view[data-tier="medium"] .lw-plot { aspect-ratio: 3 / 1; }
 #view[data-tier="compact"] .lw-cap { min-height: 40px; padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-4); }

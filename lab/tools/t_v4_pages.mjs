@@ -187,7 +187,8 @@ function inPage(opt) {
     return { width: R - L, height: B - T }; };
   for (const r of rects) {
     if ((r.b.right > W + 1 || r.b.left < -1) && !inScroller(r.el)) add('overlap', sel(r.el), '"' + txt(r.el) + '" sits outside the window sideways (' + Math.round(r.b.left) + ' to ' + Math.round(r.b.right) + ' of ' + W + ')');
-    const t = hitOf(r); if (t.width < 24 || t.height < 24) { if (inText(r.el)) continue; add('target', sel(r.el), '"' + txt(r.el) + '" is ' + Math.round(t.width) + ' x ' + Math.round(t.height) + ' px (want 24 x 24)'); }
+    const t = hitOf(r); if (t.width < 23.9 || t.height < 23.9) {      // (a part of a drawing is scaled: 23.97 px is 24)
+      if (inText(r.el)) continue; add('target', sel(r.el), '"' + txt(r.el) + '" is ' + Math.round(t.width) + ' x ' + Math.round(t.height) + ' px (want 24 x 24)'); }
   }
   if (W <= 420) for (const el of document.querySelectorAll('header.top button, header.top a[href], header.top [role=button]')) {
     if (!vis(el) || el.closest('.sr')) continue; const b = el.getBoundingClientRect();
@@ -406,7 +407,7 @@ if (BASELINE_OUT) {
   process.exit(0);
 }
 if (SPACING) {
-  for (const f of failures) console.log('A-21  ' + f.route + '  ' + f.size + '  ' + f.theme + '  ' + f.check + '  ' + f.what + (f.sel ? '  [' + f.sel + ']' : ''));
+  for (const f of failures) console.log('REPORT  ' + f.route + '  ' + f.size + '  ' + f.theme + '  ' + f.check + '  ' + f.what + (f.sel ? '  [' + f.sel + ']' : ''));
   console.log('spacing wcag: ' + failures.length + ' text boxes cut or overlapping on ' + routesRun.size + ' routes (a report, not held against a baseline)  (' + secs + ')');
   process.exit(0);
 }

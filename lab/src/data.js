@@ -27,7 +27,7 @@
     ['NIST X-ray mass attenuation coefficients', 'https://physics.nist.gov/PhysRefData/XrayMassCoef/tab4.html'],
     ['IAEA, Radiation Oncology Physics: A Handbook for Teachers and Students (Podgorsak, 2005)', 'https://www.iaea.org/publications/7086/radiation-oncology-physics']];
 
-  // The look of the reference pages (study plan, data, about, search; look book 09 and 14), on BL.ui.page: .pp is the class a page
+  // The look of the reference pages (study plan, data, about, search), on BL.ui.page: .pp is the class a page
   // gives BL.ui.panel for a paper panel (title row, hairline, content), .pp-strip holds one row of read-outs (BL.ui.tiles) with the
   // first one leading, .pp-two two panels side by side, .pp-col one of two columns of panels, .pp-fit a panel as wide as its text,
   // .pp-notes quiet notes at the foot, .pp-prose text at reading width, .pp-zero a read-out whose value is nothing yet, .pp-word one

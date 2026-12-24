@@ -1,6 +1,6 @@
 // The navigation of version 4 (core.js): node tools/t_v4_nav.mjs [--page <built page or URL>]
 //   1. in a real browser (Edge or Chrome through tools/browser.mjs, the built page ../beamline-lab.html by default):
-//      a fresh load starts at the top with the focus on the h1 (the routes of A-06 among others); Back and Forward put the
+//      a fresh load starts at the top with the focus on the h1 (among others the routes that share their name with an element); Back and Forward put the
 //      scroll position and the focus back; the rail is 64 px at 100 % text and 96 px at 150 %, its short names are never cut,
 //      and at 1024 x 768 it scrolls and every item is reached by Tab in view; the fly-out opens, moves with the arrows, Home
 //      and End, closes on Escape and when Tab leaves it (landing on the next rail button), is out of the accessibility tree
@@ -59,7 +59,7 @@ else {
   try {
     await size(1440, 900);
     await S.open(PAGE, 'home'); await sleep(400);
-    // a. a fresh load: at the top, the focus on the h1 (the routes of A-06 and a few more)
+    // a. a fresh load: at the top, the focus on the h1 (the routes that share their name with an element, and a few more)
     for (const r of ['bench-atten', 'machines-room', 'small-own', 'about-limits', 'plan-month', 'hpdose-motc', 'tank', 'labs-beamlab', 'nosuchpage']) {
       await fresh(r);
       // one area of All labs (labs-<area>) puts the focus on its rack's heading, in view, instead of the h1
@@ -246,7 +246,7 @@ else {
       await fresh(r);
       widths[r] = await J("(() => { const g = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gutter')); return { form: document.documentElement.getAttribute('data-side-now'), side: Math.round(document.getElementById('side').getBoundingClientRect().width), view: Math.round(document.getElementById('view').getBoundingClientRect().width - 2 * g), sg: (() => { const H = document.documentElement, vw = () => document.getElementById('view').getBoundingClientRect().width, w1 = vw(); H.style.scrollbarGutter = 'auto'; const w0 = vw(); H.style.scrollbarGutter = ''; return Math.round(w0 - w1); })() }; })()");
     }
-    // a simulator page keeps its scrollbar's gutter (scrollbar-gutter: stable, COORDINATOR_NOTES section 13): the view is 1328 px
+    // a simulator page keeps its scrollbar's gutter (scrollbar-gutter: stable): the view is 1328 px
     // less the width that gutter takes (measured by turning it off: 0 to 20 px), which a hidden scrollbar still keeps
     ok(widths.tank.form === 'rail' && widths.tank.side === 64 && widths.tank.sg >= 0 && widths.tank.sg <= 20 && widths.tank.view === 1328 - widths.tank.sg, 'in a lab the sidebar is the rail and the view is 1328 px inside its gutters (less the scrollbar gutter)', widths.tank);
     ok(widths.home.form === 'open' && widths.home.side === 248 && widths.home.view === 1144, 'on Home the sidebar is 248 px and the view 1144 px inside its gutters', widths.home);

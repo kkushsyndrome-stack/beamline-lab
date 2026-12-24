@@ -195,7 +195,7 @@
   // BL.toast(text, { kind, action, ms }) or the old form BL.toast(text, ms); text may also be an Error (always a problem). Three
   // kinds: 'done' (a thing finished), 'note' (the default: something to know) and 'problem' (something did not work). Each has an
   // icon of its own shape, so no kind is told by colour alone; a problem also carries the word "Problem", has a Dismiss button and
-  // stays until it is dismissed (M-10): a problem is never taken off the screen by a newer message. One optional action
+  // stays until it is dismissed: a problem is never taken off the screen by a newer message. One optional action
   // { label, onClick(ev) } or { label, href } sits at the end of the toast; the toast goes after it is used. A toast with an
   // action stays too (a timed action is hard to reach by keyboard) and has the Dismiss button. At most two toasts are on screen:
   // a new one takes the place of the oldest note; when both places hold a problem, the newcomer waits in a queue (it has already
@@ -1162,7 +1162,7 @@
     };
     step();
   }
-  // a fresh load: the browser's own jump to an element whose id equals the route (A-06) is undone once the page has loaded,
+  // a fresh load: the browser's own jump to an element whose id equals the route is undone once the page has loaded,
   // unless the trainee has scrolled or typed in the meantime (the window and the boxes around that element). The same jump takes the focus off the h1 (the browser moves its
   // focus starting point to that element and leaves the focus on the body): it goes back to the h1, without the ring.
   // A load that restores a saved place (target { y, f }) holds that place instead of the top, and gives the focus back to the

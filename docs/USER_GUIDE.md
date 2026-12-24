@@ -209,13 +209,13 @@ The program makes no network calls. Everything is inside the one file.
 
 ## What has been tested for access
 
-The last full check was of release 3.0.2, on 22 December 2026, and it found failures: for example 25 buttons or handles
-smaller than 24 px, and 14 to 17 pieces of text that ran out of their box at wider spacing. The pages have been rebuilt
-since, and the check is to be repeated. Until then, no result on the Accessibility page (About and validation) describes
-this version, and neither does the list below.
+The last full check was made on 24 December 2026, after the pages had been rebuilt, by a script in desktop Edge. It looked
+at 46 pages in the dark and the light theme and at widths down to 320 px: the order and the visibility of the keyboard
+focus, names and headings, the contrast of text, the size of targets, wider text spacing, motion, and Windows contrast
+themes. The results stand on the Accessibility page (About and validation). Two points fall short: with wider text spacing
+the lowest part of a picture or a chart is cut on some pages, and in narrow windows the focus is sometimes under another
+part of the page.
 
-That check ran in desktop Edge and looked at: touch targets at widths down to 320 px; text spacing; the contrast of some
-text and of the focus ring in dark, light and forced-colours modes; where focus lands after a page change; and motion.
 Not tested: screen readers, speech recognition or switch access, real phones and tablets, browsers other than Edge, the
 browser's zoom at 200% and 400%, equations as MathML, charts as sound, and how the colour maps look to people with
 colour-vision differences. The program claims no conformance with any standard.

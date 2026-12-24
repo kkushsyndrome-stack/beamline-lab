@@ -30,6 +30,10 @@ Questions and practice
 - Questions starts with a review of what is due, or Quick ten, then cards: Rapid fire, By level, Worked problems, Written answers, Calculation drills. Timed papers have their own part.
 - An assignment shows one main button at a time. A tutorial step comes with you into the lab. "Start again" asks first.
 
+Access
+- The rebuilt pages were measured again on 24 December 2026. Faults of 3.0.2 that are gone: boxes without a label, skipped heading levels, controls that named a missing part of the page, targets under 24 px, and text under the contrast limit. Single-key shortcuts can be turned off.
+- Two points fall short: wider text spacing, and in narrow windows some places where the focus cannot be seen. The Accessibility page gives the results and what has not been tested.
+
 Numbers and facts that were corrected
 - Planning system, histogram in per cent of the prescription: it was scaled twice, so its curves stood too far left or right. It is scaled once.
 - Proton and ion lab, dose-averaged LET at the end of a proton's range: it was up to 80% wrong in the last millimetres (up to 124% at 200 MeV).

@@ -1,4 +1,4 @@
-// Wave S, package s-search: every question the palette lists opens.
+// Every question the palette lists opens.
 //   node tools/t_v4_settle_search.mjs [--page <built page>]      (about 20 s; the real-browser part is skipped with a note without Edge or Chrome)
 // The palette lists a question from any topic, and its row goes to #questions-<id>. That route used to press "Try" on a hit of the quiz
 // box, and the quiz box searches only the topics ticked (and only those the pathway serves), so for any other topic it found nothing and

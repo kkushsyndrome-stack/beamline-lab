@@ -206,7 +206,7 @@ try {
   ok(/ms-card/.test(mc.cls) && mc.item && mc.id === mc.want && mc.t && mc.dm, 'ui.missionCard is built on ui.item and keeps .ms-card, #<pre>-card-<id>, .ms-card-t and data-mission', JSON.stringify(mc));
 
   // ------------------------------------------------------------------ 7. the guide strip: no idle line; 40 px and more; grows at 150 %
-  // (s-kit: these pages empty their stage toolbar or have none, so the dock lends its button: to the toolbar end, made again, or
+  // (these pages empty their stage toolbar or have none, so the dock lends its button: to the toolbar end, made again, or
   // with no toolbar in the page (the mrphys overview) to the page head's eyebrow, else #<section>-missions-lent before the dock;
   // the missions stay in reach)
   for (const route of ['mrl', 'mrphys', 'shielding']) {
