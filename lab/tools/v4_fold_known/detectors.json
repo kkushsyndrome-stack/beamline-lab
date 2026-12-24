@@ -2,14 +2,24 @@
   "section": "detectors",
   "known": [
     {
-      "route": "detectors",
+      "route": "detectors-matrix",
       "size": "1440x900",
-      "reason": "the default tab draws nothing on the workbench stage (the section hides the stage and the strip, or mounts only the head and the dock); the section sweep gives it a stage picture"
+      "reason": "no-picture: a table of the detectors and their properties; the code computes no curve and no image"
     },
     {
-      "route": "detectors",
+      "route": "detectors-matrix",
       "size": "375x812",
-      "reason": "the default tab draws nothing on the workbench stage (the section hides the stage and the strip, or mounts only the head and the dock); the section sweep gives it a stage picture"
+      "reason": "no-picture: a table of the detectors and their properties; the code computes no curve and no image"
+    },
+    {
+      "route": "detectors-choose",
+      "size": "1440x900",
+      "reason": "no-picture: six written cases; the code computes no curve and no image"
+    },
+    {
+      "route": "detectors-choose",
+      "size": "375x812",
+      "reason": "no-picture: six written cases; the code computes no curve and no image"
     }
   ]
 }
