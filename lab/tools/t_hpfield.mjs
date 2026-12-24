@@ -506,6 +506,8 @@ for (const t of T) t.steps.forEach((s, si) => asksOf(s).forEach((a, ai) => {
   ok(v !== undefined && Math.abs(v - a.ans) <= a.tol + 1e-9, key + '  answer ' + a.ans + ' ± ' + a.tol + ' against reproduced ' + (v === undefined ? 'MISSING' : f(v, 5))); checked++;
 }));
 ok(checked >= 28, checked + ' numeric answers checked');
+// the Compton edge in words: the formula of the spectrum page gives its own number
+{ const t = srcPage, E = 661.66; ok(t.includes('an edge at E × 2E / (2E + 511 keV)') && t.includes(Math.round(E * 2 * E / (2 * E + 511)) + ' keV for the 662 keV of Cs-137') && !t.includes('255 keV'), 'the Compton edge is E × 2E / (2E + 511 keV), 477 keV for 662 keV'); }
 // the runner opens each tutorial
 for (const t of T) { const b = E0(); app.visit('tutorial-' + t.id); app.pump(2); ok(app.errors.length === b, 'the runner opens ' + t.id); }
 console.log('\n' + (fails ? fails + ' of ' + n + ' checks FAILED' : 'all ' + n + ' checks passed'));
