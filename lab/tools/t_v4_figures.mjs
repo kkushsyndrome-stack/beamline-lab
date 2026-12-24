@@ -3,14 +3,15 @@
 // Part 1, in the stand-in page of tools/dom.mjs, every figure:
 //   - its lesson is there and is not replaced by another, and exactly one section has the title it names;
 //   - it can be made: every value of its curves and pictures is a finite number, the points picked out lie inside the plot, it takes less
-//     than 400 ms (twenty times the time wanted, since a test may run beside others);
+//     than 400 ms of the processor (ten times the time wanted, since other programs may share it);
 //   - the caption is one to three sentences and ends with a full stop; the words hold numbers of the program and nothing undefined;
 //   - the way into the lab leads to a page, and to a set-up that is there;
 //   - a drawing for a plate 300 px and 690 px wide keeps its lettering inside;
 //   - the paragraph it stands after begins as tools/v4_figure_places.json says and does not end with a colon (--places writes that file anew).
 // Part 2, in a real browser (Edge or Chrome; left out with --data), at 1440 x 900 and 375 x 812: each lesson shows its figures in order,
 //   numbered from 1; each plate is filled and as wide as the text; no lettering is cut by the plate or lies on other lettering; nothing is
-//   wider than the window; leaving the lesson ends its charts. --shots writes a picture of each figure (<lesson>-<n>__<W>x<H>.png).
+//   wider than the window; leaving the lesson ends its charts. The wall of all figures (Library, Figures) has a plate for each: those in
+//   view are filled, one far away is given back, the search and the area narrow it, and a plate opens its lesson at the figure. --shots writes a picture of each figure (<lesson>-<n>__<W>x<H>.png).
 // Expected output: one line per failure, then "ok: all N checks" (exit 0) or "FAILED: k of N checks" (exit 1). Without a browser part 2
 // is left out. --with <file> tests the figures of a file that is not in src/content yet, and only those (part 1 alone). Time: a few seconds, and about 3 s a figure in the browser.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -49,7 +50,7 @@ const blocks = html => {
     if (/^(br|sub|sup|b|i|em|strong|span|a|code|img|hr)$/i.test(m[2])) continue;
     if (m[1]) { if (--depth === 0) L.push(FIG.plain(src.slice(from, re.lastIndex))); } else if (!m[3]) { if (!depth) from = m.index; depth++; }
   }
-  return L;
+  return L.length ? L : [FIG.plain(src)];     // a section of one bare text is one paragraph
 };
 let slow = [], charted = null;
 for (const f of all) {
@@ -68,9 +69,9 @@ for (const f of all) {
   const cap = FIG.plain(f.caption), sents = cap.split(/[.](?:\s|$)/).filter(Boolean).length;
   ok(/\.$/.test(cap) && sents <= 3 && cap.length <= 340, who + ': the caption is one to three sentences', cap);
   ok(!f.lab || goodRoute(f.lab), who + ': the way into the lab is there', f.lab);
-  let d = null; const t0 = performance.now();
+  let d = null; const t0 = process.cpuUsage();
   try { d = f.draw(F); } catch (e) { ok(false, who + ': it can be made', e && e.message); continue; }
-  const ms = performance.now() - t0; slow.push([ms, who]);
+  const t1 = process.cpuUsage(t0), ms = (t1.user + t1.system) / 1000; slow.push([ms, who]);
   ok(ms < 400, who + ': it is made at once', Math.round(ms) + ' ms');
   const kinds = [d.chart, d.pictures, d.svg].filter(Boolean).length; ok(kinds === 1, who + ': one kind of picture', kinds);
   if (d.chart) charted = charted || f.lesson;
@@ -111,7 +112,7 @@ if (B && all.length) {
   const LOOK = `(id => { const g = document.getElementById(id), out = [], R = e => e.getBoundingClientRect(), p = R(g.querySelector('.lf-plate')), prose = R(g.parentNode);
     if (Math.abs(p.width - prose.width) > 2) out.push('the plate is ' + Math.round(p.width) + ' px wide, the text ' + Math.round(prose.width));
     if (p.height < 100) out.push('the plate is ' + Math.round(p.height) + ' px high');
-    for (const el of g.querySelectorAll('.lf-chart')) { const c = el.blFigure; if (!c || !c.geo || !c.geo.ok) out.push('a chart is not drawn'); }
+    for (const el of g.querySelectorAll('.lf-chart')) { const c = el.blFigure; if (!c || !c.geo || !c.geo.ok) out.push('a chart is not drawn'); if (el.classList.contains('is-tagged') && (el.blUnnamed || []).length) out.push('without a name: ' + el.blUnnamed.join(', ')); }
     for (const c of g.querySelectorAll('.lf-pic canvas')) if (R(c).width < 90) out.push('a picture is ' + Math.round(R(c).width) + ' px wide');
     const t = [...g.querySelectorAll('.lf-svg text')].map(e => ({ s: e.textContent, b: R(e) })).filter(x => x.b.width > 0);
     for (const x of t) if (x.b.left < p.left + 2 || x.b.right > p.right - 2 || x.b.top < p.top || x.b.bottom > p.bottom) out.push('cut by the plate: ' + x.s);
@@ -145,6 +146,27 @@ if (B && all.length) {
         await S.eval("(() => { BL.go('module-" + charted + "'); return true; })()"); await sleep(400);
         const dead = await J("(async () => { const c = [...document.querySelectorAll('.lf-chart')].map(e => e.blFigure); BL.go('about'); await new Promise(r => setTimeout(r, 300)); return c.map(x => !!x.dead); })()");
         ok(dead.length && dead.every(Boolean), W + ' x ' + H + ': leaving the lesson ends its charts', dead);
+      }
+      // the wall of all figures
+      if (!ONLY) {
+        const at = W + ' x ' + H + ', the wall: ', go = r => S.eval("(() => { BL.go('" + r + "'); return true; })()");
+        const full = () => J("(async () => { const t0 = performance.now(); let open; do { await new Promise(r => setTimeout(r, 100)); open = [...document.querySelectorAll('.lf-tile')].filter(e => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && !e.querySelector('.lf-tile-p').firstElementChild; }).length; } while (open && performance.now() - t0 < 12000); return open; })()");
+        await go('library-figures'); await sleep(600);
+        const tiles = await J("[...document.querySelectorAll('.lf-tile')].map(e => e.getAttribute('href') + '|' + e.querySelector('.lf-tile-t').textContent)");
+        ok(tiles.length === all.length, at + 'every figure has its plate', tiles.length + ' of ' + all.length);
+        ok(await full() === 0, at + 'every plate in view is filled');
+        ok(await J("document.documentElement.scrollWidth <= innerWidth + 1"), at + 'nothing is wider than the window');
+        await S.eval("(() => { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); return true; })()"); await sleep(600);
+        ok(await full() === 0, at + 'and so they are at the end of the page');
+        ok(await J("!document.querySelector('.lf-tile .lf-tile-p').firstElementChild"), at + 'a plate far away is given back');
+        const find = (q, a) => J("(async () => { const i = document.getElementById('fig-search'); i.value = " + JSON.stringify(q) + "; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 200)); return { n: document.querySelectorAll('.lf-tile').length, says: document.getElementById('fig-count').textContent, all: !!document.getElementById('fig-all') }; })()");
+        const some = await find('oxygen'), none = await find('zzqx');
+        ok(some.n > 0 && some.n < all.length && some.says.indexOf(some.n + ' of ' + all.length) === 0, at + 'a word narrows it', some);
+        ok(none.n === 0 && none.all, at + 'a word that is nowhere leaves a way back', none);
+        await S.eval("(() => { document.getElementById('fig-all').click(); return true; })()"); await sleep(300);
+        ok(await J("document.querySelectorAll('.lf-tile').length") === all.length, at + 'and the way back shows all of them');
+        const k = Math.floor(tiles.length / 2), which = await J("(async () => { const t = document.querySelectorAll('.lf-tile')[" + k + "], c = t.getAttribute('href') + '|' + t.querySelector('.lf-tile-t').textContent; t.click(); await new Promise(r => setTimeout(r, 1500)); const f = document.activeElement, r = f.getBoundingClientRect(), sec = f.closest('.syl-sec'), hd = sec && sec.querySelector('h2, h3'); return { c: c, now: location.hash + '|' + (hd ? hd.textContent.trim() : ''), id: f.id, seen: r.top < innerHeight - 80 && r.bottom > 80 }; })()");
+        ok(/^fig-/.test(which.id) && which.seen && which.now.indexOf(which.c.split('|')[0]) === 0, at + 'a plate opens its lesson at the figure', which);
       }
     }
     const errs = S.errors().filter(e => !/favicon/i.test(e)); ok(!errs.length, 'no error on the pages', errs.slice(0, 5));

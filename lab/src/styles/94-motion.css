@@ -85,6 +85,8 @@ html.vt-page #view { view-transition-name: page; }
 ::view-transition-new(page) { animation-name: vt-page-in; animation-duration: var(--t-mid); animation-delay: var(--t-press); animation-timing-function: var(--ease-out); animation-fill-mode: both; mix-blend-mode: normal; }
 @keyframes vt-page-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes vt-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* another step of a tutorial, in place: the same rise as a new page */
+.tut-enter-next, .tut-enter-prev { animation: vt-page-in var(--t-mid) var(--ease-out); }
 
 /* 3. Panel, sheet, menu, fly-out: in from its own edge by 8 px with opacity in --t-enter; out the same way back in --t-exit
    (core and the kit set data-state="enter" and "exit"; ui.layerOut reads the exit time from here). A dialog opens by the same rise. */

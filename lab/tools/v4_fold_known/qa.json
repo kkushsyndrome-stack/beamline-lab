@@ -2,14 +2,34 @@
   "section": "qa",
   "known": [
     {
-      "route": "qa",
+      "route": "qa-safety",
       "size": "1440x900",
-      "reason": "the default tab draws nothing on the workbench stage (the section hides the stage and the strip, or mounts only the head and the dock); the section sweep gives it a stage picture"
+      "reason": "no-picture: two yes-or-no checks of the door interlock; the code computes no curve and no image"
     },
     {
-      "route": "qa",
+      "route": "qa-safety",
       "size": "375x812",
-      "reason": "the default tab draws nothing on the workbench stage (the section hides the stage and the strip, or mounts only the head and the dock); the section sweep gives it a stage picture"
+      "reason": "no-picture: two yes-or-no checks of the door interlock; the code computes no curve and no image"
+    },
+    {
+      "route": "qa-qaday",
+      "size": "1440x900",
+      "reason": "no-picture: a worksheet of the monthly readings and the decisions; the code computes no curve and no image"
+    },
+    {
+      "route": "qa-qaday",
+      "size": "375x812",
+      "reason": "no-picture: a worksheet of the monthly readings and the decisions; the code computes no curve and no image"
+    },
+    {
+      "route": "qa-tolerances",
+      "size": "1440x900",
+      "reason": "no-picture: the table of tolerances and their sources; the code computes no curve and no image"
+    },
+    {
+      "route": "qa-tolerances",
+      "size": "375x812",
+      "reason": "no-picture: the table of tolerances and their sources; the code computes no curve and no image"
     }
   ]
 }

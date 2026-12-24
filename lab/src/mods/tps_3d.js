@@ -4,12 +4,14 @@
  * along the couch, so this view repeats the calculated slice over a length of the couch and says so; nothing is added to the
  * dose. A prediction asks for the hottest dose before a calculation and shows how close it was.
  *
- * BL.tps3d.mount(wb) -> { update(), destroy(), el }     BL.tps3d.LEN (cm shown along the couch)     BL.tps3d.meshes(r) (tests)
+ * BL.tps3d.mount({ box, controls, predict }) -> { update(), destroy(), el }: box is the pane the view fills, controls the dock
+ * group its controls go to, predict(el) places the prediction.     BL.tps3d.LEN (cm shown along the couch)     BL.tps3d.meshes(r) (tests)
  */
 (function () {
   'use strict';
   const BL = window.BL, h = BL.h, fmt = BL.fmt;
   const LEN = 16;                                  // cm of couch the slice is repeated over
+  const BODY = '#9fb0c8';                          // the body's glassy outline: a colour of the drawing, lit in the scene
   const T3 = BL.tps3d = { LEN: LEN };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -58,24 +60,30 @@
     return [R, Gc, B];
   };
 
-  T3.mount = function (wb) {
+  T3.mount = function (host) {
     const U = BL.ui, S = Object.assign({ shells: null, body: true, structs: true, beams: true, plane: 'transverse', pos: 0 }, BL.store.get('tps3d', null) || {});
     let st = BL.tps.state();                       // refreshed on every update: a set-up that is loaded replaces the state object
     const save = () => BL.store.set('tps3d', { shells: S.shells, body: S.body, structs: S.structs, beams: S.beams, plane: S.plane, pos: S.pos });
-    const box = h('div', { class: 'tps3d-stage screen', id: 'tps-3d-stage' }), bar = h('div', { class: 'wb-toolbar tps3d-bar', role: 'toolbar', 'aria-label': '3D view tools' });
-    const foot = h('div', { class: 'wb-stage-foot', id: 'tps-3d-foot' });
-    const ctl = h('div', { class: 'tps3d-ctl', id: 'tps-3d-ctl' });
-    const pred = U.predict ? U.predict({ id: 'tps-3d-predict', prompt: 'Before you calculate: what will the highest dose in the slice be, as a percentage of the prescription?', unit: '%', tolerance: 3, format: x => fmt.fix(x, 0), label: 'Predict the hot spot' }) : null;
-    const note = h('p', { class: 'small dim', id: 'tps-3d-note', text: 'The planning system calculates one transverse slice, and its phantom and strip fields do not change along the couch. This view repeats the calculated slice over ' + LEN + ' cm and fades it at the ends; a real field has a length, and its isodose surfaces close at the field ends.' });
-    const panel = U.panel('3D dose view', [pred ? pred.el : null, h('div', { class: 'tps3d-wrap' }, box, ctl), note], { id: 'tps-3d', span: 'all', help: 'Isodose surfaces from the calculated dose by marching cubes, coloured with the dose colour map. Drag to turn, Shift-drag to move, Ctrl and the wheel or a pinch to zoom.' });
-    const first = wb.panels.firstChild; wb.panels.insertBefore(panel, first || null);
-    box.appendChild(bar);
-    const v = BL.gl && BL.gl.view(box, { id: 'tps-3d-view', aspect: 0.58, minH: 280, maxH: 540, radius: 40, dprMax: 2,
-      camera: { target: [0, 0, 0], dist: 105, yaw: 48, pitch: 28, fov: 34, minDist: 25, maxDist: 400 }, label: 'Isodose surfaces in 3D', fog: [90, 260, 0.35], vignette: 0.3 });
-    box.appendChild(foot);
-    const M = { v: v, el: panel, nodes: {}, labels: [], keys: {}, last: 0, pend: 0, predFor: null };
-    if (!v) { box.insertBefore(BL.gl ? BL.gl.note('This browser does not offer WebGL 2, so there is no 3D view; the slice above is the calculation.', { id: 'tps-3d-nogl' }) : h('p', { text: '3D view not available.' }), foot); bar.hidden = true; }
-    else { access(); for (const b of v.tools('tps-3d', 'planning-3d.png')) bar.appendChild(b); }
+    const box = h('div', { class: 'tps3d-stage', id: 'tps-3d-stage' }), bar = h('div', { class: 'tps3d-bar', id: 'tps-3d-bar', role: 'toolbar', 'aria-label': '3D view tools' });
+    const ctl = h('div', { class: 'stack', id: 'tps-3d-ctl' }), foot = h('p', { class: 'small', id: 'tps-3d-foot' });
+    const pred = U.predict ? U.predict({ id: 'tps-3d-predict', prompt: 'Before you calculate: what will the highest dose in the slice be, as a percentage of the prescription?', unit: '%', tolerance: 3, format: x => fmt.fix(x, 0) }) : null;
+    const note = h('p', { class: 'small muted', id: 'tps-3d-note', text: 'The planning system calculates one transverse slice, and its phantom and strip fields do not change along the couch. This view repeats the calculated slice over ' + LEN + ' cm and fades it at the ends; a real field has a length, and its isodose surfaces close at the field ends.' });
+    const how = h('p', { class: 'small muted', text: 'Isodose surfaces from the calculated dose by marching cubes, coloured with the dose colour map. Drag to turn, Shift-drag to move, Ctrl and the wheel or a pinch to zoom.' });
+    const panel = h('div', { class: 'tps3d-host', id: 'tps-3d' }, box);
+    host.box.appendChild(panel);
+    for (const e of [ctl, foot, how, note]) host.controls.appendChild(e);
+    if (pred && host.predict) host.predict(pred.el);
+    const v = BL.gl && BL.gl.view(box, { id: 'tps-3d-view', aspect: 0.58, minH: 200, maxH: 820, fill: true, radius: 40, dprMax: 2,
+      camera: { target: [0, 0, 0], dist: 105, yaw: 48, pitch: 28, fov: 34, minDist: 25, maxDist: 400 }, label: 'Isodose surfaces in 3D', hint: 'Drag to turn · Ctrl and the wheel to zoom', fog: [90, 260, 0.35], vignette: 0.3 });
+    const M = { v: v, el: panel, nodes: {}, labels: [], keys: {}, last: 0, pend: 0, predFor: null, fold: null };
+    if (!v) box.appendChild(BL.gl ? BL.gl.note('This browser does not offer WebGL 2, so there is no 3D view; the slice is the calculation.', { id: 'tps-3d-nogl' }) : h('p', { text: '3D view not available.' }));
+    else {
+      // the list of the scene's objects stands in the dock, where it has room; the tools lie over the view's top edge
+      const list = access(); if (list) host.controls.insertBefore(h('div', { class: 'screen' }, list), how);
+      box.appendChild(bar);
+      for (const b of v.tools('tps-3d', 'planning-3d.png')) bar.appendChild(b);
+      if (U.foldBar) M.fold = U.foldBar(bar, { id: 'tps-3d-bar' });
+    }
     // controls: which isodose surfaces, the body, the structures, the beams and a slice plane
     // the plane's reach follows the slice (a new phantom or grid changes it), so the slider is made again when it does
     const planeLim = () => T3.planeLim(S.plane, BL.tps.grid()), planePos = () => clamp(S.pos, -planeLim(), planeLim());
@@ -115,7 +123,7 @@
       v.presets([{ id: 'front', label: 'Front', sub: 'Along the couch, as the 2D slice', title: 'Look along the couch from the feet: the slice as the 2D picture shows it', camera: () => Object.assign(ref(), { yaw: 0, pitch: 0 }) },
         { id: 'side', label: 'Side', sub: 'Across the slice, from the right of the picture', title: 'Look along the slice from the right of the 2D picture', camera: () => Object.assign(ref(), { yaw: 90, pitch: 0 }) },
         { id: 'top', label: 'Top', sub: 'Down onto the slice from above', title: 'Look down onto the slice from above', camera: () => Object.assign(ref(), { yaw: 0, pitch: 89 }) }]);
-      v.enableObjects({ units: 'cm', format: p => T3.posText(p, BL.tps.grid()), axes: 'Positions are in centimetres in the slice’s own frame, as the 2D picture shows them: x to the right and y down from the slice’s top left corner, z along the couch from the middle of the ' + LEN + ' cm shown (the one calculated slice is repeated along it). Levels are percentages of the prescription.' });
+      return v.enableObjects({ units: 'cm', format: p => T3.posText(p, BL.tps.grid()), axes: 'Positions are in centimetres in the slice’s own frame, as the 2D picture shows them: x to the right and y down from the slice’s top left corner, z along the couch from the middle of the ' + LEN + ' cm shown (the one calculated slice is repeated along it). Levels are percentages of the prescription.' });
     }
 
     // ---- building the scene from the planning system's state
@@ -133,7 +141,7 @@
         const g3 = grid3(soft(s.mask, G.nx, G.ny), G.nx, G.ny, G.h, G.nx * G.h, G.ny * G.h, 1), mesh = gl3.isosurface(g3, 0.5);
         if (!mesh.idx.length) continue;
         // the body and the structures lie under translucent isodose shells (data): tint: false, so their hover shows in the label and the list and never in the shell's pixels
-        if (s.all) { N.body = v.mesh(mesh, { color: '#9fb0c8', alpha: 0.13, spec: [0.6, 60], rim: 0.55, zfade: fade, order: 0, cast: false, clip: true, pick: { id: 'body', name: 'Body outline', weak: true, tint: false } }); v.objectInfo('body', { state: () => T3.bodyState(ph().name, s.area) }); N.body.show(S.body); continue; }
+        if (s.all) { N.body = v.mesh(mesh, { color: BODY, alpha: 0.13, spec: [0.6, 60], rim: 0.55, zfade: fade, order: 0, cast: false, clip: true, pick: { id: 'body', name: 'Body outline', weak: true, tint: false } }); v.objectInfo('body', { state: () => T3.bodyState(ph().name, s.area) }); N.body.show(S.body); continue; }
         const tgt = s.kind === 'target', sid = T3.structId(s.name, G.structs.indexOf(s), used);
         const n = v.mesh(mesh, { color: s.col, alpha: tgt ? 0.6 : 0.36, spec: [0.5, 50], rim: 0.3, zfade: fade, order: tgt ? 1 : 2, cast: false, clip: true, pick: { id: sid, name: s.name, front: tgt, tint: false } });
         v.objectInfo(sid, { state: () => T3.structState(s, maxPct(s)), highlight: L => { for (const l of M.labels) if (l.sid === sid) l.set(s.name, L ? 'lamp' : l.base); } });
@@ -172,7 +180,7 @@
         const geom = gl3.geo.extrude(poly, LEN * 0.96, { caps: false }), sel = i === st.sel;
         // the glow is light added over whatever lies behind it, data included, so its highlight would land on the isodose surfaces and the plane: tint: false, and the beam's label shows the hover or the selection instead
         const bid = 'beam-' + (i + 1), btext = (i + 1) + ': ' + fmt.fix(b.gantry, b.gantry % 1 ? 1 : 0) + '°', bbase = sel ? 'lamp' : null;
-        const n = v.mesh(geom, { mode: 'glow', color: sel ? '--lamp' : '#9fb0cc', alpha: sel ? 0.24 : 0.14, zfade: [0, LEN / 2, LEN * 0.25], clip: true, pick: { id: bid, name: 'Beam ' + (i + 1), weak: true, tint: false } });
+        const n = v.mesh(geom, { mode: 'glow', color: '--lamp', alpha: sel ? 0.24 : 0.1, zfade: [0, LEN / 2, LEN * 0.25], clip: true, pick: { id: bid, name: 'Beam ' + (i + 1), weak: true, tint: false } });
         v.objectInfo(bid, { highlight: L => { for (const l of M.labels) if (l.bid === bid) l.set(btext, L ? 'lamp' : l.base); }, position: () => { const bb = (st.beams[i] || b), q = toW(bb.iso[0], bb.iso[1], BL.tps.grid()); return [q[0], q[1], 0]; }, state: () => { const bb = st.beams[i] || b, mm = BL.beams && BL.beams.get(bb.beam); return T3.beamState(bb, mm && mm.name); } });
         n.show(S.beams); N.beams.push(n);
         const e = P(sad - 30, b.offset), l = v.label(btext, [e[0], e[1], LEN / 2 * 0.7], { class: lblClass(bid, bbase), priority: sel ? 4 : 3 });
@@ -226,7 +234,7 @@
       if (M.keys.beams !== kB) { M.keys.beams = kB; sceneBeams(); }
       if (M.keys.plane !== kP) { M.keys.plane = kP; scenePlane(ok ? r : null); }
       vis();
-      foot.textContent = ok ? 'Calculation ' + r.label + '. Surfaces at ' + S.shells.slice().sort((a, b) => b - a).join(', ') + '% of ' + (st.rx.mode === 'none' ? 'the maximum' : 'the prescription (' + fmt.sig(st.rx.dose, 4) + ' cGy)') + '. The slice is repeated over ' + LEN + ' cm along the couch.' : 'No dose yet: press Calculate. The phantom and the beams are shown; the slice is repeated over ' + LEN + ' cm along the couch.';
+      foot.textContent = ok ? 'Calculation ' + r.label + '. Surfaces at ' + S.shells.slice().sort((a, b) => b - a).join(', ') + '% of ' + (st.rx.mode === 'none' ? 'the maximum' : 'the prescription (' + fmt.sig(st.rx.dose, 4) + ' cGy)') + '. The slice is repeated over ' + LEN + ' cm along the couch.' : 'No dose calculated yet. The phantom and the beams are shown; the slice is repeated over ' + LEN + ' cm along the couch.';
       v.setLabel('3D view of ' + ph().name + (ok ? ' with isodose surfaces at ' + S.shells.join(', ') + ' %' : ' with no dose yet') + ' and ' + st.beams.length + (st.beams.length === 1 ? ' beam.' : ' beams.'));
       reveal();
     }
@@ -245,9 +253,9 @@
     // a new calculation after a reveal asks again
     M.update = update;
     T3.active = M;                                   // the view in use (tests read its plane and levels)
-    M.destroy = function () { clearTimeout(M.pend); if (T3.active === M) T3.active = null; if (v) v.destroy(); };
+    M.destroy = function () { clearTimeout(M.pend); if (M.fold) M.fold.off(); if (T3.active === M) T3.active = null; if (v) v.destroy(); };
     M.predict = pred;
-    BL.addStyle('tps3d', '.tps3d-wrap{display:flex;flex-direction:column;gap:14px}.tps3d-stage{position:relative;min-width:0}.tps3d-bar{min-height:44px}.tps3d-ctl{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;min-width:0}.tps3d-ctl>.ui-field{min-width:0;max-width:100%}.tps3d-ctl>.ui-slider{flex:1 1 220px}.tps3d-ctl .ui-togglef{flex:0 0 auto}');
+    BL.addStyle('tps3d', '.tps3d-host,.tps3d-stage{position:relative;width:100%;height:100%;min-width:0}.tps3d-bar{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;align-items:center;gap:var(--sp-1);padding:var(--sp-1) var(--sp-2)}.tps3d-bar .btn{background:var(--screen-2)}');
     update(true);
     return M;
   };

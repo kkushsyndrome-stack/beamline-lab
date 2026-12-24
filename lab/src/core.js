@@ -61,7 +61,7 @@
   // refused, or the state on this device was saved by a newer program (a format above FORMAT), which this program runs from in
   // memory and never writes over. Two windows: before each save the stored copy is read again, and if another window saved
   // meanwhile only the entries this window changed are written over it; a save in another window updates the entries this
-  // window has not changed. A missing key is an empty state (another window erased it) only while no save of this window has failed (a window's first save counts, so a missing key then is taken as an erase); a save is read back, so storage that accepts a save and does not keep it is told as a failed save.
+  // window has not changed. The lessons and the visit log grow in both windows, so for those two the union is kept (JOIN below). A missing key is an empty state (another window erased it) only while no save of this window has failed (a window's first save counts, so a missing key then is taken as an erase); a save is read back, so storage that accepts a save and does not keep it is told as a failed save.
   const KEY = 'beamline-lab-v1', FORMAT = 1;
   let state = {}, lastRaw = null, saveTimer = 0, saveOk = true, cleared = false, otherTold = false, newer = false;
   const dirty = new Set();
@@ -91,9 +91,32 @@
   // A failing save is shown whenever it is not on the page yet, whatever the reason and whenever it began (a load that failed
   // set saveOk before there was a page); a working save hides the notice.
   function setOk(ok) { if (ok === saveOk && (ok || BL.$('save-warn'))) return; saveOk = ok; try { saveNotice(!ok); } catch (e) { /* the page itself still works */ } }
+  // Two entries hold one record a lesson or a visit, so an entry changed here is joined with the stored one instead of replacing it.
+  // modules: a lesson keeps every flag it has in either window and the later time. visits: a visit in both logs (the same page and
+  // the same opening time) keeps its longer stay; the log stays newest first and at its full length at most.
+  const isRec = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const joinRec = (a, b) => {
+    const o = Object.assign({}, b);
+    for (const k of Object.keys(a)) o[k] = isRec(a[k]) && isRec(b[k]) ? joinRec(a[k], b[k]) : typeof a[k] === 'number' && typeof b[k] === 'number' ? Math.max(a[k], b[k]) : a[k] || b[k];
+    return o;
+  };
+  const JOIN = {
+    modules: (a, b) => (isRec(a) && isRec(b) ? joinRec(a, b) : a),
+    visits: (a, b) => {
+      if (!Array.isArray(a) || !Array.isArray(b)) return a;
+      const by = new Map();
+      for (const v of a.concat(b)) {
+        if (!v || typeof v.r !== 'string' || !isFinite(v.t)) continue;
+        const k = v.t + ' ' + v.r, w = by.get(k);
+        if (!w) by.set(k, Object.assign({}, v)); else if (isFinite(v.d) && v.d > (w.d || 0)) w.d = v.d;
+      }
+      return Array.from(by.values()).sort((x, y) => y.t - x.t).slice(0, VISIT_MAX);
+    } };
+  // what this window has changed and not yet saved, laid over a state read from storage
+  function layMine(o) { for (const k of dirty) { if (state[k] === undefined) delete o[k]; else o[k] = JOIN[k] && o[k] !== undefined ? JOIN[k](state[k], o[k]) : state[k]; } }
   // The stored copy was saved by a newer program: keep it as it is, run from it (and from what was changed here) in memory.
   function holdNewer(o, raw) {
-    for (const k of dirty) { if (state[k] === undefined) delete o[k]; else o[k] = state[k]; }
+    layMine(o);
     state = o; lastRaw = raw; newer = true; setOk(false);
   }
   BL.store = {
@@ -110,7 +133,7 @@
           if (raw !== lastRaw) {                         // saved by another window (or straight to storage) since this one last read or wrote
             const o = raw === null ? (saveOk ? {} : null) : parseState(raw);      // a missing key is an empty state (another window erased it) while saves are being kept
             if (o && formatOf(o) > FORMAT) { holdNewer(o, raw); return; }
-            if (o) { for (const k of dirty) { if (state[k] === undefined) delete o[k]; else o[k] = state[k]; } state = o; }
+            if (o) { layMine(o); state = o; }
             if (!dirty.size) { lastRaw = raw; setOk(true); return; }      // nothing new here: keep what is stored as it is
           }
         }
@@ -137,7 +160,7 @@
     let raw; try { raw = localStorage.getItem(KEY); } catch (e) { return; }
     const o = raw === null ? (saveOk ? {} : null) : parseState(raw); if (!o) return;           // a missing key is an empty state while saves are being kept
     if (formatOf(o) > FORMAT) { holdNewer(o, raw); return; }
-    for (const k of dirty) { if (state[k] === undefined) delete o[k]; else o[k] = state[k]; }
+    layMine(o);
     state = o; lastRaw = raw;
     if (dirty.size) { clearTimeout(saveTimer); saveTimer = setTimeout(BL.store.flush, 400); }
     if (!otherTold) { otherTold = true; try { BL.toast('Beamline Lab is open in another window too. Progress from both windows is kept, but work in one at a time.', 8000); } catch (e) { /* ignore */ } }

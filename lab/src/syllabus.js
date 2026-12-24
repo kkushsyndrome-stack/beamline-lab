@@ -774,6 +774,14 @@
     for (let i = 1; i <= list.length; i++) { const m = list[(from + i) % list.length]; if (unfinished(m)) return m; }
     return list[0];
   }
+  // the lesson Home offers: the Continue target; once that lesson is read to its end it stands under Done, so the next lesson of the
+  // pathway not yet read takes its place (the Continue target again only when every lesson is read)
+  function lessonTarget(list) {
+    const c = continueTarget(list), from = c ? list.indexOf(c) : -1;
+    if (!c || !flags(c).end) return c;
+    for (let i = 1; i < list.length; i++) { const m = list[(from + i) % list.length]; if (!flags(m).end && mpOf(m).value < 0.95) return m; }
+    return c;
+  }
 
   // ---------- home: today, continue where you left off, progress ----------
   const LEVEL_WORD = { 1: 'Level 1', 2: 'Level 2', 3: 'Level 3' };
@@ -814,7 +822,7 @@
     if (nDue) { const k = Math.min(nDue, 10); items.push({ id: 'review', icon: 'reset', title: 'Review ' + plural(k, 'question') + ' due today', sub: nDue > 10 ? nDue + ' are due; ten at a time keeps it short' : 'Spaced review keeps what you have learned', min: Math.max(2, Math.round(k / 2)), href: '#questions-due' }); }
     const due = dueItems(0), p = due.over[0] || due.soon[0];
     if (p) items.push({ id: 'plan', icon: 'calendar', title: str(p.title), sub: (due.over[0] ? 'Overdue (due ' + str(p.due).slice(0, 10) + ')' : 'Due today') + ' in your study plan', min: Math.max(5, Math.min(10, +p.minutes || 10)), href: str(p.href) || '#plan' });
-    else if (next) { const np = mpOf(next); items.push({ id: 'read', icon: 'book', title: (np.value > 0.01 ? 'Read on: ' : 'Read: ') + (str(next.title) || str(next.id)), sub: areaName(next.area || 'other') + ' · ' + pctText(np).toLowerCase(), min: 8, href: '#module-' + next.id }); }
+    else if (next && !flags(next).end) { const np = mpOf(next); items.push({ id: 'read', icon: 'book', title: (np.value > 0.01 ? 'Read on: ' : 'Read: ') + (str(next.title) || str(next.id)), sub: areaName(next.area || 'other') + ' · ' + pctText(np).toLowerCase(), min: 8, href: '#module-' + next.id }); }
     const m = suggestMission(role);
     if (m) { const sec = BL.sections(null, true).find(s => s.id === m.section), s = BL.missions.state(m.id), running = s.active && !s.result, mt = BL.meta ? BL.meta(m.section) : null, nm = (mt && mt.title) || (sec && sec.title) || ''; items.push({ id: 'mission', icon: 'flag', title: (running ? 'Carry on: ' : 'Mission: ') + m.title, sub: (nm ? nm + ' · ' : '') + (m.goal || LEVEL_WORD[m.level]), short: nm || LEVEL_WORD[m.level], min: 5, mission: m, running: running }); }
     if (items.reduce((a, x) => a + x.min, 0) < 12 && BL.views.questions) items.push({ id: 'rapid', icon: 'bolt', title: 'Rapid fire: twenty quick questions', sub: 'Keep a streak going; each answer is explained at once', min: 5, href: '#questions-rapid' });
@@ -902,12 +910,14 @@
     if (x.mission) { const m = BL.meta ? BL.meta(x.mission.section) : null; return 'a mission' + (m ? ' in the ' + m.title : ''); }
     return { read: 'read', review: 'review the questions due', plan: 'your study plan', rapid: 'quick questions' }[x.id] || str(x.title);
   }
-  // the last thing done, for the trail's first stop: the stored run, else the newest place visited, else the pathway just chosen
-  function doneStop(role, isNew) {
+  // the last thing done, for the trail's first stop: the stored run, else the newest place visited, else the pathway just chosen. A
+  // lesson counts once it is read to its end, and a page that is one of the coming steps (ahead: their addresses) is not named here too.
+  function doneStop(role, isNew, ahead) {
     const run = lastRun();
     if (run) return { id: 'done', title: run.title, sub: [BL.meta && BL.meta(run.id) ? BL.meta(run.id).title : '', dayWord(run.when)].filter(Boolean).join(', '), href: '#' + run.id + (run.setup ? '-' + run.setup : '') };
     for (const p of BL.places ? BL.places() : []) {
-      if (p.r.indexOf('module-') === 0) { const m = allModules().find(x => 'module-' + x.id === p.r); if (m) return { id: 'done', title: 'Read: ' + (str(m.title) || str(m.id)), sub: ago(p.t), href: '#' + p.r }; continue; }
+      if (ahead && ahead.indexOf('#' + p.r) >= 0) continue;
+      if (p.r.indexOf('module-') === 0) { const m = allModules().find(x => 'module-' + x.id === p.r); if (m && flags(m).end) return { id: 'done', title: 'Read: ' + (str(m.title) || str(m.id)), sub: ago(p.t), href: '#' + p.r }; continue; }
       const nm = placeName(p.r); if (nm) return { id: 'done', title: nm.title + (nm.sub ? ' · ' + nm.sub : ''), sub: nm.kind + ', ' + ago(p.t), href: '#' + p.r };
     }
     if (role && isNew) return { id: 'done', title: 'Pathway chosen: ' + PATHWAYS[role].name, sub: 'Change it at any time from the top bar', href: '#role' };
@@ -931,8 +941,9 @@
     }));
   }
 
-  // the lit window: the stored last run on a plate chart, or the next step's glyph at 148 px
-  let drawnRun = -1;
+  // the lit window: the stored last run on a plate chart; else, before a lesson, that lesson's first figure; else the next step's glyph
+  // at 148 px
+  let drawnRun = -1, drawnFig = '';
   function litWindow(o) {
     const fig = h('figure', { class: 'lw', id: 'home-continue-card', 'aria-labelledby': 'home-lw-cap' });
     const cap = h('figcaption', { class: 'lw-cap' }, h('span', { class: 'cap', id: 'home-lw-cap' }, h('b', { text: o.cap }), o.sub ? h('span', { class: 'sub', id: 'home-lw-sub', text: o.sub }) : null),
@@ -941,9 +952,24 @@
     fig.appendChild(cap); fig.appendChild(plot);
     if (o.run && o.run.lead.length) fig.appendChild(h('dl', { class: 'lw-read', id: 'home-lw-read' }, o.run.lead.map(r => h('div', null, h('dt', { text: r.label }),
       h('dd', null, h('span', { class: 'num', text: r.value }), r.unit ? h('span', { class: 'unit', text: r.unit }) : null)))));
-    if (!o.run) { const g = glyph(o.glyph, 148); if (g) plot.appendChild(g); }
-    fig.blRun = o.run || null;
+    if (o.cover) { plot.classList.add('has-fig'); plot.appendChild(o.cover.el); }
+    else if (!o.run) { const g = glyph(o.glyph, 148); if (g) plot.appendChild(g); }
+    fig.blRun = o.run || null; fig.blCover = o.cover || null; fig.blAlt = o.alt || null; fig.blGlyph = o.glyph || 'library';
     return fig;
+  }
+  // the lesson's figure, computed a moment after the page stands (it may take some tens of milliseconds); -> a function that calls it off
+  function drawCover(fig) {
+    const c = fig && fig.blCover, plot = fig && fig.querySelector('.lw-plot'); if (!c || !plot) return null;
+    const t = setTimeout(() => {
+      if (!fig.isConnected) return;
+      const first = drawnFig !== c.title; drawnFig = c.title;
+      if (first) plot.setAttribute('data-draw', 'start');
+      const says = (cap, sub) => { const b = fig.querySelector('#home-lw-cap b'), s = fig.querySelector('#home-lw-sub'); if (b && cap) b.textContent = cap; if (s && sub) s.textContent = sub; };
+      try { const part = c.mount(); if (part) says('', c.title + ': ' + part); }      // of two charts the window shows one: it says which
+      catch (e) { console.error(e); BL.clear(plot); plot.classList.remove('has-fig'); plot.removeAttribute('data-draw'); const g = glyph(fig.blGlyph, 148); if (g) plot.appendChild(g); if (fig.blAlt) says(fig.blAlt.cap, fig.blAlt.sub); return; }
+      if (first) requestAnimationFrame(() => requestAnimationFrame(() => plot.setAttribute('data-draw', 'done')));
+    }, 30);
+    return () => clearTimeout(t);
   }
   // draws the run into the plate once the window is in the page (BL.Chart measures its box); the curve draws in once a session.
   // The chart fills the plot cell: the box is laid over the cell (it adds no height of its own), and the chart's height is the cell's
@@ -1088,7 +1114,7 @@
       const choosing = forced || (!role && !BL.store.get('roleSkip', false));
       const st = ss(), vis = visible(), list = flat(st.pathway), wrap = h('div', { class: 'wrap pg home' + (choosing ? ' is-choosing' : '') });
       root.appendChild(wrap);
-      const ov = overall(vis), next = continueTarget(list), rec = quizRec();
+      const ov = overall(vis), next = lessonTarget(list), rec = quizRec();
       const qp = questionPool(), pool = qp.questions, counted = countRecord(rec, pool), tried = counted.attempted, right = counted.secure;
       // the palette is the one search: the box on this page opens it with the typed words (the #search address still gives a results page)
       const go = () => { const q = input.value.trim(); if (BL.ui && BL.ui.palette) BL.ui.palette.open(q); else { if (BL.search) BL.search.pending = q; BL.go('search' + (q && /^[a-z0-9]+$/.test(q) ? '-' + q : '')); } };
@@ -1118,7 +1144,7 @@
       const recentNow = (BL.places ? BL.places() : []).some(p => p.r.indexOf('module-') !== 0 && placeName(p.r));
       const contOn = !!next && (!isNew || recentNow);
       const contLink = (href, text) => h('a', { class: 'link', href: href, id: 'home-continue' }, text);
-      let cont = contOn ? contLink('#module-' + next.id, (ov > 0.01 ? 'Continue: ' : 'Next: ') + (next.title || next.id)) : null;
+      let cont = contOn ? contLink('#module-' + next.id, (ov > 0.01 && (mpOf(next).opened || mpOf(next).value > 0) ? 'Continue: ' : 'Next: ') + (next.title || next.id)) : null;
 
       if (choosing) {
         // the newcomer's hero: step one is the chooser; beside it a plate says what will be drawn there (the first scan)
@@ -1157,15 +1183,19 @@
         const atLine = at ? h('p', { class: 'hero-at', id: 'home-today-at' }, 'You stopped at ', h('b', { text: at.title }), at.i >= 0 ? ', section ' + (at.i + 1) + ' of ' + at.n + '.' : '.')
           : now && now.id === 'read' && now.module && words.go === 'Start reading' ? h('p', { class: 'hero-at', id: 'home-today-at', text: [areaName(now.module.area || 'other'), arr(now.module.lesson).length ? plural(arr(now.module.lesson).length, 'section') : '', 'about ' + (now.min || 15) + ' minutes'].filter(Boolean).join(' · ') })
           : now ? h('p', { class: 'hero-at', id: 'home-today-at', text: str(now.sub) + (now.sub ? '.' : '') }) : h('p', { class: 'hero-at', id: 'home-today-at', text: 'No review is due and no mission is waiting. Open any simulator, or read on in the syllabus.' });
-        const done = doneStop(role, isNew), stops = [];
+        const done = doneStop(role, isNew, plan.map(x => x.href)), stops = [];
         if (done) stops.push({ kind: 'done', item: done, sub: done.sub });
         plan.slice(0, done ? 2 : 3).forEach((x, i) => stops.push({ kind: i ? 'then' : 'now', item: x, sub: [i ? x.short || x.sub : x.sub, x.min ? 'about ' + x.min + ' min' : ''].filter(Boolean).join(' · '), say: i && x.short && x.sub ? [x.sub, x.min ? 'about ' + x.min + ' min' : ''].filter(Boolean).join(' · ') : '' }));
         const run = lastRun();
+        // before a lesson: a figure of it; a lesson without one shows the lab that comes after it
+        const read = !run && now && now.id === 'read' && now.module ? now.module : null, cov = read && BL.figures && BL.figures.cover ? BL.figures.cover(read.id) : null, lab = read && plan[1] && plan[1].mission && BL.meta ? BL.meta(plan[1].mission.section) : null;
         fig = run ? litWindow({ run: run, cap: 'Your last run', sub: [run.title, dayWord(run.when)].filter(Boolean).join(' · '), href: '#' + run.id + (run.setup ? '-' + run.setup : ''), hrefText: 'Open this set-up' })
+          : cov ? litWindow({ cover: cov, cap: 'From this lesson', sub: cov.title, alt: { cap: 'Next: a lesson', sub: now.title } })
+          : lab ? litWindow({ cap: 'Then: ' + lab.title, sub: plan[1].title, glyph: plan[1].mission.section, href: '#' + plan[1].mission.section, hrefText: 'Open the lab' })
           : litWindow({ cap: now ? 'Next: ' + (BL.meta && now.mission && BL.meta(now.mission.section) ? BL.meta(now.mission.section).title : now.id === 'read' ? 'a lesson' : now.id === 'plan' ? 'your study plan' : 'questions') : 'Nothing is waiting', sub: now ? now.title : '', glyph: stepGlyph(now) });
         // Continue never names the hero's own step in other words: when the trail already holds that lesson it goes where the shell's
         // Continue row goes (BL.resume), unless the hero links there too; then to the study plan
-        const contDup = contOn && plan.some(x => x.href === '#module-' + next.id);
+        const contDup = contOn && plan.concat(done || []).some(x => x.href === '#module-' + next.id);
         if (contDup) {
           const taken = new Set(stops.map(x => x.item.href).concat([fig && fig.querySelector('#home-lw-open') ? fig.querySelector('#home-lw-open').getAttribute('href') : '', '#module-' + next.id]));
           let res = null; try { res = BL.resume ? BL.resume() : null; } catch (e) { res = null; }
@@ -1258,7 +1288,7 @@
       const drawPath = () => { BL.clear(pathBox); pathBox.appendChild(BL.seg('home-pathway', [['teap', 'ACPSEM TEAP'], ['abr', 'ABR and AAPM']], ss().pathway, v => { ssSave({ pathway: v }); drawPath(); drawAreas(); })); };
       if (!other) drawPath();
       wrap.appendChild(h('section', { class: 'pg-sec', id: 'home-syllabus', 'aria-labelledby': 'home-syllabus-title' },
-        h('div', { class: 'pg-sec-h' }, h('h2', { id: 'home-syllabus-title', text: 'Syllabus' }), h('span', { class: 'small dim grow', text: plural(vis.length, 'module') + ' in ' + byArea(vis, st.pathway).length + ' areas. Take them in any order.' })),
+        h('div', { class: 'pg-sec-h' }, h('h2', { id: 'home-syllabus-title', text: 'Syllabus' }), h('span', { class: 'small dim grow', text: plural(vis.length, 'lesson') + (role && !every ? ' in the ' + PATHWAYS[role].name + ' pathway' : '') + ', in ' + plural(byArea(vis, st.pathway).length, 'area') + '. Take them in any order.' })),
         h('div', { class: 'syl-tools' }, other ? null : h('span', { class: 'legend', text: 'Outcome codes' }), other ? null : pathBox, h('span', { class: 'grow' }),
           BL.ui.button({ id: 'home-expand', label: 'Expand all', kind: 'quiet', size: 'small', onClick: () => setAll(true) }), BL.ui.button({ id: 'home-collapse', label: 'Collapse all', kind: 'quiet', size: 'small', onClick: () => setAll(false) })),
         areasBox));
@@ -1270,6 +1300,7 @@
       // the last run is drawn once the window is in the page (the chart measures its box)
       const dr = drawRun(fig);
       if (dr) homeOffs.push(() => { try { dr.off(); dr.ch.destroy(); } catch (e) { /* ignore */ } });
+      const dc = drawCover(fig); if (dc) homeOffs.push(dc);
     }
   }
 

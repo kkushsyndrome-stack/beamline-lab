@@ -47,10 +47,6 @@
     celebrate(el, k) { try { if (el && BL.ui && BL.ui.celebrate) BL.ui.celebrate(el, k || 'small'); } catch (e) { /* ignore */ } },
     num(v) { return typeof v === 'number' && isFinite(v) ? v : null; },
     stars(n) { return Math.max(1, Math.min(3, n)); },
-    // one short line above the picture: what to do now
-    // one quiet line (the workbench's own hint line; a page of tabs has none, so the line goes under its tabs)
-    hint(wb, id, text) { try { if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; return q; } } } catch (e) { /* fall back to the plain line */ } return W3.hintLine(wb, id, text); },
-    hintLine(wb, id, text) { try { const p = BL.ui.hint('Try this: ' + text, { id: id }); wb.stageEl.parentNode.insertBefore(p, wb.stageEl.nextSibling); return p; } catch (e) { return null; } },
   };
   const qa = BL.qa = { tabs: {}, presets: {} };
 
@@ -477,63 +473,181 @@
   };
 
   // ---------- shared page pieces ----------
-  BL.addStyle('qa', '.qa-img{display:block;width:100%;height:auto;image-rendering:pixelated;background:var(--screen)}' +
-    '.qa-shot{max-width:520px}.qa-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.qa-tools .field{min-width:92px;max-width:150px}' +
-    '.qa-row-pick{cursor:pointer}.qa-three{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}' +
-    '.qa-fig{margin:0}.qa-fig figcaption{color:var(--screen-dim);font-size:var(--t-xs);padding:6px 10px;margin:0;max-width:none}' +
-    '.qa-faults{border:1px dashed var(--line-2);border-radius:var(--r-s);padding:8px 12px}.qa-faults summary{cursor:pointer;padding:3px 0;font-family:var(--font-d);font-weight:600;color:var(--ink-2)}' +
-    '.qa-verdict{display:flex;flex-wrap:wrap;gap:8px;align-items:center}');
-  const ui = qa.ui = {};
-  ui.btn = (id, text, fn, cls) => h('button', { class: 'btn' + (cls ? ' ' + cls : ''), type: 'button', id: id, text: text, on: { click: fn } });
-  ui.num = function (id, label, value, o) {
-    const i = h('input', { class: 'input num', type: 'number', id: id, step: String(o.step || 1), min: String(o.min), max: String(o.max) });
-    i.value = String(value);
-    i.addEventListener('change', () => { let v = parseFloat(i.value); if (!isFinite(v)) v = value; v = Math.max(o.min, Math.min(o.max, v)); i.value = String(v); o.set(v); });
-    return BL.field(label, o.unit ? h('div', { class: 'input-unit' }, i, h('span', { text: o.unit })) : i, id);
-  };
-  ui.table = function (head, rows, id) {
-    const t = h('table', { class: 'tbl', id: id || null }, h('thead', null, h('tr', null, head.map(c => h('th', { class: typeof c === 'string' ? null : 'n', text: typeof c === 'string' ? c : c[0] })))));
-    const tb = h('tbody');
-    for (const r of rows) tb.appendChild(h('tr', null, r.map((c, k) => (c && c.nodeType ? h('td', null, c) : h('td', { class: typeof head[k] === 'string' ? null : 'n', text: c === null || c === undefined ? '' : String(c) })))));
-    t.appendChild(tb);
-    return h('div', { class: 'scroll-x' }, t);
-  };
+  BL.addStyle('qa', '.qa-verdict,.qa-acts{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}' +
+    '.qa-cell{width:calc(84px * var(--ts))}.wb-stage-body.qa-sheet{height:auto;max-height:none;overflow:visible;padding:var(--sp-3) var(--sp-4) var(--sp-4)}' +
+    '#view:not([data-tier="compact"]) #qa-wb{--wb-chrome:194px}#view[data-tier="compact"] #qa-wb .wb-stage-body.has-panes:has(.wb-pane:not([hidden]) .chart){height:max(var(--stage-h),calc(240px + 128px * var(--ts)))}#view[data-tier="compact"] #qa-wb .wb-pane-layout{display:none}#qa-wb .wb-tiles .ui-tile-label .sym{text-transform:none;letter-spacing:0;white-space:nowrap}');       // with a tab row the stage would end just under half of the view: it takes the gap under the strip; on a phone a pane holds its whole chart (the legend, the tools and 240 px of plot), and one pane is all it has room for, so there is no choice of layout
+  const KIT = BL.ui, ui = qa.ui = {};
+  // a button of the kit: kind 'primary', 'quiet' or none; size 'small' or none
+  // the main action carries a glyph, because a narrow toolbar shows the glyph alone
+  ui.btn = (id, text, fn, kind, size) => KIT.button({ id: id, label: text, icon: kind === 'primary' && size === 'small' ? (/-open$/.test(id) ? 'plus' : 'play') : undefined, kind: kind || undefined, size: size || undefined, onClick: fn });
+  // head: a column is a label (text) or [label] (numbers); a cell is a value or a node
+  ui.table = (head, rows, id, caption, o) => KIT.table(Object.assign({ id: id, caption: caption || null, columns: head.map(c => (typeof c === 'string' ? { label: c } : { label: c[0], num: true })), rows: rows.map(r => r.map(c => (c === null || c === undefined ? '' : c))) }, o || {}));
   ui.chip = (kind, text) => h('span', { class: 'chip ' + kind, text: text });
   ui.pass = (ok, yes, no) => ui.chip(ok ? 'good' : 'bad', ok ? (yes || 'within tolerance') : (no || 'out of tolerance'));
-  ui.limits = text => h('p', { class: 'small dim prose', text: 'Limits of this simulator. ' + text });
-  ui.mm = (v, d) => (isFinite(v) ? (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d === undefined ? 2 : d) : '–');
-  ui.faults = (id, kids) => h('details', { class: 'qa-faults', id: id }, h('summary', { text: 'Set the faults yourself (for a supervisor or a tutorial)' }), h('div', { class: 'qa-tools', style: 'margin-top:10px' }, kids));
-  ui.screen = (title, body, bar, foot) => h('div', { class: 'screen' }, h('div', { class: 'screen-bar' }, h('span', { class: 'lamp on' }, h('i'), title), bar || null), body, foot ? h('div', { class: 'screen-foot' }, foot) : null);
-  ui.canvas = (id, label) => h('canvas', { class: 'qa-img', id: id, role: 'img', 'aria-label': label, width: 480, height: 480 });
-  // Paints an image onto a canvas at a whole-number magnification and returns the mm-to-canvas mapping for overlays.
-  qa.draw = function (can, img, o) {
-    o = o || {};
-    const sc = o.scale || Math.max(1, Math.round(480 / img.w)), W = img.w * sc, H = img.h * sc;
-    if (can.width !== W) can.width = W; if (can.height !== H) can.height = H;
-    const c = can.getContext('2d'); if (!c) return null;
-    const off = document.createElement('canvas'); off.width = img.w; off.height = img.h;
-    const oc = off.getContext('2d'), id = oc.createImageData(img.w, img.h), d = id.data, lo = o.lo === undefined ? 0 : o.lo, hi = o.hi === undefined ? 1 : o.hi;
-    for (let k = 0; k < img.data.length; k++) {
-      const v = img.data[k];
-      if (o.map) { const col = o.map(v); d[4 * k] = col[0]; d[4 * k + 1] = col[1]; d[4 * k + 2] = col[2]; }
-      else { let t = (v - lo) / (hi - lo); t = t < 0 ? 0 : t > 1 ? 1 : t; if (o.invert) t = 1 - t; const gch = Math.round(255 * t); d[4 * k] = gch; d[4 * k + 1] = gch; d[4 * k + 2] = gch; }
-      d[4 * k + 3] = 255;
+  ui.mm = (v, d) => (isFinite(v) ? (+v.toFixed(d === undefined ? 2 : d) === 0 ? '' : v > 0 ? '+' : '−') + Math.abs(v).toFixed(d === undefined ? 2 : d) : '–');
+  ui.faults = (id, kids) => KIT.group('Set the faults yourself', kids, { id: id, collapsible: true, open: false, hint: 'For a supervisor or a tutorial.' });
+  ui.para = text => h('p', { text: text });
+  ui.note = (text, id) => h('p', { class: 'small muted', id: id || null, text: text });
+
+  // ---- one image on the stage. Pixels stay square: the picture is drawn at the largest whole number of screen pixels a pixel that
+  // fits (nearest neighbour), times the zoom, or in quarter steps and smoothed where the whole number would leave a fifth of the room
+  // empty; with a frame, a scale bar and, where the values matter, a colour bar. ghost: what to draw while there is no image. Lengths are mm at the isocentre plane, (0, 0) at the middle of the image.
+  // qa.stageImage({ id, label, keys, describe, attrs, onPointer(kind, u, v, ev, m), onKey(ev, S), overlay(m, S), scale: false, ghost: { w, h, draw(m, S) } })
+  //   -> { el, mount(), set({ img, lo, hi, invert, map, bar: { min, max, ticks, label, map } } | null, emptyText), draw(), tools(prefix), destroy() }
+  // overlay gets the mapping m: { c, X(u), Y(v), S(mm) } in CSS pixels. The text of the picture follows the text size.
+  qa.stageImage = function (o) {
+    const can = h('canvas', Object.assign({ id: o.id, role: 'img', 'aria-label': o.label }, o.attrs || {}));
+    let pic = null, off = null, words = 'No image yet.', S = null, m = null;
+    const grey = KIT.colormap('gray');
+    function plate() {
+      const img = pic.img, lo = pic.lo === undefined ? 0 : pic.lo, hi = pic.hi === undefined ? 1 : pic.hi;
+      off = document.createElement('canvas'); off.width = img.w; off.height = img.h;
+      const oc = off.getContext('2d'); if (!oc) return;
+      const id = oc.createImageData(img.w, img.h), d = id.data;
+      for (let k = 0; k < img.data.length; k++) {
+        const v = img.data[k];
+        if (pic.map) { const col = pic.map(v); d[4 * k] = col[0]; d[4 * k + 1] = col[1]; d[4 * k + 2] = col[2]; }
+        else { let t = (v - lo) / (hi - lo); t = t < 0 ? 0 : t > 1 ? 1 : t; if (pic.invert) t = 1 - t; const g = Math.round(255 * t); d[4 * k] = g; d[4 * k + 1] = g; d[4 * k + 2] = g; }
+        d[4 * k + 3] = 255;
+      }
+      oc.putImageData(id, 0, 0);
     }
-    oc.putImageData(id, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(off, 0, 0, W, H);
-    return { c: c, sc: sc, X: u => (u / img.px + (img.w - 1) / 2 + 0.5) * sc, Y: v => ((img.h - 1) / 2 - v / img.px + 0.5) * sc, S: mm => mm / img.px * sc };
+    function paint(c, St) {
+      m = null;
+      if (!pic && o.ghost) {
+        const g = o.ghost, f = 3.2 * KIT.px(14), k = Math.min((St.w - 32) / g.w, (St.h - 24 - f) / g.h), x0 = St.w / 2, y0 = 12 + k * g.h / 2 + (St.h - 24 - f - k * g.h) / 2;
+        c.save(); c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.strokeRect(x0 - k * g.w / 2, y0 - k * g.h / 2, k * g.w, k * g.h); c.restore();
+        g.draw({ c: c, X: u => x0 + k * u, Y: v => y0 - k * v, S: mm => k * mm }, St);
+        St.text(words, St.w / 2, St.h - f / 2, { align: 'center', baseline: 'middle', size: 14, color: BL.css('--screen-dim') }); return;
+      }
+      if (!pic) { St.text(words, St.w / 2, St.h / 2, { align: 'center', baseline: 'middle', size: 14, color: BL.css('--screen-dim') }); return; }
+      const img = pic.img, tx = KIT.px(12), foot = tx + 20, room = pic.bar ? KIT.px(34) + 34 : 0;
+      const fit = r => Math.min((St.w - 24 - r) / img.w, (St.h - 10 - foot) / img.h) * St.dpr, whole = k => (k < 1 ? Math.max(0.05, k) : Math.floor(k) / k >= 0.8 ? Math.floor(k) : Math.floor(4 * k) / 4);
+      const bar = pic.bar && (fit(room) >= 0.7 * fit(0) || St.w >= 520), s = whole(fit(bar ? room : 0)) / St.dpr, z = St.view.k;
+      const W = img.w * s, H = img.h * s, ox = Math.round((St.w - W - (bar ? room : 0)) / 2), oy = Math.round(Math.max(10, (St.h - foot - H) / 2));
+      const px = i => z * (ox + i * s) + St.view.x, py = j => z * (oy + j * s) + St.view.y;
+      c.save(); c.imageSmoothingEnabled = (s * St.dpr) % 1 > 1e-6; if (off) c.drawImage(off, px(0), py(0), z * W, z * H); c.restore();
+      c.save(); c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.strokeRect(px(0) - 0.5, py(0) - 0.5, z * W + 1, z * H + 1); c.restore();
+      m = { c: c, X: u => px(u / img.px + (img.w - 1) / 2 + 0.5), Y: v => py((img.h - 1) / 2 - v / img.px + 0.5), S: mm => mm / img.px * s * z,
+        u: x => (((x - St.view.x) / z - ox) / s - 0.5 - (img.w - 1) / 2) * img.px, v: y => ((img.h - 1) / 2 - (((y - St.view.y) / z - oy) / s - 0.5)) * img.px, w: img.w * img.px, h: img.h * img.px };
+      if (o.overlay) o.overlay(m, St);
+      if (o.scale !== false) {
+        const per = s * z / img.px, L = KIT.nice(Math.min(110, 0.45 * St.w) / per), x = Math.max(12, Math.round(px(0))), y = Math.min(St.h - 10, Math.round(py(img.h) + tx + 6)), col = BL.css('--screen-ink');
+        const line = () => { c.beginPath(); c.moveTo(x, y); c.lineTo(x + L * per, y); c.moveTo(x + 1, y - 4); c.lineTo(x + 1, y + 4); c.moveTo(x + L * per - 1, y - 4); c.lineTo(x + L * per - 1, y + 4); c.stroke(); };
+        c.save(); c.strokeStyle = BL.css('--screen'); c.lineWidth = 5; line(); c.strokeStyle = col; c.lineWidth = 2; line(); c.restore();
+        St.text(L >= 10 ? fmt.sig(L / 10, 2) + ' cm' : fmt.sig(L, 2) + ' mm', x + L * per + 8, y, { size: 12, mono: true, baseline: 'middle', color: col });
+      }
+      if (bar) {
+        const b = pic.bar, bh = Math.max(60, Math.min(170, H * 0.6)), bx = Math.min(St.w - room + 6, Math.round(ox + W + 14)), by = oy + (b.label ? tx + 10 : 8);
+        if (z > 1) { c.save(); c.fillStyle = BL.css('--screen'); c.fillRect(bx - 8, 0, St.w - bx + 8, by + bh + 14); c.restore(); }
+        St.colorBar(b.map || grey, { x: bx, y: by, w: 12, h: bh, min: b.min, max: b.max, ticks: b.ticks });
+        if (b.label) St.text(b.label, bx, oy + tx, { size: 12, halo: false, color: BL.css('--screen-dim') });
+      }
+    }
+    const so = { zoom: true, pan: false, maxZoom: 8, pad: 0, height: () => 720, draw: paint, describe: () => (o.describe ? o.describe(!!pic) : '') || (pic ? '' : words), keys: o.keys,
+      onPointer: o.onPointer ? (kind, w, ev, p) => (m ? o.onPointer(kind, m.u(p[0]), m.v(p[1]), ev, m) : false) : undefined, onKey: o.onKey,
+      onView: St => { const z = St.view.k > 1.001; if (!z && (St.view.x || St.view.y)) { St.view = { k: 1, x: 0, y: 0 }; St.redraw(); } so.pan = z && !o.onPointer; can.style.touchAction = so.pan ? 'none' : 'pan-x pan-y'; } };
+    const V = { el: can };
+    V.mount = () => { if (!S) S = KIT.stage(can, so); return V; };
+    V.set = (p, empty) => { pic = p && p.img ? p : null; if (empty) words = empty; if (pic) plate(); if (S) S.drawNow(); return V; };
+    V.draw = () => { if (S) S.drawNow(); };
+    V.tools = prefix => (S ? S.tools(prefix) : []);
+    V.destroy = () => { if (S) S.destroy(); S = null; };
+    return V;
   };
-  const cross = (m, u, v, col, r) => { const c = m.c, x = m.X(u), y = m.Y(v); c.strokeStyle = col; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - r, y); c.lineTo(x + r, y); c.moveTo(x, y - r); c.lineTo(x, y + r); c.stroke(); };
-  const ring = (m, u, v, col, rmm) => { const c = m.c; c.strokeStyle = col; c.lineWidth = 1.5; c.beginPath(); c.arc(m.X(u), m.Y(v), m.S(rmm), 0, 2 * Math.PI); c.stroke(); };
-  ui.cross = cross; ui.ring = ring;
+  // marks on an image: each line on a dark edge, so it shows on a bright field and on a dark one
+  const edged = (c, col, w, path) => { c.save(); c.lineCap = 'round'; c.beginPath(); path(); c.strokeStyle = BL.css('--screen'); c.lineWidth = w + 2.5; c.globalAlpha = 0.75; c.stroke(); c.globalAlpha = 1; c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.restore(); };
+  const cross = (m, u, v, col, r) => { const c = m.c, x = m.X(u), y = m.Y(v); edged(c, col, 1.5, () => { c.moveTo(x - r, y); c.lineTo(x + r, y); c.moveTo(x, y - r); c.lineTo(x, y + r); }); };
+  const ring = (m, u, v, col, rmm) => { const c = m.c; edged(c, col, 1.5, () => { c.moveTo(m.X(u) + m.S(rmm), m.Y(v)); c.arc(m.X(u), m.Y(v), m.S(rmm), 0, 2 * Math.PI); }); };
+  ui.cross = cross; ui.ring = ring; ui.edged = edged;
+
   const store = () => Object.assign({}, BL.store.get('qa', {}));
   const save = patch => BL.store.set('qa', Object.assign(store(), patch));
   qa.save = save; qa.saved = store;
-  // one plain sentence for the status region when a run or an analysis finishes (guarded, so the page works without it)
+  // one plain sentence for the status region when an analysis is worked out again (guarded, so the page works without it)
   const say = t => { try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(t); } catch (e) { /* ignore */ } };
   qa.say = say;
   const newSeed = () => 1 + Math.floor(Math.random() * 2147483000);
 
-  // ---------- tab: isocentre ----------
+  const mended = t => t.split(/(<sub>[^<]*<\/sub>)/).filter(Boolean).map(q => (q.indexOf('<sub>') === 0 ? h('sub', { text: q.slice(5, -6) }) : q));
+  const marked = s => (/[{<]/.test(s) ? h('span', null, String(s).split(/(\{[^}]*\})/).filter(Boolean).map(q => (q[0] === '{' ? h('span', { class: 'sym' }, mended(q.slice(1, -1))) : mended(q)))) : s);
+
+  // ---------- the bench of a test ----------
+  // Every test is one set-up with its own address (#qa-<arg>). A test registers itself with
+  //   qa.test({ arg, tab, kind, name, group, title, short, stage, limits, more, about(), surface, fresh(), build(P) })
+  // build puts its controls in the dock, its actions in the toolbar and its picture on the stage once, and returns draw(), which
+  // brings the read-outs, the pictures and the analysis up to date; a control's change runs its set and then P.draw(). fresh()
+  // puts the test back to its start: it runs when the set-up is picked, not on going back. The topic tabs in the head and the
+  // "Test" choice in the dock (qa.kinds) open another test in place, with its address, and keep what was measured (qa.go).
+  const TESTS = qa.tests = [], KINDS = qa.kinds = {};
+  const PURPOSE = 'Each test runs on a simulated linac with faults you cannot see. Take the measurement, analyse it, compare with tolerance, and say what you would do.';
+  qa.test = t => { TESTS.push(t); return t; };
+  function bench(root, t) {
+    const wb = KIT.workbench({ id: 'qa-wb', section: 'qa', eyebrow: 'Beam lab', title: 'Machine QA', purpose: PURPOSE, stageTitle: t.stage || t.name, stage: t.surface ? 'surface' : undefined, limits: t.limits || null,
+      aboutMore: t.more || undefined, about: t.about ? t.about() : null, presets: { view: 'qa', current: t.arg } });
+    root.appendChild(wb.root);
+    const P = { wb: wb, test: t, parts: [], paint: null }, UPD = [];
+    let tileKey = '', tiles = [], main = null, traced = false;
+    // controls: each reads its value through get and is set back to it at every draw; a set that returns false changes nothing
+    const ctl = (make, o, more) => {
+      const el = make(Object.assign({}, o, more, { value: o.get(), onChange: v => { if (o.set(v) !== false) P.draw(); } }));
+      UPD.push(() => { const v = o.get(); if (String(el.value) !== String(v)) el.set(v, false); });
+      return el;
+    };
+    P.num = o => ctl(KIT.number, o); P.seg = o => ctl(KIT.seg, o, { size: 'small' }); P.select = o => ctl(KIT.select, o); P.toggle = o => ctl(KIT.toggle, o, { check: true });
+    P.group = (title, kids, o) => wb.rail.appendChild(KIT.group(title, kids, o));
+    P.dock = el => wb.rail.appendChild(el);
+    P.acts = (...b) => h('div', { class: 'qa-acts' }, b);
+    P.own = (...b) => { for (const x of b) for (const y of [].concat(x)) if (y) wb.own(y); };
+    // a run: it computes at once; the lamp, the stored run, the focus and the one sentence said come from the frame
+    P.run = (label, job, sentence) => { wb.busy(true, { label: label }); let ok = false; try { job(); P.draw(); ok = true; } finally { wb.busy(false, { done: ok, say: (ok && sentence && sentence()) || undefined }); } };
+    // pictures: one on the stage, or panes side by side (a chart is made when it is first drawn, in its place)
+    P.image = o => { const V = qa.stageImage(o); P.parts.push(V); return V; };
+    P.chart = (id, label) => {
+      let ch = null; const box = h('div', { id: id, class: 'qa-plot' });
+      const C = { el: box, get chart() { return ch; }, set: spec => { if (!ch) ch = new BL.Chart(box, { fill: true }); ch.set(Object.assign({ label: label }, spec)); return C; }, destroy: () => { if (ch) ch.destroy(); ch = null; } };
+      P.parts.push(C); return C;
+    };
+    P.trace = C => { main = C; };
+    P.show = V => { wb.stage.appendChild(V.el); if (V.mount) V.mount(); return V; };
+    // a pane is [id, title, picture, caption, short name for the switch of a narrow page]
+    P.panes = (list, o) => { wb.panes(list.map(p => ({ id: p[0], title: p[1], short: p[4] || p[1], el: p[2].el, caption: p[3] || null, min: 340 })), o); for (const p of list) if (p[2].mount) p[2].mount(); };
+    P.sheet = el => { wb.stage.classList.add('qa-sheet'); wb.stage.appendChild(el); return el; };
+    // the strip: the same tiles are brought up to date; other tiles take their place. The strip writes labels in capitals, so a
+    // symbol or a unit in a label stands in braces, 'Largest {kV} to {MV} distance', and keeps its own letters
+    P.tiles = (list, lead) => {
+      list = (list || []).filter(Boolean);
+      // before there is anything to read, the strip keeps its place: the read-out to come, empty, with what fills it
+      if (!list.length && t.lead) list = [{ id: 'qa-lead-empty', label: t.lead, value: null, unit: '', sub: t.leadSub || 'load your data, or try the sample' }];
+      if (!list.length) { if (tileKey) wb.strip.clear(); tileKey = ''; return; }
+      const key = list.map(x => x.id + '=' + x.label).join('|');
+      if (key !== tileKey) { tileKey = key; tiles = list.map(x => KIT.tile(Object.assign({}, x, { label: marked(x.label) }))); wb.strip.set(tiles, { lead: lead || 0 }); return; }
+      list.forEach((x, i) => tiles[i].update({ value: x.value, unit: x.unit || '', sub: x.sub || '', state: x.state || '', stateLabel: x.stateLabel || '' }));
+    };
+    P.state = (text, kind, chip) => wb.status(text || null, chip ? { chip: { kind: kind, text: chip } } : undefined);
+    // the analysis: built again at each draw; the focus stays on the control with the same id, and what was open stays open
+    P.panels = list => {
+      const a = document.activeElement, fid = a && a.id && wb.panels.contains(a) ? a.id : '';
+      const open = Array.from(wb.panels.querySelectorAll('details')).filter(d => d.open && d.id).map(d => d.id);
+      BL.clear(wb.panels); for (const p of list) if (p) wb.panels.appendChild(p);
+      for (const id of open) { const d = BL.$(id); if (d) d.open = true; }
+      if (fid) { const n = BL.$(fid); if (n && n.focus) { try { n.focus({ preventScroll: true }); } catch (e) { /* not essential */ } } }
+    };
+    P.reveal = (id, get, set, truth) => ui.btn(id, (get() ? 'Hide the ' : 'Reveal the ') + (truth || 'faults'), () => { set(!get()); P.draw(); }, null, 'small');
+    P.draw = () => {
+      if (P.dead) return;
+      for (const f of UPD) f();
+      if (P.paint) P.paint();
+      if (main && main.chart && !traced) { traced = true; wb.trace({ chart: main.chart, datum: null }); }
+    };
+    P.destroy = () => { P.dead = true; for (const x of P.parts) { try { x.destroy(); } catch (e) { console.error(e); } } if (P.off) P.off(); };
+    // the "Test" choice of the topic
+    const K = KINDS[t.tab], mates = TESTS.filter(x => x.tab === t.tab);
+    if (K && mates.length > 1) P.group('Test', [KIT.seg({ id: K.id, ariaLabel: 'Test', size: 'small', items: mates.map(x => [x.kind, x.name]), value: t.kind, onChange: k => qa.go(mates.find(x => x.kind === k).arg, K.id + '-' + k) })]).addEventListener('bl:control', ev => ev.stopPropagation(), true);   // it opens another set-up: that set-up is not "changed" by it
+    return P;
+  }
+
+  // ---------- topic: isocentre ----------
   const WL_SET = [[0, 0, 0], [90, 0, 0], [180, 0, 0], [270, 0, 0], [0, 90, 0], [0, 270, 0], [0, 0, 45], [0, 0, 90], [0, 0, 315], [0, 0, 270]];
   qa.WL_SET = WL_SET;
   qa.wlMachine = function (seed) {
@@ -548,182 +662,204 @@
     return { lines: lines, scatter: s };
   };
   qa.starMachine = starMachine;
-  function isoTab(box, sub) {
-    const sv = store(), st = qa.iso = { kind: sub === 'star' ? 'star' : sub === 'wl' ? 'wl' : (sv.isoKind || 'wl'), seed: sv.wlSeed || 20261, cfg: null, shots: [], sel: -1, G: 0, C: 0, T: 0, noise: 0.01, marks: true, reveal: false,
-      star: { seed: sv.starSeed || 771, what: 'coll', m: null, img: null, found: null, res: null, reveal: false } };
+  KINDS.iso = { id: 'qa-iso-kind', key: 'isoKind' };
+  // the state of the topic's tests: made anew when a set-up is picked, kept while the trainee moves between the tests
+  function freshWl(st) {
+    const sv = store();
+    Object.assign(st, { seed: sv.wlSeed || 20261, cfg: null, shots: [], sel: -1, G: 0, C: 0, T: 0, noise: 0.01, marks: true, reveal: false, edits: 0, sawFail: false, predDone: false, pred: null });
     st.cfg = sv.wlCfg || qa.wlMachine(st.seed);
-    const top = h('div', { class: 'row' }), body = h('div', { class: 'stack' });
-    box.appendChild(top); box.appendChild(body);
-    st.edits = 0; st.sawFail = false; st.predDone = false;
-    const shoot = (G, C, T) => { const img = qa.wlImage(st.cfg, G, C, T, { noise: st.noise, seed: st.seed + 31 * st.shots.length + 7 }); st.shots.push({ G: G, C: C, T: T, img: img, res: qa.wlAnalyse(img), mark: null }); st.sel = st.shots.length - 1; };
-    st.shoot = shoot;
+  }
+  function freshStar(st) { st.star = { seed: store().starSeed || 771, what: 'coll', m: null, img: null, found: null, res: null, reveal: false }; }
+  function isoState() {
+    if (qa.iso) return qa.iso;
+    const st = qa.iso = { kind: 'wl' };
+    st.shoot = (G, C, T) => { const img = qa.wlImage(st.cfg, G, C, T, { noise: st.noise, seed: st.seed + 31 * st.shots.length + 7 }); st.shots.push({ G: G, C: C, T: T, img: img, res: qa.wlAnalyse(img), mark: null }); st.sel = st.shots.length - 1; };
     st.solve = () => { const m = st.shots.filter(s => s.res).map(s => ({ G: s.G, C: s.C, T: s.T, du: s.res.du, dv: s.res.dv })); return m.length ? qa.wlSolve(m) : null; };
-    function drawTop() {
-      BL.clear(top);
-      top.appendChild(BL.field('Test', BL.seg('qa-iso-kind', [['wl', 'Winston-Lutz'], ['star', 'Star shot']], st.kind, k => { st.kind = k; save({ isoKind: k }); drawTop(); render(); })));
-    }
-    function render() { BL.clear(body); if (st.kind === 'wl') wl(); else star(); }
-    function revealIso() {
-      if (!st.pred || st.predDone) return;
-      const g = W3.num(st.pred.value()), sol = st.solve(); if (g === null || !sol || !isFinite(sol.isoRadius)) return;
-      try { st.pred.reveal(sol.isoRadius); } catch (e) { /* ignore */ } st.predDone = true;
-    }
-    function fixMission(sol) {
-      if (!sol || st.shots.length < 8) return;
-      const tolR = qa.tol('iso-radius'), pass = sol.isoRadius <= tolR && sol.maxAll <= tolR;
-      if (!pass) { st.sawFail = true; return; }
-      if (st.sawFail && st.edits > 0) { const r = Math.max(sol.isoRadius, sol.maxAll); W3.step('qa-wl-fix', 2); W3.done('qa-wl-fix', { stars: r <= 0.25 ? 3 : r <= 0.5 ? 2 : 1, value: r, unit: 'mm', note: 'Isocentre radius ' + sol.isoRadius.toFixed(2) + ' mm, largest miss ' + sol.maxAll.toFixed(2) + ' mm' }); }
-    }
+    freshWl(st); freshStar(st);
+    return st;
+  }
+  const wlDist = s => Math.hypot(s.mark[0] - s.res.ball.u, s.mark[1] - s.res.ball.v);
 
-    function wl() {
-      qa.wlKey = null;
-      const can = ui.canvas('qa-wl-canvas', 'Winston-Lutz image: a square field with the shadow of a ball'), probe = h('span', { class: 'probe', id: 'qa-wl-probe' });
-      const left = h('div', { class: 'stack' }), right = h('div', { class: 'stack' });
-      body.appendChild(h('div', { class: 'split wide-side' }, left, right));
-      if (!st.pred) st.pred = W3.predict({ id: 'qa-predict-iso', prompt: 'Before you analyse: what isocentre radius (gantry and collimator rotation) will the standard set give for this machine?', unit: 'mm', tolerance: 0.3, format: v => fmt.fix(v, 2) });
-      const angles = h('div', { class: 'qa-tools' },
-        BL.field('Gantry', BL.seg('qa-wl-g', [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']], st.G, v => { st.G = +v; render(); })),
-        BL.field('Collimator', BL.seg('qa-wl-c', [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']], st.C, v => { st.C = +v; render(); })),
-        BL.field('Couch', BL.seg('qa-wl-t', [[0, '0°'], [45, '45°'], [90, '90°'], [315, '315°'], [270, '270°']], st.T, v => { st.T = +v; render(); })));
-      const actions = h('div', { class: 'row' },
-        ui.btn('qa-wl-shoot', 'Acquire this image', () => { shoot(st.G, st.C, st.T); W3.step('qa-wl-mark', 0); render(); const l = st.shots[st.shots.length - 1]; say('Image ' + st.shots.length + ' acquired: ball to field centre ' + (l.res ? l.res.dist.toFixed(2) + ' mm' : 'not found')); }, 'primary'),
-        ui.btn('qa-wl-set', 'Acquire the standard set of 10', () => { st.shots = []; for (const a of WL_SET) shoot(a[0], a[1], a[2]); W3.step('qa-wl-fix', 0); W3.step('qa-wl-mark', 0); revealIso(); render(); const sl = st.solve(); say(sl ? 'Standard set of 10 acquired: isocentre radius ' + sl.isoRadius.toFixed(2) + ' mm, largest miss ' + sl.maxAll.toFixed(2) + ' mm' : 'Standard set of 10 acquired'); }),
-        ui.btn('qa-wl-clear', 'Clear the images', () => { st.shots = []; st.sel = -1; render(); }, 'quiet'),
-        ui.btn('qa-wl-new', 'A new machine', () => { st.edits = 0; st.sawFail = false; st.predDone = false; if (st.pred) { try { st.pred.reset(); } catch (e) { /* ignore */ } } st.seed = newSeed(); st.cfg = qa.wlMachine(st.seed); st.shots = []; st.sel = -1; st.reveal = false; save({ wlSeed: st.seed, wlCfg: null }); render(); }));
-      const mk = h('input', { type: 'checkbox', id: 'qa-wl-marks' }); mk.checked = st.marks; mk.addEventListener('change', () => { st.marks = mk.checked; paint(); });
-      left.appendChild(BL.card('Set up and acquire', [angles, actions, h('p', { class: 'small muted', text: 'A 5 mm ball on the couch top stands in for the target. The field is 20 mm × 20 mm; each image is 40 mm across at 0.25 mm per pixel, scaled to the isocentre plane.' })]));
-      // the guess comes after the primary action so that Acquire is in the first view of a phone; it is still asked before the analysis
-      if (st.pred && st.pred.el) left.appendChild(st.pred.el);
-      left.appendChild(h('div', { class: 'qa-shot' }, ui.screen('Portal image', h('div', { class: 'stage-box' }, can), h('span', { id: 'qa-wl-title' }), [h('label', { class: 'check' }, mk, 'Show the centres the tool found'), probe])));
-      function paint() {
-        const s = st.shots[st.sel], title = BL.$('qa-wl-title');
-        if (!s) { const c = can.getContext('2d'); if (c) { c.fillStyle = BL.css('--screen'); c.fillRect(0, 0, can.width, can.height); } if (title) title.textContent = 'No image yet'; probe.textContent = 'Acquire an image to begin.'; return; }
-        const m = qa.draw(can, s.img, { lo: 0, hi: 1.05 });
-        if (title) title.textContent = 'Image ' + (st.sel + 1) + ': gantry ' + s.G + '°, collimator ' + s.C + '°, couch ' + s.T + '°';
-        if (m && s.res && st.marks) { cross(m, s.res.field.u, s.res.field.v, BL.css('--lamp'), 14); ring(m, s.res.ball.u, s.res.ball.v, BL.css('--s3'), 2.5); cross(m, s.res.ball.u, s.res.ball.v, BL.css('--s3'), 5); }
-        if (m && s.mark) cross(m, s.mark[0], s.mark[1], BL.css('--s2'), 9);
-        if (m && qa.wlKey && qa.wlKey.on) { cross(m, qa.wlKey.u, qa.wlKey.v, BL.css('--screen') || '#0b1018', 13); cross(m, qa.wlKey.u, qa.wlKey.v, BL.css('--screen-ink') || '#e3eaf4', 11); }
-        probe.textContent = s.res ? 'Field centre (yellow) ' + ui.mm(s.res.field.u) + ', ' + ui.mm(s.res.field.v) + ' mm; ball (green) ' + ui.mm(s.res.ball.u) + ', ' + ui.mm(s.res.ball.v) + ' mm' + (s.mark ? '; your mark is ' + Math.hypot(s.mark[0] - s.res.ball.u, s.mark[1] - s.res.ball.v).toFixed(2) + ' mm from the tool’s ball centre' : '. Click the ball, or focus the image and use the arrow keys and Space, to mark its centre by eye.') : 'The tool could not find a field and a ball in this image.';
-      }
+  qa.test({ arg: 'wl', tab: 'iso', kind: 'wl', name: 'Winston-Lutz', group: 'Isocentre', title: 'Winston-Lutz: find the ball and the isocentre', short: 'Winston-Lutz', hint: 'guess the isocentre radius, then press Acquire the standard set of 10.',
+    more: 'What the test measures',
+    limits: 'The ball is a perfect sphere, the field edges are a smooth error-function penumbra, and the detector does not sag or tilt. Sag is in-plane only and follows a pure cosine; real gantries are less tidy. The automatic tool takes the field centre from the half-height outline and the ball from a weighted centroid; on noise-free images it recovers an offset to better than 0.05 mm (tested), and noise adds a few hundredths of a millimetre.',
+    about: () => [ui.para('The beam should pass through the same point in the room whatever the gantry, collimator and couch angles. A small dense ball is set to the room lasers or the imaging isocentre, and a small field is imaged with the ball in it. In each image the distance from the centre of the field to the centre of the ball is how far that beam axis passes from the ball.'),
+      ui.para('A set-up error of the ball shows as a pattern: a lateral or vertical offset swings from side to side as the gantry turns (as the cosine and sine of the gantry angle), and a longitudinal offset moves every image the same way. Fitting that pattern gives the ball offset in three dimensions, and the opposite of it is the couch correction. What the fit cannot remove is the machine: the beam axes do not all meet. The largest distance left over is the radius of the sphere that every tested beam axis passes through, taken here about the least-squares point (the smallest possible sphere can be slightly smaller).'),
+      ui.para('The other lines separate the usual causes. A field centre that is off the collimator rotation axis moves round a circle as the collimator turns. A couch axis that misses the isocentre carries the ball round a circle as the couch turns. Gantry sag moves the beam axis towards and away from the gantry in step with the cosine of the gantry angle.')],
+    fresh: () => freshWl(isoState()),
+    build(P) {
+      const st = isoState(), wb = P.wb; st.kind = 'wl';
+      if (!st.pred) st.pred = W3.predict({ id: 'qa-predict-iso', prompt: 'What isocentre radius will the standard set give?', unit: 'mm', tolerance: 0.3, format: v => fmt.fix(v, 2) });
+      if (st.pred && st.pred.el) wb.predictSlot(st.pred.el);
+      const revealIso = () => {
+        if (!st.pred || st.predDone) return;
+        const g = W3.num(st.pred.value()), sol = st.solve(); if (g === null || !sol || !isFinite(sol.isoRadius)) return;
+        try { st.pred.reveal(sol.isoRadius); } catch (e) { /* ignore */ } st.predDone = true;
+      };
+      const fixMission = sol => {
+        if (!sol || st.shots.length < 8) return;
+        const tolR = qa.tol('iso-radius'), pass = sol.isoRadius <= tolR && sol.maxAll <= tolR;
+        if (!pass) { st.sawFail = true; return; }
+        if (st.sawFail && st.edits > 0) { const r = Math.max(sol.isoRadius, sol.maxAll); W3.step('qa-wl-fix', 2); W3.done('qa-wl-fix', { stars: r <= 0.25 ? 3 : r <= 0.5 ? 2 : 1, value: r, unit: 'mm', note: 'Isocentre radius ' + sol.isoRadius.toFixed(2) + ' mm, largest miss ' + sol.maxAll.toFixed(2) + ' mm' }); }
+      };
+      // ---- dock
+      const Q = [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']];
+      P.group('Angles of the next image', [P.seg({ id: 'qa-wl-g', label: 'Gantry', items: Q, get: () => st.G, set: v => { st.G = +v; } }), P.seg({ id: 'qa-wl-c', label: 'Collimator', items: Q, get: () => st.C, set: v => { st.C = +v; } }),
+        P.seg({ id: 'qa-wl-t', label: 'Couch', items: [[0, '0°'], [45, '45°'], [90, '90°'], [315, '315°'], [270, '270°']], get: () => st.T, set: v => { st.T = +v; } })],
+        { hint: 'A 5 mm ball on the couch top stands in for the target. The field is 20 mm × 20 mm; each image is 40 mm across at 0.25 mm per pixel, scaled to the isocentre plane. The isocentre radius is that of gantry and collimator rotation.' });
+      P.group('Picture and machine', [P.toggle({ id: 'qa-wl-marks', label: 'Show the centres the tool found', get: () => st.marks, set: v => { st.marks = v; } }),
+        P.acts(ui.btn('qa-wl-new', 'A new machine', () => { st.edits = 0; st.sawFail = false; st.predDone = false; if (st.pred) { try { st.pred.reset(); } catch (e) { /* ignore */ } } st.seed = newSeed(); st.cfg = qa.wlMachine(st.seed); st.shots = []; st.sel = -1; st.reveal = false; save({ wlSeed: st.seed, wlCfg: null }); P.draw(); }, null, 'small'))]);
+      // a fault entered again at its present value is not an edit
+      const at = (path, k) => (k === undefined ? st.cfg[path] : st.cfg[path][k]);
+      const F = (id, label, path, k, max) => P.num({ id: 'qa-wl-f-' + id, label: label, step: 0.1, min: -(max || 3), max: max || 3, unit: 'mm', get: () => at(path, k),
+        set: v => { if (at(path, k) === v) return false; st.edits++; W3.step('qa-wl-fix', 1); if (k === undefined) st.cfg[path] = v; else { st.cfg[path] = st.cfg[path].slice(); st.cfg[path][k] = v; } st.shots = []; st.sel = -1; save({ wlCfg: st.cfg }); } });
+      P.dock(ui.faults('qa-wl-faults', [F('bx', 'Ball x', 'ball', 0), F('by', 'Ball y', 'ball', 1), F('bz', 'Ball z', 'ball', 2), F('sag', 'Gantry sag', 'sag', undefined, 2), F('eu', 'Collimator u', 'coll', 0, 2), F('ev', 'Collimator v', 'coll', 1, 2),
+        F('cx', 'Couch axis x', 'couch', 0, 2), F('cy', 'Couch axis y', 'couch', 1, 2),
+        P.num({ id: 'qa-wl-f-noise', label: 'Image noise', step: 0.5, min: 0, max: 5, unit: '%', get: () => 100 * st.noise, set: v => { st.noise = v / 100; st.shots = []; st.sel = -1; } })]));
+      // ---- stage: the portal image, and every image's offset beside it
+      const probe = h('span', { id: 'qa-wl-probe' }), title = h('span', { id: 'qa-wl-title' });
+      const now = () => st.shots[st.sel], kb = qa.wlKey = { u: 0, v: 0, on: false };
+      const kbSay = t => { try { KIT.announce(t); } catch (e) { /* the page works without the announcer */ } };
       // marking the ball centre: a click, or the keyboard (focus the image, arrows move a cursor by one pixel, Shift by 1 mm, Space or Enter marks)
       const markAt = (u, v) => {
-        const s = st.shots[st.sel]; if (!s) return;
-        s.mark = [u, v]; paint();
-        if (s.res) { const d = Math.hypot(s.mark[0] - s.res.ball.u, s.mark[1] - s.res.ball.v); W3.step('qa-wl-mark', 1); if (d <= 0.5) W3.step('qa-wl-mark', 2); if (d <= 0.5) W3.done('qa-wl-mark', { stars: d <= 0.15 ? 3 : d <= 0.3 ? 2 : 1, value: d, unit: 'mm', note: 'Your mark is ' + d.toFixed(2) + ' mm from the fitted ball centre' }); }
+        const s = now(); if (!s) return;
+        s.mark = [u, v]; P.draw();
+        if (s.res) { const d = wlDist(s); W3.step('qa-wl-mark', 1); if (d <= 0.5) W3.step('qa-wl-mark', 2); if (d <= 0.5) W3.done('qa-wl-mark', { stars: d <= 0.15 ? 3 : d <= 0.3 ? 2 : 1, value: d, unit: 'mm', note: 'Your mark is ' + d.toFixed(2) + ' mm from the fitted ball centre' }); }
       };
-      can.addEventListener('pointerdown', ev => {
-        const s = st.shots[st.sel]; if (!s) return;
-        const r = can.getBoundingClientRect(), fx = (ev.clientX - r.left) / (r.width || 1) * s.img.w, fy = (ev.clientY - r.top) / (r.height || 1) * s.img.h;
-        markAt((fx - 0.5 - (s.img.w - 1) / 2) * s.img.px, ((s.img.h - 1) / 2 - (fy - 0.5)) * s.img.px);
-      });
-      can.setAttribute('tabindex', '0'); can.setAttribute('role', 'application'); can.setAttribute('aria-describedby', 'qa-wl-probe');
-      can.setAttribute('aria-label', 'Winston-Lutz image: a square field with the shadow of a ball. Arrow keys move a cursor by 0.25 mm, with Shift by 1 mm; Space marks the ball centre.');
-      const kb = qa.wlKey = { u: 0, v: 0, on: false };
-      const kbSay = t => { try { BL.ui.announce(t); } catch (e) { /* the page works without the announcer */ } };
-      can.addEventListener('focus', () => { const s = st.shots[st.sel]; kb.on = true; if (s && s.mark) { kb.u = s.mark[0]; kb.v = s.mark[1]; } paint(); kbSay(s ? 'Cursor at ' + ui.mm(kb.u) + ', ' + ui.mm(kb.v) + ' mm. Arrow keys move it, Space marks the ball centre.' : 'No image yet. Acquire an image first.'); });
-      can.addEventListener('blur', () => { kb.on = false; paint(); });
-      can.addEventListener('keydown', ev => {
-        const s = st.shots[st.sel], k = ev.key, arrow = k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown', mark = k === ' ' || k === 'Spacebar' || k === 'Enter';
-        if (!arrow && !mark) return;
-        if (ev.preventDefault) ev.preventDefault();
-        if (!s) { kbSay('No image yet. Acquire an image first.'); return; }
-        if (mark) {
-          markAt(kb.u, kb.v);
-          kbSay('Marked at ' + ui.mm(kb.u) + ', ' + ui.mm(kb.v) + ' mm' + (s.res ? ': ' + Math.hypot(kb.u - s.res.ball.u, kb.v - s.res.ball.v).toFixed(2) + ' mm from the tool\u2019s ball centre' : '') + '.');
-          return;
+      const view = P.image({ id: 'qa-wl-canvas', attrs: { role: 'group', tabindex: '0', 'aria-describedby': 'qa-wl-probe' },
+        label: 'Winston-Lutz image: a square field with the shadow of a ball. Arrow keys move a cursor by 0.25 mm, with Shift by 1 mm; Space marks the ball centre.',
+        describe: () => (now() ? title.textContent + '.' : 'No image yet. Acquire an image to begin.'),
+        // before there is an image: a drawing of one, lit as the image will be, with its two outlines named
+        ghost: { w: 40, h: 40, draw(m, S) {
+          const c = m.c, grey = KIT.colormap('gray').css, line = BL.css('--screen-ink'), name = (t, y) => { const w = S.textWidth(t, { size: 13 }) + 12, H = KIT.px(13) + 8; c.save(); c.fillStyle = BL.css('--screen'); c.fillRect(m.X(0) - w / 2, y - H / 2, w, H); c.restore(); S.text(t, m.X(0), y, { align: 'center', baseline: 'middle', size: 13, halo: false, color: line }); };
+          c.save(); c.fillStyle = grey(0.06); c.fillRect(m.X(-20), m.Y(20), m.S(40), m.S(40)); c.fillStyle = grey(0.86); c.fillRect(m.X(-10), m.Y(10), m.S(20), m.S(20));
+          c.fillStyle = grey(0.5); c.beginPath(); c.arc(m.X(0), m.Y(0), m.S(2.5), 0, 2 * Math.PI); c.fill(); c.restore();
+          edged(c, BL.css('--ss1'), 1.5, () => { c.rect(m.X(-10), m.Y(10), m.S(20), m.S(20)); }); edged(c, BL.css('--ss3'), 1.5, () => { c.moveTo(m.X(2.5), m.Y(0)); c.arc(m.X(0), m.Y(0), m.S(2.5), 0, 2 * Math.PI); });
+          name('Field 20 mm', (m.Y(20) + m.Y(10)) / 2); name('Ball 5 mm', (m.S(7.5) > 1.6 * KIT.px(13) + 8 ? m.Y(-2.5) + m.Y(-10) : m.Y(-10) + m.Y(-20)) / 2);      // under the ball, or under the field where the picture is small
+        } },
+        overlay(m) {
+          const s = now(); if (!s) return;
+          if (s.res && st.marks) { cross(m, s.res.field.u, s.res.field.v, BL.css('--ss1'), 14); ring(m, s.res.ball.u, s.res.ball.v, BL.css('--ss3'), 2.5); cross(m, s.res.ball.u, s.res.ball.v, BL.css('--ss3'), 5); }
+          if (s.mark) cross(m, s.mark[0], s.mark[1], BL.css('--ss4'), 9);
+          if (kb.on) cross(m, kb.u, kb.v, BL.css('--screen-ink'), 12);
+        },
+        onPointer(kind, u, v, ev, m) { if (kind !== 'down' || !now() || Math.abs(u) > m.w / 2 || Math.abs(v) > m.h / 2) return false; markAt(u, v); return true; },
+        onKey(ev) {
+          const s = now(), k = ev.key, arrow = k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown', mark = k === ' ' || k === 'Spacebar' || k === 'Enter';
+          if (!arrow && !mark) return false;
+          if (!s) { kbSay('No image yet. Acquire an image first.'); return true; }
+          if (mark) { markAt(kb.u, kb.v); kbSay('Marked at ' + ui.mm(kb.u) + ', ' + ui.mm(kb.v) + ' mm' + (s.res ? ': ' + Math.hypot(kb.u - s.res.ball.u, kb.v - s.res.ball.v).toFixed(2) + ' mm from the tool’s ball centre' : '') + '.'); return true; }
+          const step = ev.shiftKey ? 1 : s.img.px, lim = s.img.w / 2 * s.img.px;
+          if (k === 'ArrowLeft') kb.u -= step; else if (k === 'ArrowRight') kb.u += step; else if (k === 'ArrowUp') kb.v += step; else kb.v -= step;
+          kb.u = Math.max(-lim, Math.min(lim, +kb.u.toFixed(4))); kb.v = Math.max(-lim, Math.min(lim, +kb.v.toFixed(4)));
+          view.draw(); kbSay('Cursor at ' + ui.mm(kb.u) + ', ' + ui.mm(kb.v) + ' mm');
+          return true;
+        } });
+      view.el.addEventListener('focus', () => { const s = now(); kb.on = true; if (s && s.mark) { kb.u = s.mark[0]; kb.v = s.mark[1]; } view.draw(); kbSay(s ? 'Cursor at ' + ui.mm(kb.u) + ', ' + ui.mm(kb.v) + ' mm. Arrow keys move it, Space marks the ball centre.' : 'No image yet. Acquire an image first.'); });
+      view.el.addEventListener('blur', () => { kb.on = false; view.draw(); });
+      const plot = P.chart('qa-wl-chart', 'Ball centre minus field centre for each image');
+      P.panes([['image', 'Portal image', view, null, 'Image'], ['offsets', 'Offsets', plot]]);
+      P.trace(plot);
+      // ---- toolbar
+      P.own(ui.btn('qa-wl-shoot', 'Acquire this image', () => P.run('Image', () => { st.shoot(st.G, st.C, st.T); W3.step('qa-wl-mark', 0); }, () => { const l = st.shots[st.shots.length - 1]; return 'Image ' + st.shots.length + ' acquired: ball to field centre ' + (l.res ? l.res.dist.toFixed(2) + ' mm' : 'not found') + '.'; }), 'primary', 'small'),
+        ui.btn('qa-wl-set', 'Acquire the standard set of 10', () => P.run('Standard set', () => { st.shots = []; for (const a of WL_SET) st.shoot(a[0], a[1], a[2]); W3.step('qa-wl-fix', 0); W3.step('qa-wl-mark', 0); revealIso(); }, () => { const sl = st.solve(); return sl ? 'Standard set of 10 acquired: isocentre radius ' + sl.isoRadius.toFixed(2) + ' mm, largest miss ' + sl.maxAll.toFixed(2) + ' mm.' : 'Standard set of 10 acquired.'; }), null, 'small'),
+        ui.btn('qa-wl-clear', 'Clear', () => { st.shots = []; st.sel = -1; P.draw(); }, 'quiet', 'small'), view.tools('qa-wl'));
+      return () => {
+        const s = now(), sol = st.solve(), tolR = qa.tol('iso-radius'), n = st.shots.length;
+        fixMission(sol);
+        title.textContent = s ? 'Image ' + (st.sel + 1) + ' of ' + n + ': gantry ' + s.G + '°, collimator ' + s.C + '°, couch ' + s.T + '°' : 'No image yet: this is a drawing of one';
+        view.set(s ? { img: s.img, lo: 0, hi: 1.05, bar: { min: 0, max: 1.05, ticks: [0, 0.5, 1], label: 'Signal' } } : null, 'Press Acquire this image to begin.');
+        const yTop = Math.max(0.6, 1.15 * st.shots.reduce((a, q) => Math.max(a, q.res ? Math.abs(q.res.du) : 0, q.res ? Math.abs(q.res.dv) : 0), 0));
+        const pts = k => st.shots.map((q, i) => [i + 1, q.res ? q.res[k] : NaN]).filter(p => isFinite(p[1]));
+        plot.set({ x: { label: 'image', name: 'image', min: 0.5, max: Math.max(10, n) + 0.5 }, y: { label: 'offset, mm', unit: 'mm', min: -yTop, max: yTop }, legendAlways: true, empty: 'Each image adds its offset here.',
+          series: n ? [{ name: 'Across, Δu', color: '--ss1', pts: pts('du'), markers: 'circle' }, { name: 'Up, Δv', color: '--ss4', pts: pts('dv'), markers: 'square', dash: [5, 3] }] : [] });
+        probe.textContent = !s ? '' : s.res ? 'Field centre (blue cross) ' + ui.mm(s.res.field.u) + ', ' + ui.mm(s.res.field.v) + ' mm; ball (green ring) ' + ui.mm(s.res.ball.u) + ', ' + ui.mm(s.res.ball.v) + ' mm' + (s.mark ? '; your mark is ' + wlDist(s).toFixed(2) + ' mm from the tool’s ball centre.' : '. Click the ball, or focus the image and use the arrow keys and Space, to mark its centre by eye.') : 'The tool could not find a field and a ball in this image.';
+        if (!s) wb.words(null); else if (!probe.isConnected) wb.words(probe);
+        const ok1 = sol && sol.isoRadius <= tolR, ok2 = sol && sol.maxAll <= tolR;
+        const one = n < 2;                       // one image cannot show an isocentre: the ball offset takes up all of it
+        P.state(title, ok1 && ok2 ? 'good' : 'bad', sol && !one ? (ok1 && ok2 ? 'Within tolerance' : 'Over tolerance') : '');
+        P.tiles(!sol ? [] : one ? [{ id: 'qa-wl-t-this', label: 'This image', value: s && s.res ? s.res.dist.toFixed(2) : null, unit: 'mm', sub: 'ball to field centre' },
+          { id: 'qa-wl-t-iso', label: 'Isocentre radius', value: null, unit: '', sub: 'needs images at other angles' }] : [{ id: 'qa-wl-t-iso', label: 'Isocentre radius', value: sol.isoRadius.toFixed(2), unit: 'mm', sub: 'gantry and collimator; tolerance ' + tolR + ' mm', state: ok1 ? 'good' : 'bad', stateLabel: ok1 ? 'Within' : 'Over' },
+          { id: 'qa-wl-t-max', label: 'Largest miss, all images', value: sol.maxAll.toFixed(2), unit: 'mm', sub: 'with couch rotation; tolerance ' + tolR + ' mm', state: ok2 ? 'good' : 'bad', stateLabel: ok2 ? 'Within' : 'Over' },
+          { id: 'qa-wl-t-raw', label: 'Largest raw distance', value: sol.maxRaw.toFixed(2), unit: 'mm', sub: 'before the ball offset is taken out' },
+          { id: 'qa-wl-t-this', label: 'This image', value: s && s.res ? s.res.dist.toFixed(2) : null, unit: 'mm', sub: 'ball to field centre' }]);
+        const an = [];
+        if (!sol) an.push(h('p', { class: 'small dim', text: 'The analysis appears when there is at least one image.' }));
+        else {
+          const dir = (v, pos, neg) => (isFinite(v) ? Math.abs(v).toFixed(2) + ' mm ' + (v >= 0 ? pos : neg) : 'not determined'), b = v => (isFinite(v) ? ui.mm(v) + ' mm' : 'not determined');
+          an.push(h('div', { class: 'qa-verdict', id: 'qa-wl-verdict' }, one ? h('span', { class: 'chip', text: 'one image: add other angles' }) : ui.pass(ok1, 'radius within ' + tolR + ' mm', 'radius over ' + tolR + ' mm'), one ? null : ui.pass(ok2, 'with couch rotation: within ' + tolR + ' mm', 'with couch rotation: over ' + tolR + ' mm')));
+          an.push(h('p', { id: 'qa-wl-shift', text: 'Couch correction to put the ball on the isocentre: ' + dir(sol.shift[0], 'towards +x (patient left)', 'towards −x (patient right)') + ', ' + dir(sol.shift[1], 'towards the gantry', 'away from the gantry') + ', ' + dir(sol.shift[2], 'up', 'down') + '.' }));
+          const diag = [['Ball, lateral (x)', b(sol.ball[0])], ['Ball, longitudinal (y)', b(sol.ball[1])], ['Ball, vertical (z)', b(sol.ball[2])],
+            ['Field centre off the collimator axis', sol.used[3] || sol.used[4] ? (sol.used[3] ? ui.mm(sol.coll[0]) : '?') + ', ' + (sol.used[4] ? ui.mm(sol.coll[1]) : '?') + ' mm' : 'needs more images'],
+            ['Couch axis off the isocentre', sol.used[5] && sol.used[6] ? ui.mm(sol.couch[0]) + ', ' + ui.mm(sol.couch[1]) + ' mm (radius ' + Math.hypot(sol.couch[0], sol.couch[1]).toFixed(2) + ')' : 'needs couch angles'],
+            ['In-plane gantry sag (amplitude)', isFinite(sol.sag) ? ui.mm(sol.sag) + ' mm' : 'needs more gantry angles'], ['Left unexplained by the model (rms)', sol.rms.toFixed(3) + ' mm']];
+          an.push(h('dl', { class: 'kv small', id: 'qa-wl-diag' }, diag.map(r => [h('dt', { text: r[0] }), h('dd', { text: r[1] })])));
+          if (!sol.used[4] && sol.used[1]) an.push(ui.note('With one collimator angle an in-plane offset of the field centre cannot be told from a longitudinal offset of the ball: both move every image the same way. Add collimator 90° and 270°.'));
         }
-        const step = ev.shiftKey ? 1 : s.img.px, lim = s.img.w / 2 * s.img.px;
-        if (k === 'ArrowLeft') kb.u -= step; else if (k === 'ArrowRight') kb.u += step; else if (k === 'ArrowUp') kb.v += step; else kb.v -= step;
-        kb.u = Math.max(-lim, Math.min(lim, +kb.u.toFixed(4))); kb.v = Math.max(-lim, Math.min(lim, +kb.v.toFixed(4)));
-        paint(); kbSay('Cursor at ' + ui.mm(kb.u) + ', ' + ui.mm(kb.v) + ' mm');
-      });
-      // the list of images
-      const rows = st.shots.map((s, i) => [ui.btn('qa-wl-view-' + i, String(i + 1), () => { st.sel = i; render(); }, 'small' + (i === st.sel ? ' primary' : '')), s.G + '°', s.C + '°', s.T + '°', s.res ? ui.mm(s.res.du) : '–', s.res ? ui.mm(s.res.dv) : '–', s.res ? s.res.dist.toFixed(2) : '–']);
-      right.appendChild(BL.card('Images: ball centre minus field centre', [st.shots.length ? ui.table(['View', ['Gantry'], ['Coll.'], ['Couch'], ['Δu, mm'], ['Δv, mm'], ['Distance, mm']], rows, 'qa-wl-list') : h('p', { class: 'small dim', text: 'No images yet. Four gantry angles are the least that will locate the ball in three dimensions.' }),
-        h('p', { class: 'small dim', text: 'u is across the image (cross-plane), v is up the image, towards the gantry (in-plane).' })]));
-      // the analysis
-      const sol = st.solve(), tolR = qa.tol('iso-radius'), an = [];
-      fixMission(sol);
-      if (!sol) an.push(h('p', { class: 'small dim', text: 'The analysis appears when there is at least one image.' }));
-      else {
-        const dir = (v, pos, neg) => (isFinite(v) ? Math.abs(v).toFixed(2) + ' mm ' + (v >= 0 ? pos : neg) : 'not determined');
-        an.push(h('div', { class: 'readouts' }, BL.readout('Ball, lateral (x)', isFinite(sol.ball[0]) ? ui.mm(sol.ball[0]) : '–', 'mm'), BL.readout('Ball, longitudinal (y)', isFinite(sol.ball[1]) ? ui.mm(sol.ball[1]) : '–', 'mm'), BL.readout('Ball, vertical (z)', isFinite(sol.ball[2]) ? ui.mm(sol.ball[2]) : '–', 'mm')));
-        an.push(h('p', { id: 'qa-wl-shift', text: 'Couch correction to put the ball on the isocentre: ' + dir(sol.shift[0], 'towards +x (patient left)', 'towards −x (patient right)') + ', ' + dir(sol.shift[1], 'towards the gantry', 'away from the gantry') + ', ' + dir(sol.shift[2], 'up', 'down') + '.' }));
-        an.push(h('div', { class: 'readouts' }, BL.readout('Isocentre radius, gantry and collimator', sol.isoRadius.toFixed(2), 'mm'), BL.readout('Largest miss, all images', sol.maxAll.toFixed(2), 'mm'), BL.readout('Largest raw distance', sol.maxRaw.toFixed(2), 'mm')));
-        an.push(h('div', { class: 'qa-verdict', id: 'qa-wl-verdict' }, ui.pass(sol.isoRadius <= tolR, 'radius within ' + tolR + ' mm', 'radius over ' + tolR + ' mm'), ui.pass(sol.maxAll <= tolR, 'with couch rotation: within ' + tolR + ' mm', 'with couch rotation: over ' + tolR + ' mm')));
-        const diag = [['Field centre off the collimator axis', sol.used[3] || sol.used[4] ? (sol.used[3] ? ui.mm(sol.coll[0]) : '?') + ', ' + (sol.used[4] ? ui.mm(sol.coll[1]) : '?') + ' mm' : 'needs more images'],
-          ['Couch axis off the isocentre', sol.used[5] && sol.used[6] ? ui.mm(sol.couch[0]) + ', ' + ui.mm(sol.couch[1]) + ' mm (radius ' + Math.hypot(sol.couch[0], sol.couch[1]).toFixed(2) + ')' : 'needs couch angles'],
-          ['In-plane gantry sag (amplitude)', isFinite(sol.sag) ? ui.mm(sol.sag) + ' mm' : 'needs more gantry angles'], ['Left unexplained by the model (rms)', sol.rms.toFixed(3) + ' mm']];
-        an.push(h('dl', { class: 'kv small', id: 'qa-wl-diag' }, diag.map(r => [h('dt', { text: r[0] }), h('dd', { text: r[1] })])));
-        if (!sol.used[4] && sol.used[1]) an.push(h('p', { class: 'small muted', text: 'With one collimator angle an in-plane offset of the field centre cannot be told from a longitudinal offset of the ball: both move every image the same way. Add collimator 90° and 270°.' }));
-      }
-      an.push(h('div', { class: 'row' }, ui.btn('qa-wl-reveal', st.reveal ? 'Hide the faults' : 'Reveal the faults', () => { st.reveal = !st.reveal; render(); }, 'small')));
-      if (st.reveal) { const c = st.cfg; an.push(h('div', { class: 'callout', id: 'qa-wl-truth' }, h('p', { class: 'small', text: 'This machine: ball at ' + ui.mm(c.ball[0]) + ', ' + ui.mm(c.ball[1]) + ', ' + ui.mm(c.ball[2]) + ' mm (x, y, z); field centre off the collimator axis by ' + ui.mm(c.coll[0]) + ', ' + ui.mm(c.coll[1]) + ' mm; couch axis off the isocentre by ' + ui.mm(c.couch[0]) + ', ' + ui.mm(c.couch[1]) + ' mm; gantry sag amplitude ' + c.sag.toFixed(2) + ' mm. Image noise is ' + fmt.fix(100 * st.noise, 1) + '% of the open-field signal.' }))); }
-      right.appendChild(BL.card('Analysis', an));
-      // a fault entered again at its present value is not an edit
-      const setF = (path, k) => v => { if ((k === undefined ? st.cfg[path] : st.cfg[path][k]) === v) return; st.edits++; W3.step('qa-wl-fix', 1); if (k === undefined) st.cfg[path] = v; else { st.cfg[path] = st.cfg[path].slice(); st.cfg[path][k] = v; } st.shots = []; st.sel = -1; save({ wlCfg: st.cfg }); render(); };
-      const F = (id, label, val, fn, max) => ui.num('qa-wl-f-' + id, label, val, { step: 0.1, min: -(max || 3), max: max || 3, unit: 'mm', set: fn });
-      right.appendChild(ui.faults('qa-wl-faults', [F('bx', 'Ball x', st.cfg.ball[0], setF('ball', 0)), F('by', 'Ball y', st.cfg.ball[1], setF('ball', 1)), F('bz', 'Ball z', st.cfg.ball[2], setF('ball', 2)), F('sag', 'Gantry sag', st.cfg.sag, setF('sag'), 2),
-        F('eu', 'Collimator u', st.cfg.coll[0], setF('coll', 0), 2), F('ev', 'Collimator v', st.cfg.coll[1], setF('coll', 1), 2), F('cx', 'Couch axis x', st.cfg.couch[0], setF('couch', 0), 2), F('cy', 'Couch axis y', st.cfg.couch[1], setF('couch', 1), 2),
-        ui.num('qa-wl-f-noise', 'Image noise', 100 * st.noise, { step: 0.5, min: 0, max: 5, unit: '%', set: v => { st.noise = v / 100; st.shots = []; st.sel = -1; render(); } })]));
-      body.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'What the test measures' }),
-        h('p', { class: 'prose', text: 'The beam should pass through the same point in the room whatever the gantry, collimator and couch angles. A small dense ball is set to the room lasers or the imaging isocentre, and a small field is imaged with the ball in it. In each image the distance from the centre of the field to the centre of the ball is how far that beam axis passes from the ball.' }),
-        h('p', { class: 'prose', text: 'A set-up error of the ball shows as a pattern: a lateral or vertical offset swings from side to side as the gantry turns (as the cosine and sine of the gantry angle), and a longitudinal offset moves every image the same way. Fitting that pattern gives the ball offset in three dimensions, and the opposite of it is the couch correction. What the fit cannot remove is the machine: the beam axes do not all meet. The largest distance left over is the radius of the sphere that every tested beam axis passes through, taken here about the least-squares point (the smallest possible sphere can be slightly smaller).' }),
-        h('p', { class: 'prose', text: 'The other lines separate the usual causes. A field centre that is off the collimator rotation axis moves round a circle as the collimator turns. A couch axis that misses the isocentre carries the ball round a circle as the couch turns. Gantry sag moves the beam axis towards and away from the gantry in step with the cosine of the gantry angle.' }),
-        ui.limits('The ball is a perfect sphere, the field edges are a smooth error-function penumbra, and the detector does not sag or tilt. Sag is in-plane only and follows a pure cosine; real gantries are less tidy. The automatic tool takes the field centre from the half-height outline and the ball from a weighted centroid; on noise-free images it recovers an offset to better than 0.05 mm (tested), and noise adds a few hundredths of a millimetre.')));
-      paint();
-    }
+        an.push(P.acts(P.reveal('qa-wl-reveal', () => st.reveal, v => { st.reveal = v; })));
+        if (st.reveal) { const c = st.cfg; an.push(h('div', { class: 'callout', id: 'qa-wl-truth' }, h('p', { class: 'small', text: 'This machine: ball at ' + ui.mm(c.ball[0]) + ', ' + ui.mm(c.ball[1]) + ', ' + ui.mm(c.ball[2]) + ' mm (x, y, z); field centre off the collimator axis by ' + ui.mm(c.coll[0]) + ', ' + ui.mm(c.coll[1]) + ' mm; couch axis off the isocentre by ' + ui.mm(c.couch[0]) + ', ' + ui.mm(c.couch[1]) + ' mm; gantry sag amplitude ' + c.sag.toFixed(2) + ' mm. Image noise is ' + fmt.fix(100 * st.noise, 1) + '% of the open-field signal.' }))); }
+        const rows = st.shots.map((q, i) => [KIT.button({ id: 'qa-wl-view-' + i, label: String(i + 1), size: 'small', kind: 'quiet', pressed: i === st.sel, ariaLabel: 'Show image ' + (i + 1), onClick: () => { st.sel = i; P.draw(); } }), q.G + '°', q.C + '°', q.T + '°', q.res ? ui.mm(q.res.du) : '–', q.res ? ui.mm(q.res.dv) : '–', q.res ? q.res.dist.toFixed(2) : '–']);
+        P.panels([KIT.panel('Isocentre and causes', an, { id: 'qa-wl-analysis' }),
+          KIT.panel('Images: ball centre minus field centre', [n ? ui.table(['View', ['Gantry'], ['Coll.'], ['Couch'], ['Δu, mm'], ['Δv, mm'], ['Distance, mm']], rows, 'qa-wl-list', 'Images: ball centre minus field centre', { frozen: false, stack: false }) : h('p', { class: 'small dim', text: 'No images yet. Four gantry angles are the least that will locate the ball in three dimensions.' }),
+            h('p', { class: 'small dim', text: 'u is across the image (cross-plane), v is up the image, towards the gantry (in-plane).' })], { id: 'qa-wl-images' })]);
+      };
+    } });
 
-    function star() {
-      const S = st.star;
+  const STAR_WHAT = { coll: ['Collimator', 'A film flat on the couch at the isocentre; a narrow slit field is exposed at six collimator angles.'], gantry: ['Gantry', 'A film on edge in the plane of gantry rotation; a narrow slit field is exposed at six gantry angles.'], couch: ['Couch', 'A film flat on the couch; a narrow slit field is exposed at six couch angles.'] };
+  qa.test({ arg: 'star', tab: 'iso', kind: 'star', name: 'Star shot', group: 'Isocentre', title: 'Star shot: the smallest circle', lead: 'Smallest circle, radius', leadSub: 'find the spokes to measure it', short: 'Star shot',
+    more: 'What the test measures',
+    limits: 'The spokes are ideal straight lines with a Gaussian cross-section; film response, scanner distortion and marking errors are not modelled. The three kinds of star differ here only in their description: the same generator draws them.',
+    about: () => [ui.para('Each exposure leaves a line on the film along the central plane of the slit. If the axis of rotation were perfect and the slit were centred on it, all the lines would cross at one point. They do not quite: the smallest circle that touches every line is the usual measure of how well that rotation holds its centre. Its radius is compared with a tolerance; its centre, compared with a mark made at the lasers or the cross-hair before exposure, shows where the radiation centre sits relative to them.'),
+      ui.para('The tool walks round a circle on the image, finds the centre of each bright crossing, joins opposite crossings into lines, and then tries every set of three lines to find the smallest circle. A star shot tests one rotation at a time in one plane; the Winston-Lutz test puts all three rotations together in three dimensions.')],
+    fresh: () => freshStar(isoState()),
+    build(P) {
+      const st = isoState(), S = st.star, wb = P.wb; st.kind = 'star';
       if (!S.m) S.m = starMachine(S.seed);
       if (!S.img) S.img = qa.starImage(S.m.lines, { noise: 0.01, seed: S.seed });
-      const WHAT = { coll: ['Collimator', 'A film flat on the couch at the isocentre; a narrow slit field is exposed at six collimator angles.'], gantry: ['Gantry', 'A film on edge in the plane of gantry rotation; a narrow slit field is exposed at six gantry angles.'], couch: ['Couch', 'A film flat on the couch; a narrow slit field is exposed at six couch angles.'] };
-      const can = ui.canvas('qa-star-canvas', 'Star-shot image: six spokes crossing near the centre'), zoom = h('canvas', { class: 'qa-img', id: 'qa-star-zoom', role: 'img', 'aria-label': 'Enlarged view of where the spokes cross', width: 360, height: 360 });
-      const left = h('div', { class: 'stack' }), right = h('div', { class: 'stack' });
-      body.appendChild(h('div', { class: 'split wide-side' }, left, right));
       const fresh = () => { S.img = qa.starImage(S.m.lines, { noise: 0.01, seed: S.seed }); S.found = null; S.res = null; S.reveal = false; };
-      left.appendChild(BL.card('Expose and analyse', [h('div', { class: 'qa-tools' }, BL.field('Rotation tested', BL.seg('qa-star-what', [['coll', 'Collimator'], ['gantry', 'Gantry'], ['couch', 'Couch']], S.what, v => { S.what = v; S.seed = newSeed(); S.m = starMachine(S.seed); fresh(); save({ starSeed: S.seed }); render(); }))),
-        h('p', { class: 'small muted', text: WHAT[S.what][1] }),
-        h('div', { class: 'row' }, ui.btn('qa-star-analyse', 'Find the spokes and the smallest circle', () => { S.found = qa.starFind(S.img); S.res = S.found.lines.length >= 3 ? qa.starSolve(S.found.lines) : null; render(); say(S.res ? 'Star shot analysed: smallest circle radius ' + S.res.radius.toFixed(2) + ' mm from ' + S.found.lines.length + ' spokes' : 'Star shot analysed: three clean spokes were not found'); }, 'primary'),
-          ui.btn('qa-star-new', 'A new film', () => { S.seed = newSeed(); S.m = starMachine(S.seed); fresh(); save({ starSeed: S.seed }); render(); }))]));
-      left.appendChild(h('div', { class: 'qa-shot' }, ui.screen(WHAT[S.what][0] + ' star shot', h('div', { class: 'stage-box' }, can), h('span', { text: '110 mm across, 0.5 mm per pixel' }))));
-      const tolS = qa.tol('star-radius'), out = [];
-      if (S.res) {
-        out.push(h('div', { class: 'readouts' }, BL.readout('Spokes found', String(S.found.lines.length)), BL.readout('Smallest circle, radius', S.res.radius.toFixed(2), 'mm'), BL.readout('Its centre', ui.mm(S.res.x) + ', ' + ui.mm(S.res.y), 'mm')));
-        out.push(h('div', { class: 'qa-verdict', id: 'qa-star-verdict' }, ui.pass(S.res.radius <= tolS, 'radius within ' + tolS + ' mm', 'radius over ' + tolS + ' mm')));
-        out.push(ui.table([['Spoke'], ['Angle, °'], ['Passes the circle centre at, mm']], S.found.lines.map((l, i) => [i + 1, l.ang.toFixed(2), ui.mm(-S.res.x * sind(l.ang) + S.res.y * cosd(l.ang) - l.off)]), 'qa-star-list'));
-      } else out.push(h('p', { class: 'small dim', text: S.found ? 'The tool could not find three clean spokes.' : 'Press “Find the spokes” to run the analysis. The enlarged view then shows the fitted spokes and the smallest circle that touches them all.' }));
-      out.push(h('div', { class: 'row' }, ui.btn('qa-star-reveal', S.reveal ? 'Hide the truth' : 'Reveal the truth', () => { S.reveal = !S.reveal; render(); }, 'small')));
-      if (S.reveal) { const t = qa.starSolve(S.m.lines); out.push(h('div', { class: 'callout', id: 'qa-star-truth' }, h('p', { class: 'small', text: 'The spokes were drawn so that the smallest circle touching all six has a radius of ' + t.radius.toFixed(2) + ' mm.' }))); }
-      right.appendChild(BL.card('Result', out));
-      right.appendChild(ui.screen('Where the spokes cross, enlarged', h('div', { class: 'stage-box' }, zoom), h('span', { text: '8 mm across' })));
-      right.appendChild(ui.faults('qa-star-faults', [ui.num('qa-star-f-scatter', 'Spread of the spokes', +S.m.scatter.toFixed(2), { step: 0.1, min: 0, max: 3, unit: 'mm', set: v => { S.m = starMachine(S.seed, v); fresh(); render(); } })]));
-      body.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'What the test measures' }),
-        h('p', { class: 'prose', text: 'Each exposure leaves a line on the film along the central plane of the slit. If the axis of rotation were perfect and the slit were centred on it, all the lines would cross at one point. They do not quite: the smallest circle that touches every line is the usual measure of how well that rotation holds its centre. Its radius is compared with a tolerance; its centre, compared with a mark made at the lasers or the cross-hair before exposure, shows where the radiation centre sits relative to them.' }),
-        h('p', { class: 'prose', text: 'The tool walks round a circle on the image, finds the centre of each bright crossing, joins opposite crossings into lines, and then tries every set of three lines to find the smallest circle. A star shot tests one rotation at a time in one plane; the Winston-Lutz test puts all three rotations together in three dimensions.' }),
-        ui.limits('The spokes are ideal straight lines with a Gaussian cross-section; film response, scanner distortion and marking errors are not modelled. The three kinds of star differ here only in their description: the same generator draws them.')));
-      const m = qa.draw(can, S.img, { lo: 0, hi: 1.1, scale: 2 });
-      if (m && S.found && S.res) { ring(m, 0, 0, BL.css('--screen-dim'), S.found.radius); ring(m, S.res.x, S.res.y, BL.css('--lamp'), Math.max(S.res.radius, 0.4)); }
-      const zc = zoom.getContext('2d');
-      if (zc) {
-        const k = 360 / 8, cx0 = S.res ? S.res.x : 0, cy0 = S.res ? S.res.y : 0, X = u => 180 + (u - cx0) * k, Y = v => 180 - (v - cy0) * k;
-        zc.fillStyle = BL.css('--screen'); zc.fillRect(0, 0, 360, 360);
-        zc.strokeStyle = BL.css('--screen-line'); zc.lineWidth = 1;
-        for (let g = -4; g <= 4; g++) { zc.beginPath(); zc.moveTo(180 + g * k, 0); zc.lineTo(180 + g * k, 360); zc.moveTo(0, 180 + g * k); zc.lineTo(360, 180 + g * k); zc.stroke(); }
-        if (S.found && S.res) {
-          zc.strokeStyle = BL.css('--screen-ink'); zc.lineWidth = 1.2;
-          for (const l of S.found.lines) { const nx = -sind(l.ang), ny = cosd(l.ang), dx = cosd(l.ang), dy = sind(l.ang), px0 = l.off * nx, py0 = l.off * ny; zc.beginPath(); zc.moveTo(X(px0 - 30 * dx), Y(py0 - 30 * dy)); zc.lineTo(X(px0 + 30 * dx), Y(py0 + 30 * dy)); zc.stroke(); }
-          zc.strokeStyle = BL.css('--lamp'); zc.lineWidth = 2; zc.beginPath(); zc.arc(180, 180, S.res.radius * k, 0, 2 * Math.PI); zc.stroke();
-        } else { zc.fillStyle = BL.css('--screen-dim'); zc.font = '13px ' + BL.css('--font-b'); zc.textAlign = 'center'; zc.fillText('Run the analysis to see the fitted spokes.', 180, 184); }
-      }
-    }
-    drawTop(); render();
-    return () => {};
-  }
-  qa.tabs.iso = isoTab;
+      const film = () => { S.seed = newSeed(); S.m = starMachine(S.seed); fresh(); save({ starSeed: S.seed }); };
+      const what = h('p', { class: 'ui-hint', id: 'qa-star-about' });
+      P.group('Exposure', [P.seg({ id: 'qa-star-what', label: 'Rotation tested', items: [['coll', 'Collimator'], ['gantry', 'Gantry'], ['couch', 'Couch']], get: () => S.what, set: v => { S.what = v; film(); } }), what, P.acts(ui.btn('qa-star-new', 'A new film', () => { film(); P.draw(); }, null, 'small'))]);
+      P.dock(ui.faults('qa-star-faults', [P.num({ id: 'qa-star-f-scatter', label: 'Spread of the spokes', step: 0.1, min: 0, max: 3, unit: 'mm', get: () => +S.m.scatter.toFixed(2), set: v => { S.m = starMachine(S.seed, v); fresh(); } })]));
+      const view = P.image({ id: 'qa-star-canvas', label: 'Star-shot image: six spokes crossing near the centre', describe: () => STAR_WHAT[S.what][0] + ' star shot, 110 mm across.' + (S.res ? ' The smallest circle has a radius of ' + S.res.radius.toFixed(2) + ' mm.' : ' Not analysed yet.'),
+        overlay(m) { if (!S.found || !S.res) return; m.c.save(); m.c.setLineDash([4, 4]); ring(m, 0, 0, BL.css('--ss1'), S.found.radius); m.c.restore(); ring(m, S.res.x, S.res.y, BL.css('--ss4'), Math.max(S.res.radius, 0.4)); } });
+      // the enlarged view: the fitted spokes and the smallest circle, 8 mm across, on a 1 mm grid
+      const can = h('canvas', { id: 'qa-star-zoom', role: 'img', 'aria-label': 'Enlarged view of where the spokes cross' });
+      const Z = { el: can, S: null, mount() { Z.S = KIT.stage(can, { zoom: false, pad: 0, height: () => 720, describe: () => (S.res ? 'The fitted spokes and the smallest circle that touches them all, radius ' + S.res.radius.toFixed(2) + ' mm, 8 mm across.' : 'Run the analysis to see the fitted spokes.'),
+        draw(c, V) {
+          const k = Math.min(V.w, V.h) / 8, x0 = V.w / 2, y0 = V.h / 2, cx = S.res ? S.res.x : 0, cy = S.res ? S.res.y : 0, X = u => x0 + (u - cx) * k, Y = v => y0 - (v - cy) * k, nx = Math.ceil(x0 / k), ny = Math.ceil(y0 / k);
+          c.save(); c.strokeStyle = BL.css('--screen-grid'); c.lineWidth = 1; c.beginPath();
+          for (let g = -nx; g <= nx; g++) { c.moveTo(x0 + g * k, 0); c.lineTo(x0 + g * k, V.h); } for (let g = -ny; g <= ny; g++) { c.moveTo(0, y0 + g * k); c.lineTo(V.w, y0 + g * k); }
+          c.stroke(); c.restore();
+          if (!S.found || !S.res) { V.text('Run the analysis to see the fitted spokes.', x0, y0, { align: 'center', baseline: 'middle', size: 14, color: BL.css('--screen-dim') }); return; }
+          for (const l of S.found.lines) { const a = -sind(l.ang), b = cosd(l.ang), px = l.off * a, py = l.off * b; edged(c, BL.css('--screen-ink'), 1.2, () => { c.moveTo(X(px - 40 * b), Y(py + 40 * a)); c.lineTo(X(px + 40 * b), Y(py - 40 * a)); }); }
+          edged(c, BL.css('--ss4'), 2, () => { c.moveTo(x0 + S.res.radius * k, y0); c.arc(x0, y0, S.res.radius * k, 0, 2 * Math.PI); });
+          c.save(); c.strokeStyle = BL.css('--screen-ink'); c.lineWidth = 2; c.beginPath(); c.moveTo(14, V.h - 12); c.lineTo(14 + k, V.h - 12); c.stroke(); c.restore();
+          V.text('1 mm', 14 + k + 8, V.h - 12, { mono: true, baseline: 'middle' });
+        } }); }, destroy() { if (Z.S) Z.S.destroy(); } };
+      P.parts.push(Z);
+      P.panes([['film', 'Film', view], ['zoom', 'Enlarged', Z]]);
+      P.own(ui.btn('qa-star-analyse', 'Find the spokes and the smallest circle', () => P.run('Analysis', () => { S.found = qa.starFind(S.img); S.res = S.found.lines.length >= 3 ? qa.starSolve(S.found.lines) : null; },
+        () => (S.res ? 'Star shot analysed: smallest circle radius ' + S.res.radius.toFixed(2) + ' mm from ' + S.found.lines.length + ' spokes.' : 'Star shot analysed: three clean spokes were not found.')), 'primary', 'small'), view.tools('qa-star'));
+      return () => {
+        const tolS = qa.tol('star-radius'), ok = S.res && S.res.radius <= tolS;
+        what.textContent = STAR_WHAT[S.what][1];
+        view.set({ img: S.img, lo: 0, hi: 1.1 }); if (Z.S) Z.S.drawNow();
+        P.state(STAR_WHAT[S.what][0] + ' star shot, 110 mm across, 0.5 mm per pixel', ok ? 'good' : 'bad', S.res ? (ok ? 'Within tolerance' : 'Over tolerance') : '');
+        P.tiles(!S.found ? [] : [{ id: 'qa-star-t-r', label: 'Smallest circle, radius', value: S.res ? S.res.radius.toFixed(2) : null, unit: 'mm', sub: 'tolerance ' + tolS + ' mm', state: S.res ? (ok ? 'good' : 'bad') : '', stateLabel: ok ? 'Within' : 'Over' },
+          { id: 'qa-star-t-c', label: 'Its centre', value: S.res ? ui.mm(S.res.x) + ', ' + ui.mm(S.res.y) : null, unit: 'mm', sub: 'from the middle of the film' }, { id: 'qa-star-t-n', label: 'Spokes found', value: String(S.found.lines.length), sub: 'six were exposed' }]);
+        const out = [];
+        if (S.res) {
+          out.push(h('div', { class: 'qa-verdict', id: 'qa-star-verdict' }, ui.pass(ok, 'radius within ' + tolS + ' mm', 'radius over ' + tolS + ' mm')));
+          out.push(ui.table([['Spoke'], ['Angle, °'], ['Passes the circle centre at, mm']], S.found.lines.map((l, i) => [i + 1, l.ang.toFixed(2), ui.mm(-S.res.x * sind(l.ang) + S.res.y * cosd(l.ang) - l.off)]), 'qa-star-list', 'The spokes found'));
+        } else out.push(h('p', { class: 'small dim', text: S.found ? 'The tool could not find three clean spokes.' : 'Press “Find the spokes” to run the analysis. The enlarged view then shows the fitted spokes and the smallest circle that touches them all.' }));
+        out.push(P.acts(P.reveal('qa-star-reveal', () => S.reveal, v => { S.reveal = v; }, 'truth')));
+        if (S.reveal) { const t = qa.starSolve(S.m.lines); out.push(h('div', { class: 'callout', id: 'qa-star-truth' }, h('p', { class: 'small', text: 'The spokes were drawn so that the smallest circle touching all six has a radius of ' + t.radius.toFixed(2) + ' mm.' }))); }
+        P.panels([KIT.panel('Spoke by spoke', out, { id: 'qa-star-result', span: 'all' })]);
+      };
+    } });
 
-  // ---------- tab: MLC ----------
+  // ---------- topic: MLC ----------
   qa.mlcMachine = function (seed) {
     const r = qa.rng(seed), f = { noise: 0.04, leaf: null, bank: null, sag: 0 }, kind = r.int(4);
     if (kind === 0 || kind === 3) f.leaf = { pair: 3 + r.int(34), bank: r() < 0.5 ? 'A' : 'B', mm: +(r.sign() * r.range(0.6, 1.8)).toFixed(2) };
@@ -731,123 +867,147 @@
     if (kind === 2 || kind === 3) f.sag = +(r.sign() * r.range(0.4, 1.1)).toFixed(2);
     return f;
   };
-  function mlcTab(box, sub) {
-    const sv = store(), st = qa.mlc = { kind: sub === 'dlg' ? 'dlg' : sub === 'picket' ? 'picket' : (sv.mlcKind || 'picket'), seed: sv.pfSeed || 4401, f: null, gantry: 0, img: null, res: null, reveal: false, tolPF: qa.tol('mlc-position'),
-      dlg: { seed: sv.dlgSeed || 9917, m: null, data: null, fit: null, show: false, ans: '', checked: null, reveal: false }, speed: { seed: sv.spdSeed || 5521, data: null } };
-    st.f = qa.mlcMachine(st.seed);
-    const top = h('div', { class: 'row' }), body = h('div', { class: 'stack' });
-    box.appendChild(top); box.appendChild(body);
-    let chart = null;
-    const drop = () => { if (chart) { chart.destroy(); chart = null; } };
-    function drawTop() { BL.clear(top); top.appendChild(BL.field('Test', BL.seg('qa-mlc-kind', [['picket', 'Picket fence'], ['dlg', 'Sweeping gap and transmission'], ['speed', 'Leaf speed']], st.kind, k => { st.kind = k; save({ mlcKind: k }); drawTop(); render(); }))); }
-    function render() { drop(); BL.clear(body); if (st.kind === 'picket') picket(); else if (st.kind === 'dlg') dlg(); else speed(); }
+  KINDS.mlc = { id: 'qa-mlc-kind', key: 'mlcKind' };
+  const freshPf = st => { st.seed = store().pfSeed || 4401; st.f = qa.mlcMachine(st.seed); st.gantry = 0; st.img = null; st.res = null; st.reveal = false; st.tolPF = qa.tol('mlc-position'); };
+  const freshDlg = st => { st.dlg = { seed: store().dlgSeed || 9917, m: null, data: null, fit: null, show: false, ans: '', checked: null, reveal: false }; };
+  const freshSpd = st => { st.speed = { seed: store().spdSeed || 5521, data: null }; };
+  function mlcState() {
+    if (qa.mlc) return qa.mlc;
+    const st = qa.mlc = { kind: 'picket' };
     st.acquire = () => { st.img = qa.picketImage(null, qa.picketErrors(st.f, null, st.gantry, st.seed), { noise: 0.004, seed: st.seed + st.gantry }); st.res = null; };
     st.analyse = () => { if (!st.img) st.acquire(); st.res = qa.picketAnalyse(st.img, null); return st.res; };
-
-    function picket() {
-      if (!st.img) st.acquire();
-      const can = h('canvas', { class: 'qa-img', id: 'qa-pf-canvas', role: 'img', 'aria-label': 'Picket-fence image: seven bright strips across forty leaf pairs', width: 320, height: 400 });
-      const left = h('div', { class: 'stack' }), right = h('div', { class: 'stack' });
-      body.appendChild(h('div', { class: 'split even' }, left, right));
-      left.appendChild(BL.card('Deliver and analyse', [h('div', { class: 'qa-tools' }, BL.field('Gantry', BL.seg('qa-pf-gantry', [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']], st.gantry, v => { st.gantry = +v; st.acquire(); render(); })),
-        ui.num('qa-pf-tol', 'Tolerance', st.tolPF, { step: 0.1, min: 0.1, max: 3, unit: 'mm', set: v => { st.tolPF = v; render(); } })),
-        h('div', { class: 'row' }, ui.btn('qa-pf-analyse', 'Analyse leaf by leaf', () => { st.analyse(); render(); const R = st.res; if (R) say('Picket fence analysed: largest tip error ' + ui.mm(R.worst.mm) + ' mm at leaf ' + (R.worst.pair + 1) + R.worst.bank); }, 'primary'), ui.btn('qa-pf-new', 'A new MLC', () => { st.seed = newSeed(); st.f = qa.mlcMachine(st.seed); st.reveal = false; st.acquire(); save({ pfSeed: st.seed }); render(); })),
-        h('p', { class: 'small muted', text: 'Seven strips, each a nominal 2 mm gap, 20 mm apart, on 40 leaf pairs 5 mm wide. Bank A carries the left tip of each gap, bank B the right. Leaf pair 1 is at the top.' })]));
-      left.appendChild(h('div', { class: 'qa-shot', style: 'max-width:400px' }, ui.screen('Picket fence, gantry ' + st.gantry + '°', h('div', { class: 'stage-box' }, can), h('span', { text: '160 mm × 200 mm, 0.5 mm per pixel' }))));
-      const out = [];
-      if (st.res) {
-        const R = st.res, tol = st.tolPF, bad = [];
-        for (let p = 0; p < R.A.length; p++) { const a = Math.max.apply(null, R.A[p].map(Math.abs)), b = Math.max.apply(null, R.B[p].map(Math.abs)); if (a > tol) bad.push((p + 1) + 'A'); if (b > tol) bad.push((p + 1) + 'B'); }
-        out.push(h('div', { class: 'readouts' }, BL.readout('Largest tip error', ui.mm(R.worst.mm), 'mm'), BL.readout('Leaf', (R.worst.pair + 1) + R.worst.bank + ', strip ' + (R.worst.picket + 1)), BL.readout('Bank A mean', ui.mm(R.bankA), 'mm'), BL.readout('Bank B mean', ui.mm(R.bankB), 'mm')));
-        out.push(h('div', { class: 'qa-verdict', id: 'qa-pf-verdict' }, ui.pass(!bad.length, 'every leaf within ' + tol + ' mm', bad.length + ' leaf' + (bad.length > 1 ? ' tips' : ' tip') + ' over ' + tol + ' mm'), bad.length ? h('span', { class: 'small muted', text: bad.length > 12 ? 'Most of a bank: look at the bank means.' : 'Leaves ' + bad.join(', ') }) : null));
-        const cbox = h('div', { id: 'qa-pf-chart' }); out.push(cbox);
-        chart = new BL.Chart(cbox, { aspect: 0.5, maxH: 280 });
-        const lim = Math.max(1.3 * tol, 1.15 * Math.abs(R.worst.mm));
-        chart.set({ x: { label: 'leaf pair', name: 'pair', min: 1, max: R.A.length }, y: { label: 'mean tip error, mm', unit: 'mm', min: -lim, max: lim },
-          series: [{ name: 'Bank A', color: '--s1', pts: R.leafA.map((v, i) => [i + 1, v]) }, { name: 'Bank B', color: '--s2', pts: R.leafB.map((v, i) => [i + 1, v]), dash: [5, 3] },
-            { name: 'Tolerance', color: '--s4', pts: [[1, tol], [R.A.length, tol]], dash: [2, 3], width: 1.2 }, { color: '--s4', pts: [[1, -tol], [R.A.length, -tol]], dash: [2, 3], width: 1.2 }], legendAlways: true, label: 'Mean tip error for each leaf pair, both banks' });
-        const w = R.worst.pair;
-        out.push(ui.table([['Strip'], ['Position, mm'], ['Leaf ' + (w + 1) + 'A, mm'], ['Leaf ' + (w + 1) + 'B, mm'], ['Gap width, mm']], qa.PF0.pickets.map((x, k) => [k + 1, x, ui.mm(R.A[w][k]), ui.mm(R.B[w][k]), R.width[w][k].toFixed(2)]), 'qa-pf-list'));
-      } else out.push(h('p', { class: 'small dim', text: 'Look at the image first: a strip that bends, or one that is brighter or dimmer in one row, is a leaf out of place. Then run the analysis.' }));
-      out.push(h('div', { class: 'row' }, ui.btn('qa-pf-reveal', st.reveal ? 'Hide the faults' : 'Reveal the faults', () => { st.reveal = !st.reveal; render(); }, 'small')));
-      if (st.reveal) { const f = st.f, parts = []; if (f.leaf) parts.push('leaf ' + (f.leaf.pair + 1) + f.leaf.bank + ' is out by ' + ui.mm(f.leaf.mm) + ' mm'); if (f.bank) parts.push('bank ' + f.bank.bank + ' is offset by ' + ui.mm(f.bank.mm) + ' mm'); if (f.sag) parts.push('both banks shift by ' + ui.mm(f.sag) + ' mm × sin(gantry angle) under gravity'); out.push(h('div', { class: 'callout', id: 'qa-pf-truth' }, h('p', { class: 'small', text: (parts.length ? 'This MLC: ' + parts.join('; ') + '.' : 'This MLC has no deliberate fault.') + ' Every tip also has a random positioning error of ' + f.noise + ' mm (one standard deviation).' }))); }
-      right.appendChild(BL.card('Result', out));
-      const upd = fn => v => { fn(v); st.acquire(); render(); };
-      right.appendChild(ui.faults('qa-pf-faults', [ui.num('qa-pf-f-pair', 'Leaf pair', st.f.leaf ? st.f.leaf.pair + 1 : 1, { step: 1, min: 1, max: 40, set: upd(v => { st.f.leaf = Object.assign({ bank: 'A', mm: 0 }, st.f.leaf, { pair: Math.round(v) - 1 }); }) }),
-        BL.field('Bank', BL.seg('qa-pf-f-bank', [['A', 'A'], ['B', 'B']], st.f.leaf ? st.f.leaf.bank : 'A', v => { st.f.leaf = Object.assign({ pair: 0, mm: 0 }, st.f.leaf, { bank: v }); st.acquire(); render(); })),
-        ui.num('qa-pf-f-leaf', 'Leaf error', st.f.leaf ? st.f.leaf.mm : 0, { step: 0.1, min: -3, max: 3, unit: 'mm', set: upd(v => { st.f.leaf = Object.assign({ pair: 0, bank: 'A' }, st.f.leaf, { mm: v }); }) }),
-        ui.num('qa-pf-f-bankmm', 'Bank B offset', st.f.bank && st.f.bank.bank === 'B' ? st.f.bank.mm : 0, { step: 0.1, min: -3, max: 3, unit: 'mm', set: upd(v => { st.f.bank = { bank: 'B', mm: v }; }) }),
-        ui.num('qa-pf-f-sag', 'Gravity shift', st.f.sag, { step: 0.1, min: -3, max: 3, unit: 'mm', set: upd(v => { st.f.sag = v; }) })]));
-      body.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'Reading a picket fence' }),
-        h('p', { class: 'prose', text: 'The leaves stop at a row of positions and a narrow gap is exposed at each, so the image is a set of thin strips. The eye is very good at this pattern: a leaf that stops short or long makes a kink in every strip, and a gap that is wider or narrower than its neighbours is brighter or dimmer. Numbers come from each leaf pair’s row of the image, strip by strip.' }),
-        h('p', { class: 'prose', text: 'Two things are measured for each peak. Its centre is the mean of the two tip positions. The area under it is proportional to the width of the gap, whatever the blur, so it gives the difference of the two tips. From the two together each tip is known: a peak that moves without changing brightness means both leaves moved together (a carriage or gravity shift); a peak that grows on one side means one leaf moved. A whole bank that is offset changes every gap by the same amount, which the eye cannot see but the bank means show. Repeat at gantry 90° and 270°: a shift that changes sign between them is the weight of the leaves.' }),
-        ui.limits('Leaf ends are modelled as sharp edges blurred by a Gaussian, with a flat 1.5% transmission and no interleaf leakage or tongue-and-groove; the gap width relies on knowing the open-field signal, which the synthetic image fixes at 1. The image is taken as perfectly centred on the collimator axis, so an offset of a whole bank is visible here; on a real panel that needs the panel position to be known.')));
-      qa.draw(can, st.img, { lo: 0, hi: 0.75, scale: 1 });
-    }
-
-    function dlg() {
-      const D = st.dlg, GAPS = [2, 4, 6, 10, 14, 16, 20];
-      if (!D.m) { const r = qa.rng(D.seed); D.m = { dlg: +r.range(0.9, 2.3).toFixed(2), trans: +r.range(0.011, 0.019).toFixed(4), open: +r.range(18, 22).toFixed(2), noise: 0.0012, base: 0 }; D.m.base = +(D.m.dlg + (r() < 0.5 ? 0 : r.sign() * r.range(0.25, 0.5))).toFixed(2); }
-      const left = h('div', { class: 'stack' }), right = h('div', { class: 'stack' });
-      body.appendChild(h('div', { class: 'split even' }, left, right));
-      const measure = () => { D.data = qa.sweepReadings(D.m, GAPS, D.seed); D.fit = qa.dlgFit(D.data.gaps, D.data.R, D.data.RT, D.data.L); D.checked = null; };
-      st.measureDlg = measure;
-      left.appendChild(BL.card('Measure', [h('p', { class: 'small muted', text: 'A Farmer-type chamber on the axis at 10 cm depth. Seven gaps are swept across a 120 mm travel at constant speed, each for the same monitor units, then the field is delivered open and with the leaves of each bank closed over the chamber.' }),
-        h('div', { class: 'row' }, ui.btn('qa-dlg-measure', D.data ? 'Measure again' : 'Take the readings', () => { measure(); render(); say('Readings taken for seven gaps: open field ' + D.data.open.toFixed(2) + ' nC, leaf transmission ' + (100 * D.data.RT / D.data.open).toFixed(2) + ' per cent'); }, 'primary'), ui.btn('qa-dlg-new', 'A new MLC', () => { D.seed = newSeed(); D.m = null; D.data = null; D.fit = null; D.show = false; D.reveal = false; D.ans = ''; save({ dlgSeed: D.seed }); render(); })),
-        D.data ? ui.table([['Sweeping gap, mm'], ['Reading, nC'], ['Transmission part, nC'], ['Corrected, nC']], D.data.gaps.map((g, i) => [g, D.data.R[i].toFixed(3), D.show ? (D.data.RT * (1 - g / D.data.L)).toFixed(3) : '', D.show ? D.fit.corrected[i].toFixed(3) : '']), 'qa-dlg-list') : h('p', { class: 'small dim', text: 'No readings yet.' }),
-        D.data ? h('div', { class: 'readouts' }, BL.readout('Open field', D.data.open.toFixed(2), 'nC'), BL.readout('Leaves closed (mean of banks)', D.data.RT.toFixed(3), 'nC'), BL.readout('Leaf transmission', (100 * D.data.RT / D.data.open).toFixed(2), '%')) : null]));
-      const res = [];
-      if (D.data) {
-        const inp = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'qa-dlg-answer', autocomplete: 'off', style: 'max-width:120px' }); inp.value = D.ans; inp.addEventListener('change', () => { D.ans = inp.value; });
-        res.push(h('p', { class: 'prose', text: 'Work it out yourself first. From each reading take away the transmission through the leaves for the part of the travel when the chamber is covered, R_T × (1 − gap ÷ 120 mm). Fit a straight line to the corrected readings against gap. The dosimetric leaf gap is the intercept divided by the slope: the gap at which the line would reach zero, with its sign changed.' }));
-        res.push(h('div', { class: 'row', style: 'align-items:flex-end' }, BL.field('Your dosimetric leaf gap, mm', inp, 'qa-dlg-answer'), ui.btn('qa-dlg-check', 'Check', () => { D.ans = inp.value; const v = parseFloat(String(D.ans).replace(',', '.')); D.checked = isFinite(v) ? Math.abs(v - D.fit.dlg) <= 0.05 : null; render(); say(D.checked === true ? 'Your dosimetric leaf gap agrees with the fit' : D.checked === false ? 'Your dosimetric leaf gap does not agree with the fit: check again' : 'Enter a number for the dosimetric leaf gap'); }, 'primary'), ui.btn('qa-dlg-fit', D.show ? 'Hide the fit' : 'Show the fit', () => { D.show = !D.show; render(); }),
-          D.checked === true ? ui.chip('good', 'agrees with the fit') : D.checked === false ? ui.chip('bad', 'check again') : null));
-        if (D.show) {
-          const f = D.fit, cbox = h('div', { id: 'qa-dlg-chart' }); res.push(cbox);
-          chart = new BL.Chart(cbox, { aspect: 0.5, maxH: 280 });
-          chart.set({ x: { label: 'nominal gap, mm', name: 'gap', unit: 'mm', min: -4, max: 21 }, y: { label: 'corrected reading, nC', unit: 'nC', min: 0 }, series: [{ name: 'Fitted line', color: '--s2', pts: [[-f.dlg, 0], [21, f.intercept + f.slope * 21]], dash: [5, 3] }, { name: 'Corrected readings', color: '--s1', pts: D.data.gaps.map((g, i) => [g, f.corrected[i]]), width: 0.01 }, { color: '--s1', type: 'bars', pts: D.data.gaps.map((g, i) => [g, f.corrected[i]]) }], marks: [{ x: -f.dlg, label: '−DLG' }], legendAlways: true, label: 'Corrected sweeping-gap readings against gap, with the fitted line' });
-          res.push(h('div', { class: 'readouts', id: 'qa-dlg-out' }, BL.readout('Slope', f.slope.toFixed(4), 'nC/mm'), BL.readout('Intercept', f.intercept.toFixed(4), 'nC'), BL.readout('Dosimetric leaf gap', f.dlg.toFixed(2), 'mm'), BL.readout('Value in the planning system', D.m.base.toFixed(2), 'mm')));
-          const dTol = qa.tol('dlg-change');
-          res.push(h('div', { class: 'qa-verdict' }, ui.pass(Math.abs(f.dlg - D.m.base) <= dTol, 'within ' + dTol + ' mm of the planning system', 'differs from the planning system by more than ' + dTol + ' mm')));
-        }
-        res.push(h('div', { class: 'row' }, ui.btn('qa-dlg-reveal', D.reveal ? 'Hide the truth' : 'Reveal the truth', () => { D.reveal = !D.reveal; render(); }, 'small')));
-        if (D.reveal) res.push(h('div', { class: 'callout', id: 'qa-dlg-truth' }, h('p', { class: 'small', text: 'This MLC was built with a leaf gap of ' + D.m.dlg.toFixed(2) + ' mm and a transmission of ' + (100 * D.m.trans).toFixed(2) + '%. Each reading carries 0.12% noise, which moves the fitted gap by a few hundredths of a millimetre.' })));
-      } else res.push(h('p', { class: 'small dim', text: 'Take the readings first.' }));
-      right.appendChild(BL.card('Dosimetric leaf gap', res));
-      body.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'Why the gap is wider than it looks' }),
-        h('p', { class: 'prose', text: 'Rounded leaf ends let some beam through near the tip, so a pair of leaves set to a gap g behaves, for dose, like a slightly wider gap g + δ. That extra width δ is the dosimetric leaf gap (LoSasso, Chui and Ling, Medical Physics 25, 1919, 1998, introduced the idea as a leaf-gap offset). It matters most for sliding-window and VMAT fields built from many narrow gaps: an error of a few tenths of a millimetre in δ is a dose error of a few percent when the mean gap is about 1 cm, because the fractional error is roughly the error in δ divided by the mean gap.' }),
-        h('p', { class: 'prose', text: 'The sweeping-gap test finds δ without imaging. A gap moving at constant speed exposes the chamber for a time proportional to g + δ, so the reading rises as a straight line with gap, and the line cuts the gap axis at −δ. The leaves also transmit a little for the rest of the travel, and that part must be taken off first. Leaf transmission itself is the closed-leaf reading divided by the open-field reading, averaged over the two banks.' }),
-        ui.limits('The model is exactly the straight line the analysis assumes, with random noise only: no dependence on field size, depth, off-axis position, chamber volume or leaf speed. The values of the gap and transmission are drawn from typical ranges for rounded-end MLCs and belong to no particular machine.')));
-    }
-
-    function speed() {
-      const P = st.speed;
-      const run = () => { const r = qa.rng(P.seed), nominal = 2.5, slow = r() < 0.7 ? 2 + r.int(36) : -1, drop = r.range(0.4, 1.1), A = [], B = [];
-        for (let p = 0; p < 40; p++) { A.push(nominal + 0.03 * r.gauss() - (p === slow ? drop : 0)); B.push(nominal + 0.03 * r.gauss()); }
-        P.data = { A: A, B: B, nominal: nominal, slow: slow, drop: drop }; };
-      st.runSpeed = run;
-      const out = [h('p', { class: 'small muted', text: 'Every leaf is driven 100 mm at its commissioned speed and timed from the machine’s position record. Speed = distance ÷ time.' }),
-        h('div', { class: 'row' }, ui.btn('qa-spd-run', P.data ? 'Run again' : 'Run the leaf speed test', () => { run(); render(); const d = P.data; let w = 0; for (let p = 0; p < 40; p++) w = Math.max(w, d.nominal - d.A[p], d.nominal - d.B[p]); say('Leaf speed test finished: largest loss of speed ' + w.toFixed(2) + ' cm/s'); }, 'primary'), ui.btn('qa-spd-new', 'A new MLC', () => { P.seed = newSeed(); P.data = null; save({ spdSeed: P.seed }); render(); }))];
-      if (P.data) {
-        const d = P.data, tol = qa.tol('mlc-speed'); let worst = 0, wi = '';
-        for (let p = 0; p < 40; p++) { if (d.nominal - d.A[p] > worst) { worst = d.nominal - d.A[p]; wi = (p + 1) + 'A'; } if (d.nominal - d.B[p] > worst) { worst = d.nominal - d.B[p]; wi = (p + 1) + 'B'; } }
-        const cbox = h('div', { id: 'qa-spd-chart' }); out.push(cbox);
-        chart = new BL.Chart(cbox, { aspect: 0.4, maxH: 260 });
-        chart.set({ x: { label: 'leaf pair', name: 'pair', min: 1, max: 40 }, y: { label: 'leaf speed, cm/s', unit: 'cm/s', min: 1, max: 3 }, series: [{ name: 'Bank A', color: '--s1', pts: d.A.map((v, i) => [i + 1, v]) }, { name: 'Bank B', color: '--s2', pts: d.B.map((v, i) => [i + 1, v]), dash: [5, 3] }, { name: 'Lowest acceptable', color: '--s4', pts: [[1, d.nominal - tol], [40, d.nominal - tol]], dash: [2, 3], width: 1.2 }], legendAlways: true, label: 'Leaf speed for each leaf, both banks' });
-        out.push(h('div', { class: 'readouts' }, BL.readout('Commissioned speed', d.nominal.toFixed(2), 'cm/s'), BL.readout('Largest loss of speed', worst.toFixed(2), 'cm/s'), BL.readout('Leaf', wi || '–')));
-        out.push(h('div', { class: 'qa-verdict', id: 'qa-spd-verdict' }, ui.pass(worst <= tol, 'no leaf has lost more than ' + tol + ' cm/s', 'leaf ' + wi + ' has lost more than ' + tol + ' cm/s')));
-      }
-      body.appendChild(BL.card('Leaf speed', out));
-      body.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'Why speed matters' }),
-        h('p', { class: 'prose', text: 'In dynamic delivery the controller holds the beam when a leaf falls behind its planned position by more than a set distance. A leaf with a tired motor or a sticking track still reaches its positions, so a static picket fence looks perfect, but in a fast sliding-window or VMAT field it lags, the beam holds off, and the delivery slows or the interlock trips. Timing each leaf over a long travel finds it before the patients do.' }),
-        ui.limits('Speeds are drawn at random about one commissioned value with at most one slow leaf; acceleration, gravity and the dependence on gantry angle are left out.')));
-    }
-    drawTop(); render();
-    return () => drop();
+    freshPf(st); freshDlg(st); freshSpd(st);
+    return st;
   }
-  qa.tabs.mlc = mlcTab;
+  const BANKS = (A, B) => [{ name: 'Bank A', color: '--ss1', pts: A.map((v, i) => [i + 1, v]) }, { name: 'Bank B', color: '--ss4', pts: B.map((v, i) => [i + 1, v]), dash: [5, 3] }];
 
-  // ---------- tab: gamma ----------
+  qa.test({ arg: 'picket', tab: 'mlc', kind: 'picket', name: 'Picket fence', group: 'MLC', title: 'Picket fence: leaf by leaf', lead: 'Largest tip error', leadSub: 'press Analyse leaf by leaf', short: 'Picket fence',
+    more: 'Reading a picket fence',
+    limits: 'Leaf ends are modelled as sharp edges blurred by a Gaussian, with a flat 1.5% transmission and no interleaf leakage or tongue-and-groove; the gap width relies on knowing the open-field signal, which the synthetic image fixes at 1. The image is taken as perfectly centred on the collimator axis, so an offset of a whole bank is visible here; on a real panel that needs the panel position to be known.',
+    about: () => [ui.para('The leaves stop at a row of positions and a narrow gap is exposed at each, so the image is a set of thin strips. The eye is very good at this pattern: a leaf that stops short or long makes a kink in every strip, and a gap that is wider or narrower than its neighbours is brighter or dimmer. Numbers come from each leaf pair’s row of the image, strip by strip.'),
+      ui.para('Two things are measured for each peak. Its centre is the mean of the two tip positions. The area under it is proportional to the width of the gap, whatever the blur, so it gives the difference of the two tips. From the two together each tip is known: a peak that moves without changing brightness means both leaves moved together (a carriage or gravity shift); a peak that grows on one side means one leaf moved. A whole bank that is offset changes every gap by the same amount, which the eye cannot see but the bank means show. Repeat at gantry 90° and 270°: a shift that changes sign between them is the weight of the leaves.')],
+    fresh: () => freshPf(mlcState()),
+    build(P) {
+      const st = mlcState(); st.kind = 'picket';
+      if (!st.img) st.acquire();
+      P.group('Delivery', [P.seg({ id: 'qa-pf-gantry', label: 'Gantry', items: [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']], get: () => st.gantry, set: v => { st.gantry = +v; st.acquire(); } }),
+        P.num({ id: 'qa-pf-tol', label: 'Tolerance', step: 0.1, min: 0.1, max: 3, unit: 'mm', get: () => st.tolPF, set: v => { st.tolPF = v; } }),
+        P.acts(ui.btn('qa-pf-new', 'A new MLC', () => { st.seed = newSeed(); st.f = qa.mlcMachine(st.seed); st.reveal = false; st.acquire(); save({ pfSeed: st.seed }); P.draw(); }, null, 'small'))],
+        { hint: 'Seven strips, each a nominal 2 mm gap, 20 mm apart, on 40 leaf pairs 5 mm wide. Bank A carries the left tip of each gap, bank B the right. Leaf pair 1 is at the top.' });
+      const leaf = (d, p) => { st.f.leaf = Object.assign({ pair: 0, bank: 'A', mm: 0 }, st.f.leaf, p); st.acquire(); };
+      P.dock(ui.faults('qa-pf-faults', [P.num({ id: 'qa-pf-f-pair', label: 'Leaf pair', step: 1, min: 1, max: 40, get: () => (st.f.leaf ? st.f.leaf.pair + 1 : 1), set: v => leaf(0, { pair: Math.round(v) - 1 }) }),
+        P.seg({ id: 'qa-pf-f-bank', label: 'Bank', items: [['A', 'A'], ['B', 'B']], get: () => (st.f.leaf ? st.f.leaf.bank : 'A'), set: v => leaf(0, { bank: v }) }),
+        P.num({ id: 'qa-pf-f-leaf', label: 'Leaf error', step: 0.1, min: -3, max: 3, unit: 'mm', get: () => (st.f.leaf ? st.f.leaf.mm : 0), set: v => leaf(0, { mm: v }) }),
+        P.num({ id: 'qa-pf-f-bankmm', label: 'Bank B offset', step: 0.1, min: -3, max: 3, unit: 'mm', get: () => (st.f.bank && st.f.bank.bank === 'B' ? st.f.bank.mm : 0), set: v => { st.f.bank = { bank: 'B', mm: v }; st.acquire(); } }),
+        P.num({ id: 'qa-pf-f-sag', label: 'Gravity shift', step: 0.1, min: -3, max: 3, unit: 'mm', get: () => st.f.sag, set: v => { st.f.sag = v; st.acquire(); } })]));
+      const view = P.image({ id: 'qa-pf-canvas', label: 'Picket-fence image: seven bright strips across forty leaf pairs', describe: () => 'Picket fence at gantry ' + st.gantry + '°, 160 mm by 200 mm.' + (st.res ? ' The largest tip error is at leaf ' + (st.res.worst.pair + 1) + st.res.worst.bank + '.' : ' Not analysed yet.'),
+        overlay(m) {       // the leaf with the largest error, found by the analysis: its row, between brackets
+          const R = st.res; if (!R) return;
+          const y0 = m.Y(m.h / 2 - 5 * R.worst.pair), y1 = m.Y(m.h / 2 - 5 * (R.worst.pair + 1)), xl = m.X(-m.w / 2), xr = m.X(m.w / 2), col = BL.css('--screen-accent');
+          edged(m.c, col, 2, () => { m.c.moveTo(xl + 8, y0); m.c.lineTo(xl + 2, y0); m.c.lineTo(xl + 2, y1); m.c.lineTo(xl + 8, y1); m.c.moveTo(xr - 8, y0); m.c.lineTo(xr - 2, y0); m.c.lineTo(xr - 2, y1); m.c.lineTo(xr - 8, y1); });
+        } });
+      const plot = P.chart('qa-pf-chart', 'Mean tip error for each leaf pair, both banks');
+      P.panes([['image', 'Portal image', view, null, 'Image'], ['tips', 'Tip errors', plot, null, 'Tips']]); P.trace(plot);
+      P.own(ui.btn('qa-pf-analyse', 'Analyse leaf by leaf', () => P.run('Analysis', () => st.analyse(), () => { const R = st.res; return R ? 'Picket fence analysed: largest tip error ' + ui.mm(R.worst.mm) + ' mm at leaf ' + (R.worst.pair + 1) + R.worst.bank + '.' : ''; }), 'primary', 'small'), view.tools('qa-pf'));
+      return () => {
+        const R = st.res, tol = st.tolPF, bad = [];
+        view.set({ img: st.img, lo: 0, hi: 0.75, bar: { min: 0, max: 0.75, ticks: [0, 0.25, 0.5, 0.75], label: 'Signal' } });
+        if (R) for (let p = 0; p < R.A.length; p++) { const a = Math.max.apply(null, R.A[p].map(Math.abs)), b = Math.max.apply(null, R.B[p].map(Math.abs)); if (a > tol) bad.push((p + 1) + 'A'); if (b > tol) bad.push((p + 1) + 'B'); }
+        const lim = R ? Math.max(1.3 * tol, 1.15 * Math.abs(R.worst.mm)) : 1;
+        plot.set({ x: { label: 'leaf pair', name: 'pair', min: 1, max: 40 }, y: { label: 'mean tip error, mm', unit: 'mm', min: -lim, max: lim }, legendAlways: true, empty: 'Analyse the image to see each leaf.',
+          series: !R ? [] : BANKS(R.leafA, R.leafB).concat([{ name: 'Tolerance', color: '--ss3', pts: [[1, tol], [R.A.length, tol]], dash: [2, 3], width: 1.2 }, { color: '--ss3', pts: [[1, -tol], [R.A.length, -tol]], dash: [2, 3], width: 1.2 }]) });
+        P.state('Gantry ' + st.gantry + '°, 160 mm × 200 mm, 0.5 mm per pixel', bad.length ? 'bad' : 'good', R ? (bad.length ? 'Over tolerance' : 'Within tolerance') : '');
+        P.tiles(!R ? [] : [{ id: 'qa-pf-t-worst', label: 'Largest tip error', value: ui.mm(R.worst.mm), unit: 'mm', sub: 'leaf ' + (R.worst.pair + 1) + R.worst.bank + ', strip ' + (R.worst.picket + 1) + '; tolerance ' + tol + ' mm', state: Math.abs(R.worst.mm) <= tol ? 'good' : 'bad', stateLabel: Math.abs(R.worst.mm) <= tol ? 'Within' : 'Over' },
+          { id: 'qa-pf-t-n', label: 'Tips over tolerance', value: String(bad.length), sub: 'of ' + 2 * R.A.length }, { id: 'qa-pf-t-a', label: 'Bank A mean', value: ui.mm(R.bankA), unit: 'mm', sub: 'left tips' }, { id: 'qa-pf-t-b', label: 'Bank B mean', value: ui.mm(R.bankB), unit: 'mm', sub: 'right tips' }]);
+        const out = [];
+        if (R) {
+          const w = R.worst.pair;
+          out.push(h('div', { class: 'qa-verdict', id: 'qa-pf-verdict' }, ui.pass(!bad.length, 'every leaf within ' + tol + ' mm', bad.length + ' leaf' + (bad.length > 1 ? ' tips' : ' tip') + ' over ' + tol + ' mm'), bad.length ? h('span', { class: 'small muted', text: bad.length > 12 ? 'Most of a bank: look at the bank means.' : 'Leaves ' + bad.join(', ') }) : null));
+          out.push(ui.table([['Strip'], ['Position, mm'], ['Leaf ' + (w + 1) + 'A, mm'], ['Leaf ' + (w + 1) + 'B, mm'], ['Gap width, mm']], qa.PF0.pickets.map((x, k) => [k + 1, x, ui.mm(R.A[w][k]), ui.mm(R.B[w][k]), R.width[w][k].toFixed(2)]), 'qa-pf-list', 'The worst leaf pair, strip by strip', { stack: false }));
+        } else out.push(h('p', { class: 'small dim', text: 'Look at the image first: a strip that bends, or one that is brighter or dimmer in one row, is a leaf out of place. Then run the analysis.' }));
+        out.push(P.acts(P.reveal('qa-pf-reveal', () => st.reveal, v => { st.reveal = v; })));
+        if (st.reveal) { const f = st.f, parts = []; if (f.leaf) parts.push('leaf ' + (f.leaf.pair + 1) + f.leaf.bank + ' is out by ' + ui.mm(f.leaf.mm) + ' mm'); if (f.bank) parts.push('bank ' + f.bank.bank + ' is offset by ' + ui.mm(f.bank.mm) + ' mm'); if (f.sag) parts.push('both banks shift by ' + ui.mm(f.sag) + ' mm × sin(gantry angle) under gravity'); out.push(h('div', { class: 'callout', id: 'qa-pf-truth' }, h('p', { class: 'small', text: (parts.length ? 'This MLC: ' + parts.join('; ') + '.' : 'This MLC has no deliberate fault.') + ' Every tip also has a random positioning error of ' + f.noise + ' mm (one standard deviation).' }))); }
+        P.panels([KIT.panel('The worst leaf pair, strip by strip', out, { id: 'qa-pf-result', span: 'all' })]);
+      };
+    } });
+
+  qa.test({ arg: 'dlg', tab: 'mlc', kind: 'dlg', name: 'Sweeping gap and transmission', group: 'MLC', title: 'Sweeping gap: the dosimetric leaf gap', lead: 'Dosimetric leaf gap', leadSub: 'press Take the readings', short: 'Sweeping gap', stage: 'Sweeping gap',
+    more: 'Why the gap is wider than it looks',
+    limits: 'The model is exactly the straight line the analysis assumes, with random noise only: no dependence on field size, depth, off-axis position, chamber volume or leaf speed. The values of the gap and transmission are drawn from typical ranges for rounded-end MLCs and belong to no particular machine.',
+    about: () => [ui.para('Rounded leaf ends let some beam through near the tip, so a pair of leaves set to a gap g behaves, for dose, like a slightly wider gap g + δ. That extra width δ is the dosimetric leaf gap (LoSasso, Chui and Ling, Medical Physics 25, 1919, 1998, introduced the idea as a leaf-gap offset). It matters most for sliding-window and VMAT fields built from many narrow gaps: an error of a few tenths of a millimetre in δ is a dose error of a few percent when the mean gap is about 1 cm, because the fractional error is roughly the error in δ divided by the mean gap.'),
+      ui.para('The sweeping-gap test finds δ without imaging. A gap moving at constant speed exposes the chamber for a time proportional to g + δ, so the reading rises as a straight line with gap, and the line cuts the gap axis at −δ. The leaves also transmit a little for the rest of the travel, and that part must be taken off first. Leaf transmission itself is the closed-leaf reading divided by the open-field reading, averaged over the two banks.')],
+    fresh: () => freshDlg(mlcState()),
+    build(P) {
+      const st = mlcState(), D = st.dlg, GAPS = [2, 4, 6, 10, 14, 16, 20]; st.kind = 'dlg';
+      const make = () => { const r = qa.rng(D.seed); D.m = { dlg: +r.range(0.9, 2.3).toFixed(2), trans: +r.range(0.011, 0.019).toFixed(4), open: +r.range(18, 22).toFixed(2), noise: 0.0012, base: 0 }; D.m.base = +(D.m.dlg + (r() < 0.5 ? 0 : r.sign() * r.range(0.25, 0.5))).toFixed(2); };
+      if (!D.m) make();
+      const measure = st.measureDlg = () => { D.data = qa.sweepReadings(D.m, GAPS, D.seed); D.fit = qa.dlgFit(D.data.gaps, D.data.R, D.data.RT, D.data.L); D.checked = null; };
+      P.group('The measurement', [P.acts(ui.btn('qa-dlg-new', 'A new MLC', () => { D.seed = newSeed(); D.data = null; D.fit = null; D.show = false; D.reveal = false; D.ans = ''; D.checked = null; make(); save({ dlgSeed: D.seed }); P.draw(); }, null, 'small'))],
+        { hint: 'A Farmer-type chamber on the axis at 10 cm depth. Seven gaps are swept across a 120 mm travel at constant speed, each for the same monitor units, then the field is delivered open and with the leaves of each bank closed over the chamber.' });
+      const ans = KIT.field('Your dosimetric leaf gap, mm', h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'qa-dlg-answer', autocomplete: 'off' }), { id: 'qa-dlg-answer' });
+      const inp = ans.querySelector('#qa-dlg-answer'); inp.addEventListener('change', () => { D.ans = inp.value; });
+      const mark = h('span', { id: 'qa-dlg-mark' });
+      P.group('Your answer', [ans, P.acts(ui.btn('qa-dlg-check', 'Check', () => {
+        D.ans = inp.value; const v = parseFloat(String(D.ans).replace(',', '.')); D.checked = isFinite(v) && D.fit ? Math.abs(v - D.fit.dlg) <= 0.05 : null; P.draw();
+        say(!D.fit ? 'Take the readings first' : D.checked === true ? 'Your dosimetric leaf gap agrees with the fit' : D.checked === false ? 'Your dosimetric leaf gap does not agree with the fit: check again' : 'Enter a number for the dosimetric leaf gap');
+      }, null, 'small'), mark)]);
+      const plot = P.show(P.chart('qa-dlg-chart', 'Sweeping-gap readings against gap')); P.trace(plot);
+      const go = ui.btn('qa-dlg-measure', 'Take the readings', () => P.run('Readings', measure, () => 'Readings taken for seven gaps: open field ' + D.data.open.toFixed(2) + ' nC, leaf transmission ' + (100 * D.data.RT / D.data.open).toFixed(2) + ' per cent.'), 'primary', 'small');
+      const fit = ui.btn('qa-dlg-fit', 'Show the fit', () => { if (!D.data) { say('Take the readings first'); return; } D.show = !D.show; P.draw(); }, null, 'small');
+      P.own(go, fit);
+      return () => {
+        const f = D.fit, on = D.data && D.show, dTol = qa.tol('dlg-change'), ok = f && Math.abs(f.dlg - D.m.base) <= dTol, col = i => [D.data.gaps[i], D.data.R[i]];
+        go.setLabel(D.data ? 'Measure again' : 'Take the readings'); fit.setLabel(D.show ? 'Hide the fit' : 'Show the fit'); fit.hidden = !D.data;
+        if (inp.value !== D.ans) inp.value = D.ans;
+        BL.clear(mark); if (D.checked !== null && D.checked !== undefined) mark.appendChild(D.checked ? ui.chip('good', 'agrees with the fit') : ui.chip('bad', 'check again'));
+        plot.set({ x: { label: 'nominal gap, mm', name: 'gap', unit: 'mm', min: on ? -4 : 0, max: 21 }, y: { label: on ? 'reading, nC' : 'reading as taken, nC', unit: 'nC', min: 0 }, legendAlways: true, empty: 'Take the readings to see them against the gap.', marks: on ? [{ x: -f.dlg, label: '−DLG' }] : [],
+          series: !D.data ? [] : [{ name: 'Readings as taken', color: on ? '--ss2' : '--ss1', pts: D.data.gaps.map((g, i) => col(i)), width: 0.01, markers: on ? 'square' : 'circle' }].concat(!on ? [] : [{ name: 'Corrected for transmission', color: '--ss1', pts: D.data.gaps.map((g, i) => [g, f.corrected[i]]), width: 0.01, markers: 'circle' }, { name: 'Fitted line', color: '--ss4', pts: [[-f.dlg, 0], [21, f.intercept + f.slope * 21]], dash: [5, 3] }]) });
+        P.state(D.data ? 'Seven sweeping gaps, one open field, both banks closed' : 'No readings yet', ok ? 'good' : 'bad', on ? (ok ? 'Within tolerance' : 'Over tolerance') : '');
+        P.tiles(!D.data ? [] : [{ id: 'qa-dlg-t-gap', label: 'Dosimetric leaf gap', value: on ? f.dlg.toFixed(2) : null, unit: on ? 'mm' : '', sub: on ? 'planning system ' + D.m.base.toFixed(2) + ' mm' : 'work it out, then show the fit', state: on ? (ok ? 'good' : 'bad') : '', stateLabel: ok ? 'Agrees' : 'Differs' },
+          { id: 'qa-dlg-t-open', label: 'Open field', value: D.data.open.toFixed(2), unit: 'nC', sub: 'the reading with no leaves' }, { id: 'qa-dlg-t-rt', label: 'Leaves closed', value: D.data.RT.toFixed(3), unit: 'nC', sub: 'both banks over the chamber' }, { id: 'qa-dlg-t-tr', label: 'Leaf transmission', value: (100 * D.data.RT / D.data.open).toFixed(2), unit: '%', sub: 'closed ÷ open' }]);
+        const res = [];
+        if (!D.data) res.push(h('p', { class: 'small dim', text: 'Take the readings first.' }));
+        else {
+          res.push(h('p', { class: 'prose', text: 'Work it out yourself first. From each reading take away the transmission through the leaves for the part of the travel when the chamber is covered, R_T × (1 − gap ÷ 120 mm). Fit a straight line to the corrected readings against gap. The dosimetric leaf gap is the intercept divided by the slope: the gap at which the line would reach zero, with its sign changed.' }));
+          if (D.show) {
+            res.push(h('div', { class: 'qa-verdict' }, ui.pass(ok, 'within ' + dTol + ' mm of the planning system', 'differs from the planning system by more than ' + dTol + ' mm')));
+            res.push(h('dl', { class: 'kv small', id: 'qa-dlg-out' }, [['Slope', f.slope.toFixed(4) + ' nC/mm'], ['Intercept', f.intercept.toFixed(4) + ' nC'], ['Dosimetric leaf gap', f.dlg.toFixed(2) + ' mm'], ['Value in the planning system', D.m.base.toFixed(2) + ' mm']].map(r => [h('dt', { text: r[0] }), h('dd', { text: r[1] })])));
+          }
+          res.push(P.acts(P.reveal('qa-dlg-reveal', () => D.reveal, v => { D.reveal = v; }, 'truth')));
+          if (D.reveal) res.push(h('div', { class: 'callout', id: 'qa-dlg-truth' }, h('p', { class: 'small', text: 'This MLC was built with a leaf gap of ' + D.m.dlg.toFixed(2) + ' mm and a transmission of ' + (100 * D.m.trans).toFixed(2) + '%. Each reading carries 0.12% noise, which moves the fitted gap by a few hundredths of a millimetre.' })));
+        }
+        P.panels([KIT.panel('Dosimetric leaf gap', res, { id: 'qa-dlg-result' }),
+          D.data ? KIT.panel('The readings', [ui.table([['Sweeping gap, mm'], ['Reading, nC'], ['Transmission part, nC'], ['Corrected, nC']], D.data.gaps.map((g, i) => [g, D.data.R[i].toFixed(3), D.show ? (D.data.RT * (1 - g / D.data.L)).toFixed(3) : '–', D.show ? f.corrected[i].toFixed(3) : '–']), 'qa-dlg-list', 'The readings for each gap')], { id: 'qa-dlg-readings' }) : null]);
+      };
+    } });
+
+  qa.test({ arg: 'speed', tab: 'mlc', kind: 'speed', name: 'Leaf speed', group: 'MLC', title: 'Leaf speed: a leaf that lags', lead: 'Largest loss of speed', leadSub: 'press Run the leaf speed test', short: 'Leaf speed',
+    more: 'Why speed matters',
+    limits: 'Speeds are drawn at random about one commissioned value with at most one slow leaf; acceleration, gravity and the dependence on gantry angle are left out.',
+    about: () => [ui.para('In dynamic delivery the controller holds the beam when a leaf falls behind its planned position by more than a set distance. A leaf with a tired motor or a sticking track still reaches its positions, so a static picket fence looks perfect, but in a fast sliding-window or VMAT field it lags, the beam holds off, and the delivery slows or the interlock trips. Timing each leaf over a long travel finds it before the patients do.')],
+    fresh: () => freshSpd(mlcState()),
+    build(P) {
+      const st = mlcState(), S = st.speed; st.kind = 'speed';
+      const run = st.runSpeed = () => { const r = qa.rng(S.seed), nominal = 2.5, slow = r() < 0.7 ? 2 + r.int(36) : -1, drop = r.range(0.4, 1.1), A = [], B = [];
+        for (let p = 0; p < 40; p++) { A.push(nominal + 0.03 * r.gauss() - (p === slow ? drop : 0)); B.push(nominal + 0.03 * r.gauss()); }
+        S.data = { A: A, B: B, nominal: nominal, slow: slow, drop: drop }; };
+      const worstOf = d => { let worst = 0, wi = ''; for (let p = 0; p < 40; p++) { if (d.nominal - d.A[p] > worst) { worst = d.nominal - d.A[p]; wi = (p + 1) + 'A'; } if (d.nominal - d.B[p] > worst) { worst = d.nominal - d.B[p]; wi = (p + 1) + 'B'; } } return { v: worst, leaf: wi }; };
+      P.group('The measurement', [P.acts(ui.btn('qa-spd-new', 'A new MLC', () => { S.seed = newSeed(); S.data = null; save({ spdSeed: S.seed }); P.draw(); }, null, 'small'))], { hint: 'Every leaf is driven 100 mm at its commissioned speed and timed from the machine’s position record. Speed = distance ÷ time.' });
+      const plot = P.show(P.chart('qa-spd-chart', 'Leaf speed for each leaf, both banks')); P.trace(plot);
+      const go = ui.btn('qa-spd-run', 'Run the leaf speed test', () => P.run('Leaf speed test', run, () => 'Leaf speed test finished: largest loss of speed ' + worstOf(S.data).v.toFixed(2) + ' cm/s.'), 'primary', 'small');
+      P.own(go);
+      return () => {
+        const d = S.data, tol = qa.tol('mlc-speed'), w = d ? worstOf(d) : null, ok = w && w.v <= tol;
+        go.setLabel(d ? 'Run again' : 'Run the leaf speed test');
+        plot.set({ x: { label: 'leaf pair', name: 'pair', min: 1, max: 40 }, y: { label: 'leaf speed, cm/s', unit: 'cm/s', min: 1, max: 3 }, legendAlways: true, empty: 'Run the test to see the speed of each leaf.',
+          series: !d ? [] : BANKS(d.A, d.B).concat([{ name: 'Lowest acceptable', color: '--ss3', pts: [[1, d.nominal - tol], [40, d.nominal - tol]], dash: [2, 3], width: 1.2 }]) });
+        P.state(d ? '80 leaves timed over 100 mm' : 'Not run yet', ok ? 'good' : 'bad', d ? (ok ? 'Within tolerance' : 'Over tolerance') : '');
+        P.tiles(!d ? [] : [{ id: 'qa-spd-t-loss', label: 'Largest loss of speed', value: w.v.toFixed(2), unit: 'cm/s', sub: 'tolerance ' + tol + ' cm/s', state: ok ? 'good' : 'bad', stateLabel: ok ? 'Within' : 'Over' }, { id: 'qa-spd-t-leaf', label: 'Leaf', value: w.leaf || '–', sub: 'the slowest of 80' }, { id: 'qa-spd-t-nom', label: 'Commissioned speed', value: d.nominal.toFixed(2), unit: 'cm/s', sub: 'every leaf, when accepted' }]);
+        P.panels([d ? KIT.panel('Against the tolerance', [h('div', { class: 'qa-verdict', id: 'qa-spd-verdict' }, ui.pass(ok, 'no leaf has lost more than ' + tol + ' cm/s', 'leaf ' + w.leaf + ' has lost more than ' + tol + ' cm/s'))], { id: 'qa-spd-result', span: 'all' }) : null]);
+      };
+    } });
+
+  // ---------- topic: gamma ----------
   // The reference plan: three overlapping MLC-shaped segments on 20 leaf pairs of 5 mm, blurred at the edges.
   qa.gammaField = function (o) {
     o = o || {};
@@ -871,83 +1031,94 @@
     if (dim === '1d') { const r = qa.gammaProfile({}), e = qa.gammaProfile(GERR[err][1]); return Object.assign(qa.gamma1d(r.x, r.d, e.d, o), { x: r.x, ref: r.d, ev: e.d }); }
     const r = qa.gammaField({}), e = qa.gammaField(GERR[err][1]); return Object.assign(qa.gamma2d(r, e, o), { ref: r, ev: e });
   };
-  function gammaTab(box) {
-    const sv = store(), st = qa.gam = Object.assign({ dim: '2d', err: 'shift', dd: 3, dta: 3, thr: 10, local: false, table: null }, sv.gamma || {});
-    st.table = null;
-    const ctl = h('div', { class: 'qa-tools' }), body = h('div', { class: 'stack' });
-    { const gp = W3.predictNow({ id: 'qa-predict-gamma', prompt: 'Before you start: a uniform 3 per cent output error is judged with 3 % / 3 mm criteria (global, 10 % threshold). What pass rate will gamma report?', unit: '%', tolerance: 5, format: v => fmt.fix(v, 1) }, () => 100 * qa.gammaRun(st.dim, 'output', { dd: 3, dta: 3, thr: 10, local: false }).pass);
-      if (gp && gp.el) box.appendChild(h('div', { class: 'stack', id: 'qa-predict' }, gp.el)); }
-    box.appendChild(BL.card('Distributions and criteria', [ctl])); box.appendChild(body);
-    function gammaMission(R) {
-      if (st.err === 'none' || !(100 * R.pass < 95)) return;
-      let clean; try { clean = qa.gammaRun(st.dim, 'none', opts()).pass; } catch (e) { return; }
-      if (!(100 * clean >= 95)) return;
-      let all = true; try { for (const e of ['shift', 'output', 'leaf']) if (!(100 * qa.gammaRun(st.dim, e, opts()).pass < 95)) all = false; } catch (e) { all = false; }
-      W3.step('qa-gamma', 2);
-      W3.done('qa-gamma', { stars: all ? 3 : st.dd >= 2 ? 2 : 1, value: 100 * R.pass, unit: '% pass', note: 'The ' + GERR[st.err][0].toLowerCase() + ' fails at ' + st.dd + '% / ' + st.dta + ' mm while the clean field passes at ' + (100 * clean).toFixed(1) + '%' });
-    }
-    let charts = [];
-    const drop = () => { for (const c of charts) c.destroy(); charts = []; };
-    const keep = () => save({ gamma: { dim: st.dim, err: st.err, dd: st.dd, dta: st.dta, thr: st.thr, local: st.local } });
-    const opts = () => ({ dd: st.dd, dta: st.dta, thr: st.thr, local: st.local });
-    function controls() {
-      BL.clear(ctl);
-      const set = (k, v) => { st[k] = v; st.table = null; keep(); controls(); render(); const R = st.last; if (R && isFinite(R.pass)) say('Gamma ' + st.dd + ' per cent, ' + st.dta + ' mm: pass rate ' + (100 * R.pass).toFixed(1) + ' per cent'); };
-      ctl.appendChild(BL.field('Compare', BL.seg('qa-g-dim', [['1d', 'A profile'], ['2d', 'A field']], st.dim, v => set('dim', v))));
-      ctl.appendChild(BL.field('Error in the delivered dose', BL.seg('qa-g-err', Object.keys(GERR).map(k => [k, GERR[k][0]]), st.err, v => set('err', v))));
-      ctl.appendChild(ui.num('qa-g-dd', 'Dose criterion', st.dd, { step: 0.5, min: 0.5, max: 10, unit: '%', set: v => set('dd', v) }));
-      ctl.appendChild(ui.num('qa-g-dta', 'Distance criterion', st.dta, { step: 0.5, min: 0.5, max: 10, unit: 'mm', set: v => set('dta', v) }));
-      ctl.appendChild(ui.num('qa-g-thr', 'Low-dose threshold', st.thr, { step: 5, min: 0, max: 80, unit: '%', set: v => set('thr', v) }));
-      ctl.appendChild(BL.field('Dose difference as a share of', BL.seg('qa-g-norm', [['global', 'the maximum (global)'], ['local', 'the local dose']], st.local ? 'local' : 'global', v => set('local', v === 'local'))));
-    }
-    const gcol = v => { if (!(v === v)) return [20, 26, 38]; const t = Math.min(1, v), a = Math.min(1, Math.max(0, v - 1)); return v <= 1 ? [Math.round(30 + 60 * t), Math.round(80 + 110 * t), Math.round(170 + 60 * t)] : [Math.round(235 + 20 * a), Math.round(150 - 100 * a), Math.round(60 - 20 * a)]; };
-    function render() {
-      drop(); BL.clear(body);
-      const R = st.last = qa.gammaRun(st.dim, st.err, opts()), tolG = qa.tol('gamma-pass'), actG = qa.tol('gamma-action');
-      if (st.err === 'output') W3.step('qa-gamma', 0);
-      if (st.err !== 'none' && (st.dd < 3 || st.dta < 3 || st.local)) W3.step('qa-gamma', 1);       // the trainee tightened a criterion from the start values (3 % / 3 mm, global)
-      gammaMission(R);
-      const read = h('div', { class: 'readouts', id: 'qa-g-out' }, BL.readout('Pass rate (γ ≤ 1)', isFinite(R.pass) ? (100 * R.pass).toFixed(1) : '–', '%'), BL.readout('Points compared', String(R.n)), BL.readout('Mean γ', isFinite(R.mean) ? R.mean.toFixed(2) : '–'), BL.readout('Largest γ', R.max >= 2 ? '≥ 2' : R.max.toFixed(2)));
-      const verdict = h('div', { class: 'qa-verdict', id: 'qa-g-verdict' }, 100 * R.pass >= tolG ? ui.chip('good', 'passes at ' + tolG + '%') : 100 * R.pass >= actG ? ui.chip('warn', 'between ' + actG + '% and ' + tolG + '%: investigate') : ui.chip('bad', 'below ' + actG + '%'),
-        h('span', { class: 'small muted', text: st.err === 'none' ? 'No error was put in.' : 'The delivered dose really does contain this error: ' + GERR[st.err][0].toLowerCase() + '.' }));
-      if (st.dim === '2d') {
-        const c1 = h('canvas', { class: 'qa-img', id: 'qa-g-ref', role: 'img', 'aria-label': 'Reference dose', width: 360, height: 300 }), c2 = h('canvas', { class: 'qa-img', id: 'qa-g-ev', role: 'img', 'aria-label': 'Evaluated dose', width: 360, height: 300 }), c3 = h('canvas', { class: 'qa-img', id: 'qa-g-map', role: 'img', 'aria-label': 'Gamma map', width: 360, height: 300 });
-        const fig = (c, cap) => h('figure', { class: 'screen qa-fig' }, c, h('figcaption', { text: cap }));
-        body.appendChild(h('div', { class: 'qa-three' }, fig(c1, 'Reference (planned) dose, 120 mm × 100 mm'), fig(c2, 'Evaluated (measured) dose'), fig(c3, 'Gamma: blue passes, orange to red fails, dark is below the threshold')));
-        qa.draw(c1, R.ref, { lo: 0, hi: 105, scale: 3 }); qa.draw(c2, R.ev, { lo: 0, hi: 105, scale: 3 }); qa.draw(c3, { w: R.w, h: R.h, px: R.px, data: R.gamma }, { map: gcol, scale: 3 });
+  const gcol = qa.gammaColour = v => { if (!(v === v)) return [20, 26, 38]; const t = Math.min(1, v), a = Math.min(1, Math.max(0, v - 1)); return v <= 1 ? [Math.round(30 + 60 * t), Math.round(80 + 110 * t), Math.round(170 + 60 * t)] : [Math.round(235 + 20 * a), Math.round(150 - 100 * a), Math.round(60 - 20 * a)]; };
+  // the gamma colours as a colour bar: ten even steps, so the change from passing to failing stands at 1
+  qa.gammaBar = { min: 0, max: 2, ticks: [0, 1, 2], label: 'Gamma', map: { map: 'even', css: t => 'rgb(' + gcol(2 * t).join(',') + ')' } };
+  KINDS.gamma = { id: 'qa-gamma-kind', key: 'gammaKind' };
+  function gamState() { return qa.gam || (qa.gam = Object.assign({ dim: '2d', err: 'shift', dd: 3, dta: 3, thr: 10, local: false, table: null }, store().gamma || {}, { table: null })); }
+  const freshGam = dim => () => { qa.gam = null; const g = gamState(); g.dim = dim; };
+  // the comparison in one sentence: the error on show (or the shift) at 3% / 3 mm and at 2% / 2 mm
+  const compared = st => { const e = ['shift', 'output', 'leaf'], k = Math.max(0, e.indexOf(st.err)), p = i => (100 * st.table[i][k]).toFixed(1) + '%'; return GERR[e[k]][0] + ': ' + p(0) + ' of the points pass at 3% / 3 mm, ' + p(2) + ' at 2% / 2 mm'; };
+  const gammaTest = dim => ({
+    more: 'What gamma is, and what it is not',
+    limits: 'Both distributions are computed, not measured: no detector noise, no detector spacing, and both are on the same 1 mm grid (0.5 mm for the profile). The search is exact for straight-line (1D) or flat-triangle (2D) interpolation between samples and stops at γ = 2. The field is an invented three-segment pattern, not a clinical plan.',
+    about: () => [ui.para('A dose difference alone fails everywhere in a steep gradient, where a tiny misalignment changes the dose a lot. A distance to agreement alone fails in flat regions. Gamma (Low, Harms, Mutic and Purdy, Medical Physics 25, 656, 1998) combines them: for each reference point, look over the evaluated distribution for the point that is closest when distance is counted in units of the distance criterion and dose difference in units of the dose criterion. γ = min √[(distance ÷ DTA)² + (dose difference ÷ ΔD)²], and the point passes if γ ≤ 1.'),
+      ui.para('Two checks worth doing by hand. A pure shift s of a sharp edge gives γ = s ÷ DTA at the edge. A shift s of a ramp of gradient g gives γ = s ÷ √(DTA² + (ΔD ÷ g)²), always smaller. Both are tested for this implementation. Global normalisation measures the dose difference against one dose, usually the maximum, so 3% global is a very large error at a point receiving 20%; local normalisation measures it against the dose at that point and is far stricter in low doses.'),
+      ui.para('The pass rate is one number for the whole field. It says nothing about where the failing points are or what they would do to the patient, and with loose criteria a systematic error can leave it untouched: try the 3% output error at 3% / 3 mm. Look at the map, tighten the criteria, and ask what error the test could not have seen.')],
+    fresh: freshGam(dim),
+    build(P) {
+      const st = gamState(), wb = P.wb; st.dim = dim;
+      const opts = () => ({ dd: st.dd, dta: st.dta, thr: st.thr, local: st.local });
+      { const gp = W3.predictNow({ id: 'qa-predict-gamma', prompt: 'Before you start: a uniform 3 per cent output error is judged with 3 % / 3 mm criteria (global, 10 % threshold). What pass rate will gamma report?', unit: '%', tolerance: 5, format: v => fmt.fix(v, 1) }, () => 100 * qa.gammaRun(st.dim, 'output', { dd: 3, dta: 3, thr: 10, local: false }).pass);
+        if (gp && gp.el) wb.predictSlot(h('div', { id: 'qa-predict' }, gp.el)); }
+      const gammaMission = R => {
+        if (st.err === 'none' || !(100 * R.pass < 95)) return;
+        let clean; try { clean = qa.gammaRun(st.dim, 'none', opts()).pass; } catch (e) { return; }
+        if (!(100 * clean >= 95)) return;
+        let all = true; try { for (const e of ['shift', 'output', 'leaf']) if (!(100 * qa.gammaRun(st.dim, e, opts()).pass < 95)) all = false; } catch (e) { all = false; }
+        W3.step('qa-gamma', 2);
+        W3.done('qa-gamma', { stars: all ? 3 : st.dd >= 2 ? 2 : 1, value: 100 * R.pass, unit: '% pass', note: 'The ' + GERR[st.err][0].toLowerCase() + ' fails at ' + st.dd + '% / ' + st.dta + ' mm while the clean field passes at ' + (100 * clean).toFixed(1) + '%' });
+      };
+      const put = k => v => { st[k] = v; st.table = null; save({ gamma: { dim: st.dim, err: st.err, dd: st.dd, dta: st.dta, thr: st.thr, local: st.local } }); P.draw(); const R = st.last; if (R && isFinite(R.pass)) say('Gamma ' + st.dd + ' per cent, ' + st.dta + ' mm: pass rate ' + (100 * R.pass).toFixed(1) + ' per cent'); return false; };
+      P.group('Delivered dose', [P.seg({ id: 'qa-g-err', label: 'Error in the delivered dose', items: Object.keys(GERR).map(k => [k, GERR[k][0]]), get: () => st.err, set: put('err') })]);
+      P.group('Criteria', [P.num({ id: 'qa-g-dd', label: 'Dose criterion', step: 0.5, min: 0.5, max: 10, unit: '%', get: () => st.dd, set: put('dd') }), P.num({ id: 'qa-g-dta', label: 'Distance criterion', step: 0.5, min: 0.5, max: 10, unit: 'mm', get: () => st.dta, set: put('dta') }),
+        P.num({ id: 'qa-g-thr', label: 'Low-dose threshold', step: 5, min: 0, max: 80, unit: '%', get: () => st.thr, set: put('thr') }),
+        P.seg({ id: 'qa-g-norm', label: 'Dose difference as a share of', items: [['global', 'the maximum (global)'], ['local', 'the local dose']], get: () => (st.local ? 'local' : 'global'), set: v => put('local')(v === 'local') })]);
+      let paint;
+      if (dim === '2d') {
+        const map = P.image({ id: 'qa-g-map', label: 'Gamma map', describe: () => 'Gamma map: ' + (100 * st.last.pass).toFixed(1) + ' per cent of the points pass.' }), ev = P.image({ id: 'qa-g-ev', label: 'Evaluated dose', describe: () => 'Evaluated (measured) dose, 120 mm by 100 mm.' }), ref = P.image({ id: 'qa-g-ref', label: 'Reference dose', describe: () => 'Reference (planned) dose, 120 mm by 100 mm.' });
+        P.panes([['map', 'Gamma', map], ['ev', 'Evaluated', ev, null, 'Eval.'], ['ref', 'Reference', ref, null, 'Ref.']], { layout: 'two' });
+        const dose = { min: 0, max: 105, ticks: [0, 50, 100], label: '%' };
+        paint = R => { map.set({ img: { w: R.w, h: R.h, px: R.px, data: R.gamma }, map: gcol, bar: qa.gammaBar }); ev.set({ img: R.ev, lo: 0, hi: 105, bar: dose }); ref.set({ img: R.ref, lo: 0, hi: 105, bar: dose }); };
       } else {
-        const b1 = h('div', { id: 'qa-g-chart' }), b2 = h('div', { id: 'qa-g-gchart' });
-        body.appendChild(h('div', { class: 'split even' }, BL.card('Dose', [b1]), BL.card('Gamma along the profile', [b2])));
-        const ch1 = new BL.Chart(b1, { aspect: 0.5, maxH: 280 }), ch2 = new BL.Chart(b2, { aspect: 0.5, maxH: 280 }); charts.push(ch1, ch2);
-        ch1.set({ x: { label: 'position, mm', name: 'position', unit: 'mm' }, y: { label: 'dose, % of reference maximum', unit: '%', min: 0 }, series: [{ name: 'Reference', color: '--s1', pts: R.x.map((x, i) => [x, R.ref[i]]) }, { name: 'Evaluated', color: '--s2', pts: R.x.map((x, i) => [x, R.ev[i]]), dash: [5, 3] }], legendAlways: true, label: 'Reference and evaluated dose profiles' });
-        ch2.set({ x: { label: 'position, mm', name: 'position', unit: 'mm', min: R.x[0], max: R.x[R.x.length - 1] }, y: { label: 'gamma', min: 0, max: 2.1 }, series: [{ name: 'Gamma', color: '--s1', pts: R.x.map((x, i) => [x, R.gamma[i]]) }, { name: 'Pass limit', color: '--s4', pts: [[R.x[0], 1], [R.x[R.x.length - 1], 1]], dash: [2, 3], width: 1.2 }], legendAlways: true, label: 'Gamma along the profile', empty: 'No points above the threshold.' });
+        const c1 = P.chart('qa-g-chart', 'Reference and evaluated dose profiles'), c2 = P.chart('qa-g-gchart', 'Gamma along the profile');
+        P.panes([['gamma', 'Gamma', c2], ['dose', 'Dose', c1]]); P.trace(c1);
+        paint = R => {
+          const x = { label: 'position, mm', name: 'position', unit: 'mm', min: R.x[0], max: R.x[R.x.length - 1] };
+          c1.set({ x: x, y: { label: 'dose, % of reference maximum', unit: '%', min: 0 }, series: [{ name: 'Reference', color: '--ss1', pts: R.x.map((q, i) => [q, R.ref[i]]) }, { name: 'Evaluated', color: '--ss4', pts: R.x.map((q, i) => [q, R.ev[i]]), dash: [5, 3] }], legendAlways: true });
+          c2.set({ x: x, y: { label: 'gamma', min: 0, max: 2.1 }, series: [{ name: 'Gamma', color: '--ss1', pts: R.x.map((q, i) => [q, R.gamma[i]]) }, { name: 'Pass limit', color: '--ss3', pts: [[R.x[0], 1], [R.x[R.x.length - 1], 1]], dash: [2, 3], width: 1.2 }], legendAlways: true, empty: 'No points above the threshold.' });
+        };
       }
-      body.appendChild(BL.card('Result with ' + st.dd + '% / ' + st.dta + ' mm, ' + (st.local ? 'local' : 'global') + ', threshold ' + st.thr + '%', [read, verdict]));
-      const tb = [h('p', { class: 'small muted', text: 'The same three errors, judged with five sets of criteria at a 10% threshold. Every one of them is a real error that a physicist would want to know about.' }),
-        ui.btn('qa-g-table', st.table ? 'Recalculate the comparison' : 'Compare the criteria', () => { st.table = GCRIT.map(c => ['shift', 'output', 'leaf'].map(e => qa.gammaRun(st.dim, e, { dd: c[0], dta: c[1], local: c[2], thr: 10 }).pass)); render(); say('Criteria compared: five sets of criteria applied to three errors'); })];
-      if (st.table) tb.push(ui.table(['Criteria', ['3 mm shift'], ['3% output'], ['One leaf out 2 mm']], GCRIT.map((c, i) => [c[0] + '% / ' + c[1] + ' mm ' + (c[2] ? 'local' : 'global')].concat(st.table[i].map(p => (100 * p).toFixed(1) + '%'))), 'qa-g-compare'));
-      body.appendChild(BL.card('How loose criteria hide a real error', tb));
-      body.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'What gamma is, and what it is not' }),
-        h('p', { class: 'prose', text: 'A dose difference alone fails everywhere in a steep gradient, where a tiny misalignment changes the dose a lot. A distance to agreement alone fails in flat regions. Gamma (Low, Harms, Mutic and Purdy, Medical Physics 25, 656, 1998) combines them: for each reference point, look over the evaluated distribution for the point that is closest when distance is counted in units of the distance criterion and dose difference in units of the dose criterion. γ = min √[(distance ÷ DTA)² + (dose difference ÷ ΔD)²], and the point passes if γ ≤ 1.' }),
-        h('p', { class: 'prose', text: 'Two checks worth doing by hand. A pure shift s of a sharp edge gives γ = s ÷ DTA at the edge. A shift s of a ramp of gradient g gives γ = s ÷ √(DTA² + (ΔD ÷ g)²), always smaller. Both are tested for this implementation. Global normalisation measures the dose difference against one dose, usually the maximum, so 3% global is a very large error at a point receiving 20%; local normalisation measures it against the dose at that point and is far stricter in low doses.' }),
-        h('p', { class: 'prose', text: 'The pass rate is one number for the whole field. It says nothing about where the failing points are or what they would do to the patient, and with loose criteria a systematic error can leave it untouched: try the 3% output error at 3% / 3 mm. Look at the map, tighten the criteria, and ask what error the test could not have seen.' }),
-        ui.limits('Both distributions are computed, not measured: no detector noise, no detector spacing, and both are on the same 1 mm grid (0.5 mm for the profile). The search is exact for straight-line (1D) or flat-triangle (2D) interpolation between samples and stops at γ = 2. The field is an invented three-segment pattern, not a clinical plan.')));
-    }
-    controls(); render();
-    return () => drop();
-  }
-  qa.tabs.gamma = gammaTab;
+      const cmp = ui.btn('qa-g-table', 'Compare the criteria', () => P.run('Comparison', () => { st.table = GCRIT.map(c => ['shift', 'output', 'leaf'].map(e => qa.gammaRun(st.dim, e, { dd: c[0], dta: c[1], local: c[2], thr: 10 }).pass)); }, () => 'Criteria compared. ' + compared(st) + '. The table below has all five sets of criteria.'), 'primary', 'small');
+      // the way from the sentence under the picture to the whole table, which stands below the first view
+      const seeAll = ui.btn('qa-g-see', 'See the whole table', () => { const n = BL.$('qa-g-loose'); if (!n) return; n.setAttribute('tabindex', '-1'); try { n.scrollIntoView({ block: 'center', behavior: KIT.reduced && KIT.reduced() ? 'auto' : 'smooth' }); n.focus({ preventScroll: true }); } catch (e) { /* a convenience */ } }, 'quiet', 'small');
+      P.own(cmp);
+      return () => {
+        const R = st.last = qa.gammaRun(st.dim, st.err, opts()), tolG = qa.tol('gamma-pass'), actG = qa.tol('gamma-action'), p = 100 * R.pass;
+        if (st.err === 'output') W3.step('qa-gamma', 0);
+        if (st.err !== 'none' && (st.dd < 3 || st.dta < 3 || st.local)) W3.step('qa-gamma', 1);       // the trainee tightened a criterion from the start values (3 % / 3 mm, global)
+        gammaMission(R); paint(R);
+        cmp.setLabel(st.table ? 'Recalculate the comparison' : 'Compare the criteria');
+        const kind = p >= tolG ? 'good' : p >= actG ? 'warn' : 'bad', truth = st.err === 'none' ? 'No error was put in.' : 'The delivered dose really does contain this error: ' + GERR[st.err][0].toLowerCase() + '.';
+        P.state(st.table ? compared(st) : st.dd + '% / ' + st.dta + ' mm, ' + (st.local ? 'local' : 'global') + ', threshold ' + st.thr + '%', kind, kind === 'good' ? 'Passes at ' + tolG + '%' : kind === 'warn' ? 'Investigate' : 'Below ' + actG + '%');
+        P.tiles([{ id: 'qa-g-out', label: 'Pass rate (gamma ≤ 1)', value: isFinite(R.pass) ? p.toFixed(1) : null, unit: '%', sub: 'pass level ' + tolG + '%', state: kind, stateLabel: kind === 'good' ? 'Passes' : kind === 'warn' ? 'Investigate' : 'Fails' }, { id: 'qa-g-t-n', label: 'Points compared', value: String(R.n), sub: 'above the ' + st.thr + '% threshold' }, { id: 'qa-g-t-mean', label: 'Mean gamma', value: isFinite(R.mean) ? R.mean.toFixed(2) : null, sub: 'over those points' }, { id: 'qa-g-t-max', label: 'Largest gamma', value: R.max >= 2 ? '≥ 2' : R.max.toFixed(2), sub: 'the search stops at 2' }]);
+        wb.words(st.table ? h('span', null, truth + ' ', seeAll) : truth);
+        P.panels([KIT.panel('Against the pass level', [h('div', { class: 'qa-verdict', id: 'qa-g-verdict' }, kind === 'good' ? ui.chip('good', 'passes at ' + tolG + '%') : kind === 'warn' ? ui.chip('warn', 'between ' + actG + '% and ' + tolG + '%: investigate') : ui.chip('bad', 'below ' + actG + '%')),
+            dim === '2d' ? ui.note('Gamma map: blue passes, orange to red fails, dark is below the threshold.') : null], { id: 'qa-g-result' }),
+          KIT.panel('How loose criteria hide a real error', [h('p', { class: 'small muted', text: 'The same three errors, judged with five sets of criteria at a 10% threshold. Every one of them is a real error that a physicist would want to know about.' }),
+            st.table ? ui.table(['Criteria', ['3 mm shift'], ['3% output'], ['One leaf out 2 mm']], GCRIT.map((c, i) => [c[0] + '% / ' + c[1] + ' mm ' + (c[2] ? 'local' : 'global')].concat(st.table[i].map(q => (100 * q).toFixed(1) + '%'))), 'qa-g-compare', 'Pass rates of five sets of criteria') : ui.note('Press Compare the criteria to fill the table.')], { id: 'qa-g-loose' })]);
+      };
+    } });
+  qa.test(Object.assign(gammaTest('2d'), { arg: 'gamma', tab: 'gamma', kind: '2d', name: 'A field', group: 'Gamma', title: 'Gamma analysis playground', short: 'Gamma, a field', stage: 'Gamma' }));
+  qa.test(Object.assign(gammaTest('1d'), { arg: 'gammaline', tab: 'gamma', kind: '1d', name: 'A profile', group: 'Gamma', title: 'Gamma along a profile', short: 'Gamma, a profile', stage: 'Gamma' }));
 
-  // ---------- tab: tolerances ----------
-  function tolTab(box) {
-    const list = Object.keys(qa.TOL).map(k => qa.TOL[k]).sort((a, b) => (a.group || '').localeCompare(b.group || '') || a.test.localeCompare(b.test));
-    box.appendChild(h('div', { class: 'callout' }, h('p', { class: 'prose', text: 'Every pass or fail on these pages comes from this table. A value marked with a report was read from that report; the text beside it says where. A value marked as a teaching value was chosen for this program so that the exercise works, and is not a recommendation. A clinic sets its own tolerances from the current reports, its equipment and its techniques.' })));
-    box.appendChild(BL.card('Tolerances used by the simulators', [ui.table(['Area', 'Test', ['Value used here'], 'Source', 'Note'], list.map(t => [t.group || '', t.test, t.text || (t.v + ' ' + (t.unit || '')), qa.SOURCES[t.src] || t.src, t.note || '']), 'qa-tol-table')]));
-    const refs = Object.keys(qa.CITES || {}).map(k => h('li', { text: qa.CITES[k] }));
-    if (refs.length) box.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'The reports' }), h('ul', { class: 'prose small' }, refs)));
-    return () => {};
-  }
-  qa.tabs.tol = tolTab;
+  // ---------- topic: tolerances ----------
+  // Nothing is measured here, so there is no picture: the table is the page, on the stage's own surface.
+  qa.test({ arg: 'tolerances', tab: 'tol', kind: '', name: 'Tolerances', group: 'Tolerances', title: 'The tolerances used here, and their sources', short: 'Tolerances', surface: true,
+    more: 'The reports', limits: 'A value marked as a teaching value was chosen for this program so that the exercise works, and is not a recommendation. A clinic sets its own tolerances from the current reports, its equipment and its techniques.',
+    about: () => { const refs = Object.keys(qa.CITES || {}).map(k => h('li', { text: qa.CITES[k] })); return refs.length ? h('ul', { class: 'prose small' }, refs) : null; },
+    build(P) {
+      const list = Object.keys(qa.TOL).map(k => qa.TOL[k]).sort((a, b) => (a.group || '').localeCompare(b.group || '') || a.test.localeCompare(b.test));
+      const areas = ['All'].concat(Array.from(new Set(list.map(t => t.group || '')))), st = { area: 'All' };
+      const hold = P.sheet(h('div', { id: 'qa-tol-hold' }));
+      P.group('Area', [P.select({ id: 'qa-tol-area', label: 'Show the tolerances of', items: areas.map(a => [a, a === 'All' ? 'every area' : a]), get: () => st.area, set: v => { st.area = v; } })]);
+      return () => {
+        const rows = list.filter(t => st.area === 'All' || (t.group || '') === st.area);
+        BL.clear(hold); hold.appendChild(ui.table(['Area', 'Test', ['Value used here'], 'Source', 'Note'], rows.map(t => [t.group || '', t.test, t.text || (t.v + ' ' + (t.unit || '')), qa.SOURCES[t.src] || t.src, t.note || '']), 'qa-tol-table', 'Tolerances used by the simulators'));
+        P.state(rows.length + ' tolerances');
+        P.wb.words('Every pass or fail on these pages comes from this table. A value marked with a report was read from that report; the text beside it says where.');
+      };
+    } });
 
   // ---------- the page ----------
   const TABS = [['iso', 'Isocentre'], ['mlc', 'MLC'], ['beam', 'Beam'], ['mech', 'Mechanical'], ['img', 'Imaging'], ['gamma', 'Gamma'], ['day', 'QA day'], ['own', 'My data'], ['tol', 'Tolerances']];
@@ -973,37 +1144,57 @@
   // the last visit left: a fault or a criterion set before Start is not the trainee's work. The view is entered again right after this event.
   if (BL.missions && BL.missions.on) BL.missions.on(ev => {
     if (!ev || ev.type !== 'start' || MISSIONS.every(m => m.id !== ev.id)) return;
-    try { const sv = store(); for (const k of ['isoKind', 'wlSeed', 'wlCfg', 'starSeed', 'gamma', 'tab']) delete sv[k]; BL.store.set('qa', sv); } catch (e) { /* no storage: the page opens at its defaults anyway */ }
+    try { const sv = store(); for (const k of ['isoKind', 'wlSeed', 'wlCfg', 'starSeed', 'gamma', 'gammaKind', 'tab']) delete sv[k]; BL.store.set('qa', sv); } catch (e) { /* no storage: the page opens at its defaults anyway */ }
+    qa.iso = null; qa.gam = null;
   });
-  Object.assign(qa.presets, { wl: ['iso', 'wl'], star: ['iso', 'star'], picket: ['mlc', 'picket'], dlg: ['mlc', 'dlg'], gamma: ['gamma', ''] });
-  let cleanup = null;
+  // The set-ups in the order of the topics (part 2 adds its tests, then calls this again). qa.presets: set-up -> [topic, test].
+  qa.presets = {};
+  qa.register = function () {
+    const at = t => TABS.findIndex(x => x[0] === t.tab), list = TESTS.slice().sort((a, b) => at(a) - at(b));
+    for (const t of list) qa.presets[t.arg] = [t.tab, t.kind];
+    BL.PRESETS.qa = (BL.PRESETS.qa || []).filter(p => !qa.presets[p.id]);
+    BL.addPresets('qa', list.map(t => ({ id: t.arg, title: t.title, group: t.group, short: t.short })).concat(TESTS.some(t => t.tab === 'own') ? [{ id: 'own', title: 'Your own data: images, tables and dose planes', group: 'My data', hidden: true }] : []));
+  };
   BL.addSection('beamlab', 'qa', 'Machine QA', 60);
-  BL.addPresets('qa', [{ id: 'wl', title: 'Winston-Lutz: find the ball and the isocentre' }, { id: 'star', title: 'Star shot: the smallest circle' }, { id: 'picket', title: 'Picket fence: leaf by leaf' },
-    { id: 'dlg', title: 'Sweeping gap: the dosimetric leaf gap' }, { id: 'gamma', title: 'Gamma analysis playground' }]);
+  qa.register();
+  // which test an address opens: a set-up; a topic by its tab name (the test last open there); nothing: the test last open
+  const testFor = arg => {
+    const sv = store(), inTab = tab => { const L = TESTS.filter(t => t.tab === tab), K = KINDS[tab]; return L.find(t => K && t.kind === sv[K.key]) || L[0] || null; };
+    if (arg === 'own') return inTab('own');
+    return TESTS.find(t => t.arg === arg) || (TABS.some(t => t[0] === arg) ? inTab(arg) : null);
+  };
+  let here = null;
+  function show(root, t) {
+    if (here) { here.destroy(); here = null; }
+    BL.clear(root);
+    const K = KINDS[t.tab]; save(K ? { tab: t.tab, [K.key]: t.kind } : { tab: t.tab });
+    const P = here = bench(root, t);
+    P.root = root;
+    P.wb.setup(t.arg, () => { if (t.fresh) t.fresh(); });
+    const body = P.wb.root.querySelector('.wb-body');
+    if (body && !body.id) body.id = 'qa-tab-panel';
+    P.wb.topics(KIT.tabs({ id: 'qa-tab', items: TABS.filter(x => TESTS.some(y => y.tab === x[0])), value: t.tab, label: 'Machine QA tests', panel: body || undefined, onChange: v => qa.go((testFor(v) || t).arg, 'qa-tab-' + v) }));
+    const hint = P.wb.hint(t.hint ? 'Try this: ' + t.hint : null); if (hint) hint.id = 'qa-try';
+    P.paint = t.build(P);
+    P.draw();
+    return P;
+  }
+  // another test, in place: its own bench and its own address; no new page in the history, and what was measured stays
+  qa.go = function (arg, focusId) {
+    const t = TESTS.find(x => x.arg === arg), root = here && here.root; if (!t || !root) return;
+    const a = document.activeElement, mine = !!(a && a !== document.body && root.contains(a));
+    try { if (KIT.pageChanged) KIT.pageChanged(); } catch (e) { /* a convenience */ }
+    show(root, t);
+    try { BL.link('qa-' + t.arg, t.title); } catch (e) { /* the address is a convenience */ }
+    if (mine && focusId) { const n = BL.$(focusId); if (n) { try { n.focus({ preventScroll: true }); } catch (e) { /* not essential */ } } }
+  };
   BL.views.qa = {
     enter(root, arg) {
-      const wb = BL.ui.workbench({ id: 'qa-wb', eyebrow: 'Beam lab', title: 'Machine QA', purpose: 'Each test runs on a simulated linac with faults you cannot see. Take the measurement, analyse it, compare with tolerance, and say what you would do.', presets: { view: 'qa', current: arg } });
-      const wrap = h('div', { class: 'wrap wb stack', id: 'qa' }, wb.head, wb.dock);
-      root.appendChild(wrap);
-      const pre = qa.presets[arg] || (TABS.some(t => t[0] === arg) ? [arg, ''] : null);
-      let tab = pre ? pre[0] : (store().tab || 'iso'), sub = pre ? pre[1] : '';
-      if (!qa.tabs[tab]) tab = 'iso';
-      const tabs = BL.ui.tabs({ id: 'qa-tab', items: TABS.filter(t => qa.tabs[t[0]]), value: tab, label: 'Machine QA tests', onChange: t => show(t, '') }), body = h('div', { class: 'stack', id: 'qa-body' });
-      // the tabs, with the section's missions button at their right end (so no idle mission bar), then one quiet line, then the page
-      const tabRow = h('div', { class: 'tabrow-qa', id: 'qa-tabrow' }, h('div', { class: 'grow' }, tabs), wb.dock && wb.dock.button ? wb.dock.button : null);
-      BL.addStyle('qa-calm', '.tabrow-qa{display:flex;align-items:center;gap:10px}.tabrow-qa>.grow{flex:1 1 auto;min-width:0}#qa-body .card,#qa-body .panel{background:transparent;border-width:1px 0 0;border-radius:0;box-shadow:none}#qa-body .card.pad{padding-left:0;padding-right:0}#qa-body .panel>header,#qa-body .panel>.body{padding-left:0;padding-right:0}#qa-body .qa-tools .field{max-width:none}#qa-body .seg:not(.block){background:transparent;border-color:transparent;padding:0}#qa-body .qa-faults{border-width:1px 0 0;border-radius:0;padding-left:0;padding-right:0}');
-      wrap.appendChild(tabRow); wrap.appendChild(body);
-      W3.hint({ stageEl: tabRow }, 'qa-try', 'guess the isocentre radius, then press Acquire the standard set of 10 on the Winston-Lutz page.');
-      function show(t, s) {
-        if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
-        tab = t; save({ tab: t });
-        if (tabs.set) tabs.set(t);
-        BL.clear(body);
-        cleanup = qa.tabs[t](body, s || '') || null;
-      }
-      show(tab, sub);
+      const t = testFor(arg) || (arg ? null : testFor(store().tab)) || TESTS[0];
+      show(root, t);
+      if (arg && !testFor(arg)) BL.unknownArg('qa', arg);
     },
-    leave() { if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; } },
+    leave() { if (here) { here.destroy(); here = null; } },
   };
 
   // Tolerances for the tabs in this file. Sources are filled in below; see the Tolerances tab.

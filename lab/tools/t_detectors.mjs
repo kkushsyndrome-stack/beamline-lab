@@ -114,6 +114,17 @@ for (const tab of Object.keys(ids)) for (const ex of ids[tab]) {
 check('every experiment page builds without an error (' + walk + ' pages)', errs.length === 0 && walk === 28, errs.join(' | '));
 const presets = ['saturation', 'jaffe', 'polarity', 'diode', 'tld', 'osl', 'film', 'mosfet', 'calorimeter', 'choose'];
 { const bad = []; for (const p of presets) guard('preset ' + p, () => { app.visit('detectors-' + p); if (!app.text('#view') && !app.text('.wrap')) bad.push(p); }); check('all ten presets open', bad.length === 0 && errs.length === 0, bad.join(',') + errs.join('|')); }
+// every experiment is a set-up of its own: in the switcher, reached by its address, with a picture; its button and its tab write the address
+{ const link = BL.link; let wrote = ''; BL.link = (r, name) => { if (link(r, name) !== false) wrote = r; }; const hash = () => wrote, X = BL.detectorsLab.experiments, set = BL.PRESETS.detectors || [], bad = [];
+  check('each of the ' + X.length + ' experiments is a set-up with a title and a group', X.length === 31 && new Set(X.map(x => x.arg)).size === 31 && X.every(x => set.some(p => p.id === x.arg && p.title && p.group)));
+  for (const x of X) guard('address ' + x.arg, () => {
+    app.visit('detectors-' + x.arg); app.pump(3);
+    const tab = app.$('#det-tab [aria-selected="true"]'), b = app.$('#det-' + x.tab + '-exp-' + x.id), body = app.$('.wb-stage-body'), pics = body ? body.querySelectorAll('canvas').length : 0;
+    if (!tab || tab.id !== 'det-tab-' + x.tab || !b || b.getAttribute('aria-pressed') !== 'true' && b.getAttribute('aria-checked') !== 'true' || (x.surface ? pics > 0 : pics < 1)) bad.push(x.arg + ' ' + pics + ' ' + (tab && tab.id));
+  });
+  check('each address opens its experiment with its tab and button marked and a picture on the stage (none on the two comparison sheets)', !bad.length, bad.join('; '));
+  app.visit('detectors-saturation'); app.pump(2); app.click('#det-ion-exp-ktp'); app.pump(2); check('an experiment button writes the address', hash() === 'detectors-ktp', hash());
+  app.click('#det-tab-film'); app.pump(2); check('a tab writes the address', (X.find(x => 'detectors-' + x.arg === hash()) || {}).tab === 'film', hash()); }
 BL.views.detectors.leave && guard('leave', () => BL.views.detectors.leave());
 // drive the controls
 errs = [];
@@ -128,5 +139,18 @@ guard('choose', () => { app.visit('detectors-choose'); app.input('#det-ch-s1', '
 check('buttons, inputs and selects in every experiment run without an error', errs.length === 0, errs.join(' | '));
 check('scenario answers are scored (scintillator 2, Farmer chamber in the build-up region 0)', /Score 2 of 12/.test(app.text('#det-score') || ''), app.text('#det-score'));
 check('no errors were logged by the views', mine().length === 0, mine().map(e => e.file + ': ' + (e.error && e.error.message)).join('; '));
+// the main action of the saturation page: the box in the dock follows, and the page never leaves the box's range
+{ BL.store.set('detectors', {}); app.visit('detectors-saturation'); app.pump(2); const V = () => app.$('#det-ion-v').value, seen = [V()];
+  check('the saturation page has one main action, which lowers the voltage', app.document.querySelectorAll('.wb-toolbar .btn.primary').length === 1 && app.text('#det-ion-half') === 'Halve the voltage', app.text('#det-ion-half'));
+  for (let i = 0; i < 4; i++) { app.click('#det-ion-half'); app.pump(1); seen.push(V()); }
+  check('the voltage halves down to the end of its range and then goes back to 300 V', seen.join(' ') === '300 150 75 38 300', seen.join(' '));
+  check('the status line says the correction at the voltage in use', app.text('.wb-statusline').includes('At 300') && app.text('.wb-statusline').includes('1.0051'), app.text('.wb-statusline')); }
+{ const bad = []; for (const x of BL.detectorsLab.experiments.filter(x => x.id !== 'own' && !x.surface)) { app.visit('detectors-' + x.arg); app.pump(1); const t = app.text('.wb-statusline .txt') || ''; if (t.length < 20 || /undefined|NaN| {2}|^\s*[a-z]/.test(t)) bad.push(x.arg + ': ' + t); }
+  check('every experiment says in one sentence what its first view shows or what to do first', !bad.length, bad.join(' | ')); }
+{ app.visit('detectors-saturation'); app.pump(2); const syms = Array.from(app.document.querySelectorAll('.wb-tiles .ui-tile-label .sym')).map(e => e.textContent);
+  check('symbols and units in the labels of the read-outs keep their own letters', ['u', '300 V', 'f'].every(s => syms.includes(s)), syms.join(', ')); }
+{ app.visit('detectors-diode'); app.pump(2); app.click('#det-iv-clear'); app.pump(1); const lead = () => app.text('#det-out-1'); const none = lead(); app.click('#det-iv-ref'); app.pump(1);
+  check('no product of the factors is shown before one of them is measured', /–/.test(none) && /–/.test(lead()) && /4 of 4 not measured/.test(lead()), none + ' | ' + lead()); }
+check('the last pages logged no errors', mine().length === 0, mine().map(e => e.file + ': ' + (e.error && e.error.message)).join('; '));
 console.log(fails ? '\n' + fails + ' of ' + checks + ' checks FAILED' : '\nall ' + checks + ' checks passed');
 process.exit(fails ? 1 : 0);

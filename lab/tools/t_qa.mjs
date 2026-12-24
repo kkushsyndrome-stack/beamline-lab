@@ -93,6 +93,8 @@ const near = (a, b, t, msg) => ok(Math.abs(a - b) <= t, msg + ' (' + (+a).toFixe
   for (const i of ids) { app.visit('qa-' + i); app.pump(3); ok(app.errors.length === 0, 'preset ' + i + ' opens'); }
   app.visit('qa-wl'); app.click('#qa-wl-set'); app.pump(2); ok(app.text('#qa-wl-shift').includes('Couch correction'), 'WL page: the standard set produces a couch correction');
   app.visit('qa-gamma'); app.click('#qa-g-table'); app.pump(2); ok(!!app.document.getElementById('qa-g-compare'), 'gamma page: the comparison table appears');
+  ok(/3 mm shift: [\d.]+% of the points pass at 3% \/ 3 mm, [\d.]+% at 2% \/ 2 mm/.test(app.text('.wb-statusline')) && !!app.$('#qa-g-see'), 'gamma page: the outcome of the comparison stands in the status line, with a way to the table', app.text('.wb-statusline'));
+  app.click('#qa-g-see'); app.input('#qa-g-dd', '2'); app.pump(1); ok(!app.$('#qa-g-see') && /threshold/.test(app.text('.wb-statusline')), 'gamma page: a changed criterion takes the old comparison away', app.text('.wb-statusline'));
   app.visit('qa-output'); app.click('#qa-out-new'); app.pump(2); ok(app.text('#qa-out-first').length > 0, 'output page: result text'); app.click('#qa-out-drift [data-v=none]'); app.pump(2);
   app.visit('qa-symmetry'); app.input('#qa-pro-tilt', '3'); app.pump(2); ok(app.text('#qa-pro-verdict').includes('over'), 'symmetry page: a 3%/10 cm tilt is out of tolerance (' + app.text('#qa-pro-change') + ')');
   app.visit('qa-lightfield'); app.pump(2); ok(!!app.document.getElementById('qa-light-table'), 'light-field page: table present');
@@ -100,5 +102,24 @@ const near = (a, b, t, msg) => ok(Math.abs(a - b) <= t, msg + ' (' + (+a).toFixe
   app.visit('qa-imaging'); for (const k of ['scale', 'res', 'cbct', 'coinc']) { app.click('#qa-img-kind [data-v=' + k + ']'); app.pump(2); ok(app.errors.length === 0, 'imaging sub-test ' + k + ' opens'); }
   app.visit('qa-beam'); for (const k of ['quality', 'wedge', 'electron', 'profile', 'output']) { app.click('#qa-beam-kind [data-v=' + k + ']'); app.pump(2); ok(app.errors.length === 0, 'beam sub-test ' + k + ' opens'); }
   app.visit('qa-qaday'); app.click('#qa-day-all'); app.pump(2); for (const t of qa.DAY_TESTS) app.click('#qa-day-dec-' + t.id + ' [data-v=treat]'); app.click('#qa-day-finish'); app.pump(2); ok(!!app.document.getElementById('qa-day-feedback') && !!app.document.getElementById('qa-day-score'), 'QA day: feedback appears after finishing'); }
+// ---- every test is a set-up of its own: in the switcher, reached by its address, and its tab or its button writes the address
+{ const link = BL.link; let wrote = ''; BL.link = (r, name) => { if (link(r, name) !== false) wrote = r; }; const hash = () => wrote, tabOf = () => (T.find(t => 'qa-' + t.arg === wrote) || {}).tab, T = qa.tests, set = BL.PRESETS.qa || [];
+  ok(T.length === 29 && new Set(T.map(t => t.arg)).size === T.length && T.every(t => set.some(p => p.id === t.arg && p.title && p.group)), 'each of the ' + T.length + ' tests is a set-up with a title and a group');
+  const no = ['tolerances', 'safety', 'qaday'], wrong = [];
+  for (const t of T) {
+    app.visit('qa-' + t.arg); app.pump(3);
+    const body = app.$('.wb-stage-body'), pics = body ? body.querySelectorAll('canvas').length : 0, tab = app.$('#qa-tab [aria-selected="true"]');
+    if (app.errors.length || !tab || tab.id !== 'qa-tab-' + t.tab || (no.includes(t.arg) ? pics > 0 : pics < 1) || !app.$('#qa-wb')) wrong.push(t.arg + ' ' + pics + ' ' + (tab && tab.id));
+  }
+  ok(!wrong.length, 'each address opens its own test with its tab marked and a picture on the stage (the three without a picture: ' + no.join(', ') + ')', wrong.join('; '));
+  app.visit('qa'); app.pump(2); app.click('#qa-tab-mlc'); app.pump(2); ok(tabOf() === 'mlc' && !!app.$('#qa-mlc-kind'), 'the MLC tab writes its address', hash());
+  app.click('#qa-mlc-kind [data-v=speed]'); app.pump(2); ok(hash() === 'qa-speed', 'the leaf-speed test writes its address', hash());
+  app.click('#qa-tab-iso'); app.pump(2); ok(tabOf() === 'iso', 'back on the isocentre tab', hash());
+  app.visit('qa-nosuchtest'); app.pump(2); ok(app.errors.length === 0 && !!app.$('#qa-wb'), 'an unknown address opens the page');
+}
+// ---- the pictures are sized by the kit: no canvas of these two files is made at a fixed size and shown as it is
+{ const { readFileSync } = await import('node:fs'); const src = ['qa.js', 'qa_tests.js'].map(f => readFileSync(new URL('../src/mods/' + f, import.meta.url), 'utf8')).join('\n');
+  ok(!/style:\s*'[^']*(width|height):\s*\d+px/.test(src) && !/<details|h\('details'/.test(src) && !/calm\b.*qa-calm/.test(src), 'no fixed picture sizes and no native details in the source'); }
+
 console.log(fails ? fails + ' of ' + n + ' checks FAILED' : 'all ' + n + ' checks passed');
 process.exit(fails ? 1 : 0);

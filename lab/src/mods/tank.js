@@ -445,7 +445,6 @@
   BL.addStyle('tank', `
 /* the picture runs to the pane's top edge, under the pane's title, so the head and the SSD's line leave the pane there */
 #tank-stage-body .wb-pane-title { position: absolute; z-index: 1; top: 0; left: 0; padding-bottom: var(--sp-1); background: var(--screen); border-bottom-right-radius: var(--r-s); pointer-events: none; }
-#tank-stage-body .wb-pane-name { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; }
 .tank-pic { line-height: 0; }
 .tank-cv { display: block; width: 100%; background: var(--screen); }
 .tank-chartbox { height: 100%; padding: calc(var(--t-xs) + var(--sp-4)) var(--sp-1) 0; min-width: 0; }
@@ -907,7 +906,7 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
       ui.predGiven = null;
     }
     if (res.kind === 'pdd' && bid === 'x6' && !S.fault && isFinite(A.dmax) && isFinite(T.dmax) && counts(res, 'tank-dmax')) {
-      const close = Math.abs(A.dmax - T.dmax) <= 0.2;
+      const close = within({ key: 'dmax', m: A.dmax, t: T.dmax });
       W3.step('tank-dmax', 0); W3.step('tank-dmax', 1); W3.step('tank-dmax', 2);
       W3.done('tank-dmax', { stars: W3.stars(1 + (close ? 1 : 0) + (close && ui.predOK ? 1 : 0)), value: A.dmax, unit: 'cm', note: 'dmax ' + fmt.fix(A.dmax, 2) + ' cm against ' + fmt.fix(T.dmax, 2) + ' cm in the beam data' });
     }
@@ -1250,9 +1249,33 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
   }
 
   // ---- results: tiles for the headline numbers, the full analysis table, notes and the scan log
-  const TOL = { dmax: 0.2, d10: 1, d20: 1, pdd2010: 0.01, tpr2010: 0.01, surface: 2, i50: 0.2, r50: 0.2, r80: 0.2, r90: 0.2, rp: 0.2, tail: 0.5, width: 0.2, centre: 0.2, pen: 0.2, penRenorm: 0.2, flat: 1, symArea: 1, symPoint: 1 };
-  // the limit of a tile's word: the quantity's own, or (an output factor) the 3 % of the analysis table
-  const tolOf = r => TOL[r.key] || pct3(r.t), pct3 = v => 0.03 * Math.max(1, Math.abs(v));
+  // The one list of limits: how far a value may lie from the true one (or from the beam model) before it is called different. The
+  // read-outs, the table, the trainee's own scans and the words beside them all read it, so they can never disagree. A limit is on the
+  // difference itself, in the unit given: a depth or a width is judged in cm, never in per cent of its value. how: 'share' marks the
+  // one kind that is judged in proportion, a share of the true value (of 1 for a value under 1).
+  const lim = (what, limit, unit, how) => ({ what: what, limit: limit, unit: unit, how: how || 'difference' });
+  const LIMITS = BL.tank.LIMITS = {
+    dmax: lim('a depth', 0.2, 'cm'), i50: lim('a depth', 0.2, 'cm'), r50: lim('a depth', 0.2, 'cm'), r80: lim('a depth', 0.2, 'cm'), r90: lim('a depth', 0.2, 'cm'), rp: lim('a depth', 0.2, 'cm'),
+    width: lim('the field width', 0.2, 'cm'), centre: lim('the centre offset', 0.15, 'cm'), pen: lim('a penumbra', 0.2, 'cm'), penRenorm: lim('a penumbra', 0.2, 'cm'),
+    d10: lim('the dose at 10 or 20 cm', 1, '% of the maximum'), d20: lim('the dose at 10 or 20 cm', 1, '% of the maximum'), surface: lim('the dose at 0.5 cm depth', 2, '% of the maximum'), tail: lim('the bremsstrahlung tail', 0.5, '% of the maximum'),
+    pdd2010: lim('PDD 20,10', 0.01, ''), tpr2010: lim('TPR 20,10', 0.01, ''),
+    flat: lim('flatness', 1, 'percentage point'), symArea: lim('symmetry', 1, 'percentage point'), symPoint: lim('symmetry', 1, 'percentage point'),
+    of: lim('an output factor', 0.03, '', 'share'),
+  };
+  const limitRow = key => LIMITS[/^of\d/.test(key) ? 'of' : key];
+  const limitOf = r => { const q = limitRow(r.key); return !q ? NaN : q.how === 'share' ? q.limit * Math.max(1, Math.abs(r.t)) : q.limit; };
+  // the verdict on a row { key, m, t }: true within its limit, false beyond it, null where there is nothing to judge
+  const within = r => (isFinite(r.m) && isFinite(r.t) && limitRow(r.key) ? Math.abs(r.m - r.t) <= limitOf(r) : null);
+  // the limits of the rows that are judged, in words: "0.2 cm for a depth; 1% of the maximum for the dose at 10 or 20 cm"
+  function limitWords(rows) {
+    const by = new Map();
+    for (const r of rows) {
+      if (within(r) === null) continue;
+      const q = limitRow(r.key), t = q.how === 'share' ? fmt.sig(100 * q.limit, 2) + '% of the true value (' + q.limit + ' for a value under 1)' : q.limit + (!q.unit || q.unit[0] === '%' ? '' : ' ') + q.unit, w = by.get(t) || [];
+      if (w.indexOf(q.what) < 0) w.push(q.what); by.set(t, w);
+    }
+    return Array.from(by, e => e[0] + ' for ' + (e[1].length > 1 ? e[1].slice(0, -1).join(', ') + ' or ' : '') + e[1][e[1].length - 1]).join('; ');
+  }
   // a value as the page writes it: a true minus, and no sign on a value that rounds to zero
   const shown = d => v => { const s = fmt.fix(v, d); return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s.replace('-', '−'); };
   // the difference that follows from the two numbers beside it (each as shown); a verdict is taken on the values themselves
@@ -1296,9 +1319,9 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
     const list = [], unit = u => (u ? ' ' + u : '');
     for (const k of keys) {
       const r = rows.find(x => x.key === k); if (!r) continue;
-      const diff = isFinite(r.m) && isFinite(r.t) ? r.m - r.t : NaN, judged = showT && isFinite(diff) && (TOL[k] || res.kind === 'point'), ok = judged && Math.abs(diff) <= tolOf(r);
+      const ok = within(r), judged = showT && ok !== null;
       // the first tile leads: it says the difference too, and that it agrees; the others carry a word only when they differ
-      const more = !list.length && isFinite(diff) ? ', difference ' + diffText(r) + unit(r.unit) : '';
+      const more = !list.length && isFinite(r.m) && isFinite(r.t) ? ', difference ' + diffText(r) + unit(r.unit) : '';
       list.push(ux.tile({ id: 'tank-tile-' + (res.kind === 'point' ? 'of' : k), label: k === 'r50' && res.quantity === 'ionisation' && !S.convert ? 'R50 from I50' : TILE_NAME[k] || r.name, value: isFinite(r.m) ? r.f(r.m) : null, unit: r.unit,
         sub: showT && isFinite(r.t) ? word + ' ' + r.f(r.t) + unit(r.unit) + more : '', state: !judged ? '' : !ok ? 'warn' : list.length ? '' : 'good', stateLabel: !judged ? '' : ok ? 'Agrees' : 'Differs' }));
     }
@@ -1318,13 +1341,13 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
       const inFault = S.fault && !S.fault.revealed && !S.showTruth, showT = S.showTruth || !!S.fault;
       const cols = [{ key: 'name', label: 'Quantity', rowHeader: true }, { key: 'mt', label: 'Measured', num: true, cellId: r => 'tank-m-' + r.key }];
       if (showT) cols.push({ key: 'tt', label: inFault ? 'Beam data' : 'True', num: true, cellId: r => 'tank-t-' + r.key }, { key: 'dt', label: 'Difference', num: true });
-      const rows = rowsFor(res).map(r => { const out = isFinite(r.m) && isFinite(r.t) && Math.abs(r.m - r.t) > pct3(r.t), d = diffText(r); return { key: r.key, name: r.name, mt: isFinite(r.m) ? r.f(r.m) + (r.unit ? ' ' + r.unit : '') : '–', tt: isFinite(r.t) ? r.f(r.t) + (r.unit ? ' ' + r.unit : '') : '–',
+      const judged = rowsFor(res), rows = judged.map(r => { const out = within(r) === false, d = diffText(r); return { key: r.key, name: r.name, mt: isFinite(r.m) ? r.f(r.m) + (r.unit ? ' ' + r.unit : '') : '–', tt: isFinite(r.t) ? r.f(r.t) + (r.unit ? ' ' + r.unit : '') : '–',
         dt: out ? { text: d, state: 'off', word: 'out' } : d }; });
       const table = ux.table({ id: 'tank-analysis', columns: cols, rows: rows, dense: false });
       table.table.classList.add('tank-tbl');
       ui.results.appendChild(ux.panel('Analysis of scan #' + res.id + ': ' + TYPE_NAME[res.cfg.type || 'pdd'], [table,
         h('p', { class: 'small dim', text: res.det.name + '. ' + res.x.length + ' readings in ' + fmt.fix(res.dur, 0) + ' s. ' + (res.kind === 'prof' ? 'Penumbra and flatness follow the usual definitions: 80–20% of the central-axis dose; flatness over the central 80% of the width; the largest ratio of mirrored points for the point symmetry.' : res.kind === 'pdd' && res.beam.kind !== 'electron' ? 'TPR 20,10 is estimated as 1.2661 PDD 20,10 − 0.0595 (IAEA TRS-398), valid for a 10 × 10 cm² field at an SSD of 100 cm.' : '') }),
-        showT ? h('p', { class: 'small dim', id: 'tank-analysis-rule', text: '“Out” marks a difference of more than 3% of the true value (0.03 for a value under 1). The read-outs above use a wider limit, for example 0.2 cm for a depth or a width and 1% of the maximum for a dose.' }) : null],
+        showT && limitWords(judged) ? h('p', { class: 'small dim', id: 'tank-analysis-rule', text: '“Out” marks a difference larger than the limit. The limit is ' + limitWords(judged) + '. The read-outs above use the same limits.' }) : null],
       { id: 'tank-analysis-panel', help: 'Measured: this scan, analysed. True: the same analysis on the beam model’s dose in the nominal geometry.' }));
     }
     if (S.log.length) {
@@ -1405,7 +1428,7 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
     return { A: A, model: model, MA: MA, e: e, electron: e.b.kind === 'electron' };
   };
   own.rows = function (curve, an) {
-    const A = an.A, T = an.MA, f1 = v => fmt.fix(v, 1), f2 = v => fmt.fix(v, 2), f3 = v => fmt.fix(v, 3), r = [], add = (key, name, a, t, f, unit) => r.push({ key: key, name: name, m: a, t: t, f: f, unit: unit || '', tol: TOL[key] });
+    const A = an.A, T = an.MA, f1 = v => fmt.fix(v, 1), f2 = v => fmt.fix(v, 2), f3 = v => fmt.fix(v, 3), r = [], add = (key, name, a, t, f, unit) => r.push({ key: key, name: name, m: a, t: t, f: f, unit: unit || '', tol: limitOf({ key: key, t: t }) });
     if (curve.kind === 'pdd') {
       add('dmax', 'Depth of maximum', A.dmax, T.dmax, f2, 'cm');
       if (an.electron) {
@@ -1465,14 +1488,14 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
         cur.kind === 'pdd' && an && an.electron ? ux.seg({ id: 'tank-own-quantity', label: 'Measured as', items: [['ionisation', 'Ionisation (chamber)'], ['dose', 'Dose (diode)']], value: cur.quantity, size: 'small', onChange: v => { S.ownOpts.quantity = v; refreshOwn(); } }) : null));
       if (err) kids.push(ux.callout('warn', err));
       if (an) {
-        const rows = own.rows(cur, an).map(r => {
-          const d = isFinite(r.m) && isFinite(r.t) ? r.m - r.t : NaN, inside = isFinite(d) && r.tol ? Math.abs(d) <= r.tol : null, sim = simA ? simA[r.key === 'r50' && cur.quantity !== 'ionisation' ? 'i50' : r.key] : NaN;
+        const mine = own.rows(cur, an), rows = mine.map(r => {
+          const inside = within(r), sim = simA ? simA[r.key === 'r50' && cur.quantity !== 'ionisation' ? 'i50' : r.key] : NaN;
           const u = v => (isFinite(v) ? r.f(v) + (r.unit ? (r.unit === '%' ? '%' : ' ' + r.unit) : '') : '–');
           return { key: r.key, name: r.name, mine: u(r.m), model: u(r.t), sim: rel ? u(sim) : '', diff: diffText(r) || '–', tol: r.tol ? '± ' + r.f(r.tol) : '', state: inside === null ? '' : ux.badge(inside ? 'Within' : 'Outside', inside ? 'good' : 'warn') };
         });
         const cols = [{ key: 'name', label: 'Quantity' }, { key: 'mine', label: 'My data', num: true, cellId: r => 'tank-own-m-' + r.key }, { key: 'model', label: 'Beam model', num: true }].concat(rel ? [{ key: 'sim', label: 'Last scan #' + rel.id, num: true }] : [], [{ key: 'diff', label: 'Mine − model', num: true }, { key: 'tol', label: 'Typical tolerance', num: true }, { key: 'state', label: '' }]);
         kids.push(ux.table({ id: 'tank-own-table', columns: cols, rows: rows }));
-        kids.push(h('p', { class: 'small dim', text: 'Compared with the ' + an.e.b.name + ' model, field ' + fmt.sig(an.e.fx, 3) + ' × ' + fmt.sig(an.e.fy, 3) + ' cm, SSD ' + fmt.sig(an.e.ssd, 4) + ' cm' + (cur.kind === 'prof' ? ', depth ' + fmt.sig(an.e.depth, 3) + ' cm' : '') + ': change the controls to match your measurement. The tolerances are typical teaching values (2 mm for depths and widths, 1 point for doses), not those of a protocol; a model is not your machine.' }));
+        kids.push(h('p', { class: 'small dim', text: 'Compared with the ' + an.e.b.name + ' model, field ' + fmt.sig(an.e.fx, 3) + ' × ' + fmt.sig(an.e.fy, 3) + ' cm, SSD ' + fmt.sig(an.e.ssd, 4) + ' cm' + (cur.kind === 'prof' ? ', depth ' + fmt.sig(an.e.depth, 3) + ' cm' : '') + ': change the controls to match your measurement. The tolerances are typical teaching values' + (limitWords(mine) ? ' (' + limitWords(mine) + ')' : '') + ', not those of a protocol; a model is not your machine.' }));
       }
     }
     kids.push(h('p', { class: 'small dim', text: 'What the analysis assumes: positions in the unit you chose (converted to cm); a curve with negative positions is a profile; a depth dose is normalised to its maximum (a parabola through the top 3%), a profile to the mean within 4 mm of its centre; R50 comes from I50 by the TG-51 relation for an electron ionisation curve and is the depth of 50% for a dose curve.' }));

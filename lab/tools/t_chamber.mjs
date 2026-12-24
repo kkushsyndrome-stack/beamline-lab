@@ -11,7 +11,7 @@ const pick = (g, v) => app.click('#' + g + ' button[data-v=' + JSON.stringify(St
 BL.store.set('chamberTab', 'cav'); BL.store.set('cavity', {});
 app.visit('chamber'); app.pump(3);
 ok(app.errors.length === 0, 'the chamber page opens', JSON.stringify(app.errors).slice(0, 200));
-for (const id of ['chamber', 'chamber-tab-cav', 'chamber-tab-ref', 'cav-kind', 'cav-beam', 'cav-gas', 'cav-wall', 'cav-gap', 'cav-tile-main', 'cav-theory', 'bench-run']) ok(!!app.$('#' + id), '#' + id);
+for (const id of ['chamber-lab', 'chamber-tab-cav', 'chamber-tab-ref', 'cav-kind', 'cav-beam', 'cav-gas', 'cav-wall', 'cav-gap', 'cav-tile-main', 'cav-theory', 'bench-run']) ok(!!app.$('#' + id), '#' + id);
 pick('cav-kind', 'fano'); pick('cav-e', 1); pick('cav-gap', 0.2);
 ok(bench.scene.id === 'fano', 'the Fano scene is on the bench');
 B.resetTallies(bench.W); B.seed(3); B.run(bench.W, bench.beams, 400000); bench.dirty = true; bench.emit('update'); app.pump(2);
@@ -21,11 +21,11 @@ ok(/^[01]\.\d{3}/.test(app.text('#cav-tile-main-value')), 'the main tile shows t
 pick('cav-kind', 'slab'); pick('cav-beam', 'co60'); pick('cav-gas', 'air'); pick('cav-wall', 'water'); pick('cav-gap', 0.2);
 ok(bench.scene.id === 'slab' && bench.W.nPrim < 5000, 'pressing a choice again restarts the count', String(bench.W.nPrim));
 B.resetTallies(bench.W); B.seed(4); B.run(bench.W, bench.beams, 300000); bench.dirty = true; bench.emit('update'); app.pump(2);
-ok(!!app.$('#cav-spr-sa') && /^1\.\d{3}/.test(app.text('#cav-spr-sa-value')), 'the restricted stopping-power proxy is shown', app.text('#cav-spr-sa-value'));
+ok(!!app.$('#cav-spr-sa') && /^1\.\d{3}/.test(app.text('#cav-spr-sa-value')), 'the approximate restricted stopping-power ratio is shown', app.text('#cav-spr-sa-value'));
 // Region identities, source edits and mass-normalised ratio propagation.
 ok(app.text('#cav-source-sampling').includes('uniform parallel strip'), 'source sampling is explicit');
-ok(app.text('#cav-geometry').includes('uniform in z'), 'extrusion is explicitly schematic');
-ok(app.text('#cav-spr-sa-label').includes('Restricted'), 'restricted integral is labelled as proxy');
+ok(app.text('#cav-geometry').includes('the same shape at every depth into the screen') && app.text('#cav-geometry').includes('no chamber length') && app.text('#cav-geometry').includes('no end caps'), 'the page says that the slice is the same at every depth, with no chamber length and no end caps');
+ok(app.text('#cav-spr-sa-label').includes('Restricted') && app.text('#cav-spr-sa-label').includes('approximate'), 'restricted integral is labelled as approximate');
 pick('cav-wall', 'graphite');
 ok(bench.regionReading(4).cells === 80 && bench.regionReading(5).cells === 80, 'each 0.5 mm slab wall owns two grid columns');
 ok(bench.W.nPrim < 5000 && !/^1\.\d{3}/.test(app.text('#cav-tile-main-value')), 'wall edit clears old ratio');
@@ -64,6 +64,18 @@ ok(!!app.$('#rd-sheet'), 'the worksheet stays after Check');
 app.click('#rd-newday'); app.pump(1);
 app.click('#chamber-tab-cav'); app.pump(2);
 ok(app.errors.length === 0, 'switching tabs leaves no errors', JSON.stringify(app.errors).slice(0, 200));
+// every page of the lab has an address: a tab and an experiment write it, and no selected control is amber
+{ const link = BL.link; let wrote = ''; BL.link = (r, name) => { if (link(r, name) !== false) wrote = r; }; const hash = () => wrote;
+  app.visit('chamber-slab'); app.pump(2); app.click('#chamber-tab-ref'); app.pump(2); ok(hash() === 'chamber-worksheet', 'the session tab writes its address', hash());
+  app.click('#chamber-tab-cav'); app.pump(2); ok(hash() === 'chamber-slab', 'the cavity tab writes the address of the last experiment', hash());
+  pick('cav-kind', 'farmer'); app.pump(2); ok(hash() === 'chamber-farmer' && bench.scene.id === 'farmer', 'an experiment writes its address', hash());
+  pick('cav-kind', 'slab'); app.pump(2); ok(bench.show.lin === true, 'the slab opens on the linear dose scale');
+  const shown = () => (app.$('#cav-apparatus-tools').hidden ? 'transport' : 'apparatus'), first = shown();
+  app.click('#chamber-lab-pane-switch-1'); app.pump(2); pick('cav-beam', 'mv6'); app.pump(2);
+  ok(first === 'apparatus' && shown() === 'transport', 'the apparatus is the first picture, and a changed set-up keeps the one on show', first + ' ' + shown());
+  ok(!!app.$('.wb-stage-body #cav-apparatus-canvas') && !!app.$('.wb-stage-body #bench-canvas'), 'the apparatus and the transport picture are both on the stage');
+  const { readFileSync } = await import('node:fs'), src = readFileSync(new URL('../src/chamber.js', import.meta.url), 'utf8'), css = src.slice(src.indexOf("BL.addStyle('chamber'"), src.indexOf("BL.addPresets('chamber'"));
+  ok(!/--lamp/.test(css) && (src.match(/--lamp/g) || []).length === 1, 'amber is the beam alone: not the selection, not a read-out'); }
 // challenges
 app.visit('challenges'); app.pump(2);
 const L0 = BL.G.LEVELS[0];

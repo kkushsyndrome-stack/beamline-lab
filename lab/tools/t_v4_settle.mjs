@@ -30,7 +30,7 @@
 //      small, tps, the bench), the focus is on the same control afterwards, and a second key works; on a page made for the test
 //      the focus is not pulled back into a box the trainee has left by a press beside it, nor when another control took it. At 375
 //      the open controls sheet goes over to the new dock with the focus, folds as before, and Controls closes it with one press
-//   4. the phone bar's Controls at 375 x 812: on detectors and qa it brings the page's own controls into view with the focus;
+//   4. the phone bar's Controls at 375 x 812: on detectors and qa it opens the sheet with the page's own controls in it;
 //      on imaging (an empty dock, its controls in the analysis) it brings a control of the analysis into view with the focus
 //      and no empty sheet opens; on tank it still opens the sheet;
 //      Results with the sheet open lands on a heading, never on the analysis box
@@ -536,8 +536,10 @@ if (want('controls')) {
       const k = await J(s, KEY);
       ok(k && !k.hidden && !k.void && k.seen, r + ' at 375: Controls is offered', JSON.stringify(k));
       await s.eval('window.scrollTo(0, 0)'); await tap(s, '#tab-controls'); await s.wait(500);
-      const f = await J(s, FOCUS);
-      ok(f.control && !f.inHead && f.inView && !f.sheet, r + ' at 375: Controls brings the page\'s own controls into view with the focus on the first', JSON.stringify(f));
+      // both labs keep their controls in the dock since their sweep, so Controls opens the sheet with those controls in it
+      const f = await J(s, `(() => { const k = document.getElementById('tab-controls'), c = Array.from(document.querySelectorAll('.wb-rail select, .wb-rail input, .wb-rail textarea, .wb-rail button[aria-pressed], .wb-rail [role=radio]')).filter(e => e.getClientRects().length); return { open: BL.ui.controlsSheet.isOpen(), side: BL.ui.controlsSheet.side(), exp: k.getAttribute('aria-expanded'), controls: c.length, inHead: !!(document.activeElement && document.activeElement.closest('.wb-head, header')) }; })()`);
+      ok(f.open && f.side === 'bottom' && f.exp === 'true' && f.controls > 0 && !f.inHead, r + ' at 375: Controls opens the sheet with the page\'s own controls in it', JSON.stringify(f));
+      await s.eval('BL.ui.controlsSheet.close({ focus: false })'); await s.wait(300);
     }
     await go(s, 'imaging', 1800);
     const ki = await J(s, KEY);

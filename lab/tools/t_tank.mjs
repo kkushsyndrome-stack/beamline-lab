@@ -188,7 +188,33 @@ const m6 = BL.beams.get('x6');
   check('prefers-reduced-motion: the result appears at once', BL.tank.state.done === true && !BL.tank.state.running);
   console.log('presets took ' + (Date.now() - t0) + ' ms');
 }
-// ---- 11. the picture: text is drawn at a fixed size in CSS pixels, whatever the width of the canvas
+// ---- 11. one list of limits: a read-out, the table and the words beside them never disagree
+{
+  app.window.matchMedia = q => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} });
+  const S = BL.tank.state, L = T.LIMITS, out = k => / ?out$/i.test(app.$('#tank-m-' + k).parentNode.textContent.trim()), tile = k => app.text('#tank-tile-' + k), again = () => { app.click('#tank-truth'); app.click('#tank-truth'); };
+  const scanned = () => { app.click('#tank-run'); if (!S.showTruth) app.click('#tank-truth'); };
+  const agree = keys => keys.filter(k => app.$('#tank-tile-' + k)).filter(k => /Differs/.test(tile(k)) !== out(k)), rule = () => app.text('#tank-analysis-rule');
+  app.visit('tank-pdd6'); scanned();
+  const A = S.last.analysis, R = S.last.truthAnalysis;
+  A.dmax = R.dmax + 0.15; again();
+  check('a depth 0.15 cm away (' + f(15 / R.dmax, 1) + '%) agrees in the read-out and is not out in the table', /Agrees/.test(tile('dmax')) && !out('dmax'));
+  A.dmax = R.dmax + 0.25; again();
+  check('a depth 0.25 cm away differs in the read-out and is out in the table', /Differs/.test(tile('dmax')) && out('dmax'));
+  let wrong = []; const seen = new Set();
+  for (const k of ['dmax', 'd10', 'd20', 'pdd2010', 'tpr2010', 'surface']) for (const q of [0.9, 1.1, -0.9, -1.1]) { A[k] = R[k] + q * L[k].limit; again(); seen.add(k); if (out(k) !== (Math.abs(q) > 1) || agree(['dmax', 'd10', 'd20', 'pdd2010', 'tpr2010']).length) wrong.push(k + ' ' + q); A[k] = R[k]; }
+  check('photon depth dose: each quantity turns at its own limit, in both places', !wrong.length, wrong.join(', '));
+  check('photon depth dose: the words name the limits of the list', /0\.2 cm for a depth; 1% of the maximum for the dose at 10 or 20 cm; 0\.01 for PDD 20,10 or TPR 20,10; 2% of the maximum for the dose at 0\.5 cm depth/.test(rule()), rule());
+  wrong = [];
+  app.visit('tank-electrons'); scanned(); { const a = S.last.analysis, t = S.last.truthAnalysis; for (const k of ['dmax', 'r80', 'r90', 'rp', 'tail']) for (const q of [0.9, 1.1]) { a[k] = t[k] + q * L[k].limit; again(); seen.add(k); if (out(k) !== (q > 1) || agree(['dmax', 'r50', 'r80', 'rp']).length) wrong.push(k + ' ' + q); }
+    for (const q of [0.9, 1.1]) { a.i50 = (t.i50 + q * L.r50.limit + 0.06) / 1.029; again(); seen.add('r50'); if (out('r50') !== (q > 1) || /Differs/.test(tile('r50')) !== (q > 1)) wrong.push('r50 ' + q); } }
+  console.log('      ' + rule());
+  for (const p of ['tank-prof6', 'tank-fff']) { app.visit(p); scanned(); const a = S.last.analysis, t = S.last.truthAnalysis; for (const k of ['width', 'centre', 'pen', 'penRenorm', 'flat', 'symArea', 'symPoint']) { if (!app.$('#tank-m-' + k)) continue; for (const q of [0.9, 1.1]) { a[k] = t[k] + q * L[k].limit; again(); seen.add(k); if (out(k) !== (q > 1) || agree(['width', 'centre', 'pen', 'flat', 'symPoint']).length) wrong.push(p + ' ' + k + ' ' + q); } } console.log('      ' + rule()); }
+  check('electron depth dose and profiles: each quantity turns at its own limit, in both places', !wrong.length, wrong.join(', '));
+  check('every limit of the list was tried, but for I50 (no true value stands beside it) and the output factor', Object.keys(L).filter(k => !seen.has(k)).join() === 'i50,of', Object.keys(L).filter(k => !seen.has(k)).join());
+  app.visit('tank'); app.click('#tank-type-point'); scanned();
+  { const a = S.last.analysis.of, t = S.last.truthAnalysis.of; let good = true; for (const q of [0.9, 1.1]) { a[0][1] = t[0][1] + q * 0.03; again(); good = good && out('of' + a[0][0]) === (q > 1) && /Differs/.test(tile('of')) === (q > 1); } check('field sizes: the output factor turns at 0.03, in both places', good && /3% of the true value \(0\.03 for a value under 1\) for an output factor/.test(rule()), rule()); }
+}
+// ---- 12. the picture: text is drawn at a fixed size in CSS pixels, whatever the width of the canvas
 {
   app.window.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
   app.window.devicePixelRatio = 2;

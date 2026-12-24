@@ -321,7 +321,7 @@
     "calibration",
     "energy dependence"
    ],
-   "setups": 13,
+   "setups": 31,
    "missions": 3,
    "has3d": false,
    "roles": null,
@@ -542,7 +542,7 @@
     "star shot",
     "flatness"
    ],
-   "setups": 11,
+   "setups": 30,
    "missions": 3,
    "has3d": false,
    "roles": [

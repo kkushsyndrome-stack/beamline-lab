@@ -85,6 +85,7 @@
 .lw-plot > svg.gl { position: absolute; inset: 0; margin: auto; width: 148px; height: 148px; color: var(--screen-ink); }
 .lw-plot > svg.gl .a { stroke: var(--screen-accent); }
 .lw-plot.has-run { padding: var(--sp-2) var(--sp-3) var(--sp-1); background-image: none; }
+.lw-plot.has-fig { background-image: none; }
 /* the chart lies over the plot cell and adds no height of its own: the cell takes the room the hero gives it and the chart is drawn
    to the cell's height (syllabus.js drawRun measures it again when the cell changes size) */
 .lw-plot.has-run > .lw-chart { position: absolute; inset: var(--sp-2) var(--sp-3) var(--sp-1); }
@@ -121,6 +122,8 @@
 #view[data-tier="compact"] .hero-text, #view[data-tier="medium"] .hero-text { padding: var(--sp-4) var(--sp-4) var(--sp-3); }
 #view[data-tier="compact"] .hero-next { font-size: var(--t-xl); margin-top: var(--sp-1); }
 #view[data-tier="compact"] .hero-at { font-size: var(--t-m); margin-top: var(--sp-1); }
+/* on a phone the pathway stands in the top bar */
+#view[data-tier="compact"] .home-path { display: none; }
 #view[data-tier="compact"] .lw, #view[data-tier="medium"] .lw { min-height: 0; border-radius: 0 0 var(--r) var(--r); }
 #view[data-tier="compact"] .lw-plot, #view[data-tier="medium"] .lw-plot { min-height: 160px; }
 #view[data-tier="compact"] .lw-plot:not(.has-run) { aspect-ratio: 16 / 9; }

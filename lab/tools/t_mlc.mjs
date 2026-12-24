@@ -209,5 +209,53 @@ const N = 20, ROWS = 10, d = 0.5;
   app.visit('home'); app.pump(2);
   ok(app.errors.length === 0, 'leaving the page is clean');
 }
+
+// --- the page on the workbench: one frame, named pictures, the leaf editor's keys and click, one id once, Back keeps values ---
+{
+  const $ = q => app.document.querySelector(q), $$ = q => Array.from(app.document.querySelectorAll(q)), txt = q => ($(q) ? $(q).textContent.replace(/\s+/g, ' ').trim() : '');
+  const key = (q, k, x) => app.fire(q, 'keydown', Object.assign({ key: k, code: k }, x || {})), near = (a, b) => Math.abs(a - b) < 1e-9;
+  const sent = []; app.window.history.replaceState = (st, t, u) => { sent.push(String(u)); };     // the addresses the page writes
+  const routes = ['mlc'].concat(BL.PRESETS.mlc.map(p => 'mlc-' + p.id)); let dup = [], naked = [], head = [], refs = [], tiles = [];
+  BL.store.reset();
+  for (const r of routes) {
+    app.visit(r); app.pump(3);
+    const ids = $$('#view [id]').map(e => e.id); dup = dup.concat(ids.filter((x, i) => ids.indexOf(x) !== i).map(x => r + ' ' + x));
+    naked = naked.concat($$('#view .wb-stage canvas.mlc-img').filter(c => c.getAttribute('tabindex') !== '0' || !c.getAttribute('aria-label') || !$('#' + String(c.getAttribute('aria-describedby') || 'none').split(' ')[0])).map(c => r + ' ' + c.id));
+    if ($$('#view h1').length !== 1 || !/MLC/.test(txt('#view h1')) || !$('#view .wb-eyebrow')) head.push(r);
+    for (const e of $$('#view [aria-controls], #view [aria-labelledby], #view [aria-describedby]')) for (const a of ['aria-controls', 'aria-labelledby', 'aria-describedby']) for (const id of String(e.getAttribute(a) || '').split(' ').filter(Boolean)) if (!app.document.getElementById(id)) refs.push(r + ' ' + a + ' ' + id);
+    if (!/own/.test(r)) for (const t of $$('#mlc-tiles .ui-tile')) if (!/\S/.test((t.querySelector('.sub, .ui-tile-sub') || { textContent: '' }).textContent)) tiles.push(r + ' ' + t.textContent.slice(0, 30));
+  }
+  ok(!dup.length, 'every page: no id twice (mlc-limits was)', dup.slice(0, 4).join('; ')); ok(!naked.length, 'every page: every picture is a Tab stop with a name and a description', naked.slice(0, 4).join('; '));
+  ok(!head.length, 'every page: one h1 with the section name, and an eyebrow', head.join()); ok(!refs.length, 'every page: no ARIA reference to a missing id', refs.slice(0, 4).join('; ')); ok(!tiles.length, 'every page: every tile of the strip keeps its sub line', tiles.slice(0, 4).join('; '));
+  // the leaf editor
+  BL.store.reset(); app.visit('home'); app.visit('mlc'); app.pump(3);
+  const S = () => BL.mlc.ui.state, ex = M.makeArc({ ncp: 24, mod: 0.6, leafW: 0.5, rows: 10 })[5];
+  ok(S().bev === null && !/Your opening/.test(txt('#mlc-bev-state')), 'leaf editor: the page opens with the example opening and moves no leaf by itself', txt('#mlc-bev-state').slice(0, 90));
+  ok(/Beam/.test($('#mlc-bev').getAttribute('aria-label')) && /Left and Right move the leaf/.test($('#mlc-bev').getAttribute('aria-label')) && /Leaf pair 5 of 10, bank A/.test(txt('#mlc-bev-state')), 'leaf editor: its name lists the keys and its description says the state');
+  key('#mlc-bev', 'ArrowLeft'); ok(near(S().bev.a[4], Math.round((ex.a[4] - 0.1) * 10) / 10) && S().bev.b.every((v, i) => near(v, ex.b[i])), 'leaf editor: Left moves the chosen leaf by 1 mm and no other', ex.a[4].toFixed(2) + ' to ' + S().bev.a[4]);
+  key('#mlc-bev', 'b'); key('#mlc-bev', 'ArrowDown'); const b0 = S().bev.b[5]; key('#mlc-bev', 'ArrowRight', { shiftKey: true });
+  ok(near(S().bev.b[5], Math.round((Math.max(b0, S().bev.a[5]) + 1) * 10) / 10) && /Leaf pair 6 of 10, bank B/.test(txt('#mlc-bev-state')), 'leaf editor: B, Down and Shift with Right move bank B of the next pair by 1 cm', b0.toFixed(2) + ' to ' + S().bev.b[5]);
+  for (let i = 0; i < 30; i++) key('#mlc-bev', 'ArrowLeft', { shiftKey: true });
+  ok(near(S().bev.b[5], S().bev.a[5]), 'leaf editor: a leaf stops at its partner');
+  const before = JSON.stringify(S().bev), at = { button: 0, clientX: 300, clientY: 200, pointerId: 1 }; app.fire('#mlc-bev', 'pointerdown', at); app.fire('#mlc-bev', 'pointerup', at);
+  ok(JSON.stringify(S().bev) !== before, 'leaf editor: a click alone sets a leaf (no drag needed)');
+  const mine = JSON.stringify(S().bev); app.visit('home'); app.visit('mlc'); ok(JSON.stringify(S().bev) === mine, 'the opening is kept when the page is left and opened again');
+  app.click('#mlc-bev-reset'); ok(S().bev === null, 'leaf editor: Example opening puts the example back');
+  key('#mlc-bev', 'End'); ok(/Leaf pair 10 of 10/.test(txt('#mlc-bev-state')), 'leaf editor: End goes to the last pair'); key('#mlc-bev', 'Home'); ok(/Leaf pair 1 of 10/.test(txt('#mlc-bev-state')) && /Home and End/.test($('#mlc-bev').getAttribute('aria-label')), 'leaf editor: Home goes to the first, and its name lists both keys');
+  // the beam's-eye view has one scale in both directions, and the whole opening is in it
+  { const off = []; for (const [w, h, n, lw, reach, jaw] of [[300, 260, 10, 0.5, 1.8, 6], [440, 130, 10, 0.5, 1.8, 6], [440, 130, 10, 1, 1.8, 6], [640, 460, 10, 0.25, 6, 6], [1100, 600, 10, 0.5, 9.5, 10], [250, 200, 10, 1, 4, 6]]) { const v = BL.mlc.bevScale(w, h, n, lw, reach, jaw); if (!(v.k > 0 && n * lw * v.k <= h + 1e-9 && 2 * v.half * v.k <= w + 1e-9 && v.half >= Math.min(11, reach) - 1e-9 && v.half <= 11)) off.push(JSON.stringify([w, h, v])); }
+    app.visit('home'); app.visit('mlc'); app.pump(3); const V = BL.mlc.view; ok(!off.length && V.id === 'mlc-bev' && near(V.rh, V.leafW * V.k), 'the beam’s-eye view is to one scale: a leaf is as high as its width at the scale of its travel', off.join(' ') || V.rh.toFixed(2) + ' px for ' + V.leafW + ' cm at ' + V.k.toFixed(2) + ' px/cm'); }
+  // the switch between the panes has short names
+  { const names = {}; for (const r of ['mlc', 'mlc-vmat', 'mlc-verify']) { app.visit(r); app.pump(3); names[r] = $$('#mlc-pane-switch button, #mlc-pane-switch [role="radio"]').map(b => b.textContent.trim()).filter((x, i, l) => l.indexOf(x) === i); } ok(Object.keys(names).every(r => names[r].length > 1 && names[r].every(t => t.length <= 10)), 'the pane switch: every name is short', JSON.stringify(names)); }
+  // a control that builds its page again still marks the set-up as changed
+  { const seen = []; BL.store.reset(); for (const [route, q] of [['mlc-inverse', '#mlc-case-two'], ['mlc-leaf', '#mlc-leafw-1'], ['mlc-sliding', '#mlc-pattern-wedge'], ['mlc-verify', '#mlc-err-stuck'], ['mlc-gap', '#mlc-beam-x10']]) { app.visit('home'); app.visit(route); app.pump(8); let on = null; const c = BL.ui.workbenchNow().wb.chips, f = c.setChanged; c.setChanged = v => { on = v; return f.call(c, v); }; BL.ui.workbenchNow().snapNow(); app.fire(q, 'pointerdown', { button: 0 }); app.click(q); app.pump(8); if (on !== true) seen.push(route); }
+    ok(!seen.length, 'a choice that builds the page again marks the set-up as changed', seen.join()); BL.store.reset(); app.visit('home'); app.visit('mlc'); app.pump(3); }
+  // topics and the address
+  app.click('#mlc-tab-ver'); ok(app.window.location.hash === '#mlc' || /verify/.test(app.window.location.hash), 'a topic keeps the address in step', app.window.location.hash);
+  app.visit('mlc-gap'); app.input('#mlc-gapd', '0.27'); app.click('#mlc-tab-seq'); ok(sent[sent.length - 1] === '#mlc-sliding', 'a topic picked from the row writes its address', sent[sent.length - 1]);
+  app.click('#mlc-tab-dose'); ok(near(S().dose.gapErr, 0.27), 'and keeps the values');
+  app.visit('mlc-nonsense'); ok(/nonsense/.test(txt('#view')), 'an unknown set-up is said'); app.visit('home');
+  ok(app.errors.length === 0, 'the frame checks leave no error', app.errors.map(e => String(e.error)).slice(0, 3).join(' | '));
+}
 console.log(bad ? bad + ' check(s) FAILED' : 'all checks passed');
 process.exit(bad ? 1 : 0);

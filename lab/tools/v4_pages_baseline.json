@@ -111,15 +111,6 @@
    "what": "text is cut: by 36 px sideways (\"Curves\")"
   },
   {
-   "key": "fold|tutorial-attenlead|1024x768|dark|input#tut-in-0-N",
-   "check": "fold",
-   "route": "tutorial-attenlead",
-   "size": "1024x768",
-   "theme": "dark",
-   "sel": "input#tut-in-0-N",
-   "what": "the first picture or control starts at 829 px, below the first view (768 px)"
-  },
-  {
    "key": "fold|module-photonbeams|375x812|dark|div.scroll-x > table.tbl",
    "check": "fold",
    "route": "module-photonbeams",
@@ -145,15 +136,6 @@
    "theme": "dark",
    "sel": "div#plan-tabs",
    "what": "the first picture or control starts at 883 px, below the first view (640 px)"
-  },
-  {
-   "key": "fold|tps-lung|320x640|dark|select#tps-f-s-hetero",
-   "check": "fold",
-   "route": "tps-lung",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "select#tps-f-s-hetero",
-   "what": "the first picture or control starts at 608 px, below the first view (640 px)"
   },
   {
    "key": "fold|questions|320x640|dark|input#quiz-auto",

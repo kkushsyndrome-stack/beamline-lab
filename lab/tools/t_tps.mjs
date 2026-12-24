@@ -2,6 +2,7 @@
 //   node tools/t_tps.mjs            everything
 //   node tools/t_tps.mjs --fast     skip the Monte Carlo scenarios and the commissioning run
 import { boot } from './dom.mjs';
+import { readFileSync } from 'node:fs';
 const fast = process.argv.includes('--fast');
 const app = boot({ mods: ['mods/a_beams.js', 'mods/tps_calc.js', 'mods/tps.js'], quiet: true });
 let fails = 0, checks = 0;
@@ -189,7 +190,7 @@ for (const id of ids) {
   // dragging the gantry handle on the picture
   const cv = $('#tps-stage'), st = T.state(), b = st.beams[0];
   app.input('#tps-b-gantry', '0');
-  const ph = T.phantoms[st.phantom], rc = cv.getBoundingClientRect(), px = (x) => x / ph.w * rc.width, py = (y) => y / ph.h * rc.height;
+  const px = x => T.stage().toScreen(x, 0)[0], py = y => T.stage().toScreen(0, y)[1];      // where the slice stands in its canvas (the colour bar may lie under it)
   const ev = (type, x, y) => { const e = new app.window.Event(type); e.clientX = px(x); e.clientY = py(y); e.pointerId = 1; cv.dispatchEvent(e); };
   ev('pointerdown', b.iso[0], b.iso[1] - 9); ev('pointermove', b.iso[0] + 9, b.iso[1]); ev('pointerup', 0, 0);
   near(b.gantry, 90, 1.5, 'dragging the gantry handle to the right of the isocentre gives gantry 90');
@@ -227,6 +228,102 @@ for (const id of ids) {
     app.click('#tps-tab-admin'); app.click('#tps-reset-all');
   }
   app.visit('home');
+}
+
+// ---- the frame of the page: panes, one run line, one sentence, keys, names ----
+{
+  const file = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), src = file('mods/tps.js'), src3 = file('mods/tps_3d.js');
+  // no key listener of its own, and no colour or size of its own beside the drawing's named ones
+  ok(!/document\.addEventListener/.test(src) && !/addEventListener\(\s*['"]key/.test(src + src3), 'the planning system has no key listener on the document');
+  ok(!/calmL2|aria-live|role: 'status'|role: 'alert'/.test(src), 'it makes no live region of its own: the workbench says what there is to say');
+  const page = src.slice(src.indexOf('// ======================= the page')), hex = src.match(/#[0-9a-f]{6}\b/gi) || [], named = /const SC = \{([^}]*)\}/.exec(src)[1].match(/#[0-9a-f]{6}\b/gi);
+  ok(hex.length === named.length && hex.every((c, i) => c === named[i]), 'the only colours written out are the named ones of the structures (' + named.length + '); the page takes its own from the stage');
+  ok(!/rgba?\(/.test(page) && !/font-size:\s*[\d.]+px/.test(src + src3) && !/style:\s*'/.test(page), 'no rgba, no bare pixel text size and no inline style on the page');
+  // item R: the words of the status line on its own ground, at least 4.5:1, in the light and the dark theme (the stage keeps its tokens in both)
+  const css = file('styles/00-tokens.css').replace(/\/\*[\s\S]*?\*\//g, ''), chipCss = file('styles/35-stage.css'), lum = c => { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(x => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const values = n => Array.from(css.matchAll(new RegExp('--' + n + ':\\s*(#[0-9a-f]{6})\\b', 'gi')), m => m[1]);
+  const grounds = values('screen-2');
+  for (const n of ['screen-good', 'screen-ink', 'screen-bad', 'screen-dim']) { const all = values(n); let low = 99; for (const a of all) for (const g of grounds) low = Math.min(low, ratio(a, g)); ok(all.length > 0 && grounds.length > 0 && low >= 4.5, 'status words in --' + n + ' on --screen-2: at least 4.5:1 (' + low.toFixed(2) + ')'); }
+  for (const k of ['good', 'warn', 'bad']) { const m = new RegExp('\\.screen \\.chip\\.' + k + ' \\{ color: var\\(--([a-z-]+)\\)').exec(chipCss); ok(m && /^screen-(good|ink|bad)$/.test(m[1]), 'a ' + k + ' chip on the stage takes a stage colour (' + (m && m[1]) + ')'); }
+
+  BL.store.set('tps', null);
+  app.visit('tps-lung'); const $ = s => app.document.querySelector(s), $$ = s => app.document.querySelectorAll(s), said = [], ann = BL.ui.announce;
+  BL.ui.announce = (x, o) => { said.push(String(x)); return ann(x, o); };
+  ok(!$('#tps-status') && /^No dose yet\. Press (Calculate|Run)\.$/.test($('#tps-info').textContent), 'before a run the status line says what to do, and no chip repeats the lamp: ' + $('#tps-info').textContent);
+  ok(['slice', '3d', 'dvh', 'prof'].every(k => !!$('#tpsw-pane-' + k)) && !!$('#tpsw-pane-slice #tps-stage') && !!$('#tpsw-pane-dvh canvas') && !!$('#tpsw-pane-prof canvas') && !!$('#tpsw-pane-3d #tps-3d, #tpsw-pane-3d'), 'the views stand in four panes: slice, 3D dose, histogram, profile');
+  ok(['single', 'two', 'four'].every(k => !!$('#tpsw-pane-layout-' + k)), 'the panes can be laid out one, two or four at a time');
+  ok(!$('#tps-panel') && !$('#tpsw-tiles .tps-prof'), 'no second copy of a view below');
+  // the run: the press marks the run and holds the button; the dose comes later; one sentence at the start and one at the end
+  await new Promise(z => setTimeout(z, 500));                 // what the runs above still had to say
+  T.results().length = 0; const n0 = T.results().length; said.length = 0;
+  app.click('#tps-calc');
+  ok(T.status() === 'calculating' && T.results().length === n0 && $('#tps-calc').getAttribute('aria-disabled') === 'true' && !$('#tps-calc').disabled, 'the press shows the run before the dose is calculated, and the button is held, not disabled');
+  app.click('#tps-calc'); await app.until(() => T.status() === 'current', 20000); await new Promise(z => setTimeout(z, 400));
+  ok(T.results().length === n0 + 1, 'a second press during the run starts nothing');
+  ok(said.length === 2 && /^Calculation started/.test(said[0]) && /^Maximum dose .* D95 .*mm grid/.test(said[1]), 'a run says two sentences, one at each end: ' + said.join(' | '));
+  ok($('#tps-calc').getAttribute('aria-disabled') !== 'true', 'and the button is free again');
+  ok($$('#tps-legend .tps-lv').length === T.state().levels.length && /normalised ×/.test($('#tps-info').textContent), 'after the run the caption of the slice gives a swatch for each isodose level, and the status line the scale');
+  ok(!!$('#tps-status').closest('.screen .wb-statusline.has-chip') && $('#tps-status').className.split(' ')[0] === 'chip' && !$('#tps-info').contains($('#tps-status')), 'the state of the result is the chip of the workbench, so the lamp gives way');
+  ok(/^Width at 50% \d+\.\d\d.cm, penumbra \d+\.\d.mm at A, \d+\.\d.mm at B$/.test($('#tps-prof-now').textContent), 'after the run the caption of the profile gives the width and the penumbra: ' + $('#tps-prof-now').textContent);
+  // the drawn histogram says what the tile says: 95% of the target area gets the D95 (within one bin of the axis)
+  { const c = T.charts().dvh.spec.series[0].pts.map(p => (Array.isArray(p) ? p : [p.x, p.y])), at = c.filter(p => p[1] >= 95).pop()[0], d95 = 100 * parseFloat($('#tps-tile-d95 .ui-tile-num').textContent) / T.state().rx.dose, bin = c[1][0] - c[0][0]; near(at, d95, 1.01 * bin, 'the drawn histogram crosses 95% of the target area at the D95 of the tile (% of the prescription)'); }
+  // every number keeps its line below it, before and after a run
+  ok(Array.from($$('.wb-strip .ui-tile')).length === 5 && Array.from($$('.wb-strip .ui-tile-sub')).every(e => !e.hidden && e.textContent.trim()), 'each of the five tiles has its sub line');
+  { const g = T.beamGeom(T.state().beams[0], T.build(T.state().phantom, { h: 0.1, opts: T.state().opts, edits: T.state().edits, red: T.state().red, curve: T.curve() })); near(+$('#tps-ssd').textContent, g.ssd, 0.06, 'the strip gives the SSD of the selected beam'); near(+$('#tps-depth').textContent, g.depth, 0.06, 'with the depth of the isocentre under it'); near(+$('#tps-rad').textContent, g.rad, 0.06, 'and its radiological depth'); }
+  // a dose of an earlier plan carries no verdict
+  ok($('#tps-tile-d95').getAttribute('data-state') === 'good', 'the target dose of the plan is judged');
+  app.input('#tps-b-mu', '120'); app.pump(3); ok(T.status() === 'stale' && !$('#tps-tile-d95').getAttribute('data-state') && /before the last change/.test($('#tps-tile-calc').textContent) && /Out of date/.test($('#tps-status').textContent), 'after a change the verdict goes and the strip says that its numbers are older');
+  T.load('lung'); app.click('#tps-calc'); await app.until(() => T.status() === 'current', 20000);
+
+  // keys: Ctrl Enter is the kit's primary; Alt C and Alt R are gone, and the brackets step the set-ups as on every page
+  const key = (o, el) => { const e = new app.window.Event('keydown', { bubbles: true, cancelable: true }); Object.assign(e, o); (el || app.document.body).dispatchEvent(e); app.pump(1); return e; };
+  const tab0 = T.state().tab, g0 = T.state().beams[0].gantry; T.setOver('srcSize', 3);
+  key({ key: 'c', altKey: true }); key({ key: 'r', altKey: true });
+  ok(T.state().tab === tab0 && T.changes().length === 1 && T.state().beams[0].gantry === g0, 'Alt C and Alt R do nothing here'); T.state().over = {}; T.touch();
+  key({ key: 'ArrowRight' }, $('#tps-stage')); ok(T.state().beams[0].gantry === g0 + 1, 'the right arrow on the picture turns the beam by 1 degree');
+  key({ key: 'ArrowRight', shiftKey: true }, $('#tps-stage')); ok(T.state().beams[0].gantry === g0 + 6, 'with Shift by 5 degrees');
+  // zoomed in, the plain arrows are the picture's and Shift with an arrow is the beam's
+  { const S = T.stage(), g = T.state().beams[0].gantry; S.zoomAt(3); const x = S.view.x; key({ key: 'ArrowRight' }, $('#tps-stage')); ok(T.state().beams[0].gantry === g && S.view.x < x, 'zoomed in, the right arrow moves the picture'); key({ key: 'ArrowRight', shiftKey: true }, $('#tps-stage')); ok(T.state().beams[0].gantry === g + 5, 'and Shift with it still turns the beam'); S.fit(); }
+  key({ key: 'Enter', ctrlKey: true }); ok(T.status() === 'calculating', 'Ctrl Enter runs the calculation'); await app.until(() => T.status() === 'current', 20000);
+  const names = BL.ui.keys.list().map(k => k.label).join(' | '); ok(/Compare two calculations/.test(names) && /Reset the physics settings/.test(names) && /Turn the selected beam/.test(names), 'the keys dialog names Compare, Reset and the keys of the picture');
+  // Compare is a button of the toolbar; with one result it says what is missing, and a second press goes back to the tab before it
+  T.results().splice(0, T.results().length - 1); app.click('#tps-tab-admin'); said.length = 0;
+  app.click('#tps-compare'); ok($('#tps-compare').getAttribute('aria-pressed') === 'true' && T.state().tab === 'compare' && /^Compare needs two calculations/.test($('#tps-info').textContent) && said.filter(x => /^Compare needs two/.test(x)).length === 1, 'with one result Compare says once, and in the status line, that it needs two');
+  app.click('#tps-compare'); ok($('#tps-compare').getAttribute('aria-pressed') === 'false' && T.state().tab === 'admin', 'the second press goes back to the tab it came from');
+  app.click('#tps-tab-summary'); app.input('#tps-algo', 'ccc'); T.calcNow(); T.touch(); app.click('#tps-compare'); app.pump(3);
+  ok(!!$('#tps-cmp-map') && /^A: #\d+ .* \| {2}B: #\d+ .*monitor units as entered$/.test($('#tps-info').textContent) && /result #\d+, not the comparison/.test($('#tps-tile-calc').textContent), 'while two are compared the status line names both, and the strip says whose numbers it holds: ' + $('#tps-info').textContent);
+  app.click('#tps-compare'); ok(T.state().tab === 'summary', 'and back to one result');
+  // a Monte Carlo stopped before its first history leaves no result behind
+  app.input('#tps-algo', 'mc'); { const k = T.results().length; app.click('#tps-calc'); await app.until(() => T.status() === 'running', 5000); if (!(T.current().histories > 0)) { said.length = 0; app.click('#tps-stop'); ok(T.results().length === k && T.status() === 'none' && said.some(x => /no dose to show/.test(x)), 'stopped before the first history: nothing is kept and the page says so'); } else { app.click('#tps-stop'); ok(T.results().length === k + 1, 'a stopped Monte Carlo keeps its result'); } ok($('#tps-stop').hidden && !$('#tps-calc').getAttribute('aria-disabled'), 'Stop goes away and Calculate is free again'); }
+  // tabs: each is a tab with the panel it controls
+  for (const k of ['compare', 'admin', 'comm', 'summary']) { app.click('#tps-tab-' + k); app.pump(2); const b = $('#tps-tab-' + k), p = b.getAttribute('aria-controls') && $('#' + b.getAttribute('aria-controls')); ok(b.getAttribute('role') === 'tab' && b.getAttribute('aria-selected') === 'true' && p && p.getAttribute('role') === 'tabpanel' && p.getAttribute('aria-labelledby') === b.id && p.textContent.trim(), 'tab ' + k + ' controls its panel'); }
+  app.click('#tps-tab-compare');
+  ok(Array.from($$('#view table')).every(x => x.querySelector('caption') && x.querySelector('caption').textContent.trim() && Array.from(x.querySelectorAll('thead th')).every(z => z.getAttribute('scope') === 'col')), 'every table has a caption and column headers with a scope (' + $$('#view table').length + ')');
+  // every control of the dock is one the kit can set back, and has a name
+  const ctl = Array.from($$('.wb-rail input, .wb-rail select, .wb-rail textarea')), bare = ctl.filter(e => !e.id || !(e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || $('label[for="' + e.id + '"]')));
+  ok(ctl.length > 40 && bare.length === 0, 'every field of the dock has a name (' + ctl.length + (bare.length ? '; not ' + bare.slice(0, 5).map(e => e.id).join(', ') : '') + ')');
+  // the profile line without a pointer
+  app.click('#tps-line-across'); { const p = T.state().prof, b = T.state().beams[0], mid = [(p[0] + p[2]) / 2, (p[1] + p[3]) / 2]; near(Math.hypot(mid[0] - b.iso[0], mid[1] - b.iso[1]), 0, 0.2, 'Across the field: the line is centred on the isocentre'); near(Math.hypot(p[2] - p[0], p[3] - p[1]), b.width + 8, 0.3, 'and reaches 4 cm beyond each edge'); }
+  app.input('#tps-pa-x', '5'); ok(T.state().prof[0] === 5, 'an end of the line can be typed');
+  // isodose levels as number boxes: a box keeps its own level while it is typed in, and no other level changes
+  { const lv = () => T.state().levels.join(), box = i => $('#tps-level-' + i).value, one = $('#tps-level-1');
+    ok(lv() === '105,100,95,90,80,50,20', 'the levels of the set-up'); one.focus();
+    app.input('#tps-level-1', '30'); ok(lv() === '100,95,90,80,50,30,20' && box(1) === '30' && box(2) === '100', '30 in the first box: only 105 has gone (' + lv() + ')');
+    app.input('#tps-level-1', '35'); ok(lv() === '100,95,90,80,50,35,20', 'then 35 in the same box: only 30 has gone (' + lv() + ')');
+    app.input('#tps-level-1', '105'); for (let i = 0; i < 4; i++) key({ key: 'ArrowDown' }, one);
+    ok(lv() === '100,95,90,85,80,50,20', 'four presses of the down arrow in the first box take no other level away (' + lv() + ')');
+    ok(box(1) === '85' && box(2) === '100', 'the boxes stay as typed while the focus is in them');
+    $('#tps-calc').focus(); one.dispatchEvent(new app.window.Event('focusout', { bubbles: true })); await new Promise(z => setTimeout(z, 30)); app.pump(2);
+    ok([1, 2, 3, 4, 5, 6, 7].map(box).join() === lv() && box(8) === '', 'and are put in order when it leaves them (' + [1, 2, 3, 4, 5, 6, 7, 8].map(box).join() + ')'); }
+  app.input('#tps-level-1', '107'); ok(T.state().levels[0] === 107, 'an isodose level can be typed');
+  // the lettering on the picture follows the text size
+  const low = Math.min(...T.stage().fonts); app.document.documentElement.setAttribute('data-text', '150'); T.stage().drawNow(); const high = Math.min(...T.stage().fonts); near(high / low, 1.5, 1e-6, 'at text size 150 the smallest lettering on the picture is 1.5 times as tall (' + low + ' to ' + high + ' px)');
+  app.document.documentElement.removeAttribute('data-text'); T.stage().drawNow();
+  // Back keeps the trainee's values; a set-up opened again is the set-up
+  T.state().beams[0].width = 7; T.touch(); app.visit('home'); const nk = BL.navKind; BL.navKind = () => 'back'; app.visit('tps-lung'); ok(T.state().beams[0].width === 7, 'Back keeps the values that were changed'); BL.navKind = nk;
+  app.visit('home'); app.visit('tps-lung'); ok(T.state().beams[0].width === 4, 'opening the set-up again brings its own values');
+  BL.ui.announce = ann; app.visit('home');
 }
 console.log((fails ? 'T_TPS FAILED: ' + fails + ' of ' + checks : 'T_TPS passed: ' + checks + ' checks'));
 process.exit(fails ? 1 : 0);

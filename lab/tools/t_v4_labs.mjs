@@ -355,7 +355,7 @@ const { boot } = await import('./dom.mjs');
   }
   const presets = Object.keys(BL.PRESETS).reduce((a, k) => a + BL.PRESETS[k].length, 0);
   ok(bad1.length === 0, 'every tile has its glyph, name and set-up count from BL.meta', bad1.slice(0, 6));
-  ok(sum === presets && sum === 443, 'the set-up counts add up to BL.PRESETS (443)', { sum, presets });
+  ok(sum === presets && sum === 480, 'the set-up counts add up to BL.PRESETS (480)', { sum, presets });
   ok($$('#labs-bands > section').map(s => s.id).join() === ORDER.map(g => 'labsband-' + g).join(), 'the racks in their order', $$('#labs-bands > section').map(s => s.id));
   ok(!!$('#labs-filter') && !!$('label[for="labs-filter"]') && $$('#labs-chips button').length === 4 && $('#labs-chips').getAttribute('role') === 'group', 'the labelled filter and the four chips');
   ok(!!$('aside#labs-detail') && !!$('#labs-detail-open'), 'the detail panel with its Open link');

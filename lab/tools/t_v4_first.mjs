@@ -290,8 +290,9 @@ for (const [w, h, role] of [[1440, 900, 'dimp'], [1440, 900, 'hp'], [375, 812, '
     }
     const lab4 = await s.J('BL.route().name'), btn4 = await s.J("(document.activeElement.textContent || '').trim()");
     await s.press('Enter'); await s.wait(1000);
-    // the DIMP lab's main button (x-ray tube: add copper) changes the picture at once and holds nothing, so only the end of the tour is asked of it
-    ok(!(await s.J('BL.ui.tour.isOpen()')) && (role === 'dimp' || (await s.J(RAN))), tag + ': Enter on Run (' + lab4 + ': "' + btn4 + '") ends the tour' + (role === 'dimp' ? '' : ' and the run starts'), JSON.stringify({ open: await s.J('BL.ui.tour.isOpen()'), ran: await s.J(RAN) }));
+    // the CT lab's Scan holds no button and marks no stage busy: its status line says that it acquires, reconstructs or is done
+    const ran4 = role === 'dimp' ? await s.J("/^(Acquiring|Reconstructing|Done)/.test((document.getElementById('ct-status') || {}).textContent || '')") : await s.J(RAN);
+    ok(!(await s.J('BL.ui.tour.isOpen()')) && (role !== 'dimp' || lab4 === 'ct') && ran4, tag + ': Enter on Run (' + lab4 + ': "' + btn4 + '") ends the tour and the run starts', JSON.stringify({ open: await s.J('BL.ui.tour.isOpen()'), ran: ran4 }));
     ok(!(await s.J(FOCUS)).lost, tag + ': and the focus is not lost', JSON.stringify(await s.J(FOCUS)));
     ok(s.errors().length === 0, tag + ': no console errors', JSON.stringify(s.errors().slice(0, 3)));
   } finally { await s.close(); }

@@ -350,7 +350,7 @@ const to16 = (arr, scale) => Array.from(arr, v => Math.max(0, Math.min(65535, Ma
   const t1 = imp.parseTable(Array.from({ length: smp.ref.ny }, (_, j) => Array.from(smp.ref.data.subarray(j * smp.ref.nx, (j + 1) * smp.ref.nx)).map(v => v.toFixed(5)).join(';')).join('\n'), 'ref');
   const dt = imp.gridFromTable(t1, 'dose', { spacing: [1, 1] }); ok(dt.nx === 120 && dt.ny === 100 && dt.spacing[0] === 1, 'gamma: a table as a dose plane');
   app.visit('qa-own-gamma'); app.click('#qa-own-gamma-sample'); app.pump(2);
-  const pg = parseFloat(app.text('#qa-own-g-out').match(/≤ 1\)([\d.]+)/)[1]);
+  const pg = parseFloat(app.text('#qa-own-g-out').match(/≤ 1\)\D*([\d.]+)/)[1]);
   near(pg, 100 * direct.pass, 0.06, 'gamma page: pass rate shown', app.text('#qa-own-g-out'));
   ok(!!app.$('#qa-own-g-verdict') && /nothing was interpolated/.test(app.text('#qa-own-g-grid')) && /What the analysis assumes/.test(app.text('#qa-own-g-assume')), 'gamma page: verdict, grid statement and assumptions');
   app.click('#qa-own-gamma-clear'); ok(!qa.own.gam.ref, 'gamma page: clear my data');

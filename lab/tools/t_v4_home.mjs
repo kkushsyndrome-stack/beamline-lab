@@ -5,8 +5,8 @@
 //   - the lit window with a stored last run (a synthetic water-tank depth dose, test numbers, not a model's): the plate's canvas is
 //     drawn and named by the result sentence, the read-outs are mono with their units and equal the stored ones character for
 //     character, the caption gives section, set-up and day, and "Open this set-up" opens tank-pdd6;
-//   - with no run, the next step's glyph at 148 px with a 2.5 px line; a lesson under way gives "Carry on reading: <lesson>" and the
-//     heading held in readAt;
+//   - with no run, the first figure of the lesson that comes next, whole inside the window and named; a lesson without a figure shows a
+//     glyph at 148 px with a 2.5 px line; a lesson under way gives "Carry on reading: <lesson>" and the heading held in readAt;
 //   - the trail: three stops on one line, nodes that differ by shape (also in greyscale and forced colours), names that begin Done,
 //     Now and Then, across the card at 1440 x 900 and 1024 x 768, down it at 375 x 812;
 //   - the newcomer: the chooser is the hero and the only action (no primary button), route role puts the focus on "Choose your
@@ -116,15 +116,30 @@ try {
   ok(/Questions attempted \(your pathway\)\s*\d+ \/ \d+/.test(info.tiles) && /Questions secure \(your pathway\)\s*\d+ \/ \d+/.test(info.tiles) && /Mission stars\s*\d+ \/ \d+/.test(info.tiles), 'the read-outs hold what 3.0.2 held: attempted, secure and mission stars, each "n / m"', info.tiles);
   ok(/scroll to its end/.test(info.rule) && /latest answer/.test(info.rule) && /Milestones · \d+ of 12/.test(info.ms) && /Next milestone/.test(info.ms), 'the progress rule and the milestones (reached and next) are kept', info.ms);
   ok(info.rings === info.areas && /Streak: \d+ days? in a row; best \d+/.test(info.streak), 'a row a syllabus area in #home-rings and the streak in words', { rings: info.rings, areas: info.areas, streak: info.streak });
-  ok(/Monitor units|Water tank|Reference dosimetry/.test(info.recent) && /^(Continue|Next): /.test(info.cont) && /\d+ modules in \d+ areas/.test(info.syl), 'Recent, Continue and the syllabus count are kept', { recent: info.recent.slice(0, 60), cont: info.cont, syl: info.syl.slice(0, 60) });
+  ok(/Monitor units|Water tank|Reference dosimetry/.test(info.recent) && /^(Continue|Next): /.test(info.cont) && /\d+ lessons in the ROMP pathway, in \d+ areas/.test(info.syl), 'Recent, Continue and the syllabus count are kept', { recent: info.recent.slice(0, 60), cont: info.cont, syl: info.syl.slice(0, 60) });
 
-  // ---- 3. no run: the next step's glyph at 148 px; a lesson under way: "Carry on reading" and the heading in readAt ----
+  // ---- 3. no run: the lesson's own figure, or a glyph at 148 px; a lesson under way: "Carry on reading" and the heading in readAt ----
   await fresh(ROMP + UNDERWAY);
-  const nr = await J(`(() => { const g = document.querySelector('#home-continue-card .lw-plot > svg.gl'), m = BL.syllabus.all().find(x => x.id === 'photons'), sec = m && Array.isArray(m.lesson[1]) ? String(m.lesson[1][0]).replace(/<[^>]*>/g, '') : '';
-    return { g: !!g, w: g ? Math.round(g.getBoundingClientRect().width) : 0, sw: g ? +g.getAttribute('stroke-width') * g.getBoundingClientRect().width / 24 : 0, h2: document.getElementById('home-today-title').textContent, at: (document.getElementById('home-today-at') || {}).textContent || '', title: m ? m.title : '', sec: sec, n: m ? m.lesson.length : 0 }; })()`);
-  ok(nr.g && nr.w === 148 && Math.abs(nr.sw - 2.5) < 0.05, 'with no stored run the window shows the next step\'s glyph at 148 px with a 2.5 px line', { w: nr.w, line: nr.sw });
+  const nr = await J(`(() => { const m = BL.syllabus.all().find(x => x.id === 'photons'), sec = m && Array.isArray(m.lesson[1]) ? String(m.lesson[1][0]).replace(/<[^>]*>/g, '') : '';
+    return { h2: document.getElementById('home-today-title').textContent, at: (document.getElementById('home-today-at') || {}).textContent || '', title: m ? m.title : '', sec: sec, n: m ? m.lesson.length : 0 }; })()`);
   ok(nr.h2 === 'Carry on reading: ' + nr.title, 'a lesson under way: the h2 reads "Carry on reading: <lesson>"', nr.h2);
   ok(nr.sec && nr.at === 'You stopped at ' + nr.sec + ', section 2 of ' + nr.n + '.', 'the line under it names the heading held in readAt', nr.at);
+  const under = id => UNDERWAY.split('photons').join(id);
+  const drawn = await J("BL.syllabus.visible().map(m => m.id).filter(id => BL.figures.of(id).length)"), bare = await J("BL.syllabus.visible().map(m => m.id).filter(id => !BL.figures.of(id).length)");
+  for (const id of drawn.slice(0, 1).concat(drawn.slice(-1)).filter((x, i, a) => a.indexOf(x) === i)) for (const [w, h] of [[1440, 900], [375, 812]]) {
+    await size(w, h); await fresh(ROMP + under(id)); await S.waitFor("document.querySelector('#home-continue-card .lf-cover canvas, #home-continue-card .lf-cover svg')", 6000).catch(() => {});
+    const c = await J(`(() => { const p = document.querySelector('#home-continue-card .lw-plot'), n = p && [...p.querySelectorAll('.lf-cover canvas, .lf-cover .lf-svg > svg')]; if (!n || !n.length) return null;
+      const b = p.getBoundingClientRect(), r = n.map(x => x.getBoundingClientRect()), secs = BL.syllabus.all().find(x => x.id === '${id}').lesson.map(s => BL.figures.plain(s[0]));
+      return { inside: r.every(k => k.width > 60 && k.height > 60 && k.left >= b.left - 1 && k.right <= b.right + 1 && k.top >= b.top - 1 && k.bottom <= b.bottom + 1), named: n.every(x => x.getAttribute('role') === 'img' && (x.getAttribute('aria-label') || '').length > 5),
+        cap: document.querySelector('#home-lw-cap b').textContent, sec: secs.indexOf(document.getElementById('home-lw-sub').textContent) >= 0, box: [Math.round(b.width), Math.round(b.height)], at: r.map(k => [k.left - b.left, k.top - b.top, k.width, k.height].map(Math.round)) }; })()`);
+    ok(c && c.inside && c.named && c.sec && c.cap === 'From this lesson', 'at ' + w + ' x ' + h + ' with no stored run the window shows the first figure of the lesson ' + id + ', whole, named and with its section', c);
+  }
+  await size(1440, 900);
+  if (bare.length) {
+    await fresh(ROMP + under(bare[0]));
+    const g = await J("(() => { const g = document.querySelector('#home-continue-card .lw-plot > svg.gl'), w = g ? g.getBoundingClientRect().width : 0; return { w: Math.round(w), line: g ? +g.getAttribute('stroke-width') * w / 24 : 0 }; })()");
+    ok(g.w === 148 && Math.abs(g.line - 2.5) < 0.05, 'a lesson without a figure (' + bare[0] + '): a glyph at 148 px with a 2.5 px line', g);
+  }
 
   // ---- 4. the trail ----
   for (const [w, h] of [[1440, 900], [1024, 768]]) {

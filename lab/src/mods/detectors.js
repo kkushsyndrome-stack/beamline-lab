@@ -286,75 +286,134 @@
   let S = null;
   function loadState() { const o = BL.store.get('detectors', {}) || {}; S = {}; for (const k of Object.keys(DEF)) S[k] = typeof DEF[k] === 'object' ? Object.assign({}, JSON.parse(JSON.stringify(DEF[k])), o[k] && typeof o[k] === 'object' ? o[k] : {}) : (typeof o[k] === typeof DEF[k] ? o[k] : DEF[k]); }
   const save = () => BL.store.set('detectors', S);
-  const charts = [];
-  function chart(opts) { const el = h('div'), c = new BL.Chart(el, opts || { aspect: 0.5, maxH: 300 }); charts.push(c); return { el: el, set: s => c.set(s) }; }
-  function killCharts() { while (charts.length) { try { charts.pop().destroy(); } catch (e) { /* already gone */ } } }
+  // ---------- the bench of an experiment ----------
+  // Every experiment is one set-up with its own address (#detectors-<arg>), on one workbench. A builder puts its controls in the dock
+  // (dock), its actions in the toolbar (acts) and its explanation in the disclosure (explain, prose), and gives its results as they
+  // are worked out: chart() is a plot for the stage (two of them share it as panes), outs() are read-outs for the strip, and put()
+  // places what is left in the analysis below. After each change of a control and each action settle() brings the strip and the
+  // analysis up to date.
+  const KIT = BL.ui;
+  let page = null;
+  const isText = v => typeof v === 'string' || typeof v === 'number';
   const para = html => h('p', { html: html });
-  const prose = function () { return h('div', { class: 'prose' }, Array.prototype.map.call(arguments, para)); };
+  const prose = function () { const el = h('div', { class: 'stack' }, Array.prototype.map.call(arguments, para)); el._prose = true; return el; };
   const small = html => h('p', { class: 'small muted', html: html });
-  const limits = html => h('div', { class: 'callout warn' }, h('p', { class: 'small', html: '<b>Limits of this model.</b> ' + html }));
-  const panel = (title, kids) => h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: title }), kids);
-  const outs = list => h('div', { class: 'readouts' }, list.map(r => BL.readout(r[0], r[1], r[2])));
-  const pm = (x, d) => (x >= 0 ? '+' : '−') + fmt.fix(Math.abs(x), d === undefined ? 2 : d);
-  function numBox(id, label, val, o, on) {
-    const inp = h('input', { class: 'input num', type: 'number', id: id, min: o.min, max: o.max, step: o.step || 'any', inputmode: 'decimal' });
-    inp.value = String(val);
-    inp.addEventListener('change', () => { let v = parseFloat(inp.value); if (!isFinite(v)) { inp.value = String(val); return; } if (o.min !== undefined && v < o.min) v = o.min; if (o.max !== undefined && v > o.max) v = o.max; inp.value = String(v); val = v; on(v); });
-    return h('div', { class: 'field', style: 'flex:1 1 130px;max-width:230px' }, h('label', { 'for': id, text: label }), o.unit ? h('div', { class: 'input-unit' }, inp, h('span', { text: o.unit })) : inp);
-  }
-  function slider(id, label, val, o, on) {
-    const out = h('b', { class: 'num', text: o.show ? o.show(val) : String(val) }), inp = h('input', { type: 'range', id: id, min: o.min, max: o.max, step: o.step });
-    inp.value = String(val);
-    const f = () => { const v = parseFloat(inp.value); if (!isFinite(v)) return; out.textContent = o.show ? o.show(v) : String(v); on(v); };
-    inp.addEventListener('input', f); inp.addEventListener('change', f);
-    return h('div', { class: 'field', style: 'flex:1 1 210px' }, h('label', { 'for': id }, label + ': ', out), inp);
-  }
-  function pick(id, label, items, val, on) {
-    const s = h('select', { class: 'input', id: id });
-    for (const it of items) { const o = h('option', { value: String(it[0]), text: it[1] }); if (String(it[0]) === String(val)) o.selected = true; s.appendChild(o); }
-    s.value = String(val);
-    s.addEventListener('change', () => on(s.value));
-    return h('div', { class: 'field', style: 'flex:1 1 190px;max-width:340px' }, h('label', { 'for': id, text: label }), s);
-  }
-  const segf = (id, label, items, val, on) => BL.field(label, BL.seg(id, items, val, on));
-  // After a primary action (the run, the reading, the measurement) the status region hears the headline numbers the page then shows,
-  // taken from its own read-outs (up to three) or its verdict chip; one sentence, said once (it waits 500 ms).
-  function heardAfter(text) {
-    try {
-      if (!(BL.ui && BL.ui.announceResults)) return;
-      const body = BL.$('det-body'); if (!body) return;
-      const groups = body.querySelectorAll('.readouts'), last = groups[groups.length - 1];
-      const parts = last ? Array.from(last.querySelectorAll('.readout')).slice(0, 3).map(r => { const l = r.querySelector('.legend'), b = r.querySelector('b'); return ((l ? l.textContent : '') + ' ' + (b ? b.textContent : '')).replace(/\s+/g, ' ').trim(); }).filter(Boolean) : [];
-      const chip = body.querySelector('.chip'); if (!parts.length && chip) parts.push(chip.textContent.trim());
-      if (parts.length) BL.ui.announceResults(text + ' done: ' + parts.join('; '));
-    } catch (e) { /* ignore */ }
-  }
-  const button = (id, text, on, cls) => h('button', { class: 'btn' + (cls ? ' ' + cls : ''), type: 'button', id: id, text: text, on: { click: cls && /\bprimary\b/.test(cls) ? ev => { const r = on(ev); setTimeout(() => heardAfter(text), 0); return r; } : on } });
-  function table(head, rows) {
-    return h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, head.map(c => h('th', { class: c[1] ? 'n' : null, text: c[0] })))),
-      h('tbody', null, rows.map(r => h('tr', null, r.map((c, i) => (c && c.nodeType ? h('td', null, c) : h('td', { class: head[i] && head[i][1] ? 'n' : null, text: c === null || c === undefined ? '' : String(c) }))))))));
-  }
-  function crosses(pts, dx, dy) { const out = []; for (const p of pts) out.push([p[0] - dx, p[1]], [p[0] + dx, p[1]], [NaN, NaN], [p[0], p[1] - dy], [p[0], p[1] + dy], [NaN, NaN]); return out; }
-  function refocus(fn) {                 // rebuild a panel and put the keyboard focus back where it was
-    const a = document.activeElement, id = a && a.id, par = a && a.parentNode && a.parentNode.id, dv = a && a.getAttribute ? a.getAttribute('data-v') : null;
-    fn();
-    let e = id ? BL.$(id) : null;
-    if (!e && par && dv !== null) { const p = BL.$(par); if (p) for (const b of p.children) if (b.getAttribute('data-v') === dv) e = b; }
-    if (e && e.focus) { try { e.focus(); } catch (err) { /* not focusable */ } }
-  }
-  // A tab that holds several experiments, one shown at a time.
-  function experiments(box, key, list, builders) {
-    const st = S[key];
-    if (!list.some(x => x[0] === st.exp)) st.exp = list[0][0];
-    const bar = h('div', { class: 'row' }), body = h('div', { class: 'stack' });
-    box.appendChild(bar); box.appendChild(body);
-    const show = () => {
-      killCharts(); BL.clear(bar); BL.clear(body);
-      bar.appendChild(segf('det-' + key + '-exp', 'Experiment', list, st.exp, v => { st.exp = v; save(); refocus(show); }));
-      builders[st.exp](body, () => refocus(show));
+  const explain = kids => { for (const k of [].concat(kids)) if (k) page.about.appendChild(k); };
+  const limits = html => { page.limits = html; return null; };
+  function chart(title) {
+    const el = h('div', { id: 'det-plot' + (page.plots.length ? '-' + (page.plots.length + 1) : ''), class: 'det-plot' }), C = { el: el, title: title || '', chart: null, spec: null };
+    C.set = spec => {
+      // readings are markers, not a line
+      C.spec = Object.assign({}, spec, { series: (spec.series || []).map(s => (s.pts && s.pts._dots ? Object.assign({ markers: 'circle' }, s, { width: 0.01 }) : s)) });
+      if (C.chart) C.chart.set(C.spec);
     };
-    show();
+    C.mount = () => { if (!C.chart) C.chart = new BL.Chart(el, { fill: true }); if (C.spec) C.chart.set(C.spec); };
+    C.destroy = () => { if (C.chart) C.chart.destroy(); C.chart = null; };
+    el._plot = C; page.plots.push(C); return C;
   }
+  const dots = pts => { const out = pts.slice(); out._dots = true; return out; };
+  // a panel of the analysis: a plot in it goes to the stage and takes the title, an explanation goes to the disclosure
+  function panel(title, kids) {
+    const rest = [];
+    for (const k of [].concat(kids)) { if (!k) continue; if (k._plot) k._plot.title = k._plot.title || title; else if (k._prose) explain([h('h4', { text: title }), k]); else rest.push(k); }
+    return rest.length ? KIT.panel(title, rest) : null;
+  }
+  const put = (...els) => { for (const e of els) if (e) page.wb.panels.appendChild(e); };
+  // read-outs [label, value, unit, what it means]: lists given in one round join; a list of another key keeps its place
+  const outs = (list, key) => { const k = key || 'main', T = page.tiles; if (!page.round.has(k)) { page.round.add(k); T.set(k, []); } T.get(k).push(...list); return null; };
+  const chip = (kind, text) => { page.chip = text ? { kind: kind, text: text } : null; return null; };
+  const pm = (x, d) => (x >= 0 ? '+' : '−') + fmt.fix(Math.abs(x), d === undefined ? 2 : d);
+  // the label of a read-out: the strip writes labels in capitals, so a symbol or a unit stands in braces and keeps its own letters
+  const plain = s => String(s).replace(/<[^>]+>|[{}]/g, '');
+  const mended = t => t.split(/(<sub>[^<]*<\/sub>)/).filter(Boolean).map(q => (q.indexOf('<sub>') === 0 ? h('sub', { text: q.slice(5, -6) }) : q));
+  const marked = s => (/[{<]/.test(s) ? h('span', null, String(s).split(/(\{[^}]*\})/).filter(Boolean).map(q => (q[0] === '{' ? h('span', { class: 'sym' }, mended(q.slice(1, -1))) : mended(q)))) : s);
+  const minus = v => String(v).replace(/(^|[\s(,])-(?=\d)/g, '$1−');
+  // One sentence for the status line of each experiment, from the read-outs on show: what they say, or what to do first.
+  // v(label) is the value of the read-out whose label begins so ('' when there is none or nothing is measured yet)
+  const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const SAY = {
+    saturation: (v, sub) => (+v('Multiplication') > 1.0005 ? capital(sub('Correction')) + ' the chamber multiplies charge: the reading has left the plateau. Lower the voltage.' : capital(sub('Correction')) + ' the reading needs a correction of ' + v('Correction') + '. ' + (S.ion.v > 40 ? 'Lower the voltage and watch it grow.' : 'Raise the voltage and watch it shrink.')),
+    jaffe: v => (v('Readings') === '0' ? 'No readings yet. Take one at every voltage.' : v('Jaffé') ? 'Your line gives a correction of ' + v('Jaffé') + ' at 300 V.' : 'The line needs a reading at 300 V and one at another voltage.'),
+    polarity: v => { const a = parseFloat(v('Mean at +')), b = parseFloat(v('Mean at −').replace('−', '')); return isFinite(a) && isFinite(b) ? 'The two sizes differ by ' + fmt.fix(200 * Math.abs(a - b) / (a + b), 2) + '%. Now work out your own correction below.' : isFinite(a) || isFinite(b) ? 'Now read at the other polarity.' : 'No readings yet. Take one at each polarity.'; },
+    ktp: v => (S.ion.sealed === 'vented' ? 'This cavity is open to the room: multiply its reading by ' + v('Air-density') + '.' : 'This cavity is sealed: the factor would add an error of ' + v('Error if') + '%.'),
+    volume: v => 'Without a guard, ' + v('No guard') + '% of the signal is current through the insulator.',
+    diodechar: v => ({ dose: () => 'An n-type diode has kept ' + v('n-type after') + ' of its first response, a p-type ' + v('p-type') + '.', pulse: () => 'From a flattened to an FFF beam the n-type changes by ' + v('n-type') + '%, the p-type by ' + v('p-type') + '%.',
+      temp: () => 'A new n-type diode changes by ' + v('New') + '% for each kelvin.', angle: () => 'At 60° the small cap gives ' + v('Small') + ' of the reading on the axis.' }[S.diode.what] || (() => 'At 0.1 MeV the unshielded diode reads ' + v('Unshielded') + ' times what it reads at 1.25 MeV.'))(),
+    diode: (v, sub) => (!v('Calibration') ? 'Read at the reference set-up first.' : v('Difference') ? 'Your diode differs from the planned dose by ' + v('Difference') + '%.' : /not/.test(sub('Product')) ? 'Factors still to measure: ' + sub('Product').split(' ')[0] + ' of 4. Change one condition at a time.' : 'All four factors are measured. Read in the treatment set-up.'),
+    tld: v => 'Peaks 4 and 5 still give ' + v('Light in peaks') + ' of their fresh light.',
+    tldbatch: v => (!v('Mean reading') ? 'Irradiate the batch to 1.00 Gy first.' : v('Spread, corrected') ? 'The coefficients take the spread from ' + v('Spread, uncorrected') + ' to ' + v('Spread, corrected') + '.' : 'The chips spread by ' + v('Spread') + ' before the correction.'),
+    supralinearity: (v, sub) => capital(sub('Error of')) + ' a linear calibration is wrong by ' + v('Error of') + '%.',
+    osl: (v, sub) => (v('Last') ? 'The last read-out gave ' + v('Last') + ' of the first.' : sub('Last').indexOf('1 ') === 0 ? 'One read-out so far. Read the chip again to compare.' : 'Read the chip out a few times and see how little each one takes.'),
+    film: (v, sub) => (v('Residual') ? 'Fit of ' + sub('Residual') + ': residual ' + v('Residual') + ' Gy (rms).' : 'No pieces scanned yet. Expose and scan them first.'),
+    filmchannels: (v, sub, all) => 'Usable dose: ' + all.map(t => plain(t.label).replace('Upper limit, ', '') + (t.value === 'none' ? ' none' : t.value.indexOf('over') === 0 ? ' ' + t.value + ' Gy' : ' to ' + t.value + ' Gy')).join(', ') + '.',
+    filmlateral: v => 'Here ' + v('Dose delivered') + ' Gy is read as ' + v('Dose read') + ' Gy.',
+    filmwait: (v, sub) => capital(sub('Dose error')) + ': the dose is wrong by ' + v('Dose error') + '%.',
+    filmunknown: v => (v('Standard') ? 'The film says ' + v('Dose') + ' ± ' + v('Standard') + ' Gy (k = 1).' : 'Nothing measured yet. Measure the unknown film.'),
+    filmsilver: v => 'Read with the reference curve, this film is wrong by ' + v('Error with') + '%.',
+    diamond: v => 'At 24 Gy/min the detector gives ' + v('Sensitivity at 24') + ' of its signal per gray at 6 Gy/min.',
+    mosfet: v => 'After ' + v('Accumulated') + ' cGy, ' + v('Sensitivity left') + ' of the sensitivity is left.',
+    scintillator: v => 'Wrong by ' + v('Error, two') + '% with two bands, by ' + v('Error, one') + '% with one.',
+    alanine: v => (v('Dose from') ? 'The line through your pieces gives this rod ' + v('Dose from') + ' Gy.' : 'The line needs calibration pieces at two different doses.'),
+    gel: (v, sub) => capital(sub('Edge')) + ' the edge is ' + v('Edge') + ' mm wide.',
+    calorimeter: v => (v('Difference') ? 'The dose from the rise is off by ' + v('Difference') + '%.' : 'No run yet. Press Run to irradiate the calorimeter.'),
+    freeair: v => 'The fastest electron travels ' + v('Its range') + ' cm in air. The plates must be farther apart than that.',
+    fricke: (v, sub) => capital(sub('Change')) + ' the absorbance changes by ' + v('Change') + '.',
+    chain: (v, sub) => 'All six links together: ' + v('Combined') + '% (k = 1). The largest is ' + sub('Largest') + '.',
+  };
+  function saying(P, tiles) {
+    const f = SAY[P.x.arg]; if (!f || !tiles.length) return null;
+    const t = s => tiles.find(a => plain(a.label).indexOf(s) === 0);
+    const say = f(s => { const a = t(s); return a && a.value !== '–' ? a.value : ''; }, s => { const a = t(s); return a ? String(a.sub) : ''; }, tiles);
+    // a long line keeps its first sentence on a phone, where a second row would push the first read-out out of view
+    const two = say.length > 54 && /^(.+?[.])( [A-Z].+)$/.exec(say);
+    return two ? h('span', null, two[1], h('span', { class: 'det-more', text: two[2] })) : say;
+  }
+  function settle() {
+    const P = page; if (!P) return;
+    let list = []; for (const v of P.tiles.values()) list = list.concat(v);
+    if (P.x.lead) { const i = list.findIndex(r => plain(r[0]).indexOf(P.x.lead) === 0); if (i > 0) list.unshift(list.splice(i, 1)[0]); }
+    P.round.clear();
+    const tiles = list.map((r, i) => ({ id: 'det-out-' + (i + 1), label: r[0], value: isText(r[1]) ? minus(r[1]) : '', unit: r[2] || '', sub: r[3] || '' })), key = tiles.map(t => t.label).join('|');
+    if (key !== P.key) { P.key = key; P.els = tiles.map(t => KIT.tile(Object.assign({}, t, { label: marked(t.label) }))); if (tiles.length) P.wb.strip.set(P.els, { lead: 0 }); else P.wb.strip.clear(); }
+    else tiles.forEach((t, i) => P.els[i].update({ value: t.value, unit: t.unit, sub: t.sub }));
+    P.now = tiles;
+    P.wb.status(P.note || saying(P, tiles), P.chip ? { chip: P.chip } : undefined);
+    for (const f of P.syncs) f();
+    const cards = Array.from(P.wb.panels.children).filter(e => e.classList.contains('ui-panel'));
+    for (const c of cards) { const b = c.querySelector('.body'); c.hidden = !!b && !b.textContent.trim() && !b.querySelector('input,select,button'); }
+    const seen = cards.filter(c => !c.hidden);
+    for (const c of seen) c.classList.toggle('span-all', seen.length === 1 || Array.from(c.querySelectorAll('thead tr')).some(r => r.children.length > 4) || (seen.length % 2 === 1 && c === seen[seen.length - 1]));
+    if (!P.traced) { const C = P.plots.find(p => p.chart && p.spec && (p.spec.series || []).some(s => s.pts && s.pts.length)); if (C) { P.traced = true; P.wb.trace({ chart: C.chart, datum: null }); } }
+  }
+  const after = fn => v => { fn(v); settle(); };
+  // ---- controls of the kit (each keeps its id); from one is shown only while its test holds
+  const control = (el, when) => { if (when) { const f = () => { el.hidden = !when(); }; page.syncs.push(f); } return el; };
+  const numBox = (id, label, val, o, on, when) => control(KIT.number({ id: id, label: label, value: val, min: o.min, max: o.max, step: o.step, unit: o.unit, hint: o.hint, onChange: after(on) }), when);
+  const slider = (id, label, val, o, on, when) => control(KIT.slider({ id: id, label: label, value: val, min: o.min, max: o.max, step: o.step, unit: o.unit, log: o.log, decimals: o.decimals, hint: o.hint, onChange: after(on) }), when);
+  const pick = (id, label, items, val, on) => KIT.select({ id: id, label: label, items: items.map(i => [String(i[0]), i[1]]), value: String(val), onChange: after(on) });
+  const segf = (id, label, items, val, on) => KIT.seg({ id: id, label: label, size: 'small', items: items, value: val, onChange: after(on) });
+  const check = (id, label, val, on) => KIT.toggle({ id: id, label: label, value: val, check: true, onChange: after(on) });
+  const dock = (title, kids, o) => page.wb.rail.appendChild(KIT.group(title, [].concat(kids).filter(Boolean), o));
+  // An action. The main one of an experiment (primary) runs under the frame's lamp, and its first read-outs are
+  // said once when it ends; one that opens a dialog (open) is the main one of its page too.
+  function button(id, text, on, cls) {
+    const main = /\bprimary\b/.test(cls || ''), P = page, said = () => { const l = b.querySelector('.btn-label'); return (l && l.textContent) || text; };
+    const b = KIT.button({ id: id, label: text, icon: cls === 'open' ? 'plus' : main ? 'play' : undefined, kind: main || cls === 'open' ? 'primary' : /\bquiet\b/.test(cls || '') ? 'quiet' : undefined, size: 'small', onClick: ev => {
+      if (!main) { on(ev); settle(); }
+      else {
+        const name = said(); P.wb.busy(true, { label: name }); let ok = false;
+        try { ok = on(ev) !== false; settle(); }
+        finally { const say = (P.now || []).slice(0, 3).map(t => plain(t.label) + ' ' + t.value + (t.unit ? ' ' + t.unit : '')).join('; '); P.wb.busy(false, { done: ok, say: ok && say ? name + ': ' + say + '.' : undefined }); }
+      }
+      // a button that the new results took away hands the focus on
+      if (page === P && !b.isConnected) { const n = BL.$(id) || P.wb.strip.title; if (n && n.focus) { try { n.focus({ preventScroll: true }); } catch (e) { /* not essential */ } } }
+    } });
+    return b;
+  }
+  const acts = (...b) => { for (const x of b) if (x) page.wb.own(x); };
+  const inRow = (...b) => h('div', { class: 'det-row' }, b);
+  // head: [title, is a number]; a cell is a value or a node
+  const table = (head, rows, caption) => KIT.table({ caption: caption || null, columns: head.map((c, i) => ({ label: c[0], num: !!c[1], rowHeader: i === 0 })), rows: rows.map(r => r.map(c => (c === null || c === undefined ? '' : c))) });
   const logSpace = (lo, hi, n) => { const out = []; for (let i = 0; i < n; i++) out.push(lo * Math.pow(hi / lo, i / (n - 1))); return out; };
   const linSpace = (lo, hi, n) => { const out = []; for (let i = 0; i < n; i++) out.push(lo + (hi - lo) * i / (n - 1)); return out; };
 
@@ -365,26 +424,29 @@
   // ====================================================================================================
   const BEAMKINDS = [['pulsed', 'Pulsed'], ['scanned', 'Pulsed and scanned'], ['cont', 'Continuous']];
   const beamOf = st => ({ kind: st.beam, dpp: st.dpp * 1e-3, rate: st.rate / 60 });
-  function beamControls(row, st, redo, update) {
-    row.appendChild(pick('det-ion-chamber', 'Chamber (typical geometry)', Object.keys(CHAMBERS).map(k => [k, CHAMBERS[k].name]), st.chamber, v => { st.chamber = v; st.log = []; save(); redo(); }));
-    row.appendChild(segf('det-ion-beam', 'Beam', BEAMKINDS, st.beam, v => { st.beam = v; st.log = []; save(); redo(); }));
-    if (st.beam === 'cont') row.appendChild(numBox('det-ion-rate', 'Dose rate at the chamber', st.rate, { min: 0.01, max: 2000, unit: 'Gy/min' }, v => { st.rate = v; st.log = []; save(); update(); }));
-    else row.appendChild(numBox('det-ion-dpp', st.beam === 'scanned' ? 'Dose per pulse at the peak of the sweep' : 'Dose per pulse at the chamber', st.dpp, { min: 0.01, max: 200, unit: 'mGy' }, v => { st.dpp = v; st.log = []; save(); update(); }));
+  function beamControls(st, update, more) {
+    dock('Chamber and beam', [
+      pick('det-ion-chamber', 'Chamber (typical geometry)', Object.keys(CHAMBERS).map(k => [k, CHAMBERS[k].name]), st.chamber, v => { st.chamber = v; st.log = []; save(); update(); }),
+      segf('det-ion-beam', 'Beam', BEAMKINDS, st.beam, v => { st.beam = v; st.log = []; save(); update(); }),
+      numBox('det-ion-rate', 'Dose rate at the chamber', st.rate, { min: 0.01, max: 2000, unit: 'Gy/min' }, v => { st.rate = v; st.log = []; save(); update(); }, () => st.beam === 'cont'),
+      numBox('det-ion-dpp', 'Dose per pulse at the chamber', st.dpp, { min: 0.01, max: 200, unit: 'mGy', hint: 'For a scanned beam: at the peak of the sweep.' }, v => { st.dpp = v; st.log = []; save(); update(); }, () => st.beam !== 'cont'),
+    ].concat(more || []));
   }
   const DPP_NOTE = 'Dose per pulse on the axis at the depth of maximum, as printed in the AAPM report on flattening-filter-free accelerators (Xiao et al., J Appl Clin Med Phys 2015;16(3), Table 1): 0.06 to 0.14 cGy (0.6 to 1.4 mGy) for 6 and 10 MV FFF beams. A flattened beam at its usual rate is typically 0.2 to 0.3 mGy at 10 cm depth (typical, not cited), and dedicated intra-operative electron units give tens of mGy (typical).';
 
-  function ionSat(box, redo) {
-    const st = S.ion, row = h('div', { class: 'row', style: 'align-items:flex-end' }), ch = chart({ aspect: 0.5, maxH: 320 }), out = h('div', { class: 'stack' });
+  function ionSat() {
+    const st = S.ion, ch = chart(), out = h('div', { class: 'stack' });
     const update = () => {
       const c = CHAMBERS[st.chamber], beam = beamOf(st), vs = logSpace(10, 1000, 90), e = vs.map(v => efficiency(c, beam, v)), at = efficiency(c, beam, st.v);
       const lo = Math.max(0, Math.floor(Math.min.apply(null, e.map(x => x.total)) * 50) / 50), hi = Math.min(1.1, Math.max(1.004, Math.max.apply(null, e.map(x => x.total)) + 0.004));
       ch.set({ x: { label: 'Polarising voltage (V)', name: 'V', unit: 'V', log: true, min: 10, max: 1000 }, y: { label: 'Charge collected ÷ charge liberated', min: lo, max: hi },
-        series: [{ name: 'What the electrometer reads', color: '--s1', pts: vs.map((v, i) => [v, e[i].total]) }, { name: 'General recombination only', color: '--s2', dash: [5, 3], pts: vs.map((v, i) => [v, e[i].fg]) },
-          { name: 'Initial recombination and diffusion only', color: '--s3', dash: [2, 3], pts: vs.map((v, i) => [v, e[i].fi]) }],
+        series: [{ name: 'Electrometer reading', color: '--ss1', pts: vs.map((v, i) => [v, e[i].total]) }, { name: 'General recombination only', color: '--ss2', dash: [5, 3], pts: vs.map((v, i) => [v, e[i].fg]) },
+          { name: 'Initial recombination and diffusion only', color: '--ss3', dash: [2, 3], pts: vs.map((v, i) => [v, e[i].fi]) }],
         marks: [{ x: st.v, label: 'operating voltage' }], legendAlways: true, label: 'Saturation curve: fraction of the liberated charge that is collected against polarising voltage' });
+      half.setLabel(lower() ? 'Halve the voltage' : 'Back to ' + DEF.ion.v + '\u00a0V');
       BL.clear(out);
-      out.appendChild(outs([['Equivalent plate separation', fmt.fix(dEq(c) * 1000, 2), 'mm'], st.beam === 'cont' ? ['Charge liberated', fmt.sig(airDensity(20, 101.325) / W_E / SPR * beam.rate * 1e6, 3), 'µC m⁻³ s⁻¹'] : ['Boag’s u at ' + st.v + ' V', fmt.sig(at.u, 3)],
-        ['General recombination, f', fmt.fix(at.fg, 4)], ['Initial and diffusion, f', fmt.fix(at.fi, 4)], ['Multiplication gain', fmt.fix(at.gain, 4)], ['Correction to the reading', fmt.fix(1 / at.total, 4)]]));
+      outs([['Equivalent plate separation', fmt.fix(dEq(c) * 1000, 2), 'mm'], st.beam === 'cont' ? ['Charge liberated', fmt.sig(airDensity(20, 101.325) / W_E / SPR * beam.rate * 1e6, 3), 'µC m⁻³ s⁻¹'] : ['Boag’s {u} at {' + st.v + ' V}', fmt.sig(at.u, 3)],
+        ['General recombination, {f}', fmt.fix(at.fg, 4)], ['Initial and diffusion, {f}', fmt.fix(at.fi, 4)], ['Multiplication gain', fmt.fix(at.gain, 4)], ['Correction to the reading', fmt.fix(1 / at.total, 4), '', 'at ' + st.v + '\u00a0V']]);
       out.appendChild(small('The correction to the reading is 1 ÷ (collected ÷ liberated) at the operating voltage: the model’s true P<sub>ion</sub> (TG-51) or k<sub>s</sub> (TRS-398).' + (at.gain > 1.0005 ? ' <b>At this voltage the chamber is multiplying charge</b>: the reading is no longer on the plateau.' : '')));
     };
     const loss = v => { const e = efficiency(CHAMBERS[st.chamber], beamOf(st), v); return { pct: 100 * (1 / e.total - 1), gain: e.gain }; };
@@ -394,27 +456,29 @@
       if (r.pct <= 0.5) W3.done('det-sat', { stars: r.pct <= 0.37 ? 3 : r.pct <= 0.4 ? 2 : 1, value: r.pct, unit: '% correction', note: 'At ' + st.v + ' V the correction is ' + fmt.fix(r.pct, 2) + '%' });
     };
     const spred = W3.predictNow({ id: 'det-predict-sat', prompt: 'Before you change anything: how much of the charge is lost to recombination at 150 V for this chamber and beam (the correction to the reading, in per cent)?', unit: '%', tolerance: 0.5, format: v => fmt.fix(v, 2) }, () => loss(150).pct, () => W3.step('det-sat', 0));
-    if (spred && spred.el) box.appendChild(h('div', { class: 'stack', id: 'det-predict' }, spred.el));
-    beamControls(row, st, redo, update);
-    row.appendChild(numBox('det-ion-v', 'Operating voltage', st.v, { min: 20, max: 1000, step: 10, unit: 'V' }, v => { st.v = v; save(); update(); if (v !== DEF.ion.v) W3.step('det-sat', 1); satMission(); }));
-    box.appendChild(row);
-    box.appendChild(h('div', { class: 'split wide-side' }, panel('The saturation curve', [ch.el]), panel('At the operating voltage', [out])));
-    box.appendChild(panel('The model', [prose(
+    if (spred && spred.el) page.wb.predictSlot(h('div', { id: 'det-predict' }, spred.el));
+    // the main action moves the operating voltage, as the box in the dock does: down by halves, then back to where it began
+    const vBox = numBox('det-ion-v', 'Operating voltage', st.v, { min: 20, max: 1000, step: 10, unit: 'V' }, v => { st.v = v; save(); update(); if (v !== DEF.ion.v) W3.step('det-sat', 1); satMission(); });
+    const lower = () => st.v / 2 >= 20, half = button('det-ion-half', 'Halve the voltage', () => { vBox.set(lower() ? Math.round(st.v / 2) : DEF.ion.v, true); }, 'primary');
+    beamControls(st, update, [vBox]);
+    acts(half);
+    put(panel('The saturation curve', [ch.el]), panel('At the operating voltage', [out]));
+    explain([prose(
       'Radiation liberates a charge Q<sub>sat</sub> in the cavity. Some ions meet an ion of the other sign and are lost before they reach an electrode. <b>Initial recombination</b> happens inside one particle track, so it does not depend on dose rate; <b>general recombination</b> happens between ions of different tracks, so it grows with the density of charge.',
       '<b>Pulsed beam (Boag).</b> f = ln(1 + u) ÷ u, with u = μ d² r ÷ V. Here r is the charge liberated per unit volume in one pulse (C m⁻³), d the plate separation (m), V the voltage and μ = 3.02 × 10¹⁰ V m C⁻¹ for air (the value Boag recommended for plate separations above about 2.5 mm; it is the recombination coefficient over the electron charge times the sum of the ion mobilities). For small u, 1 ÷ f ≈ 1 + u ÷ 2: the loss is proportional to dose per pulse and to 1 ÷ V.',
       '<b>Pulsed and scanned beam.</b> A scanned beam sweeps across the chamber, so the cavity sees a train of unequal pulses. This page gives the pulses a Gaussian envelope and averages Boag’s f over them, weighted by their charge. For the same peak pulse the loss is smaller; for the same mean dose it is larger than for equal pulses.',
       '<b>Continuous beam.</b> Near saturation f = 1 ÷ (1 + m² d⁴ q ÷ 6V²), with q the charge liberated per unit volume per second and m² ÷ 6 = 6.73 × 10¹³ s V² m⁻¹ C⁻¹ for air (an approximate value that could not be checked against a primary source for this page; Boag’s constant for air was measured by Burlin and Husain, Nature 204, 1964). The loss now goes as 1 ÷ V² and as dose rate. At cobalt-60 dose rates it is tiny, and the 1 ÷ V loss from initial recombination is what you actually measure.',
       '<b>Cylinders.</b> A cylindrical cavity with outer radius a and electrode radius b recombines like plates d = (a − b) K apart, with K = √{[(a/b + 1) ÷ (a/b − 1)] × ln(a/b) ÷ 2} (Boag). <b>Initial recombination and diffusion</b> are lumped as f = 1 ÷ (1 + A ÷ V), with A a few tenths of a volt (typical). <b>Charge multiplication</b> near a thin electrode at high field is drawn as a small exponential rise (illustrative, not a discharge calculation).'),
-      small(DPP_NOTE + ' Charge per pulse uses dry air at 20 °C and 101.325 kPa, W/e = 33.97 J/C and a water-to-air stopping-power ratio of 1.133 (typical for cobalt-60 and close for megavoltage beams).')]));
+      small(DPP_NOTE + ' Charge per pulse uses dry air at 20 °C and 101.325 kPa, W/e = 33.97 J/C and a water-to-air stopping-power ratio of 1.133 (typical for cobalt-60 and close for megavoltage beams).')]);
     update();
   }
 
-  function ionJaffe(box, redo) {
-    const st = S.ion, row = h('div', { class: 'row', style: 'align-items:flex-end' }), ch = chart({ aspect: 0.5, maxH: 330 }), out = h('div', { class: 'stack' }), logBox = h('div');
+  function ionJaffe() {
+    const st = S.ion, ch = chart(), out = h('div', { class: 'stack' }), logBox = h('div');
     const VOLTS = [50, 75, 100, 150, 200, 300, 400, 500, 600];
     const power = () => (st.beam === 'cont' ? 2 : 1);
     const qsat = () => chargePerGrayAir(CHAMBERS[st.chamber].vol) / SPR * 0.66 * 1e9;       // nC for 100 MU giving 0.66 Gy at the chamber
-    const take = v => { const e = efficiency(CHAMBERS[st.chamber], beamOf(st), v); st.log.push({ v: v, q: qsat() * e.total * (1 + 0.0003 * live.gauss()) }); save(); update(); };
+    const measure = v => { const e = efficiency(CHAMBERS[st.chamber], beamOf(st), v); st.log.push({ v: v, q: qsat() * e.total * (1 + 0.0003 * live.gauss()) }); };
     const meanAt = v => { const a = st.log.filter(x => x.v === v).map(x => x.q); return a.length ? mean(a) : NaN; };
     const update = () => {
       const c = CHAMBERS[st.chamber], beam = beamOf(st), p = power(), used = st.log.filter(x => x.v <= st.fitMax);
@@ -422,9 +486,9 @@
       const truth = linSpace(1 / Math.pow(700, p), xmax, 60).map(x => { const v = Math.pow(1 / x, 1 / p); return [x, 1 / (qsat() * efficiency(c, beam, v).total)]; });
       const fit = used.length >= 2 && new Set(used.map(x => x.v)).size >= 2 ? jaffeFit(used.map(x => x.v), used.map(x => x.q), p) : null;
       const ys = truth.map(q => q[1]).concat(xs.map(q => q[1])), y0 = Math.min.apply(null, ys.concat(fit ? [fit.intercept] : [])), y1 = Math.max.apply(null, ys), pad = (y1 - y0) * 0.08 || y0 * 0.001;
-      const series = [{ name: 'Your readings', color: '--s1', pts: crosses(xs, xmax * 0.012, (y1 - y0 + 2 * pad) * 0.03) }];
-      if (fit) series.push({ name: 'Straight line through the readings up to ' + st.fitMax + ' V', color: '--s2', pts: [[0, fit.intercept], [xmax, fit.intercept + fit.slope * xmax]] });
-      series.push({ name: 'The model, without noise', color: '--s3', dash: [3, 3], width: 1.5, pts: truth });
+      const series = [{ name: 'Your readings', color: '--ss1', pts: dots(xs) }];
+      if (fit) series.push({ name: 'Straight line through the readings up to ' + st.fitMax + ' V', color: '--ss2', pts: [[0, fit.intercept], [xmax, fit.intercept + fit.slope * xmax]] });
+      series.push({ name: 'The model, without noise', color: '--ss3', dash: [3, 3], width: 1.5, pts: truth });
       ch.set({ x: { label: p === 2 ? '1 ÷ V² (V⁻²)' : '1 ÷ V (V⁻¹)', name: p === 2 ? '1/V²' : '1/V', min: 0, max: xmax }, y: { label: '1 ÷ Q (nC⁻¹)', min: y0 - pad, max: y1 + pad }, series: series, legendAlways: true,
         label: 'Jaffé plot: reciprocal of the charge collected against the reciprocal of the voltage', empty: 'Take readings at several voltages.' });
       BL.clear(logBox);
@@ -441,30 +505,31 @@
         line('Two voltages, 300 and 100 V, quadratic (TRS-398)', isFinite(m300) && isFinite(m100) ? twoVoltageQuadratic(m300, m100, 3, st.beam === 'scanned') : NaN);
         line('Two voltages, 300 and 150 V, Boag’s formula solved exactly', isFinite(m300) && isFinite(m150) ? twoVoltageBoag(m300, m150, 300, 150) : NaN);
       }
+      const jf = fit && isFinite(m300) ? fit.qsat / m300 : NaN, two = isFinite(m300) && isFinite(m150) ? (st.beam === 'cont' ? twoVoltageContinuous : twoVoltagePulsed)(m300, m150, 300, 150) : NaN;
+      outs([['Jaffé plot, at {300 V}', isFinite(jf) ? fmt.fix(jf, 4) : '–', '', isFinite(jf) ? pm(100 * (jf / tru - 1), 2) + '% against the model' : 'needs 300 V and one more voltage'], ['Two voltages, 300 and {150 V}', isFinite(two) ? fmt.fix(two, 4) : '–', '', isFinite(two) ? pm(100 * (two / tru - 1), 2) + '% against the model' : 'needs 300 V and 150 V'],
+        ['The model at {300 V}', fmt.fix(tru, 4), '', 'without noise'], ['Readings', st.log.length, '', 'in the electrometer log']]);
       out.appendChild(table([['Recombination correction at 300 V', 0], ['Value', 1], ['Against the model', 1]], rows.concat([['The model’s true value', fmt.fix(tru, 4), '']])));
       const u = efficiency(c, beam, 300).u;
       out.appendChild(small(tru > 1.05 ? 'The correction is above 1.05. TG-51 says to use another chamber here, and the linear two-voltage formula is no longer safe: Boag’s curve is not a straight line when u is large (u = ' + fmt.sig(u, 2) + ' at 300 V).'
         : 'Readings carry 0.03% noise (one standard deviation), so a two-voltage answer from single readings scatters by about ±0.05%. Repeat and use means.'));
     };
-    beamControls(row, st, redo, update);
-    row.appendChild(pick('det-jf-max', 'Fit the readings up to', [[200, '200 V'], [300, '300 V'], [400, '400 V'], [600, '600 V']], st.fitMax, v => { st.fitMax = +v; save(); update(); }));
-    box.appendChild(row);
-    box.appendChild(h('div', { class: 'screen' }, h('div', { class: 'screen-bar' }, h('span', { class: 'lamp' }, h('i'), 'Electrometer'), h('span', { text: 'Deliver 100 MU with the chamber at' })),
-      h('div', { style: 'padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center' }, VOLTS.map(v => button('det-jf-v' + v, v + ' V', () => take(v))), button('det-jf-all', 'One at every voltage', () => { VOLTS.forEach(v => { const e = efficiency(CHAMBERS[st.chamber], beamOf(st), v); st.log.push({ v: v, q: qsat() * e.total * (1 + 0.0003 * live.gauss()) }); }); save(); update(); }, 'primary'),
-        button('det-jf-clear', 'Clear the log', () => { st.log = []; save(); update(); }, 'quiet small'))));
-    box.appendChild(h('div', { class: 'split even' }, h('div', { class: 'stack' }, panel('Jaffé plot', [ch.el]), panel('Electrometer log', [logBox])), h('div', { class: 'stack' }, panel('What each method gives', [out]),
-      panel('How to read it', [prose(
+    beamControls(st, update);
+    dock('Readings', [h('div', { class: 'ui-label', id: 'det-jf-label', text: 'Deliver 100 MU with the chamber at' }), h('div', { class: 'det-row', role: 'group', 'aria-labelledby': 'det-jf-label' }, VOLTS.map(v => button('det-jf-v' + v, v + ' V', () => { measure(v); save(); update(); }))),
+      pick('det-jf-max', 'Fit the readings up to', [[200, '200 V'], [300, '300 V'], [400, '400 V'], [600, '600 V']], st.fitMax, v => { st.fitMax = +v; save(); update(); })]);
+    acts(button('det-jf-all', 'One at every voltage', () => { VOLTS.forEach(measure); save(); update(); }, 'primary'), button('det-jf-clear', 'Clear the log', () => { st.log = []; save(); update(); }, 'quiet'));
+    put(panel('Jaffé plot', [ch.el]), panel('What each method gives', [out]), panel('Electrometer log', [logBox]));
+    explain([prose(
         'Near saturation, 1 ÷ Q is a straight line against 1 ÷ V for a pulsed beam (against 1 ÷ V² for general recombination in a continuous beam). The intercept at infinite voltage is 1 ÷ Q<sub>sat</sub>, and the correction at the operating voltage is Q<sub>sat</sub> ÷ Q.',
         'The <b>two-voltage method</b> is that line drawn through only two points. TG-51 prints P<sub>ion</sub> = (1 − V<sub>H</sub>/V<sub>L</sub>) ÷ (M<sub>H</sub>/M<sub>L</sub> − V<sub>H</sub>/V<sub>L</sub>) for pulsed beams and the same with the voltage ratio squared for continuous beams; TRS-398 prints k<sub>s</sub> = a<sub>0</sub> + a<sub>1</sub>(M<sub>1</sub>/M<sub>2</sub>) + a<sub>2</sub>(M<sub>1</sub>/M<sub>2</sub>)² with tabulated coefficients.',
         '<b>Where it fails.</b> (1) High dose per pulse: try 30 mGy. The curve bends and the linear formula under-corrects. (2) Flattening-filter-free beams: the dose per pulse is two to five times higher, the correction can pass 1%, and the line should be confirmed with a full plot for each chamber type before two voltages are trusted. (3) Charge multiplication: try the small-volume chamber and include 400 to 600 V in the fit. The high-voltage points fall below the line and the intercept is wrong, so the operating voltage and both voltages of the two-voltage method must lie on the straight part. (4) A continuous beam analysed with the pulsed formula, or the reverse.'),
-        small('The two-voltage formulae are as printed in TG-51 (Eqs. 11 and 12) and TRS-398 (2000 edition, Table 9), as recorded in this project’s reference checks (read from the printed documents on 1 December 2026). TG-51 uses 22 °C and 101.33 kPa as its reference; TRS-398 uses 20 °C and 101.3 kPa, as this page does.')]))));
+        small('The two-voltage formulae are as printed in TG-51 (Eqs. 11 and 12) and TRS-398 (2000 edition, Table 9), as recorded in this project’s reference checks (read from the printed documents on 1 December 2026). TG-51 uses 22 °C and 101.33 kPa as its reference; TRS-398 uses 20 °C and 101.3 kPa, as this page does.')]);
     update();
   }
 
   const POLS = { farmer: ['Farmer-type chamber, 6 MV photons at 10 cm', 0.0005, 'farmer'], ppe: ['Plane-parallel chamber, 6 MeV electrons at the reference depth', 0.004, 'pp'], ppb: ['Plane-parallel chamber in the build-up region of a photon beam', 0.025, 'pp'], small: ['Small-volume chamber in a 1 cm field', 0.006, 'small'] };
   const LEAKS = { good: ['Settled and clean', 5e-15], warm: ['Two minutes after connecting the bias', 2e-13], damp: ['Damp or dirty connector', 2e-12] };
-  function ionPol(box) {
-    const st = S.ion, polOut = h('div', { class: 'stack' }), leakOut = h('div', { class: 'stack' }), stemOut = h('div', { class: 'stack' }), lk = chart({ aspect: 0.5, maxH: 260 });
+  function ionPol() {
+    const st = S.ion, polOut = h('div', { class: 'stack' }), leakOut = h('div', { class: 'stack' }), stemOut = h('div', { class: 'stack' }), pc = chart('Polarity: the readings'), lk = chart('Leakage and the size of the cavity');
     let leakRead = null, stem = {};
     const comp = () => POLS[st.pol][1] + 0.0002 * st.cable;                     // the charge that does not change sign with the bias, as a fraction of the signal
     const q0 = () => chargePerGrayAir(CHAMBERS[POLS[st.pol][2]].vol) / SPR * 0.66 * 1e9;
@@ -472,72 +537,81 @@
       BL.clear(polOut);
       const mp = st.polLog.filter(x => x.s > 0).map(x => x.q), mn = st.polLog.filter(x => x.s < 0).map(x => x.q);
       polOut.appendChild(st.polLog.length ? table([['Reading', 1], ['Bias', 1], ['Charge for 100 MU', 1]], st.polLog.map((x, i) => [i + 1, (x.s > 0 ? '+' : '−') + '300 V', (x.q > 0 ? '+' : '−') + fmt.fix(Math.abs(x.q), 4) + ' nC'])) : h('p', { class: 'small dim', text: 'Take readings at both polarities. Wait for the chamber to settle after each change of polarity (the simulated chamber settles at once).' }));
-      const inp = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'det-pol-ans', autocomplete: 'off', style: 'max-width:130px' });
-      inp.value = st.polAns || '';
-      inp.addEventListener('change', () => { st.polAns = inp.value; save(); });
-      const res = h('span');
-      polOut.appendChild(h('div', { class: 'row', style: 'align-items:flex-end' }, h('div', { class: 'field' }, h('label', { 'for': 'det-pol-ans', html: 'Your P<sub>pol</sub> for routine use at +300 V' }), inp), button('det-pol-check', 'Check', () => {
-        if (!mp.length || !mn.length) { BL.toast('Take a reading at each polarity first.'); return; }
-        const want = kPol398(mean(mp), mean(mn), mean(mp)), v = parseFloat(String(inp.value).replace(',', '.'));
-        BL.clear(res); res.appendChild(h('span', { class: 'chip ' + (Math.abs(v - want) < 0.0006 ? 'good' : 'bad'), text: Math.abs(v - want) < 0.0006 ? 'agrees' : 'check again' }));
-        res.appendChild(h('span', { class: 'small muted', text: ' From your readings: ' + fmt.fix(want, 4) + '. With signed readings TG-51 gives ' + fmt.fix(pPolTG51(mean(mp), mean(mn), mean(mp)), 4) + '.' }));
-      }, 'primary'), res));
+      BL.clear(res);
+      const at = (s, name) => ({ name: name, color: s > 0 ? '--ss1' : '--ss4', markers: s > 0 ? 'circle' : 'square', pts: dots(st.polLog.map((x, i) => [i + 1, x.s === s ? Math.abs(x.q) : NaN]).filter(p => isFinite(p[1]))) });
+      pc.set({ x: { label: 'Reading', name: 'Reading', min: 0.5, max: Math.max(9.5, st.polLog.length + 0.5) }, y: { label: 'Size of the charge for 100 MU (nC)', unit: 'nC' }, series: st.polLog.length ? [at(1, 'At +300 V'), at(-1, 'At −300 V')].filter(s => s.pts.length) : [], legendAlways: true, label: 'Size of the charge at each polarity, reading by reading', empty: 'Take readings at both polarities.' });
+      const count = a => a.length + (a.length === 1 ? ' reading' : ' readings');
+      outs([['Mean at {+300 V}', mp.length ? fmt.fix(mean(mp), 4) : '–', 'nC', count(mp)], ['Mean at {−300 V}', mn.length ? '−' + fmt.fix(Math.abs(mean(mn)), 4) : '–', 'nC', count(mn)]], 'pol');
+    };
+    // the trainee's own answer, checked against the readings
+    const res = h('p', { class: 'small', id: 'det-pol-res' });
+    const ans = KIT.number({ id: 'det-pol-ans', label: h('span', { html: 'Your P<sub>pol</sub> for routine use at +300 V' }), value: st.polAns ? parseFloat(String(st.polAns).replace(',', '.')) : null, empty: true, min: 0, max: 2, step: 0.0001, onChange: v => { st.polAns = v === null ? '' : String(v); save(); BL.clear(res); } });
+    const checkPol = () => {
+      const mp = st.polLog.filter(x => x.s > 0).map(x => x.q), mn = st.polLog.filter(x => x.s < 0).map(x => x.q);
+      if (!mp.length || !mn.length) { BL.toast('Take a reading at each polarity first.'); return; }
+      const want = kPol398(mean(mp), mean(mn), mean(mp)), v = ans.value === null ? NaN : ans.value, good = Math.abs(v - want) < 0.0006;
+      BL.clear(res); res.appendChild(h('span', { class: 'chip ' + (good ? 'good' : 'bad'), text: good ? 'agrees' : 'check again' }));
+      res.appendChild(document.createTextNode(' From your readings: ' + fmt.fix(want, 4) + '. With signed readings TG-51 gives ' + fmt.fix(pPolTG51(mean(mp), mean(mn), mean(mp)), 4) + '.'));
+      if (KIT.announce) KIT.announce('Your polarity correction: ' + res.textContent);
     };
     const drawLeak = () => {
       const I = LEAKS[st.leak][1], vols = logSpace(0.005, 1, 40), sig = v => chargePerGrayAir(v) / SPR * 0.1;       // A at 6 Gy/min
       lk.set({ x: { label: 'Cavity volume (cm³)', name: 'Volume', unit: 'cm³', log: true, min: 0.005, max: 1 }, y: { label: 'Leakage ÷ signal at 6 Gy/min (%)', unit: '%', log: true, decades: 5 },
-        series: [{ name: 'This leakage current', color: '--s1', pts: vols.map(v => [v, 100 * I / sig(v)]) }, { name: '0.1% of the signal', color: '--s2', dash: [5, 3], pts: [[0.005, 0.1], [1, 0.1]] }], legendAlways: true, label: 'Leakage as a percentage of the signal against cavity volume' });
+        series: [{ name: 'This leakage current', color: '--ss1', pts: vols.map(v => [v, 100 * I / sig(v)]) }, { name: '0.1% of the signal', color: '--ss2', dash: [5, 3], pts: [[0.005, 0.1], [1, 0.1]] }], legendAlways: true, label: 'Leakage as a percentage of the signal against cavity volume' });
       BL.clear(leakOut);
-      if (leakRead !== null) leakOut.appendChild(outs([['Charge in 60 s, beam off', fmt.sig(leakRead * 1e12, 3), 'pC'], ['Leakage current', fmt.sig(leakRead / 60 * 1e15, 3), 'fA'], ['Signal current, this chamber', fmt.sig(sig(CHAMBERS[st.chamber].vol) * 1e12, 3), 'pA'], ['Leakage ÷ signal', fmt.sig(100 * leakRead / 60 / sig(CHAMBERS[st.chamber].vol), 2), '%']]));
-      else leakOut.appendChild(h('p', { class: 'small dim', text: 'Collect charge for 60 s with the beam off.' }));
+      if (leakRead !== null) outs([['Charge in {60 s}, beam off', fmt.sig(leakRead * 1e12, 3), 'pC'], ['Leakage current', fmt.sig(leakRead / 60 * 1e15, 3), 'fA'], ['Signal current, this chamber', fmt.sig(sig(CHAMBERS[st.chamber].vol) * 1e12, 3), 'pA'], ['Leakage ÷ signal', fmt.sig(100 * leakRead / 60 / sig(CHAMBERS[st.chamber].vol), 2), '%', 'usual limit 0.1%']], 'leak');
+      else outs([], 'leak');
+      if (leakRead === null) leakOut.appendChild(h('p', { class: 'small dim', text: 'Collect charge for 60 s with the beam off.' }));
     };
     const drawStem = () => {
       BL.clear(stemOut);
-      if (stem.long && stem.short) stemOut.appendChild(outs([['Stem along the 25 cm side', fmt.fix(stem.long, 4), 'nC'], ['Stem along the 5 cm side', fmt.fix(stem.short, 4), 'nC'], ['Ratio', fmt.fix(stem.long / stem.short, 4)], ['Extra signal per cm of stem', fmt.fix(100 * (stem.long / stem.short - 1) / 10, 3), '%']]));
-      else stemOut.appendChild(h('p', { class: 'small dim', text: 'Take both readings.' }));
+      if (stem.long && stem.short) outs([['Stem along the {25 cm} side', fmt.fix(stem.long, 4), 'nC'], ['Stem along the {5 cm} side', fmt.fix(stem.short, 4), 'nC'], ['Ratio', fmt.fix(stem.long / stem.short, 4)], ['Extra signal per {cm} of stem', fmt.fix(100 * (stem.long / stem.short - 1) / 10, 3), '%']], 'stem');
+      else outs([], 'stem');
+      if (!stem.long || !stem.short) stemOut.appendChild(h('p', { class: 'small dim', text: 'Take both readings.' }));
     };
     const takePol = s => { const q = q0(); st.polLog.push({ s: s, q: (s * q + comp() * q) * (1 + 0.0003 * live.gauss()) }); save(); drawPol(); };
-    box.appendChild(panel('Polarity', [h('div', { class: 'row', style: 'align-items:flex-end' },
-      pick('det-pol-case', 'Chamber and beam', Object.keys(POLS).map(k => [k, POLS[k][0]]), st.pol, v => { st.pol = v; st.polLog = []; save(); drawPol(); }),
-      numBox('det-pol-cable', 'Cable lying in the beam', st.cable, { min: 0, max: 40, step: 1, unit: 'cm' }, v => { st.cable = v; st.polLog = []; save(); drawPol(); }),
-      button('det-pol-pos', 'Read at +300 V', () => takePol(1)), button('det-pol-neg', 'Read at −300 V', () => takePol(-1)), button('det-pol-clear', 'Clear', () => { st.polLog = []; save(); drawPol(); }, 'quiet small')), polOut,
-      prose('The beam knocks electrons out of the collecting electrode, its stem and the cable, and stops others in them. That net current keeps its sign when the bias is reversed, while the ionisation current changes sign, so the two readings differ in size. The mean of the two magnitudes is the ionisation alone: P<sub>pol</sub> = (|M<sup>+</sup>| + |M<sup>−</sup>|) ÷ 2M, with M the reading at the polarity used routinely (TRS-398; TG-51 writes the same thing with signed readings).',
-        'It is a fraction of a percent for a Farmer-type chamber in a photon beam and larger wherever the cavity signal is small compared with the charge stopped in the collector: plane-parallel chambers in low-energy electron beams and in the build-up region, small chambers in small fields, and any set-up with cable in the beam (typical sizes are used here).')]));
-    box.appendChild(h('div', { class: 'split even' }, panel('Leakage', [h('div', { class: 'row', style: 'align-items:flex-end' },
-      pick('det-leak-case', 'Condition', Object.keys(LEAKS).map(k => [k, LEAKS[k][0]]), st.leak, v => { st.leak = v; leakRead = null; save(); drawLeak(); }),
+    dock('Polarity', [pick('det-pol-case', 'Chamber and beam', Object.keys(POLS).map(k => [k, POLS[k][0]]), st.pol, v => { st.pol = v; st.polLog = []; save(); drawPol(); }),
+      numBox('det-pol-cable', 'Cable lying in the beam', st.cable, { min: 0, max: 40, step: 1, unit: 'cm' }, v => { st.cable = v; st.polLog = []; save(); drawPol(); })]);
+    dock('Leakage', [pick('det-leak-case', 'Condition', Object.keys(LEAKS).map(k => [k, LEAKS[k][0]]), st.leak, v => { st.leak = v; leakRead = null; save(); drawLeak(); }),
       pick('det-leak-chamber', 'Chamber', Object.keys(CHAMBERS).map(k => [k, CHAMBERS[k].name]), st.chamber, v => { st.chamber = v; save(); drawLeak(); }),
-      button('det-leak-read', 'Collect for 60 s, beam off', () => { leakRead = LEAKS[st.leak][1] * 60 * (1 + 0.05 * live.gauss()); drawLeak(); })), leakOut, lk.el,
+      button('det-leak-read', 'Collect for 60 s, beam off', () => { leakRead = LEAKS[st.leak][1] * 60 * (1 + 0.05 * live.gauss()); drawLeak(); })]);
+    dock('Stem and cable', [h('div', { class: 'det-row' }, button('det-stem-long', 'Read: stem along the long side', () => { stem.long = 12.4 * (1 + 0.0004 * 12) * (1 + 0.0002 * live.gauss()); drawStem(); }),
+      button('det-stem-short', 'Read: stem along the short side', () => { stem.short = 12.4 * (1 + 0.0004 * 2) * (1 + 0.0002 * live.gauss()); drawStem(); }))], { hint: 'A 5 × 25 cm field, read twice.' });
+    acts(button('det-pol-pos', 'Read at +300 V', () => takePol(1), 'primary'), button('det-pol-neg', 'Read at −300 V', () => takePol(-1)), button('det-pol-clear', 'Clear', () => { st.polLog = []; save(); drawPol(); }, 'quiet'));
+    put(panel('Polarity', [h('div', { class: 'det-row det-answer' }, ans, button('det-pol-check', 'Check', checkPol)), res, polOut,
+      prose('The beam knocks electrons out of the collecting electrode, its stem and the cable, and stops others in them. That net current keeps its sign when the bias is reversed, while the ionisation current changes sign, so the two readings differ in size. The mean of the two magnitudes is the ionisation alone: P<sub>pol</sub> = (|M<sup>+</sup>| + |M<sup>−</sup>|) ÷ 2M, with M the reading at the polarity used routinely (TRS-398; TG-51 writes the same thing with signed readings).',
+        'It is a fraction of a percent for a Farmer-type chamber in a photon beam and larger wherever the cavity signal is small compared with the charge stopped in the collector: plane-parallel chambers in low-energy electron beams and in the build-up region, small chambers in small fields, and any set-up with cable in the beam (typical sizes are used here).')]),
+      panel('Leakage', [leakOut,
       small('Leakage is a current, so its share of the reading grows as the cavity, and with it the signal, gets smaller. A common acceptance level is 0.1% of the signal (typical). The currents offered here are illustrative.')]),
-      panel('Stem and cable', [h('div', { class: 'row' }, button('det-stem-long', 'Read: 5 × 25 cm field, stem along the long side', () => { stem.long = 12.4 * (1 + 0.0004 * 12) * (1 + 0.0002 * live.gauss()); drawStem(); }),
-        button('det-stem-short', 'Read: stem along the short side', () => { stem.short = 12.4 * (1 + 0.0004 * 2) * (1 + 0.0002 * live.gauss()); drawStem(); })), stemOut,
-        prose('Radiation also makes signal in the stem and the cable: ionisation in small air gaps and charge driven through the insulator. The classic test turns a long narrow field so that first a long and then a short length of stem is irradiated with the cavity dose unchanged. The stem signal here is 0.04% per centimetre (illustrative). It matters most when the calibration and the measurement irradiate different lengths of stem, and in small fields where the cavity signal is small.')])));
-    box.appendChild(limits('The polarity, leakage and stem figures are typical sizes chosen to show the method, not data for any chamber. Real chambers need time to settle after a change of bias, and their leakage changes after irradiation.'));
+      panel('Stem and cable', [stemOut,
+        prose('Radiation also makes signal in the stem and the cable: ionisation in small air gaps and charge driven through the insulator. The classic test turns a long narrow field so that first a long and then a short length of stem is irradiated with the cavity dose unchanged. The stem signal here is 0.04% per centimetre (illustrative). It matters most when the calibration and the measurement irradiate different lengths of stem, and in small fields where the cavity signal is small.')]));
+    limits('The polarity, leakage and stem figures are typical sizes chosen to show the method, not data for any chamber. Real chambers need time to settle after a change of bias, and their leakage changes after irradiation.');
     drawPol(); drawLeak(); drawStem();
   }
 
-  function ionKtp(box, redo) {
-    const st = S.ion, out = h('div', { class: 'stack' }), ch = chart({ aspect: 0.5, maxH: 260 });
+  function ionKtp() {
+    const st = S.ion, out = h('div', { class: 'stack' }), ch = chart();
     let tRoom = 25, mins = 2;
     const update = () => {
       const k = kTP(st.T, st.P, 20, 101.325), vented = st.sealed === 'vented', q0 = 12.40, raw = vented ? q0 / k : q0, tau = 3;
       const tCav = m => st.T + (tRoom - st.T) * Math.exp(-m / tau);
       BL.clear(out);
-      out.appendChild(outs([['Air density in an open cavity', fmt.fix(airDensity(st.T, st.P), 4), 'kg/m³'], ['k TP (to 20 °C, 101.325 kPa)', fmt.fix(k, 4)], ['Raw reading', fmt.fix(raw, 3), 'nC'], ['Reading × k TP', fmt.fix(raw * k, 3), 'nC'], ['Right answer', fmt.fix(q0, 3), 'nC'], ['Error if k TP is applied', pm(100 * (raw * k / q0 - 1), 2), '%']]));
+      outs([['Air density in an open cavity', fmt.fix(airDensity(st.T, st.P), 4), 'kg/m³'], ['Air-density factor', fmt.fix(k, 4)], ['Raw reading', fmt.fix(raw, 3), 'nC'], ['Corrected reading', fmt.fix(raw * k, 3), 'nC'], ['Right answer', fmt.fix(q0, 3), 'nC'], ['Error if the factor is applied', pm(100 * (raw * k / q0 - 1), 2), '%', vented ? 'the cavity is open to the room' : 'the cavity is sealed']]);
       out.appendChild(small(vented ? 'A vented cavity holds whatever mass of air the room gives it, so the reading follows the air density and k<sub>TP</sub> = [(273.2 + T) ÷ (273.2 + T<sub>0</sub>)] × [P<sub>0</sub> ÷ P] puts it right.' : 'A sealed cavity holds a fixed mass of gas whatever the weather, so applying k<sub>TP</sub> would <b>introduce</b> the error shown. Sealed chambers (monitor chambers in some linacs, some well chambers and survey meters) are instead watched for slow leaks with a constancy source.'));
       ch.set({ x: { label: 'Minutes since the chamber went into the water', name: 'Time', unit: 'min', min: 0, max: 20 }, y: { label: 'Error from using the water temperature (%)', unit: '%', min: Math.min(-0.1, 100 * ((273.2 + st.T) / (273.2 + tRoom) - 1) * 1.1), max: Math.max(0.1, 100 * ((273.2 + st.T) / (273.2 + tRoom) - 1) * 1.1) },
-        series: [{ name: 'Vented chamber', color: '--s1', pts: linSpace(0, 20, 81).map(m => [m, 100 * ((273.2 + st.T) / (273.2 + tCav(m)) - 1)]) }], marks: [{ x: mins, label: 'now' }], label: 'Temperature equilibrium error against time' });
+        series: [{ name: 'Vented chamber', color: '--ss1', pts: linSpace(0, 20, 81).map(m => [m, 100 * ((273.2 + st.T) / (273.2 + tCav(m)) - 1)]) }], marks: [{ x: mins, label: 'now' }], label: 'Temperature equilibrium error against time' });
     };
-    box.appendChild(h('div', { class: 'row', style: 'align-items:flex-end' }, segf('det-ktp-type', 'Cavity', [['vented', 'Vented to the room'], ['sealed', 'Sealed']], st.sealed, v => { st.sealed = v; save(); redo(); }),
-      slider('det-ktp-t', 'Water temperature', st.T, { min: 15, max: 30, step: 0.1, show: v => fmt.fix(v, 1) + ' °C' }, v => { st.T = v; save(); update(); }),
-      slider('det-ktp-p', 'Pressure', st.P, { min: 80, max: 105, step: 0.05, show: v => fmt.fix(v, 2) + ' kPa' }, v => { st.P = v; save(); update(); }),
-      slider('det-ktp-room', 'Where the chamber was stored', tRoom, { min: 15, max: 35, step: 0.5, show: v => fmt.fix(v, 1) + ' °C' }, v => { tRoom = v; update(); })));
-    box.appendChild(h('div', { class: 'split even' }, panel('Temperature and pressure', [out]), panel('Waiting for the cavity to reach the water temperature', [ch.el, small('The cavity air takes minutes to reach the temperature of the water (a time constant of 3 minutes is used; typical). Measure the temperature of the water near the chamber, and wait. Pressure is the station pressure, not the sea-level figure from a weather report: 80 kPa is a clinic at about 2000 m.')])));
-    box.appendChild(limits('Dry air as an ideal gas. Humidity changes the reading by a few tenths of a percent at most (typical) and is left out, as is the small effect of temperature on the chamber’s own dimensions.'));
+    dock('Cavity and room', [segf('det-ktp-type', 'Cavity', [['vented', 'Vented to the room'], ['sealed', 'Sealed']], st.sealed, v => { st.sealed = v; save(); update(); }),
+      slider('det-ktp-t', 'Water temperature', st.T, { min: 15, max: 30, step: 0.1, unit: '°C' }, v => { st.T = v; save(); update(); }),
+      slider('det-ktp-p', 'Pressure', st.P, { min: 80, max: 105, step: 0.05, unit: 'kPa' }, v => { st.P = v; save(); update(); }),
+      slider('det-ktp-room', 'Where the chamber was stored', tRoom, { min: 15, max: 35, step: 0.5, unit: '°C' }, v => { tRoom = v; update(); })]);
+    put(panel('Temperature and pressure', [out]), panel('Waiting for the cavity to reach the water temperature', [ch.el, prose('The cavity air takes minutes to reach the temperature of the water (a time constant of 3 minutes is used; typical). Measure the temperature of the water near the chamber, and wait. Pressure is the station pressure, not the sea-level figure from a weather report: 80 kPa is a clinic at about 2000 m.')]));
+    limits('Dry air as an ideal gas. Humidity changes the reading by a few tenths of a percent at most (typical) and is left out, as is the small effect of temperature on the chamber’s own dimensions.');
     update();
   }
 
-  function ionVol(box) {
-    const st = S.ion, out = h('div', { class: 'stack' }), gout = h('div', { class: 'stack' }), ch = chart({ aspect: 0.5, maxH: 260 });
+  function ionVol() {
+    const st = S.ion, out = h('div', { class: 'stack' }), ch = chart();
     let logR = 15, bias = 300, off = 1;
     const update = () => {
       const rho = airDensity(20, 101.325), m = rho * st.vol * 1e-6, qa = m / W_E, qw = qa / SPR;
@@ -549,21 +623,21 @@
         'Dose to water is dose to air × the water-to-air stopping-power ratio (1.133 near cobalt-60, typical) × perturbation factors close to 1. So the chamber gives about <b>' + fmt.fix(qw * 1e9, 1) + ' nC per gray to water</b>, and N<sub>D,w</sub> ≈ ' + fmt.fix(1 / (qw * 1e9) * 100, 2) + ' cGy/nC.',
         'In reverse: a certificate value N<sub>D,w</sub> gives the effective volume V = (W/e) ÷ (ρ × 1.133 × N<sub>D,w</sub>). A calibration that drifts from this by several percent means the collecting volume is not what the drawing says.'].map(t => h('li', { html: t }))));
       const R = Math.pow(10, logR), iNo = bias / R, iG = off * 1e-3 / R, sig = chargePerGrayAir(st.vol) / SPR * 0.1, rs = logSpace(1e12, 1e17, 30);
-      BL.clear(gout);
-      gout.appendChild(outs([['Signal current at 6 Gy/min', fmt.sig(sig * 1e12, 3), 'pA'], ['Insulator current, no guard', fmt.sig(iNo * 1e15, 3), 'fA'], ['With a guard', fmt.sig(iG * 1e15, 3), 'fA'], ['No guard ÷ signal', fmt.sig(100 * iNo / sig, 2), '%']]));
+      outs([['Charge per gray to water', fmt.fix(qw * 1e9, 1), 'nC/Gy', fmt.sig(st.vol, 3) + ' cm³ of air'], ['Signal current at {6 Gy/min}', fmt.sig(sig * 1e12, 3), 'pA'], ['Insulator current, no guard', fmt.sig(iNo * 1e15, 3), 'fA'], ['With a guard', fmt.sig(iG * 1e15, 3), 'fA'], ['No guard ÷ signal', fmt.sig(100 * iNo / sig, 2), '%']]);
       ch.set({ x: { label: 'Insulator resistance (Ω)', name: 'R', unit: 'Ω', log: true, min: 1e12, max: 1e17 }, y: { label: 'Insulator current ÷ signal (%)', unit: '%', log: true, decades: 9 },
-        series: [{ name: 'No guard: the full bias across the insulator', color: '--s2', pts: rs.map(r => [r, 100 * bias / r / sig]) }, { name: 'Guarded: only the electrometer offset across it', color: '--s1', pts: rs.map(r => [r, 100 * off * 1e-3 / r / sig]) }], marks: [{ x: R, label: 'this insulator' }], legendAlways: true, label: 'Leakage through the insulator with and without a guard electrode' });
+        series: [{ name: 'No guard: the full bias across the insulator', color: '--ss2', pts: rs.map(r => [r, 100 * bias / r / sig]) }, { name: 'Guarded: only the electrometer offset across it', color: '--ss1', pts: rs.map(r => [r, 100 * off * 1e-3 / r / sig]) }], marks: [{ x: R, label: 'this insulator' }], legendAlways: true, label: 'Leakage through the insulator with and without a guard electrode' });
     };
-    box.appendChild(h('div', { class: 'split even' }, panel('From the cavity volume to the calibration coefficient', [h('div', { class: 'row' }, numBox('det-vol-v', 'Cavity volume', st.vol, { min: 0.001, max: 1000, unit: 'cm³' }, v => { st.vol = v; save(); update(); })), out]),
-      panel('The guard electrode', [h('div', { class: 'row' }, slider('det-guard-r', 'Insulator resistance', logR, { min: 12, max: 17, step: 0.1, show: v => '10^' + fmt.fix(v, 1) + ' Ω' }, v => { logR = v; update(); }),
-        slider('det-guard-off', 'Electrometer input offset', off, { min: 0.1, max: 10, step: 0.1, show: v => fmt.fix(v, 1) + ' mV' }, v => { off = v; update(); })), gout, ch.el,
+    dock('Cavity', numBox('det-vol-v', 'Cavity volume', st.vol, { min: 0.001, max: 1000, unit: 'cm³' }, v => { st.vol = v; save(); update(); }));
+    dock('Guard electrode', [slider('det-guard-r', 'Insulator resistance, power of ten', logR, { min: 12, max: 17, step: 0.1, hint: '15 stands for 10¹⁵ Ω.' }, v => { logR = v; update(); }),
+      slider('det-guard-off', 'Electrometer input offset', off, { min: 0.1, max: 10, step: 0.1, unit: 'mV' }, v => { off = v; update(); })]);
+    put(panel('From the cavity volume to the calibration coefficient', [out]),
+      panel('The guard electrode', [ch.el,
         prose('Without a guard, the insulator between the polarising electrode and the collector has the whole bias across it, and Ohm’s law gives the current that leaks into the measurement. A guard electrode held at the collector’s potential intercepts that current and returns it to the supply without passing through the electrometer; the insulator between guard and collector has only the electrometer’s input offset across it.',
-          'The guard has two more jobs. It defines the collecting volume, because field lines from the guard end on the guard and not on the collector. In a plane-parallel chamber a wide guard ring also keeps electrons scattered in from the side wall out of the collecting volume, which is why well-guarded chambers need no in-scattering correction in electron beams.')])));
-    box.appendChild(limits('The calibration coefficient of a real chamber also contains its wall, central-electrode and displacement corrections (a percent or two in all), so step 4 is an estimate. The guard calculation is Ohm’s law with one resistance; real insulators also store charge after irradiation.'));
+          'The guard has two more jobs. It defines the collecting volume, because field lines from the guard end on the guard and not on the collector. In a plane-parallel chamber a wide guard ring also keeps electrons scattered in from the side wall out of the collecting volume, which is why well-guarded chambers need no in-scattering correction in electron beams.')]));
+    limits('The calibration coefficient of a real chamber also contains its wall, central-electrode and displacement corrections (a percent or two in all), so step 4 is an estimate. The guard calculation is Ohm’s law with one resistance; real insulators also store charge after irradiation.');
     update();
   }
-  BUILD.ion = box => experiments(box, 'ion', [['sat', 'Saturation'], ['jaffe', 'Jaffé plot and two voltages'], ['pol', 'Polarity, leakage, stem'], ['ktp', 'Temperature and pressure'], ['vol', 'Volume and guard'], ['own', 'Your own readings']],
-    { sat: ionSat, jaffe: ionJaffe, pol: ionPol, ktp: ionKtp, vol: ionVol, own: ionOwn });
+  BUILD.ion = { sat: ionSat, jaffe: ionJaffe, pol: ionPol, ktp: ionKtp, vol: ionVol, own: ionOwn };
 
   // ====================================================================================================
   // more pure functions (added to BL.detectors)
@@ -604,63 +678,68 @@
   // 2. Diodes
   // ====================================================================================================
   const WEDGE_LIST = [['none', 'Open'], ['w30', '30° wedge'], ['w60', '60° wedge']];
-  function diodeChar(box, redo) {
-    const st = S.diode, ch = chart({ aspect: 0.5, maxH: 320 }), out = h('div', { class: 'stack' }), WHAT = [['dose', 'Accumulated dose'], ['pulse', 'Dose per pulse'], ['temp', 'Temperature'], ['angle', 'Angle'], ['energy', 'Photon energy']];
+  function diodeChar() {
+    const st = S.diode, ch = chart(), out = h('div', { class: 'stack' }), WHAT = [['dose', 'Accumulated dose'], ['pulse', 'Dose per pulse'], ['temp', 'Temperature'], ['angle', 'Angle'], ['energy', 'Photon energy']];
     let tung = 100;
-    const dn = DIODES.n, dp = DIODES.p;
+    const dn = DIODES.n, dp = DIODES.p, k = () => (st.log.length ? st.log[st.log.length - 1].k : 0);
     const update = () => {
       let spec, note;
       if (st.what === 'dose') {
         const xs = linSpace(0, 20, 60), pts = (d) => xs.map(x => [x, diodeDamage(x, d)]);
         spec = { x: { label: 'Accumulated dose (kGy)', name: 'Dose', unit: 'kGy', min: 0, max: 20 }, y: { label: 'Sensitivity relative to a new diode', min: 0, max: 1.05 },
-          series: [{ name: 'n-type, not pre-irradiated', color: '--s1', pts: pts(dn) }, { name: 'p-type, pre-irradiated', color: '--s2', pts: pts(dp) }, { name: 'Your readings', color: '--s3', pts: crosses(st.log.map(l => [l.k, l.s]), 0.25, 0.012) }], legendAlways: true, label: 'Diode sensitivity against accumulated dose' };
+          series: [{ name: 'n-type, not pre-irradiated', color: '--ss1', pts: pts(dn) }, { name: 'p-type, pre-irradiated', color: '--ss2', pts: pts(dp) }, { name: 'Your readings', color: '--ss3', pts: dots(st.log.map(l => [l.k, l.s])) }], legendAlways: true, label: 'Diode sensitivity against accumulated dose' };
         note = 'Radiation damage shortens the minority-carrier lifetime: 1/τ = 1/τ<sub>0</sub> + K·D, and the sensitivity follows the diffusion length, S ∝ √τ. A pre-irradiated p-type diode already carries most of the damage it will ever get, so it drifts far more slowly (typical; the dose constants here are illustrative). Even so, sensitivity is checked against a reference at least every few months and the calibration factor is renewed after a few percent of change.';
       } else if (st.what === 'pulse') {
         const xs = logSpace(0.01, 10, 60), f = d => xs.map(x => [x, diodePulse(x, d) / diodePulse(0, d)]);
         spec = { x: { label: 'Dose per pulse to the diode (mGy)', name: 'Dose per pulse', unit: 'mGy', log: true, min: 0.01, max: 10 }, y: { label: 'Sensitivity relative to a vanishing dose rate', min: 1 },
-          series: [{ name: 'n-type', color: '--s1', pts: f(dn) }, { name: 'p-type, pre-irradiated', color: '--s2', pts: f(dp) }], marks: [{ x: 0.28, label: 'typical, flattened beam' }, { x: 1.2, label: 'FFF' }], legendAlways: true, label: 'Diode sensitivity against dose per pulse' };
+          series: [{ name: 'n-type', color: '--ss1', pts: f(dn) }, { name: 'p-type, pre-irradiated', color: '--ss2', pts: f(dp) }], marks: [{ x: 0.28, label: 'typical, flattened beam' }, { x: 1.2, label: 'FFF' }], legendAlways: true, label: 'Diode sensitivity against dose per pulse' };
         note = 'In the first part of the beam pulse the traps are empty and capture carriers; as excess carriers approach the doping level, recombination slows and the signal per gray rises (Shockley-Read-Hall). Dose per pulse changes with distance (inverse square), with wedges and with flattening-filter-free beams, so a diode calibrated at 100 cm over-reads at 80 cm. The size is typical, not measured.';
       } else if (st.what === 'temp') {
         const xs = linSpace(10, 40, 31), f = (d, k) => xs.map(x => [x, 1 + diodeTempCoeff(k, d) * (x - 22)]);
         spec = { x: { label: 'Diode temperature (°C)', name: 'T', unit: '°C', min: 10, max: 40 }, y: { label: 'Sensitivity relative to 22 °C' },
-          series: [{ name: 'n-type, new (' + fmt.fix(100 * diodeTempCoeff(0, dn), 2) + ' % per K)', color: '--s1', pts: f(dn, 0) }, { name: 'n-type after ' + st.kGy + ' kGy (' + fmt.fix(100 * diodeTempCoeff(st.kGy, dn), 2) + ' % per K)', color: '--s2', pts: f(dn, st.kGy) }], legendAlways: true, label: 'Diode sensitivity against temperature' };
+          series: [{ name: 'n-type, new (' + fmt.fix(100 * diodeTempCoeff(0, dn), 2) + ' % per K)', color: '--ss1', pts: f(dn, 0) }, { name: 'n-type after ' + st.kGy + ' kGy (' + fmt.fix(100 * diodeTempCoeff(st.kGy, dn), 2) + ' % per K)', color: '--ss2', pts: f(dn, st.kGy) }], legendAlways: true, label: 'Diode sensitivity against temperature' };
         note = 'A diode placed on the skin warms from room temperature to about 30 to 33 °C within minutes, so the reading creeps upward during the first minutes of use. The coefficient is about 0.1 % per kelvin for a new diode and larger after damage (typical): wait for the diode to settle, or calibrate it at skin temperature.';
       } else if (st.what === 'angle') {
         const xs = linSpace(-90, 90, 91), f = k => xs.map(x => [x, diodeAngle(x, k)]);
         spec = { x: { label: 'Angle of the beam to the diode axis (°)', name: 'Angle', unit: '°', min: -90, max: 90 }, y: { label: 'Response relative to the axis', min: 0.7, max: 1.02 },
-          series: [{ name: 'Small build-up cap', color: '--s1', pts: f(0.06) }, { name: 'Wide, flat build-up cap', color: '--s2', pts: f(0.18) }], legendAlways: true, label: 'Diode response against beam angle' };
+          series: [{ name: 'Small build-up cap', color: '--ss1', pts: f(0.06) }, { name: 'Wide, flat build-up cap', color: '--ss2', pts: f(0.18) }], legendAlways: true, label: 'Diode response against beam angle' };
         note = 'Response falls off axis because the sensitive disc is thin and sits behind a build-up cap whose path length changes with angle, and because the packaging attenuates obliquely incident photons. A cosine-like fall-off is drawn here (typical size). Measure the correction for the angles you use, in the same set-up as the patient, on a phantom.';
       } else {
         const xs = logSpace(0.03, 6, 80), f = t => xs.map(x => [x, diodeEnergy(x, t)]);
         spec = { x: { label: 'Photon energy (MeV)', name: 'E', unit: 'MeV', log: true, min: 0.03, max: 6 }, y: { label: 'Dose to the detector ÷ dose to water, relative to 1.25 MeV', log: true },
-          series: [{ name: 'Unshielded silicon (aluminium stands in)', color: '--s1', pts: f(0) }, { name: 'With a ' + tung + ' µm tungsten filter', color: '--s2', pts: f(tung) }], legendAlways: true, label: 'Diode energy response with and without a filter' };
+          series: [{ name: 'Unshielded silicon (aluminium stands in)', color: '--ss1', pts: f(0) }, { name: 'With a ' + tung + ' µm tungsten filter', color: '--ss2', pts: f(tung) }], legendAlways: true, label: 'Diode energy response with and without a filter' };
         note = 'Silicon (Z = 14) absorbs low-energy photons, where the photoelectric effect dominates, far more strongly than water does, so an unshielded diode over-reads in the scatter that accompanies large fields and deep points. A high-Z filter around the die takes out the lowest energies and flattens the response in the main part of the spectrum, at the price of a thicker, more angle-dependent package: the <b>shielded</b> diode for photon dosimetry. Unshielded diodes suit small fields, where there is little low-energy scatter. Energy response here is from the program’s tabulated mass energy-absorption coefficients for aluminium and tungsten (an approximation to silicon and a real filter).';
       }
+      // the read-outs are the drawn curves at one point of the axis
+      const rel = d => pm(100 * (diodePulse(1.2, d) / diodePulse(0.28, d) - 1), 2);
+      outs(st.what === 'dose' ? [['{n}-type after {' + fmt.sig(k(), 3) + ' kGy}', fmt.fix(diodeDamage(k(), dn), 3), '', 'of a new diode'], ['{p}-type, pre-irradiated', fmt.fix(diodeDamage(k(), dp), 3), '', 'of a new diode'], ['Your last reading', st.log.length ? fmt.fix(st.log[st.log.length - 1].s, 3) : '–', '', '0.3% noise']]
+        : st.what === 'pulse' ? [['{n}-type, flattened to FFF', rel(dn), '%', '0.28 to 1.2 mGy per pulse'], ['{p}-type, flattened to FFF', rel(dp), '%', '0.28 to 1.2 mGy per pulse']]
+        : st.what === 'temp' ? [['New {n}-type', fmt.fix(100 * diodeTempCoeff(0, dn), 2), '% per K', 'temperature coefficient'], ['{n}-type after {' + fmt.sig(st.kGy, 3) + ' kGy}', fmt.fix(100 * diodeTempCoeff(st.kGy, dn), 2), '% per K', 'temperature coefficient']]
+        : st.what === 'angle' ? [['Small cap at 60°', fmt.fix(diodeAngle(60, 0.06), 3), '', 'of the reading on the axis'], ['Wide cap at 60°', fmt.fix(diodeAngle(60, 0.18), 3), '', 'of the reading on the axis']]
+        : [['Unshielded at {0.1 MeV}', fmt.fix(diodeEnergy(0.1, 0), 2), '×', 'the response at 1.25 MeV'], ['With {' + tung + ' µm} of tungsten', fmt.fix(diodeEnergy(0.1, tung), 2), '×', 'the response at 1.25 MeV']]);
       ch.set(spec); BL.clear(out); out.appendChild(h('p', { class: 'small', html: note }));
     };
-    const row = h('div', { class: 'row', style: 'align-items:flex-end' }, segf('det-diode-what', 'Vary', WHAT, st.what, v => { st.what = v; save(); redo(); }));
-    if (st.what !== 'dose') row.appendChild(slider('det-diode-kgy', 'Accumulated dose of the diode', st.kGy, { min: 0, max: 20, step: 0.5, show: v => fmt.fix(v, 1) + ' kGy' }, v => { st.kGy = v; save(); update(); }));
-    if (st.what === 'energy') row.appendChild(slider('det-diode-w', 'Tungsten filter', tung, { min: 0, max: 300, step: 10, show: v => v + ' µm' }, v => { tung = v; update(); }));
-    box.appendChild(row);
-    if (st.what === 'dose') {
-      const k = () => st.log.length ? st.log[st.log.length - 1].k : 0;
-      box.appendChild(h('div', { class: 'row' }, button('det-diode-irr', 'Irradiate by 1 kGy', () => { st.kGy = Math.min(20, k() + 1); st.log.push({ k: st.kGy, s: diodeDamage(st.kGy, dn) * (1 + 0.003 * live.gauss()) }); save(); update(); }),
-        button('det-diode-new', 'New diode', () => { st.log = [{ k: 0, s: 1 + 0.003 * live.gauss() }]; st.kGy = 0; save(); update(); }, 'quiet small'),
-        h('span', { class: 'small muted', text: 'Each press irradiates the n-type diode and then measures its sensitivity against a reference (0.3% noise).' })));
-      if (!st.log.length) st.log.push({ k: 0, s: 1 });
-    }
-    box.appendChild(h('div', { class: 'split wide-side' }, panel('Response', [ch.el]), panel('Why', [out])));
-    box.appendChild(panel('Two kinds of diode', [prose(
+    dock('What to vary', [segf('det-diode-what', 'Vary', WHAT, st.what, v => { st.what = v; save(); update(); }),
+      slider('det-diode-kgy', 'Accumulated dose of the diode', st.kGy, { min: 0, max: 20, step: 0.5, unit: 'kGy' }, v => { st.kGy = v; save(); update(); }, () => st.what === 'temp'),
+      slider('det-diode-w', 'Tungsten filter', tung, { min: 0, max: 300, step: 10, unit: 'µm' }, v => { tung = v; update(); }, () => st.what === 'energy')]);
+    if (!st.log.length) st.log.push({ k: 0, s: 1 });
+    const irr = button('det-diode-irr', 'Irradiate by 1 kGy', () => { const d = Math.min(20, k() + 1); st.kGy = d; st.log.push({ k: d, s: diodeDamage(d, dn) * (1 + 0.003 * live.gauss()) }); save(); update(); }, 'primary');
+    const fresh = button('det-diode-new', 'New diode', () => { st.log = [{ k: 0, s: 1 + 0.003 * live.gauss() }]; st.kGy = 0; save(); update(); }, 'quiet');
+    page.syncs.push(() => { irr.hidden = fresh.hidden = st.what !== 'dose'; });
+    acts(irr, fresh);
+    put(panel('Response', [ch.el]), panel('Why', [out]));
+    explain([prose(
       '<b>n-type and p-type.</b> A radiotherapy diode is a silicon p–n junction used without bias. Photon beams make electron–hole pairs in the silicon; those made within a diffusion length of the junction are swept across it, giving a current of about 1000 times that of an ion chamber of the same volume, from a sensitive volume of well under 1 mm³. In an <b>n-type</b> diode (n-type bulk, p-type surface layer) the minority carriers are holes. Irradiation creates recombination centres in the bulk and the sensitivity falls quickly; the n-type is used for low-dose, short-life applications. A <b>p-type</b> diode (p-type bulk) has electrons as minority carriers, is pre-irradiated by the maker to saturate the damage, and shows less sensitivity change, a smaller dose-rate dependence and a lower leakage. It is the usual choice for radiotherapy in-vivo dosimetry and small fields. These are textbook generalities; individual designs differ.',
       'Diodes read dose to silicon, so they must be calibrated against a chamber at the reference set-up, and every condition that changes the energy spectrum, the dose per pulse, the angle or the temperature needs a correction factor. The next experiment measures those factors.'),
-    limits('Dose constants, temperature coefficients and the angular and energy shapes are typical or illustrative. They show the form and the order of magnitude of each effect; they are not data for a particular diode.')]));
+    limits('Dose constants, temperature coefficients and the angular and energy shapes are typical or illustrative. They show the form and the order of magnitude of each effect; they are not data for a particular diode.')]);
     update();
   }
 
-  function diodeInvivo(box, redo) {
-    const st = S.diode, out = h('div', { class: 'stack' }), logBox = h('div'), REF = { ssd: 100, fs: 10, wedge: 'none', angle: 0 };
+  function diodeInvivo() {
+    const st = S.diode, ch = chart(), out = h('div', { class: 'stack' }), logBox = h('div'), REF = { ssd: 100, fs: 10, wedge: 'none', angle: 0 };
     const c = { ssd: 100, fs: 10, wedge: 'none', angle: 0 }, PAT = { ssd: 90, fs: 15, wedge: 'w30', angle: 20 }, kG = 2;
     const isRef = r => r.ssd === REF.ssd && r.fs === REF.fs && r.wedge === REF.wedge && r.angle === REF.angle;
+    const isPat = r => r.ssd === PAT.ssd && r.fs === PAT.fs && r.wedge === PAT.wedge && r.angle === PAT.angle;
     const refMean = () => { const a = st.vlog.filter(isRef).map(r => r.reading / r.dose); return a.length ? mean(a) : NaN; };
     const cf = (key, val) => {                  // a factor measured with only one thing changed from the reference
       const N = refMean(); if (!isFinite(N)) return NaN;
@@ -671,469 +750,465 @@
     if (!st.vlog) st.vlog = [];
     const read = o => { const r = diodeSetup({ ssd: o.ssd, fs: o.fs, wedge: o.wedge, angle: o.angle, diode: 'p', kGy: kG, temp: 22 }); st.vlog.push({ ssd: o.ssd, fs: o.fs, wedge: o.wedge, angle: o.angle, dose: r.dose, reading: r.reading * (1 + 0.002 * live.gauss()) }); save(); update(); };
     const update = () => {
-      BL.clear(logBox); BL.clear(out);
-      logBox.appendChild(st.vlog.length ? table([['#', 1], ['SSD (cm)', 1], ['Field (cm)', 1], ['Wedge', 0], ['Angle (°)', 1], ['Dose at d<sub>max</sub> (cGy)', 1], ['Reading (nC)', 1], ['Reading per cGy', 1]].map(x => [x[0].replace(/<[^>]+>/g, ''), x[1]]),
+      BL.clear(logBox); BL.clear(out); chip(null);
+      const sorted = f => dots(st.vlog.map((r, i) => [i + 1, f(r) ? r.reading / r.dose : NaN]).filter(p => isFinite(p[1]))), last = Math.max(9.5, st.vlog.length + 0.5), Nr = refMean();
+      ch.set({ x: { label: 'Reading', name: 'Reading', min: 0.5, max: last }, y: { label: 'Reading per cGy (nC/cGy)', unit: 'nC/cGy' }, legendAlways: true, label: 'Diode reading per centigray for each reading', empty: 'Start with the reference set-up: read it two or three times.',
+        series: !st.vlog.length ? [] : [{ name: 'Reference set-up', color: '--ss1', markers: 'circle', pts: sorted(isRef) }, { name: 'One condition changed', color: '--ss3', markers: 'square', pts: sorted(r => !isRef(r) && !isPat(r)) }, { name: 'Treatment set-up', color: '--ss4', markers: 'triangle', pts: sorted(isPat) }].filter(s => s.pts.length).concat(isFinite(Nr) ? [{ name: 'Mean at the reference', color: '--ss2', dash: [5, 3], pts: [[0.5, Nr], [last, Nr]] }] : []) });
+      logBox.appendChild(st.vlog.length ? table([['#', 1], ['SSD (cm)', 1], ['Field (cm)', 1], ['Wedge', 0], ['Angle (°)', 1], ['Dose at dmax (cGy)', 1], ['Reading (nC)', 1], ['Reading per cGy', 1]],
         st.vlog.map((r, i) => [i + 1, r.ssd, r.fs, WEDGE_LIST.find(w => w[0] === r.wedge)[1], r.angle, fmt.fix(r.dose, 1), fmt.fix(r.reading, 2), fmt.fix(r.reading / r.dose, 4)])) : h('p', { class: 'small dim', text: 'No readings yet. First read the reference set-up two or three times.' }));
       const N = refMean();
       const fs = [['SSD', 'ssd', PAT.ssd], ['Field size', 'fs', PAT.fs], ['Wedge', 'wedge', PAT.wedge], ['Angle', 'angle', PAT.angle]].map(f => ({ n: f[0], k: f[1], v: f[2], cf: cf(f[1], f[2]) }));
-      const tr = st.vlog.filter(r => r.ssd === PAT.ssd && r.fs === PAT.fs && r.wedge === PAT.wedge && r.angle === PAT.angle), prod = fs.reduce((p, f) => p * (isFinite(f.cf) ? f.cf : 1), 1), missing = fs.filter(f => !isFinite(f.cf));
+      const tr = st.vlog.filter(isPat), prod = fs.reduce((p, f) => p * (isFinite(f.cf) ? f.cf : 1), 1), missing = fs.filter(f => !isFinite(f.cf));
       out.appendChild(table([['Factor', 0], ['Treatment value', 1], ['Correction factor', 1]], fs.map(f => [f.n, f.k === 'wedge' ? WEDGE_LIST.find(w => w[0] === f.v)[1] : String(f.v), isFinite(f.cf) ? fmt.fix(f.cf, 4) : 'not measured'])));
-      if (isFinite(N)) out.appendChild(outs([['Calibration, reference', fmt.fix(N, 4), 'nC/cGy'], ['Product of the factors', fmt.fix(prod, 4), '']]));
+      outs([['Product of the factors', isFinite(N) && missing.length < fs.length ? fmt.fix(prod, 4) : '–', '', missing.length ? missing.length + ' of 4 not measured' : 'all four measured'], ['Calibration, reference', isFinite(N) ? fmt.fix(N, 4) : '–', 'nC/cGy', 'mean of the reference readings']]);
       if (tr.length && isFinite(N)) {
         const t = tr[tr.length - 1], est = t.reading / N * prod, err = 100 * (est / t.dose - 1);
-        out.appendChild(outs([['Dose planned at d<sub>max</sub>'.replace(/<[^>]+>/g, ''), fmt.fix(t.dose, 1), 'cGy'], ['Your diode estimate', fmt.fix(est, 1), 'cGy'], ['Difference', pm(err, 2), '%']]));
-        out.appendChild(h('span', { class: 'chip ' + (Math.abs(err) <= 2 && !missing.length ? 'good' : Math.abs(err) <= 5 ? 'warn' : 'bad'), text: !missing.length && Math.abs(err) <= 2 ? 'within 2%: acceptable' : missing.length ? 'a factor is missing: measure it' : Math.abs(err) <= 5 ? 'within 5%: the usual action level' : 'outside 5%: investigate' }));
+        outs([['Dose planned at {d<sub>max</sub>}', fmt.fix(t.dose, 1), 'cGy'], ['Your diode estimate', fmt.fix(est, 1), 'cGy'], ['Difference', pm(err, 2), '%']]);
+        chip(Math.abs(err) <= 2 && !missing.length ? 'good' : Math.abs(err) <= 5 ? 'warn' : 'bad', !missing.length && Math.abs(err) <= 2 ? 'within 2%: acceptable' : missing.length ? 'a factor is missing: measure it' : Math.abs(err) <= 5 ? 'within 5%: the usual action level' : 'outside 5%: investigate');
       } else out.appendChild(h('p', { class: 'small dim', text: 'The treatment is SSD ' + PAT.ssd + ' cm, ' + PAT.fs + ' × ' + PAT.fs + ' cm, 30° wedge, beam 20° off the diode axis. Measure the four factors, then read the diode in the treatment set-up.' }));
     };
-    const cond = h('div', { class: 'row', style: 'align-items:flex-end' },
-      numBox('det-iv-ssd', 'SSD', c.ssd, { min: 70, max: 120, step: 1, unit: 'cm' }, v => { c.ssd = v; }), numBox('det-iv-fs', 'Field side', c.fs, { min: 3, max: 30, step: 1, unit: 'cm' }, v => { c.fs = v; }),
-      pick('det-iv-wedge', 'Wedge', WEDGE_LIST, c.wedge, v => { c.wedge = v; }), numBox('det-iv-angle', 'Beam angle to the diode axis', c.angle, { min: 0, max: 60, step: 5, unit: '°' }, v => { c.angle = v; }));
-    box.appendChild(prose('A <b>p-type diode</b> (accumulated dose ' + kG + ' kGy) sits on the patient’s entrance surface and is read for 100 MU. Calibrate it at the reference set-up (SSD 100 cm, 10 × 10 cm, open, normal incidence), then change one condition at a time to find each correction factor, as a department does when it commissions a diode. The factor is (reading per cGy at the reference) ÷ (reading per cGy in the condition). Finally read the diode in the treatment set-up and apply the product of the factors.'));
-    box.appendChild(h('div', { class: 'stack' }, cond, h('div', { class: 'row' }, button('det-iv-read', 'Read the diode (100 MU)', () => read(c), 'primary'), button('det-iv-ref', 'Read at the reference set-up', () => read(REF)),
-      button('det-iv-pat', 'Read in the treatment set-up', () => read(PAT)), button('det-iv-clear', 'Clear', () => { st.vlog = []; save(); update(); }, 'quiet small'))));
-    box.appendChild(h('div', { class: 'split even' }, panel('Readings', [logBox]), panel('Correction factors and the entrance dose', [out])));
-    box.appendChild(panel('Notes', [prose('Entrance dose is the dose at the depth of maximum, inferred from a diode on the skin: reading ÷ calibration × the product of the factors, compared with the planned value. Many departments act at 5% for a single field (typical; follow your local protocol). Each factor is separate here; in practice the factors are not quite independent (wedge and field size together change the spectrum), which is one reason for the final check at the treatment set-up. The diode’s own sensitivity change with accumulated dose is renewed in a regular calibration.'),
-      limits('The generic output factor, the wedge transmissions and the diode sensitivity changes are simple illustrative functions in this program, not any machine’s data, and the diode is assumed to have settled at skin temperature.')]));
+    dock('Condition of the next reading', [numBox('det-iv-ssd', 'SSD', c.ssd, { min: 70, max: 120, step: 1, unit: 'cm' }, v => { c.ssd = v; }), numBox('det-iv-fs', 'Field side', c.fs, { min: 3, max: 30, step: 1, unit: 'cm' }, v => { c.fs = v; }),
+      pick('det-iv-wedge', 'Wedge', WEDGE_LIST, c.wedge, v => { c.wedge = v; }), numBox('det-iv-angle', 'Beam angle to the diode axis', c.angle, { min: 0, max: 60, step: 5, unit: '°' }, v => { c.angle = v; })], { hint: 'The treatment: SSD 90 cm, 15 × 15 cm, 30° wedge, 20° off the axis.' });
+    explain(prose('A <b>p-type diode</b> (accumulated dose ' + kG + ' kGy) sits on the patient’s entrance surface and is read for 100 MU. Calibrate it at the reference set-up (SSD 100 cm, 10 × 10 cm, open, normal incidence), then change one condition at a time to find each correction factor, as a department does when it commissions a diode. The factor is (reading per cGy at the reference) ÷ (reading per cGy in the condition). Finally read the diode in the treatment set-up and apply the product of the factors.'));
+    acts(button('det-iv-read', 'Read the diode (100 MU)', () => read(c), 'primary'), button('det-iv-ref', 'Read at the reference set-up', () => read(REF)), button('det-iv-pat', 'Read in the treatment set-up', () => read(PAT)), button('det-iv-clear', 'Clear', () => { st.vlog = []; save(); update(); }, 'quiet'));
+    put(panel('Reading for each cGy, reading by reading', [ch.el]), panel('Correction factors and the entrance dose', [out]), panel('Readings', [logBox]));
+    explain([prose('Entrance dose is the dose at the depth of maximum, inferred from a diode on the skin: reading ÷ calibration × the product of the factors, compared with the planned value. Many departments act at 5% for a single field (typical; follow your local protocol). Each factor is separate here; in practice the factors are not quite independent (wedge and field size together change the spectrum), which is one reason for the final check at the treatment set-up. The diode’s own sensitivity change with accumulated dose is renewed in a regular calibration.'),
+      limits('The generic output factor, the wedge transmissions and the diode sensitivity changes are simple illustrative functions in this program, not any machine’s data, and the diode is assumed to have settled at skin temperature.')]);
     update();
   }
-  BUILD.diode = box => experiments(box, 'diode', [['char', 'Characterise'], ['invivo', 'In-vivo correction factors']], { char: diodeChar, invivo: diodeInvivo });
+  BUILD.diode = { char: diodeChar, invivo: diodeInvivo };
 
   // ====================================================================================================
   // 3. TLD and OSL
   // ====================================================================================================
   const PRES = { none: ['No pre-heat', 0, 0], p100: ['100 °C for 10 min', 100, 600], p130: ['130 °C for 10 min', 130, 600], p160: ['160 °C for 10 min', 160, 600] };
-  function tlGlow(box, redo) {
-    const st = S.tl, ch = chart({ aspect: 0.5, maxH: 330 }), out = h('div', { class: 'stack' }), row = h('div', { class: 'row', style: 'align-items:flex-end' });
+  function tlGlow() {
+    const st = S.tl, ch = chart(), out = h('div', { class: 'stack' });
     const upd = () => {
       const pre = PRES[st.pre], o = { beta: st.beta, store: st.store * 86400, storeT: 20, preT: pre[1], preTime: pre[2] }, g = glowCurve(o), ref = glowCurve({ beta: st.beta }), top = Math.max.apply(null, ref.total), pk = tlPeaks();
       const lowSum = g.parts[0].map((v, i) => v + g.parts[1][i] + g.parts[2][i]), mainSum = g.parts[3].map((v, i) => v + g.parts[4][i]);
       ch.set({ x: { label: 'Chip temperature (°C)', name: 'T', unit: '°C', min: 20, max: 330 }, y: { label: 'Light, relative to the fresh curve at this heating rate', min: 0, max: 1.08 },
-        series: [{ name: 'Glow curve', color: '--s1', width: 2.5, pts: g.T.map((t, i) => [t, g.total[i] / top]) }, { name: 'Peaks 1 to 3 (shallow traps)', color: '--s2', dash: [5, 3], pts: g.T.map((t, i) => [t, lowSum[i] / top]) },
-          { name: 'Peaks 4 and 5 (dosimetry peaks)', color: '--s3', dash: [2, 3], pts: g.T.map((t, i) => [t, mainSum[i] / top]) }], legendAlways: true, label: 'TLD glow curve built from five first-order peaks' });
+        series: [{ name: 'Glow curve', color: '--ss1', width: 2.5, pts: g.T.map((t, i) => [t, g.total[i] / top]) }, { name: 'Peaks 1 to 3 (shallow traps)', color: '--ss2', dash: [5, 3], pts: g.T.map((t, i) => [t, lowSum[i] / top]) },
+          { name: 'Peaks 4 and 5 (dosimetry peaks)', color: '--ss3', dash: [2, 3], pts: g.T.map((t, i) => [t, mainSum[i] / top]) }], legendAlways: true, label: 'TLD glow curve built from five first-order peaks' });
       BL.clear(out);
-      out.appendChild(outs([['Highest point at', fmt.fix(g.peakT, 1), '°C'], ['Light in the whole read-out', fmt.pct(g.light / ref.light, 1), 'of fresh'], ['Light in peaks 4 and 5', fmt.pct(g.main / ref.main, 1), 'of fresh'], ['Share of light from peaks 4 and 5', fmt.pct(g.main / g.light, 1), '']]));
+      outs([['Highest point at', fmt.fix(g.peakT, 1), '°C'], ['Light in the whole read-out', fmt.pct(g.light / ref.light, 1), 'of fresh'], ['Light in peaks 4 and 5', fmt.pct(g.main / ref.main, 1), 'of fresh'], ['Share of light from peaks 4 and 5', fmt.pct(g.main / g.light, 1), '']]);
       const betas = [1, 2, 5, 10, 20];
       out.appendChild(table([['Heating rate (K/s)', 1], ['Peak 4 at (°C)', 1], ['Peak 5 at (°C)', 1]], betas.map(b => [b, fmt.fix(tlPeakTemp(pk[3].E, pk[3].s, b), 1), fmt.fix(tlPeakTemp(pk[4].E, pk[4].s, b), 1)])));
       out.appendChild(table([['Peak', 1], ['Trap depth E (eV)', 1], ['Frequency factor s (s⁻¹)', 1], ['Peak at 1 K/s (°C)', 1], ['Half-life at 20 °C', 1]], pk.map(p => [p.no, fmt.fix(p.E, 3), p.s.toExponential(2), p.tm, p.half < 86400 ? fmt.sig(p.half / 3600, 2) + ' h' : p.half < 3 * YEAR ? fmt.sig(p.half / 86400, 3) + ' d' : fmt.sig(p.half / YEAR, 3) + ' y'])));
     };
-    row.appendChild(segf('det-tl-beta', 'Heating rate', [[1, '1 K/s'], [5, '5 K/s'], [10, '10 K/s']], st.beta, v => { st.beta = +v; save(); upd(); }));
-    row.appendChild(numBox('det-tl-store', 'Storage between irradiation and read-out', st.store, { min: 0, max: 730, step: 1, unit: 'days at 20 °C' }, v => { st.store = v; save(); upd(); }));
-    row.appendChild(pick('det-tl-pre', 'Pre-heat before the read-out', Object.keys(PRES).map(k => [k, PRES[k][0]]), st.pre, v => { st.pre = v; save(); upd(); }));
-    box.appendChild(row);
-    box.appendChild(h('div', { class: 'split wide-side' }, panel('Glow curve', [ch.el]), panel('Read-out', [out])));
-    box.appendChild(panel('The model', [prose(
+    dock('Read-out', [segf('det-tl-beta', 'Heating rate', [[1, '1 K/s'], [5, '5 K/s'], [10, '10 K/s']], st.beta, v => { st.beta = +v; save(); upd(); }),
+      numBox('det-tl-store', 'Storage before the read-out, at 20 °C', st.store, { min: 0, max: 730, step: 1, unit: 'days' }, v => { st.store = v; save(); upd(); }),
+      pick('det-tl-pre', 'Pre-heat before the read-out', Object.keys(PRES).map(k => [k, PRES[k][0]]), st.pre, v => { st.pre = v; save(); upd(); })]);
+    put(panel('Glow curve', [ch.el]), panel('Read-out', [out]));
+    explain([prose(
       'Ionising radiation lifts electrons into traps in the crystal. Heating the chip frees them at a rate p = s·exp(−E/kT), where E is the trap depth and s the attempt-to-escape frequency, and the freed charge recombines at luminescence centres and gives light. For <b>first-order kinetics</b> (no retrapping) the intensity during a linear heating ramp β is the Randall–Wilkins expression I(T) = n<sub>0</sub> s exp(−E/kT) exp[−(s/β)∫exp(−E/kT′)dT′]. Each trap gives one peak. Differentiating gives the peak condition βE/(kT<sub>m</sub>²) = s·exp(−E/kT<sub>m</sub>): a faster ramp leaves less time for escape, so the <b>peak moves to a higher temperature</b> (table).',
       'This page uses five peaks like those of LiF:Mg,Ti. Each peak’s E and s are solved from two typical figures: its temperature at 1 K/s and its half-life at 20 °C. The shallow peaks 1 to 3 fade in hours to months, which is why a TLD is <b>pre-heated</b> (or its read-out waits) to empty them before reading, and why storage time between irradiation and reading must be the same for calibration chips and measurement chips. Only the deep peaks 4 and 5 are stable enough to use for dosimetry. Try the pre-heats: 100 °C empties peaks 1 and 2 and takes some of peak 3, while a hotter pre-heat starts to empty peak 4 and then peak 5, so the temperature and time must be held exactly the same for every chip.',
       '<b>Annealing</b> before re-use empties all the traps. A typical LiF:Mg,Ti cycle is a high-temperature anneal (about 400 °C for an hour) followed by a lower one (about 100 °C for two hours), always the same, always at the same cooling rate, because the sensitivity depends on the thermal history (typical; follow the maker’s protocol).'),
-    limits('Five first-order peaks with typical positions and illustrative half-lives and fractions (real peaks are narrower). Real glow curves also have second-order and general-order peaks, a heating-rate-dependent light yield (thermal quenching) and a background from heating the planchet. The peak heights here are in arbitrary units.')]));
+    limits('Five first-order peaks with typical positions and illustrative half-lives and fractions (real peaks are narrower). Real glow curves also have second-order and general-order peaks, a heating-rate-dependent light yield (thermal quenching) and a background from heating the planchet. The peak heights here are in arbitrary units.')]);
     upd();
   }
 
-  function tlBatch_(box, redo) {
-    const st = S.tl; if (!st.batch) st.batch = { seed: 1 + Math.floor(live() * 1e6), calReads: [], calN: 0, meas: null, hidden: 0.8 + Math.round(live() * 30) / 10 };
-    const b = st.batch, sens = tlBatch(b.seed, 12, 0.04), out = h('div', { class: 'stack' });
-    const ch = chart({ aspect: 0.5, maxH: 260 });
+  function tlBatch_() {
+    const st = S.tl, newBatch = () => { st.batch = { seed: 1 + Math.floor(live() * 1e6), calReads: [], calN: 0, meas: null, hidden: 0.8 + Math.round(live() * 30) / 10 }; };
+    if (!st.batch) newBatch();
+    let b = st.batch, sens = tlBatch(b.seed, 12, 0.04);
+    const out = h('div', { class: 'stack' });
+    const ch = chart();
     const rd = () => live;
     const update = () => {
       BL.clear(out);
       const rows = sens.map((s, i) => { const reads = b.calReads.map(r => r[i]), m = reads.length ? mean(reads) : NaN; return { i: i, m: m }; });
       if (b.calReads.length) {
         const ecc = tlEcc(rows.map(r => r.m)), N = mean(rows.map(r => r.m)) / 1.0;
-        out.appendChild(outs([['Calibration irradiations', b.calReads.length, ''], ['Mean reading per gray', fmt.fix(N, 2), 'nC/Gy'], ['Spread of the chips, before the correction', fmt.pct(sd(rows.map(r => r.m)) / N, 2), '1 s.d.']]));
+        outs([['Mean reading per gray', fmt.fix(N, 2), 'nC/Gy'], ['Calibration irradiations', b.calReads.length, '', '1.00 Gy each'], ['Spread of the chips', fmt.pct(sd(rows.map(r => r.m)) / N, 2), '', '1 s.d., before the correction']]);
         out.appendChild(table([['Chip', 1], ['Mean reading (nC)', 1], ['Element correction coefficient', 1]], rows.map((r, i) => [i + 1, fmt.fix(r.m, 2), fmt.fix(ecc[i], 4)])));
         if (b.meas) {
           const raw = b.meas.map(v => v / N), cor = b.meas.map((v, i) => v * ecc[i] / N), m1 = mean(raw), m2 = mean(cor);
-          out.appendChild(outs([['Dose, mean of uncorrected chips', fmt.fix(m1, 3), 'Gy'], ['Spread, uncorrected', fmt.pct(sd(raw) / m1, 2), ''], ['Dose, with the coefficients', fmt.fix(m2, 3), 'Gy'], ['Spread, corrected', fmt.pct(sd(cor) / m2, 2), '']]));
+          outs([['Dose, mean of uncorrected chips', fmt.fix(m1, 3), 'Gy'], ['Spread, uncorrected', fmt.pct(sd(raw) / m1, 2), ''], ['Dose, with the coefficients', fmt.fix(m2, 3), 'Gy'], ['Spread, corrected', fmt.pct(sd(cor) / m2, 2), '']]);
           out.appendChild(b.revealed ? h('p', { class: 'small', html: 'The unknown dose was <b>' + fmt.fix(b.hidden, 2) + ' Gy</b>; your corrected mean is ' + pm(100 * (m2 / b.hidden - 1), 2) + ' % from it.' })
             : h('p', { class: 'small' }, 'The unknown dose is hidden. ', button('det-tl-reveal', 'Reveal it', () => { b.revealed = true; save(); update(); }, 'quiet small')));
-          ch.set({ x: { label: 'Chip number', name: 'Chip', min: 0, max: 13 }, y: { label: 'Dose estimated from one chip (Gy)' }, series: [{ name: 'Uncorrected', color: '--s2', pts: crosses(raw.map((v, i) => [i + 1 - 0.12, v]), 0.1, (Math.max.apply(null, raw) - Math.min.apply(null, raw)) * 0.06 || 0.01) },
-            { name: 'With the coefficients', color: '--s1', pts: crosses(cor.map((v, i) => [i + 1 + 0.12, v]), 0.1, (Math.max.apply(null, raw) - Math.min.apply(null, raw)) * 0.06 || 0.01) }].concat(b.revealed ? [{ name: 'The true dose', color: '--s3', dash: [4, 3], pts: [[0, b.hidden], [13, b.hidden]] }] : []), legendAlways: true, label: 'Dose estimated from each TLD chip with and without element correction coefficients' });
-        } else ch.set({ x: { label: '', min: 0, max: 1 }, y: { label: '' }, series: [], empty: 'Irradiate the batch to the unknown dose to see the effect of the coefficients.' });
-      } else ch.set({ x: { label: '', min: 0, max: 1 }, y: { label: '' }, series: [], empty: 'Start with the calibration: irradiate all chips to 1.00 Gy.' });
+          ch.set({ x: { label: 'Chip number', name: 'Chip', min: 0, max: 13 }, y: { label: 'Dose estimated from one chip (Gy)' }, series: [{ name: 'Uncorrected', color: '--ss2', pts: dots(raw.map((v, i) => [i + 1 - 0.12, v])) },
+            { name: 'With the coefficients', color: '--ss1', pts: dots(cor.map((v, i) => [i + 1 + 0.12, v])) }].concat(b.revealed ? [{ name: 'The true dose', color: '--ss3', dash: [4, 3], pts: [[0, b.hidden], [13, b.hidden]] }] : []), legendAlways: true, label: 'Dose estimated from each TLD chip with and without element correction coefficients' });
+        } else ch.set({ x: { label: 'Chip number', name: 'Chip', min: 0, max: 13 }, y: { label: 'Mean reading at 1.00 Gy (nC)', unit: 'nC' }, series: [{ name: 'Mean reading of each chip', color: '--ss1', pts: dots(rows.map((r, i) => [i + 1, r.m])) }, { name: 'Mean of the batch', color: '--ss2', dash: [5, 3], pts: [[0, N], [13, N]] }], legendAlways: true, label: 'Mean calibration reading of each TLD chip' });
+      } else { outs([['Mean reading per gray', '–', 'nC/Gy', 'irradiate the batch to 1.00 Gy']]); ch.set({ x: { label: 'Chip number', min: 0, max: 13 }, y: { label: 'Mean reading at 1.00 Gy (nC)' }, series: [], empty: 'Start with the calibration: irradiate all chips to 1.00 Gy.' }); }
     };
-    box.appendChild(prose('A batch of twelve chips has a chip-to-chip spread in sensitivity of a few percent (typical, 4% here), and each reading has a random error of about 1.2%. The <b>element correction coefficient</b> of a chip is the batch mean reading divided by its own reading after the same dose; it needs several repeats to beat the reading noise. Then <b>batch calibration</b> gives nC per gray from the mean. Irradiate the whole batch to 1.00 Gy, read, repeat, then measure an unknown dose.'));
-    box.appendChild(h('div', { class: 'row' }, button('det-tl-cal', 'Irradiate to 1.00 Gy, anneal and read', () => { const r = rd(); b.calN++; b.calReads.push(sens.map(s => tlRead(s, 1, r))); save(); update(); }, 'primary'),
-      button('det-tl-meas', 'Irradiate to the unknown dose and read', () => { const r = rd(); b.meas = sens.map(s => tlRead(s, b.hidden, r)); save(); update(); }),
-      button('det-tl-new', 'New batch', () => { st.batch = null; save(); redo(); }, 'quiet small')));
-    box.appendChild(h('div', { class: 'split even' }, panel('Calibration and coefficients', [out]), panel('Dose from each chip', [ch.el])));
-    box.appendChild(limits('Sensitivity spread and reading noise are typical sizes. Real chips also change sensitivity with the number of cycles, so coefficients are renewed on a schedule. Reading noise falls as 1/√n with the number of calibration repeats, so the corrected spread approaches the reading noise only after several.'));
+    explain(prose('A batch of twelve chips has a chip-to-chip spread in sensitivity of a few percent (typical, 4% here), and each reading has a random error of about 1.2%. The <b>element correction coefficient</b> of a chip is the batch mean reading divided by its own reading after the same dose; it needs several repeats to beat the reading noise. Then <b>batch calibration</b> gives nC per gray from the mean. Irradiate the whole batch to 1.00 Gy, read, repeat, then measure an unknown dose.'));
+    acts(button('det-tl-cal', 'Irradiate to 1.00 Gy, anneal and read', () => { const r = rd(); b.calN++; b.calReads.push(sens.map(s => tlRead(s, 1, r))); save(); update(); }, 'primary'),
+      button('det-tl-meas', 'Irradiate to the unknown dose and read', () => { if (!b.calReads.length) BL.toast('Calibrate the batch as well: the reading becomes a dose through the calibration at 1.00 Gy.'); const r = rd(); b.meas = sens.map(s => tlRead(s, b.hidden, r)); save(); update(); }),
+      button('det-tl-new', 'New batch', () => { newBatch(); b = st.batch; sens = tlBatch(b.seed, 12, 0.04); save(); update(); }, 'quiet'));
+    put(panel('Reading or dose of each chip', [ch.el]), panel('Calibration and coefficients', [out]));
+    limits('Sensitivity spread and reading noise are typical sizes. Real chips also change sensitivity with the number of cycles, so coefficients are renewed on a schedule. Reading noise falls as 1/√n with the number of calibration repeats, so the corrected spread approaches the reading noise only after several.');
     update();
   }
 
-  function tlSupraExp(box) {
-    const st = S.tl, ch = chart({ aspect: 0.5, maxH: 300 }), out = h('div', { class: 'stack' });
+  function tlSupraExp() {
+    const ch = chart();
     let D = 10;
     const update = () => {
       const ds = logSpace(0.01, 1000, 70), at = x => tlSupra(x);
-      ch.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', log: true, min: 0.01, max: 1000 }, y: { label: 'Response per gray, relative to low dose' }, series: [{ name: 'LiF-type chip (illustrative)', color: '--s1', pts: ds.map(x => [x, at(x) / at(1e-6)]) }], marks: [{ x: D, label: 'your dose' }], label: 'TLD supralinearity' });
+      ch.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', log: true, min: 0.01, max: 1000 }, y: { label: 'Response per gray, relative to low dose' }, series: [{ name: 'LiF-type chip (illustrative)', color: '--ss1', pts: ds.map(x => [x, at(x) / at(1e-6)]) }], marks: [{ x: D, label: 'your dose' }], label: 'TLD supralinearity' });
       const f = at(D) / at(1e-6), tr = (D * f);
-      BL.clear(out); out.appendChild(outs([['Response per gray at ' + fmt.sig(D, 3) + ' Gy', fmt.fix(f, 3), '× low-dose'], ['Dose read if calibrated linearly at low dose', fmt.sig(tr, 3), 'Gy'], ['Error', pm(100 * (f - 1), 1), '%']]));
+      outs([['Error of a linear calibration', pm(100 * (f - 1), 1), '%', 'at ' + fmt.sig(D, 3) + ' Gy'], ['Dose it would read', fmt.sig(tr, 3), 'Gy', 'calibrated at low dose'], ['Response per gray', fmt.fix(f, 3), '×', 'the low-dose response']]);
     };
-    box.appendChild(h('div', { class: 'row' }, slider('det-tl-sup', 'Dose', 1, { min: -2, max: 3, step: 0.05, show: v => fmt.sig(Math.pow(10, v), 3) + ' Gy' }, v => { D = Math.pow(10, v); update(); })));
-    box.appendChild(h('div', { class: 'split even' }, panel('Dose response', [ch.el]), panel('A linear calibration', [out, h('p', { class: 'small', html: 'Over the range of radiotherapy fractions (up to a few gray) the chip is nearly linear, so batch calibration at about 1 to 2 Gy is enough. Above about 5 Gy the <b>supralinearity</b> grows: the response per gray rises (extra light because radiation-created defects add more luminescence centres), peaks at hundreds of gray and then falls as the crystal saturates and is damaged. The shape is illustrative. For doses beyond a few gray, calibrate with several doses and use a fitted curve, not a straight line.' })])));
-    box.appendChild(limits('The supralinearity curve is an illustrative shape in the typical range, not a measured response.'));
+    dock('Dose', slider('det-tl-sup', 'Dose', D, { min: 0.01, max: 1000, log: true, unit: 'Gy' }, v => { D = v; update(); }));
+    put(panel('Dose response', [ch.el]), panel('A linear calibration', [prose('Over the range of radiotherapy fractions (up to a few gray) the chip is nearly linear, so batch calibration at about 1 to 2 Gy is enough. Above about 5 Gy the <b>supralinearity</b> grows: the response per gray rises (extra light because radiation-created defects add more luminescence centres), peaks at hundreds of gray and then falls as the crystal saturates and is damaged. The shape is illustrative. For doses beyond a few gray, calibrate with several doses and use a fitted curve, not a straight line.')]));
+    limits('The supralinearity curve is an illustrative shape in the typical range, not a measured response.');
     update();
   }
 
-  function oslExp(box) {
+  function oslExp() {
     const st = S.tl; if (!st.osl) st.osl = { f: 0.3, D: 1, reads: [], bleach: 60, prevD: 2 };
-    const o = st.osl, ch = chart({ aspect: 0.5, maxH: 280 }), out = h('div', { class: 'stack' }), bch = chart({ aspect: 0.5, maxH: 280 }), bout = h('div', { class: 'stack' });
+    const o = st.osl, ch = chart(), bch = chart();
     const sig = n => o.D * oslAfterReads(n, o.f / 100);
     const upd = () => {
       const ns = linSpace(0, 300, 61);
       ch.set({ x: { label: 'Number of read-outs', name: 'Reads', min: 0, max: Math.max(20, o.reads.length + 5) }, y: { label: 'Signal, relative to the first read-out' },
-        series: [{ name: 'Model', color: '--s2', pts: linSpace(0, Math.max(20, o.reads.length + 5), 60).map(n => [n, oslAfterReads(n, o.f / 100)]) }, { name: 'Your read-outs', color: '--s1', pts: crosses(o.reads.map((v, i) => [i, v]), 0.2, 0.004) }], legendAlways: true, label: 'OSL signal against number of read-outs' });
-      BL.clear(out);
+        series: [{ name: 'Model', color: '--ss2', pts: linSpace(0, Math.max(20, o.reads.length + 5), 60).map(n => [n, oslAfterReads(n, o.f / 100)]) }, { name: 'Your read-outs', color: '--ss1', pts: dots(o.reads.map((v, i) => [i, v])) }], legendAlways: true, label: 'OSL signal against number of read-outs' });
       const n1 = Math.log(0.99) / Math.log(1 - o.f / 100);
-      out.appendChild(outs([['Loss per read-out', fmt.fix(o.f, 2), '%'], ['Read-outs to lose 1%', fmt.sig(n1, 3), ''], ['Last read-out ÷ first', o.reads.length > 1 ? fmt.fix(o.reads[o.reads.length - 1] / o.reads[0], 4) : '–', '']]));
+      outs([['Last read-out ÷ first', o.reads.length > 1 ? fmt.fix(o.reads[o.reads.length - 1] / o.reads[0], 4) : '–', '', o.reads.length + (o.reads.length === 1 ? ' read-out' : ' read-outs')], ['Read-outs to lose 1%', fmt.sig(n1, 3), '', fmt.fix(o.f, 2) + '% lost in each']]);
       const t = o.bleach, res = oslResidual(t, OSLP);
-      bch.set({ x: { label: 'Bleaching time (min)', name: 'Time', unit: 'min', min: 0, max: 1000 }, y: { label: 'Signal left (fraction)', log: true, min: 0.005, max: 1 }, series: [{ name: 'Left after bleaching', color: '--s1', pts: linSpace(0, 1000, 120).map(m => [m, oslResidual(m, OSLP)]) }], marks: [{ x: t, label: 'now' }], label: 'OSL signal left against bleaching time' });
-      BL.clear(bout);
-      bout.appendChild(outs([['Signal left', fmt.pct(res, 2), ''], ['Left from a ' + fmt.sig(o.prevD, 2) + ' Gy exposure', fmt.fix(res * o.prevD * 100, 2), 'cGy'], ['Error on a following 0.5 Gy measurement', pm(100 * res * o.prevD / 0.5, 1), '%']]));
+      bch.set({ x: { label: 'Bleaching time (min)', name: 'Time', unit: 'min', min: 0, max: 1000 }, y: { label: 'Signal left (fraction)', log: true, min: 0.005, max: 1 }, series: [{ name: 'Left after bleaching', color: '--ss1', pts: linSpace(0, 1000, 120).map(m => [m, oslResidual(m, OSLP)]) }], marks: [{ x: t, label: 'now' }], label: 'OSL signal left against bleaching time' });
+      outs([['Signal left after bleaching', fmt.pct(res, 2), '', 'after ' + fmt.sig(t, 3) + ' min'], ['Left from a {' + fmt.sig(o.prevD, 2) + ' Gy} exposure', fmt.fix(res * o.prevD * 100, 2), 'cGy'], ['Error on a following {0.5 Gy} measurement', pm(100 * res * o.prevD / 0.5, 1), '%']]);
     };
-    const rowA = h('div', { class: 'row', style: 'align-items:flex-end' }, slider('det-osl-f', 'Signal lost in each read-out', o.f, { min: 0.05, max: 2, step: 0.05, show: v => fmt.fix(v, 2) + ' %' }, v => { o.f = v; o.reads = []; save(); upd(); }),
-      numBox('det-osl-d', 'Dose', o.D, { min: 0.01, max: 100, unit: 'Gy' }, v => { o.D = v; o.reads = []; save(); upd(); }),
-      button('det-osl-read', 'Read out again', () => { const n = o.reads.length; o.reads.push(oslAfterReads(n, o.f / 100) * (1 + 0.004 * live.gauss())); save(); upd(); }, 'primary'), button('det-osl-clear', 'Clear', () => { o.reads = []; save(); upd(); }, 'quiet small'));
-    const rowB = h('div', { class: 'row', style: 'align-items:flex-end' }, slider('det-osl-t', 'Bleaching time under a light source', o.bleach, { min: 0, max: 1000, step: 5, show: v => v + ' min' }, v => { o.bleach = v; save(); upd(); }),
-      numBox('det-osl-prev', 'Previous dose', o.prevD, { min: 0.1, max: 100, unit: 'Gy' }, v => { o.prevD = v; save(); upd(); }));
-    box.appendChild(prose('<b>Optically stimulated luminescence</b> (OSL) uses the same idea as TLD, but light, not heat, empties the traps. In carbon-doped aluminium oxide (Al<sub>2</sub>O<sub>3</sub>:C) a laser or LED stimulates the chip and the emitted blue light is counted. Because only a small fraction of the trapped charge is released in each read-out, the chip can be <b>read many times</b>; each read-out removes a little of the signal. A bright light bleaches the rest so that the chip can be used again.'));
-    box.appendChild(rowA);
-    box.appendChild(h('div', { class: 'split even' }, panel('Depletion with each read-out', [ch.el]), panel('What it costs', [out, h('p', { class: 'small', text: 'Correct for the loss if you read the same chip many times, or compare chips read the same number of times. The depletion per read-out depends on the reader (typical order: a tenth to a few tenths of a percent).' })])));
-    box.appendChild(rowB);
-    box.appendChild(h('div', { class: 'split even' }, panel('Bleaching', [bch.el]), panel('Re-use', [bout, h('p', { class: 'small', text: 'Bleaching has a fast and a slow component and leaves a small residual from deep traps (illustrative). A chip that is re-used without bleaching, or bleached too briefly, carries a ghost of its last dose into the next measurement; measure the residual of each batch after the bleaching protocol you use.' })])));
-    box.appendChild(limits('One fast and one slow bleaching component, and a fixed deep-trap residual, are drawn to show the method; they are not data for a dosimeter. Real chips also change sensitivity with accumulated dose and fade slightly in the first minutes after irradiation.'));
+    dock('Read-out', [slider('det-osl-f', 'Signal lost in each read-out', o.f, { min: 0.05, max: 2, step: 0.05, unit: '%' }, v => { o.f = v; o.reads = []; save(); upd(); }),
+      numBox('det-osl-d', 'Dose', o.D, { min: 0.01, max: 100, unit: 'Gy' }, v => { o.D = v; o.reads = []; save(); upd(); })]);
+    dock('Bleaching', [slider('det-osl-t', 'Bleaching time under a light source', o.bleach, { min: 0, max: 1000, step: 5, unit: 'min' }, v => { o.bleach = v; save(); upd(); }),
+      numBox('det-osl-prev', 'Previous dose', o.prevD, { min: 0.1, max: 100, unit: 'Gy' }, v => { o.prevD = v; save(); upd(); })]);
+    acts(button('det-osl-read', 'Read out again', () => { const n = o.reads.length; o.reads.push(oslAfterReads(n, o.f / 100) * (1 + 0.004 * live.gauss())); save(); upd(); }, 'primary'), button('det-osl-clear', 'Clear', () => { o.reads = []; save(); upd(); }, 'quiet'));
+    explain(prose('<b>Optically stimulated luminescence</b> (OSL) uses the same idea as TLD, but light, not heat, empties the traps. In carbon-doped aluminium oxide (Al<sub>2</sub>O<sub>3</sub>:C) a laser or LED stimulates the chip and the emitted blue light is counted. Because only a small fraction of the trapped charge is released in each read-out, the chip can be <b>read many times</b>; each read-out removes a little of the signal. A bright light bleaches the rest so that the chip can be used again.'));
+    put(panel('Depletion', [ch.el]), panel('What it costs', [h('p', { class: 'small', text: 'Correct for the loss if you read the same chip many times, or compare chips read the same number of times. The depletion per read-out depends on the reader (typical order: a tenth to a few tenths of a percent).' })]), panel('Bleaching', [bch.el]), panel('Re-use', [h('p', { class: 'small', text: 'Bleaching has a fast and a slow component and leaves a small residual from deep traps (illustrative). A chip that is re-used without bleaching, or bleached too briefly, carries a ghost of its last dose into the next measurement; measure the residual of each batch after the bleaching protocol you use.' })]));
+    limits('One fast and one slow bleaching component, and a fixed deep-trap residual, are drawn to show the method; they are not data for a dosimeter. Real chips also change sensitivity with accumulated dose and fade slightly in the first minutes after irradiation.');
     upd();
   }
-  BUILD.tl = box => experiments(box, 'tl', [['glow', 'Glow curve'], ['batch', 'Batch calibration'], ['supra', 'Supralinearity'], ['osl', 'OSL'], ['own', 'Your own chips']], { glow: tlGlow, batch: tlBatch_, supra: tlSupraExp, osl: oslExp, own: tlOwn });
+  BUILD.tl = { glow: tlGlow, batch: tlBatch_, supra: tlSupraExp, osl: oslExp, own: tlOwn };
 
 
   // ====================================================================================================
   // 4. Film
   // ====================================================================================================
   const CHANNELS = [['red', 'Red'], ['green', 'Green'], ['blue', 'Blue']];
-  function filmCal(box, redo) {
+  function filmCal() {
     const st = S.film; if (!st.cal) st.cal = { rows: [], scans: 1 };
-    const cal = st.cal, ch = chart({ aspect: 0.5, maxH: 330 }), out = h('div', { class: 'stack' }), CH = FILM[st.ch], row = h('div', { class: 'row', style: 'align-items:flex-end' });
-    const doses = FILM_SETS[st.set];
+    const cal = st.cal, ch = chart(), out = h('div', { class: 'stack' });
     let show = false;
-    const run = () => { const c = filmCalSim(doses, CH, live, 0.004, cal.scans); cal.rows = doses.map((D, i) => ({ D: D, X: c.X[i] })); save(); update(); W3.step('det-film', 0); };
+    const run = () => { const doses = FILM_SETS[st.set], c = filmCalSim(doses, FILM[st.ch], live, 0.004, cal.scans); cal.rows = doses.map((D, i) => ({ D: D, X: c.X[i] })); save(); update(); W3.step('det-film', 0); };
     const update = () => {
       BL.clear(out);
-      const rows = cal.rows, x0 = rows.length ? rows[0].X : 1, D = rows.map(r => r.D), X = rows.map(r => r.X / x0), od = X.map(x => -Math.log10(x));
+      const CH = FILM[st.ch], rows = cal.rows, x0 = rows.length ? rows[0].X : 1, D = rows.map(r => r.D), X = rows.map(r => r.X / x0), od = X.map(x => -Math.log10(x));
       const ds = linSpace(0, 12, 100), series = [];
-      if (rows.length) series.push({ name: 'Pieces you scanned', color: '--s1', pts: crosses(D.map((d, i) => [d, od[i]]), 0.15, 0.006) });
+      if (rows.length) series.push({ name: 'Pieces you scanned', color: '--ss1', pts: dots(D.map((d, i) => [d, od[i]])) });
       let fit = null;
       if (rows.length >= 4) {
-        if (st.fit === 'rational') { fit = fitRational(D, X); series.push({ name: 'Rational fit', color: '--s2', pts: ds.map(d => [d, -Math.log10(fit.a + fit.b / (d - fit.c))]) }); }
-        else { const f = fitPower(od, D); fit = f; const o2 = linSpace(0, Math.max.apply(null, od) * 1.05, 120).map(v => [f.dose(v), v]); series.push({ name: 'Power-law fit of dose on net OD', color: '--s2', pts: o2 }); }
+        if (st.fit === 'rational') { fit = fitRational(D, X); series.push({ name: 'Rational fit', color: '--ss2', pts: ds.map(d => [d, -Math.log10(fit.a + fit.b / (d - fit.c))]) }); }
+        else { const f = fitPower(od, D); fit = f; const o2 = linSpace(0, Math.max.apply(null, od) * 1.05, 120).map(v => [f.dose(v), v]); series.push({ name: 'Power-law fit of dose on net OD', color: '--ss2', pts: o2 }); }
       }
-      if (show) series.push({ name: 'The film’s true response', color: '--s3', dash: [4, 3], pts: ds.map(d => [d, filmNetOD(d, CH)]) });
-      ch.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', min: 0, max: 12 }, y: { label: 'Net optical density, ' + CH.name.toLowerCase() + ' channel', min: 0 }, series: series, legendAlways: true, label: 'Radiochromic film calibration', empty: 'Press Expose and scan to make a calibration.' });
+      if (show) series.push({ name: 'The film’s true response', color: '--ss3', dash: [4, 3], pts: ds.map(d => [d, filmNetOD(d, CH)]) });
+      ch.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', min: 0, max: 12 }, y: { label: 'Net optical density, ' + CH.name.toLowerCase() + ' channel', min: 0 }, series: series, legendAlways: true, label: 'Radiochromic film calibration', empty: 'Expose and scan the pieces to make a calibration.' });
       if (fit && rows.length >= 4) {
         const res = rows.map((r, i) => (fit.dose(X[i]) - D[i]));
-        if (st.fit === 'rational') out.appendChild(outs([['a', fmt.fix(fit.a, 4), ''], ['b', fmt.fix(fit.b, 4), 'Gy'], ['c', fmt.fix(fit.c, 3), 'Gy'], ['Residual, rms', fmt.fix(Math.sqrt(res.reduce((s, v) => s + v * v, 0) / Math.max(1, rows.length - 3)), 3), 'Gy']]));
-        else out.appendChild(outs([['p', fmt.fix(fit.p, 3), 'Gy'], ['q', fmt.fix(fit.q, 3), 'Gy'], ['n', fmt.fix(fit.n, 3), ''], ['Residual, rms', fmt.fix(fit.rms, 3), 'Gy']]));
+        if (st.fit === 'rational') outs([['Residual, rms', fmt.fix(Math.sqrt(res.reduce((s, v) => s + v * v, 0) / Math.max(1, rows.length - 3)), 3), 'Gy', rows.length + ' pieces, 3 parameters'], ['{a}', fmt.fix(fit.a, 4), ''], ['{b}', fmt.fix(fit.b, 4), 'Gy'], ['{c}', fmt.fix(fit.c, 3), 'Gy']]);
+        else outs([['Residual, rms', fmt.fix(fit.rms, 3), 'Gy', rows.length + ' pieces, 3 parameters'], ['{p}', fmt.fix(fit.p, 3), 'Gy'], ['{q}', fmt.fix(fit.q, 3), 'Gy'], ['{n}', fmt.fix(fit.n, 3), '']]);
         out.appendChild(table([['Dose (Gy)', 1], ['Pixel value', 1], ['Net OD', 1], ['Dose from fit (Gy)', 1], ['Residual (Gy)', 1]], rows.map((r, i) => [fmt.fix(D[i], 2), fmt.fix(X[i], 4), fmt.fix(od[i], 4), fmt.fix(fit.dose(st.fit === 'rational' ? X[i] : od[i]), 3), pm(st.fit === 'rational' ? res[i] : fit.dose(od[i]) - D[i], 3)])));
         if (show && st.fit === 'rational') out.appendChild(h('p', { class: 'small', html: 'Generating values: a = ' + fmt.fix(CH.a, 3) + ', b = (1 − a) C = ' + fmt.fix((1 - CH.a) * CH.C, 3) + ' Gy, c = −C = ' + fmt.fix(-CH.C, 2) + ' Gy.' }));
-      } else out.appendChild(h('p', { class: 'small dim', text: rows.length ? 'Four or more points are needed for a fit.' : 'Expose a set of film pieces to known doses, scan them, and fit the response.' }));
+      } else { outs([['Residual, rms', '–', 'Gy', 'expose and scan the pieces']]); out.appendChild(h('p', { class: 'small dim', text: rows.length ? 'Four or more points are needed for a fit.' : 'Expose a set of film pieces to known doses, scan them, and fit the response.' })); }
     };
-    row.appendChild(segf('det-film-ch', 'Channel', CHANNELS, st.ch, v => { st.ch = v; cal.rows = []; save(); redo(); }));
-    row.appendChild(segf('det-film-set', 'Calibration pieces', [['c', '4 doses'], ['a', '6 doses'], ['b', '9 doses']], st.set, v => { st.set = v; cal.rows = []; save(); redo(); }));
-    row.appendChild(segf('det-film-scans', 'Scans per piece', [[1, '1'], [3, '3']], cal.scans, v => { cal.scans = +v; cal.rows = []; save(); redo(); }));
-    row.appendChild(segf('det-film-fit', 'Fit', [['rational', 'Rational'], ['power', 'Power law']], st.fit, v => { st.fit = v; save(); update(); }));
-    box.appendChild(prose('Radiochromic film darkens when a dye polymerises, without processing. A scanner measures the transmitted light in three colour channels; the <b>net optical density</b> is netOD = −log<sub>10</sub>(X ÷ X<sub>0</sub>), the logarithm of the pixel value of unexposed film over that of the exposed piece. Expose pieces to known doses (here 6 MV photons), scan, fit a response curve, then use the curve to turn the pixel values of an unknown film into dose.'));
-    box.appendChild(row);
-    box.appendChild(h('div', { class: 'row' }, button('det-film-run', 'Expose and scan the pieces', run, 'primary'), h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'det-film-show', on: { change: ev => { show = !!ev.target.checked; update(); } } }), 'Show the true response')));
-    box.appendChild(h('div', { class: 'split wide-side' }, panel('Calibration curve', [ch.el]), panel('Fit', [out])));
-    box.appendChild(panel('The fit', [prose('<b>Rational:</b> X = a + b ÷ (D − c), a three-parameter curve that is exactly the form generated here and often used for scanner pixel values (the fit is linear in a and b for a given c, so only c is searched). <b>Power law:</b> D = p·netOD + q·netOD<sup>n</sup>, the dose as a function of net OD. Either can follow the curve over the pieces; the test of a calibration is the residual at doses <i>between</i> the points, and extrapolation beyond the highest piece is not allowed. More pieces and repeated scans reduce the uncertainty of the fit. Four points for a three-parameter curve leave one degree of freedom: do not trust it.'),
-      limits('The three channels’ response parameters (a, C) are illustrative: they give a red channel that is steep at low dose, a green that spans the middle, and a blue that is useful at high dose. Scan noise is 0.4% of the pixel value per scan, with no film non-uniformity or lateral artefact (see the other experiments).')]));
+    dock('Film and scan', [segf('det-film-ch', 'Channel', CHANNELS, st.ch, v => { st.ch = v; cal.rows = []; save(); update(); }),
+      segf('det-film-set', 'Calibration pieces', [['c', '4 doses'], ['a', '6 doses'], ['b', '9 doses']], st.set, v => { st.set = v; cal.rows = []; save(); update(); }),
+      segf('det-film-scans', 'Scans per piece', [[1, '1'], [3, '3']], cal.scans, v => { cal.scans = +v; cal.rows = []; save(); update(); })]);
+    dock('Fit', [segf('det-film-fit', 'Curve', [['rational', 'Rational'], ['power', 'Power law']], st.fit, v => { st.fit = v; save(); update(); }), check('det-film-show', 'Show the true response', show, v => { show = v; update(); })]);
+    acts(button('det-film-run', 'Expose and scan the pieces', run, 'primary'));
+    explain(prose('Radiochromic film darkens when a dye polymerises, without processing. A scanner measures the transmitted light in three colour channels; the <b>net optical density</b> is netOD = −log<sub>10</sub>(X ÷ X<sub>0</sub>), the logarithm of the pixel value of unexposed film over that of the exposed piece. Expose pieces to known doses (here 6 MV photons), scan, fit a response curve, then use the curve to turn the pixel values of an unknown film into dose.'));
+    put(panel('Calibration curve', [ch.el]), panel('Fit', [out]));
+    explain([prose('<b>Rational:</b> X = a + b ÷ (D − c), a three-parameter curve that is exactly the form generated here and often used for scanner pixel values (the fit is linear in a and b for a given c, so only c is searched). <b>Power law:</b> D = p·netOD + q·netOD<sup>n</sup>, the dose as a function of net OD. Either can follow the curve over the pieces; the test of a calibration is the residual at doses <i>between</i> the points, and extrapolation beyond the highest piece is not allowed. More pieces and repeated scans reduce the uncertainty of the fit. Four points for a three-parameter curve leave one degree of freedom: do not trust it.'),
+      limits('The three channels’ response parameters (a, C) are illustrative: they give a red channel that is steep at low dose, a green that spans the middle, and a blue that is useful at high dose. Scan noise is 0.4% of the pixel value per scan, with no film non-uniformity or lateral artefact (see the other experiments).')]);
     update();
   }
 
-  function filmChan(box) {
-    const ch = chart({ aspect: 0.5, maxH: 300 }), ch2 = chart({ aspect: 0.5, maxH: 300 }), out = h('div', { class: 'stack' });
+  function filmChan() {
+    const ch = chart(), ch2 = chart(), out = h('div', { class: 'stack' });
     let sig = 0.004, lim = 3;
-    const ds = logSpace(0.1, 50, 80), cols = { red: '--s1', green: '--s3', blue: '--s4' };
+    const ds = logSpace(0.1, 50, 80), cols = { red: '--ss4', green: '--ss3', blue: '--ss1' };
     const update = () => {
       ch.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', log: true, min: 0.1, max: 50 }, y: { label: 'Net optical density', log: true, decades: 3 }, series: CHANNELS.map(c => ({ name: c[1], color: cols[c[0]], dash: c[0] === 'green' ? [5, 3] : c[0] === 'blue' ? [2, 3] : undefined, pts: ds.map(d => [d, filmNetOD(d, FILM[c[0]])]) })), legendAlways: true, label: 'Net optical density against dose in three colour channels' });
-      ch2.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', log: true, min: 0.1, max: 50 }, y: { label: 'Dose uncertainty from scanner noise (%)', log: true, min: 0.1, max: 100 }, series: CHANNELS.map(c => ({ name: c[1], color: cols[c[0]], dash: c[0] === 'green' ? [5, 3] : c[0] === 'blue' ? [2, 3] : undefined, pts: ds.map(d => [d, 100 * filmRelUnc(d, FILM[c[0]], sig)]) })).concat([{ name: lim + '%', color: '--ink-3', dash: [1, 3], pts: [[0.1, lim], [50, lim]] }]), legendAlways: true, label: 'Relative dose uncertainty against dose in three channels' });
+      ch2.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', log: true, min: 0.1, max: 50 }, y: { label: 'Dose uncertainty from scanner noise (%)', log: true, min: 0.1, max: 100 }, series: CHANNELS.map(c => ({ name: c[1], color: cols[c[0]], dash: c[0] === 'green' ? [5, 3] : c[0] === 'blue' ? [2, 3] : undefined, pts: ds.map(d => [d, 100 * filmRelUnc(d, FILM[c[0]], sig)]) })).concat([{ name: lim + '%', color: '--screen-dim', dash: [1, 3], pts: [[0.1, lim], [50, lim]] }]), legendAlways: true, label: 'Relative dose uncertainty against dose in three channels' });
       BL.clear(out);
+      const best = CHANNELS.map(c => { const ok = ds.filter(d => 100 * filmRelUnc(d, FILM[c[0]], sig) <= lim); return ['Upper limit, ' + c[1].toLowerCase(), ok.length ? (ok[ok.length - 1] >= 49.9 ? 'over 50' : fmt.sig(ok[ok.length - 1], 2)) : 'none', ok.length ? 'Gy' : '', ok.length ? 'from ' + fmt.sig(ok[0], 2) + ' Gy, under ' + lim + '%' : 'never under ' + lim + '%']; });
+      outs(best);
       out.appendChild(table([['Channel', 0], ['Dose range under ' + lim + '% (Gy)', 1]], CHANNELS.map(c => {
         const ok = ds.filter(d => 100 * filmRelUnc(d, FILM[c[0]], sig) <= lim);
         return [c[1], ok.length ? fmt.sig(ok[0], 2) + ' to ' + (ok[ok.length - 1] >= 49.9 ? 'beyond 50' : fmt.sig(ok[ok.length - 1], 2)) : 'none'];
       })));
     };
-    box.appendChild(prose('Each channel responds to a different range of dose because the dye’s absorption spectrum differs from one colour to the next. The curve that matters is not the net OD but the <b>dose resolution</b>: the dose uncertainty that a given noise σ in the pixel value produces, δD ÷ D = σ ÷ (D · |dX/dD|), with X the pixel value relative to unexposed film. Red is steep at low dose and saturates; blue is nearly blind at low dose but still responds at tens of gray. Real film dosimetry compares the channels as a check (consistency between channels is a test of a good scan), and may use all three to separate dose from film-thickness variation.'));
-    box.appendChild(h('div', { class: 'row' }, slider('det-film-sig', 'Scanner noise in the pixel value (one s.d.)', 0.004, { min: 0.001, max: 0.01, step: 0.0005, show: v => fmt.fix(100 * v, 2) + ' %' }, v => { sig = v; update(); }), slider('det-film-lim', 'Acceptable dose uncertainty', 3, { min: 1, max: 10, step: 0.5, show: v => v + ' %' }, v => { lim = v; update(); })));
-    box.appendChild(h('div', { class: 'split even' }, panel('Response of the three channels', [ch.el]), panel('Dose resolution', [ch2.el])));
-    box.appendChild(panel('Usable ranges', [out, limits('The curves are illustrative, with the red channel useful from a fraction of a gray to a few gray, green to about 10 Gy and blue from roughly 10 Gy upward, the pattern of typical radiochromic film. Use the film maker’s stated range and your own calibration.')]));
+    explain(prose('Each channel responds to a different range of dose because the dye’s absorption spectrum differs from one colour to the next. The curve that matters is not the net OD but the <b>dose resolution</b>: the dose uncertainty that a given noise σ in the pixel value produces, δD ÷ D = σ ÷ (D · |dX/dD|), with X the pixel value relative to unexposed film. Red is steep at low dose and saturates; blue is nearly blind at low dose but still responds at tens of gray. Real film dosimetry compares the channels as a check (consistency between channels is a test of a good scan), and may use all three to separate dose from film-thickness variation.'));
+    dock('Scanner and limit', [slider('det-film-sig', 'Scanner noise in the pixel value, 1 s.d.', 100 * sig, { min: 0.1, max: 1, step: 0.05, unit: '%' }, v => { sig = v / 100; update(); }), slider('det-film-lim', 'Acceptable dose uncertainty', lim, { min: 1, max: 10, step: 0.5, unit: '%' }, v => { lim = v; update(); })]);
+    put(panel('Response', [ch.el]), panel('Dose resolution', [ch2.el]));
+    put(panel('Usable ranges', [out, limits('The curves are illustrative, with the red channel useful from a fraction of a gray to a few gray, green to about 10 Gy and blue from roughly 10 Gy upward, the pattern of typical radiochromic film. Use the film maker’s stated range and your own calibration.')]));
     update();
   }
 
-  function filmLat(box) {
-    const ch = chart({ aspect: 0.5, maxH: 300 }), out = h('div', { class: 'stack' });
+  function filmLat() {
+    const ch = chart(), out = h('div', { class: 'stack' });
     let x = 8, same = false, D = 2;
     const update = () => {
       const CH = FILM.red, xs = linSpace(-12, 12, 49), err = (d, p) => 100 * (filmApparent(d, p, CH) / d - 1);
       ch.set({ x: { label: 'Position across the scanner glass (cm from the centre)', name: 'x', unit: 'cm', min: -12, max: 12 }, y: { label: 'Error in dose, red channel (%)' },
-        series: [1, 3, 8].map((d, i) => ({ name: d + ' Gy', color: ['--s1', '--s2', '--s3'][i], dash: i === 1 ? [5, 3] : i === 2 ? [2, 3] : undefined, pts: xs.map(p => [p, err(d, p)]) })), marks: [{ x: x, label: 'the film' }], legendAlways: true, label: 'Apparent dose error against lateral position on the scanner' });
-      BL.clear(out);
+        series: [1, 3, 8].map((d, i) => ({ name: d + ' Gy', color: ['--ss1', '--ss2', '--ss3'][i], dash: i === 1 ? [5, 3] : i === 2 ? [2, 3] : undefined, pts: xs.map(p => [p, err(d, p)]) })), marks: [{ x: x, label: 'the film' }], legendAlways: true, label: 'Apparent dose error against lateral position on the scanner' });
       const e = same ? 0 : err(D, x);
-      out.appendChild(outs([['Dose delivered', fmt.fix(D, 2), 'Gy'], ['Dose read', fmt.fix(D * (1 + e / 100), 3), 'Gy'], ['Error', pm(e, 2), '%']]));
-      out.appendChild(h('p', { class: 'small', text: same ? 'The calibration pieces were scanned in the same place as the film, so the lateral response cancels.' : 'The film is read against a calibration made with pieces at the centre of the glass.' }));
+      outs([['Error at this position', pm(e, 2), '%', same ? 'the calibration pieces were scanned in the same place, so the lateral response cancels' : 'read against pieces scanned at the centre of the glass'], ['Dose delivered', fmt.fix(D, 2), 'Gy'], ['Dose read', fmt.fix(D * (1 + e / 100), 3), 'Gy']]);
     };
-    box.appendChild(prose('A flatbed scanner does not collect the same amount of light across its glass: the light is scattered by the film and the lamp, and by the dye, differently for rays leaving at an angle from the lamp and the sensor line. The <b>lateral response artefact</b> lowers the apparent pixel value away from the centre, and more so for dark (high-dose) film. A film placed 8 cm off centre can read several percent wrong when calibrated with pieces on the centre line. The remedies are procedural: place the film always in the same orientation and position, calibrate with strips in the same lateral position, or apply a measured correction map.'));
-    box.appendChild(h('div', { class: 'row', style: 'align-items:flex-end' }, slider('det-flat-x', 'Position of the film', x, { min: -12, max: 12, step: 1, show: v => v + ' cm' }, v => { x = v; update(); }),
-      numBox('det-flat-d', 'Dose', D, { min: 0.2, max: 10, unit: 'Gy' }, v => { D = v; update(); }),
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'det-flat-same', on: { change: ev => { same = !!ev.target.checked; update(); } } }), 'Calibrate at the same position')));
-    box.appendChild(h('div', { class: 'split even' }, panel('Error across the scanner', [ch.el]), panel('At this position', [out])));
-    box.appendChild(limits('A smooth quadratic in position, growing with net OD, is drawn to show the pattern (an illustrative amplitude of a few percent at the edge for 8 Gy). Real maps depend on the scanner and the film and must be measured.'));
+    explain(prose('A flatbed scanner does not collect the same amount of light across its glass: the light is scattered by the film and the lamp, and by the dye, differently for rays leaving at an angle from the lamp and the sensor line. The <b>lateral response artefact</b> lowers the apparent pixel value away from the centre, and more so for dark (high-dose) film. A film placed 8 cm off centre can read several percent wrong when calibrated with pieces on the centre line. The remedies are procedural: place the film always in the same orientation and position, calibrate with strips in the same lateral position, or apply a measured correction map.'));
+    dock('Film on the scanner', [slider('det-flat-x', 'Position of the film', x, { min: -12, max: 12, step: 1, unit: 'cm' }, v => { x = v; update(); }),
+      numBox('det-flat-d', 'Dose', D, { min: 0.2, max: 10, unit: 'Gy' }, v => { D = v; update(); }), check('det-flat-same', 'Calibrate at the same position', same, v => { same = v; update(); })]);
+    put(panel('Error across the scanner', [ch.el]));
+    limits('A smooth quadratic in position, growing with net OD, is drawn to show the pattern (an illustrative amplitude of a few percent at the edge for 8 Gy). Real maps depend on the scanner and the film and must be measured.');
     update();
   }
 
-  function filmGrow(box) {
-    const ch = chart({ aspect: 0.5, maxH: 300 }), out = h('div', { class: 'stack' });
+  function filmGrow() {
+    const ch = chart(), out = h('div', { class: 'stack' });
     let t = 2, D = 2, g = 0.02;
     const update = () => {
       const hs = logSpace(0.25, 96, 60), CH = FILM.red, err = (d, hh) => 100 * (filmGrowthDose(d, hh, CH, g) / d - 1);
       ch.set({ x: { label: 'Time between exposure and scan (hours)', name: 'Wait', unit: 'h', log: true, min: 0.25, max: 96 }, y: { label: 'Error in dose if calibrated at 24 h (%)' },
-        series: [1, 5].map((d, i) => ({ name: d + ' Gy', color: i ? '--s2' : '--s1', dash: i ? [5, 3] : undefined, pts: hs.map(hh => [hh, err(d, hh)]) })), marks: [{ x: 24, label: '24 h' }, { x: t, label: 'your scan' }], legendAlways: true, label: 'Dose error against waiting time after exposure' });
-      BL.clear(out);
-      out.appendChild(outs([['Net OD, relative to 24 h', fmt.fix(filmGrowth(t, g), 4), ''], ['Dose error', pm(err(D, t), 2), '%']]));
+        series: [1, 5].map((d, i) => ({ name: d + ' Gy', color: i ? '--ss2' : '--ss1', dash: i ? [5, 3] : undefined, pts: hs.map(hh => [hh, err(d, hh)]) })), marks: [{ x: 24, label: '24 h' }, { x: t, label: 'your scan' }], legendAlways: true, label: 'Dose error against waiting time after exposure' });
+      outs([['Dose error', pm(err(D, t), 2), '%', 'scanned at ' + fmt.sig(t, 2) + ' h, calibrated at 24 h'], ['Net OD, relative to {24 h}', fmt.fix(filmGrowth(t, g), 4), '']]);
     };
-    box.appendChild(prose('The dye keeps polymerising after exposure, quickly in the first hours and then slowly, so the net OD of a given film grows with time. If the calibration pieces and the measured film are scanned at different times after exposure, the dose is wrong. The cure is a <b>fixed waiting time</b>, the same for calibration and measurement (commonly 24 hours, sometimes 12 to 48; follow the maker and your own growth curve). The growth shown here is logarithmic in time (typical form; the rate is illustrative) and slower after a day.'));
-    box.appendChild(h('div', { class: 'row', style: 'align-items:flex-end' }, slider('det-grow-t', 'Time of the scan', 2, { min: -0.6, max: 1.98, step: 0.02, show: v => fmt.sig(Math.pow(10, v), 2) + ' h' }, v => { t = Math.pow(10, v); update(); }),
-      numBox('det-grow-d', 'Dose', D, { min: 0.2, max: 10, unit: 'Gy' }, v => { D = v; update(); }), slider('det-grow-g', 'Growth per decade of time', g, { min: 0.005, max: 0.05, step: 0.005, show: v => fmt.fix(v * 100, 1) + ' %' }, v => { g = v; update(); })));
-    box.appendChild(h('div', { class: 'split even' }, panel('Error from an unmatched waiting time', [ch.el]), panel('At your scan time', [out])));
-    box.appendChild(limits('Growth is a straight line in the logarithm of time, with a rate you can change, and does not depend on dose. Real growth is faster at higher dose and settles to a smaller rate after about a day.'));
+    explain(prose('The dye keeps polymerising after exposure, quickly in the first hours and then slowly, so the net OD of a given film grows with time. If the calibration pieces and the measured film are scanned at different times after exposure, the dose is wrong. The cure is a <b>fixed waiting time</b>, the same for calibration and measurement (commonly 24 hours, sometimes 12 to 48; follow the maker and your own growth curve). The growth shown here is logarithmic in time (typical form; the rate is illustrative) and slower after a day.'));
+    dock('Scan', [slider('det-grow-t', 'Time of the scan', t, { min: 0.25, max: 96, log: true, unit: 'h' }, v => { t = v; update(); }),
+      numBox('det-grow-d', 'Dose', D, { min: 0.2, max: 10, unit: 'Gy' }, v => { D = v; update(); }), slider('det-grow-g', 'Growth per decade of time', 100 * g, { min: 0.5, max: 5, step: 0.5, unit: '%' }, v => { g = v / 100; update(); })]);
+    put(panel('Error from an unmatched waiting time', [ch.el]));
+    limits('Growth is a straight line in the logarithm of time, with a rate you can change, and does not depend on dose. Real growth is faster at higher dose and settles to a smaller rate after about a day.');
     update();
   }
 
-  function filmUnk(box, redo) {
-    const st = S.film; if (!st.unk) st.unk = { D: Math.round((1.5 + live() * 6) * 100) / 100, res: null, shown: false };
-    const u = st.unk, out = h('div', { class: 'stack' }), CH = FILM[st.ch];
+  function filmUnk() {
+    const st = S.film, another = () => { st.unk = { D: Math.round((1.5 + live() * 6) * 100) / 100, res: null, shown: false }; };
+    if (!st.unk) another();
+    let u = st.unk;
+    const ch = chart(), out = h('div', { class: 'stack' }), CH = FILM[st.ch], doses = FILM_SETS[st.set];
     const update = () => {
       BL.clear(out);
+      const od = d => filmNetOD(d, CH), top = Math.max.apply(null, doses) * 1.05, m = u.res ? u.res.mean : NaN, s2 = u.res ? 2 * u.res.sd : NaN;
+      ch.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', min: 0, max: top }, y: { label: 'Net optical density, ' + CH.name.toLowerCase() + ' channel', min: 0 }, legendAlways: true, label: 'The unknown film on the response curve of the film',
+        series: [{ name: 'Response of this film', color: '--ss1', pts: linSpace(0, top, 80).map(d => [d, od(d)]) }, { name: 'Calibration pieces', color: '--ss3', markers: 'square', pts: dots(doses.map(d => [d, od(d)])) }]
+          .concat(u.res ? [{ name: 'Your film, ± 2 standard uncertainties', color: '--ss4', width: 4, markers: 'triangle', pts: [[m - s2, od(m)], [m, od(m)], [m + s2, od(m)]] }] : []) });
       if (u.res) {
-        out.appendChild(outs([['Dose', fmt.fix(u.res.mean, 3), 'Gy'], ['Standard uncertainty', fmt.fix(u.res.sd, 3), 'Gy'], ['Relative', fmt.pct(u.res.sd / u.res.mean, 2), ''], ['Expanded, k = 2', fmt.fix(2 * u.res.sd, 3), 'Gy']]));
+        outs([['Dose', fmt.fix(u.res.mean, 3), 'Gy', 'mean of ' + u.res.n + ' repeats'], ['Standard uncertainty', fmt.fix(u.res.sd, 3), 'Gy'], ['Relative', fmt.pct(u.res.sd / u.res.mean, 2), ''], ['Expanded, {k} = 2', fmt.fix(2 * u.res.sd, 3), 'Gy']]);
         out.appendChild(h('p', { class: 'small', text: 'The whole experiment (calibration pieces, their scans, the fit, the scan of the unknown) was repeated ' + u.res.n + ' times and the spread of the answers is the uncertainty.' }));
         out.appendChild(u.shown ? h('p', { class: 'small', html: 'The film was exposed to <b>' + fmt.fix(u.D, 2) + ' Gy</b>; the estimate is ' + pm(100 * (u.res.mean / u.D - 1), 2) + ' % from it.' }) : h('p', { class: 'small' }, 'The true dose is hidden. ', button('det-unk-show', 'Reveal it', () => { u.shown = true; save(); update(); W3.step('det-film', 2); const e = Math.abs(u.res.mean / u.D - 1) * 100; if (e <= 3) W3.done('det-film', { stars: e <= 1 ? 3 : e <= 2 ? 2 : 1, value: e, unit: '% from the true dose', note: 'Estimate ' + fmt.fix(u.res.mean, 3) + ' Gy against ' + fmt.fix(u.D, 3) + ' Gy' }); }, 'quiet small')));
-      } else out.appendChild(h('p', { class: 'small dim', text: 'Press Measure the unknown film.' }));
+      } else outs([['Dose', '–', 'Gy', 'measure the unknown film']]);
     };
-    box.appendChild(prose('A calibration is only useful with its uncertainty. A film of unknown dose (between 1.5 and 7.5 Gy) is scanned alongside a calibration of ' + FILM_SETS[st.set].length + ' pieces in the ' + CH.name.toLowerCase() + ' channel (set in the calibration experiment: pieces ' + st.set + ', ' + (st.cal ? st.cal.scans : 1) + ' scan per piece). The program repeats the entire procedure 100 times with fresh scanner noise and reports the mean and the spread of the answers: the uncertainty of the calibration, the fit and the scan together. Try more pieces and more scans and see it fall.'));
-    box.appendChild(h('div', { class: 'row' }, button('det-unk-run', 'Measure the unknown film', () => { u.res = filmEstimate(u.D, FILM_SETS[st.set], CH, 100, 1 + Math.floor(live() * 1e6), 0.004, st.cal ? st.cal.scans : 1); save(); update(); W3.step('det-film', 1); }, 'primary'),
-      button('det-unk-new', 'A different film', () => { st.unk = null; save(); redo(); }, 'quiet small')));
-    box.appendChild(panel('Result', [out]));
-    box.appendChild(limits('Scanner noise is the only random effect included. A complete uncertainty budget also has film batch and thickness variation, the lateral artefact, the waiting time, the beam quality of the calibration, the dose of the calibration pieces (from a chamber, with its own uncertainty) and the positioning of the film.'));
+    explain(prose('A calibration is only useful with its uncertainty. A film of unknown dose (between 1.5 and 7.5 Gy) is scanned alongside a calibration of ' + FILM_SETS[st.set].length + ' pieces in the ' + CH.name.toLowerCase() + ' channel (set in the calibration experiment: pieces ' + st.set + ', ' + (st.cal ? st.cal.scans : 1) + ' scan per piece). The program repeats the entire procedure 100 times with fresh scanner noise and reports the mean and the spread of the answers: the uncertainty of the calibration, the fit and the scan together. Try more pieces and more scans and see it fall.'));
+    acts(button('det-unk-run', 'Measure the unknown film', () => { u.res = filmEstimate(u.D, doses, CH, 100, 1 + Math.floor(live() * 1e6), 0.004, st.cal ? st.cal.scans : 1); save(); update(); W3.step('det-film', 1); }, 'primary'),
+      button('det-unk-new', 'A different film', () => { another(); u = st.unk; save(); update(); }, 'quiet'));
+    put(panel('The unknown film on the response curve', [ch.el]), panel('Result', [out]));
+    limits('Scanner noise is the only random effect included. A complete uncertainty budget also has film batch and thickness variation, the lateral artefact, the waiting time, the beam quality of the calibration, the dose of the calibration pieces (from a chamber, with its own uncertainty) and the positioning of the film.');
     update();
   }
 
-  function filmRad(box) {
-    const ch = chart({ aspect: 0.5, maxH: 300 }), out = h('div', { class: 'stack' });
+  function filmRad() {
+    const ch = chart(), out = h('div', { class: 'stack' });
     let dT = 0, k0 = 1.6;
     const od = (D, dTc) => 0.2 + 3.2 * (1 - Math.exp(-D * k0 * (1 + 0.06 * dTc)));
     const update = () => {
       const ds = linSpace(0, 3, 80), want = 1.2;
-      ch.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', min: 0, max: 3 }, y: { label: 'Optical density (including fog)', min: 0, max: 3.6 }, series: [{ name: 'Processor at its reference state', color: '--s1', pts: ds.map(d => [d, od(d, 0)]) }, { name: 'Developer ' + pm(dT, 1) + ' °C from reference', color: '--s2', dash: [5, 3], pts: ds.map(d => [d, od(d, dT)]) }], marks: [], legendAlways: true, label: 'Radiographic film characteristic curve with processor drift' });
+      ch.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', min: 0, max: 3 }, y: { label: 'Optical density (including fog)', min: 0, max: 3.6 }, series: [{ name: 'Processor at its reference state', color: '--ss1', pts: ds.map(d => [d, od(d, 0)]) }, { name: 'Developer ' + pm(dT, 1) + ' °C from reference', color: '--ss2', dash: [5, 3], pts: ds.map(d => [d, od(d, dT)]) }], marks: [], legendAlways: true, label: 'Radiographic film characteristic curve with processor drift' });
       const dRef = bisect(d => od(d, 0) - want, 0.01, 3), dDrift = bisect(d => od(d, dT) - want, 0.01, 3);
-      BL.clear(out); out.appendChild(outs([['Dose that gives OD 1.2, reference', fmt.fix(dRef, 3), 'Gy'], ['Same OD with the drifted processor', fmt.fix(dDrift, 3), 'Gy'], ['Error if the reference curve is used', pm(100 * (dRef / dDrift - 1), 1), '%']]));
+      outs([['Error with the reference curve', pm(100 * (dRef / dDrift - 1), 1), '%', 'developer ' + pm(dT, 1) + ' °C'], ['Dose that gives OD 1.2', fmt.fix(dRef, 3), 'Gy', 'processor at reference'], ['Same OD, drifted processor', fmt.fix(dDrift, 3), 'Gy']]);
     };
-    box.appendChild(prose('<b>Radiographic (silver halide) film</b> is exposed, then developed and fixed in a processor, and the optical density is read with a densitometer. It has excellent spatial resolution and a permanent record, but two limits matter. First, <b>energy dependence</b>: silver (Z = 47) absorbs photons below about 200 keV much more strongly than water does, so the response per gray rises several-fold in the low-energy scatter of a large field, and the film must be calibrated in the beam it measures. Second, <b>processor dependence</b>: the density depends on developer temperature, age and replenishment, so every batch of films needs its own characteristic curve, made on the same day with the same processor. Film is now used mainly for the geometric checks (light field, MLC position, the Winston–Lutz test), where only the position of an edge matters.'));
-    box.appendChild(h('div', { class: 'row' }, slider('det-rad-t', 'Processor developer temperature from reference', 0, { min: -3, max: 3, step: 0.5, show: v => pm(v, 1) + ' °C' }, v => { dT = v; update(); })));
-    box.appendChild(h('div', { class: 'split even' }, panel('Characteristic curve', [ch.el]), panel('Dose error from processor drift', [out])));
-    box.appendChild(limits('The characteristic curve is an exponential with fog; the 6% change in sensitivity per degree is illustrative. The energy dependence is described but not modelled.'));
+    explain(prose('<b>Radiographic (silver halide) film</b> is exposed, then developed and fixed in a processor, and the optical density is read with a densitometer. It has excellent spatial resolution and a permanent record, but two limits matter. First, <b>energy dependence</b>: silver (Z = 47) absorbs photons below about 200 keV much more strongly than water does, so the response per gray rises several-fold in the low-energy scatter of a large field, and the film must be calibrated in the beam it measures. Second, <b>processor dependence</b>: the density depends on developer temperature, age and replenishment, so every batch of films needs its own characteristic curve, made on the same day with the same processor. Film is now used mainly for the geometric checks (light field, MLC position, the Winston–Lutz test), where only the position of an edge matters.'));
+    dock('Processor', slider('det-rad-t', 'Developer temperature from reference', dT, { min: -3, max: 3, step: 0.5, unit: '°C' }, v => { dT = v; update(); }));
+    put(panel('Characteristic curve', [ch.el]));
+    limits('The characteristic curve is an exponential with fog; the 6% change in sensitivity per degree is illustrative. The energy dependence is described but not modelled.');
     update();
   }
-  BUILD.film = box => experiments(box, 'film', [['cal', 'Calibration'], ['chan', 'Colour channels'], ['lat', 'Scanner lateral response'], ['grow', 'Waiting time'], ['unk', 'Unknown dose and uncertainty'], ['rad', 'Radiographic film'], ['own', 'Your own film']], { cal: filmCal, chan: filmChan, lat: filmLat, grow: filmGrow, unk: filmUnk, rad: filmRad, own: filmOwn });
+  BUILD.film = { cal: filmCal, chan: filmChan, lat: filmLat, grow: filmGrow, unk: filmUnk, rad: filmRad, own: filmOwn };
 
   // ====================================================================================================
   // 5. Solid state and others
   // ====================================================================================================
-  function diamondExp(box) {
-    const ch = chart({ aspect: 0.5, maxH: 280 }), ch2 = chart({ aspect: 0.5, maxH: 280 });
+  function diamondExp() {
+    const ch = chart(), ch2 = chart();
     let delta = 0.96, prime = 5;
     const update = () => {
       const rs = logSpace(0.1, 100, 50), ds = linSpace(0, 20, 60);
-      ch.set({ x: { label: 'Dose rate (Gy/min)', name: 'Dose rate', unit: 'Gy/min', log: true, min: 0.1, max: 100 }, y: { label: 'Sensitivity relative to 6 Gy/min' }, series: [{ name: 'Δ = ' + fmt.fix(delta, 2), color: '--s1', pts: rs.map(r => [r, Math.pow(r / 6, delta - 1)]) }, { name: 'Ideal (Δ = 1)', color: '--s2', dash: [4, 3], pts: [[0.1, 1], [100, 1]] }], marks: [{ x: 6, label: '6 Gy/min' }], legendAlways: true, label: 'Diamond detector sensitivity against dose rate' });
-      ch2.set({ x: { label: 'Dose already given to the detector (Gy)', name: 'Priming dose', unit: 'Gy', min: 0, max: 20 }, y: { label: 'Sensitivity relative to a primed detector', min: 0.7, max: 1.02 }, series: [{ name: 'Priming', color: '--s1', pts: ds.map(d => [d, 1 - 0.2 * Math.exp(-d / prime)]) }], legendAlways: true, label: 'Diamond detector sensitivity against priming dose' });
+      ch.set({ x: { label: 'Dose rate (Gy/min)', name: 'Dose rate', unit: 'Gy/min', log: true, min: 0.1, max: 100 }, y: { label: 'Sensitivity relative to 6 Gy/min' }, series: [{ name: 'Δ = ' + fmt.fix(delta, 2), color: '--ss1', pts: rs.map(r => [r, Math.pow(r / 6, delta - 1)]) }, { name: 'Ideal (Δ = 1)', color: '--ss2', dash: [4, 3], pts: [[0.1, 1], [100, 1]] }], marks: [{ x: 6, label: '6 Gy/min' }], legendAlways: true, label: 'Diamond detector sensitivity against dose rate' });
+      ch2.set({ x: { label: 'Dose already given to the detector (Gy)', name: 'Priming dose', unit: 'Gy', min: 0, max: 20 }, y: { label: 'Sensitivity relative to a primed detector', min: 0.7, max: 1.02 }, series: [{ name: 'Priming', color: '--ss1', pts: ds.map(d => [d, 1 - 0.2 * Math.exp(-d / prime)]) }], legendAlways: true, label: 'Diamond detector sensitivity against priming dose' });
+      outs([['Sensitivity at {1 Gy/min}', fmt.fix(Math.pow(1 / 6, delta - 1), 3), '', 'relative to 6 Gy/min'], ['Sensitivity at {24 Gy/min}', fmt.fix(Math.pow(24 / 6, delta - 1), 3), '', 'relative to 6 Gy/min'], ['Sensitivity after {5 Gy}', fmt.fix(1 - 0.2 * Math.exp(-5 / prime), 3), '', 'relative to a primed detector']]);
     };
-    box.appendChild(prose('<b>Synthetic diamond</b> (natural diamond is rarely used now) is a solid-state ionisation chamber: radiation makes electron–hole pairs in a 0.001 to 0.004 cm³ slab of carbon, and an applied field collects them, with no junction. Carbon is close to water in Z and in stopping-power ratio, so the energy response is nearly flat; the volume is tiny, which suits small fields. Its two quirks: <b>dose-rate dependence</b>, with the signal per gray falling as the rate falls (the response goes as rate<sup>Δ</sup>, with Δ a little below 1; typical 0.95 to 1.00), and <b>priming</b>: a fresh or rested detector needs a pre-irradiation of several gray to fill traps that would otherwise capture carriers, after which its response is steady.'));
-    box.appendChild(h('div', { class: 'row' }, slider('det-dia-d', 'Dose-rate exponent Δ', delta, { min: 0.9, max: 1, step: 0.01, show: v => fmt.fix(v, 2) }, v => { delta = v; update(); }), slider('det-dia-p', 'Priming constant', prime, { min: 1, max: 10, step: 0.5, show: v => fmt.fix(v, 1) + ' Gy' }, v => { prime = v; update(); })));
-    box.appendChild(h('div', { class: 'split even' }, panel('Dose-rate dependence', [ch.el]), panel('Priming', [ch2.el])));
-    box.appendChild(limits('Δ and the priming dose are typical figures set by the sliders, not data for a model of detector.'));
+    explain(prose('<b>Synthetic diamond</b> (natural diamond is rarely used now) is a solid-state ionisation chamber: radiation makes electron–hole pairs in a 0.001 to 0.004 cm³ slab of carbon, and an applied field collects them, with no junction. Carbon is close to water in Z and in stopping-power ratio, so the energy response is nearly flat; the volume is tiny, which suits small fields. Its two quirks: <b>dose-rate dependence</b>, with the signal per gray falling as the rate falls (the response goes as rate<sup>Δ</sup>, with Δ a little below 1; typical 0.95 to 1.00), and <b>priming</b>: a fresh or rested detector needs a pre-irradiation of several gray to fill traps that would otherwise capture carriers, after which its response is steady.'));
+    dock('Detector', [slider('det-dia-d', 'Dose-rate exponent Δ', delta, { min: 0.9, max: 1, step: 0.01 }, v => { delta = v; update(); }), slider('det-dia-p', 'Priming constant', prime, { min: 1, max: 10, step: 0.5, unit: 'Gy' }, v => { prime = v; update(); })]);
+    put(panel('Dose-rate dependence', [ch.el]), panel('Priming', [ch2.el]));
+    limits('Δ and the priming dose are typical figures set by the sliders, not data for a model of detector.');
     update();
   }
 
-  function mosfetExp(box) {
+  function mosfetExp() {
     const st = S.solid; if (!st.mos) st.mos = { bias: 'std', cum: 0, log: [] };
-    const m = st.mos, ch = chart({ aspect: 0.5, maxH: 300 }), out = h('div', { class: 'stack' });
+    const m = st.mos, ch = chart();
     const par = () => MOSFETS[m.bias];
     const update = () => {
       const p = par(), cs = linSpace(0, 6000, 80), shift = c => mosfetShift(c, p.s0, p.vSat);
-      ch.set({ x: { label: 'Accumulated dose (cGy)', name: 'Dose', unit: 'cGy', min: 0, max: 6000 }, y: { label: 'Threshold voltage shift (mV)', min: 0 }, series: [{ name: 'Shift, ' + p.name.toLowerCase(), color: '--s1', pts: cs.map(c => [c, shift(c)]) }, { name: 'Initial slope, ' + fmt.fix(p.s0, 1) + ' mV/cGy', color: '--s2', dash: [4, 3], pts: [[0, 0], [6000, p.s0 * 6000]] }, { name: 'Your readings', color: '--s3', pts: crosses(m.log.map(l => [l.c, l.mv]), 60, 150) }], marks: [{ x: m.cum, label: 'now' }], legendAlways: true, label: 'MOSFET threshold voltage shift against accumulated dose' });
-      BL.clear(out);
+      ch.set({ x: { label: 'Accumulated dose (cGy)', name: 'Dose', unit: 'cGy', min: 0, max: 6000 }, y: { label: 'Threshold voltage shift (mV)', min: 0 }, series: [{ name: 'Shift, ' + p.name.toLowerCase(), color: '--ss1', pts: cs.map(c => [c, shift(c)]) }, { name: 'Initial slope, ' + fmt.fix(p.s0, 1) + ' mV/cGy', color: '--ss2', dash: [4, 3], pts: [[0, 0], [6000, p.s0 * 6000]] }, { name: 'Your readings', color: '--ss3', pts: dots(m.log.map(l => [l.c, l.mv])) }], marks: [{ x: m.cum, label: 'now' }], legendAlways: true, label: 'MOSFET threshold voltage shift against accumulated dose' });
       const last = m.log.length ? m.log[m.log.length - 1] : null, slope = mosfetSlope(m.cum, p.s0, p.vSat), life = p.vSat * Math.log(1 / 0.9) / p.s0;
-      out.appendChild(outs([['Accumulated dose', fmt.fix(m.cum, 0), 'cGy'], ['Sensitivity left', fmt.pct(slope / p.s0, 1), 'of new'], ['Dose to lose 10% of sensitivity', fmt.fix(life, 0), 'cGy']]));
-      if (last) out.appendChild(outs([['Last fraction: shift', fmt.fix(last.dmv, 1), 'mV'], ['Dose with a fixed calibration', fmt.fix(last.dmv / p.s0, 1), 'cGy'], ['True dose', fmt.fix(last.d, 1), 'cGy'], ['Error', pm(100 * (last.dmv / p.s0 / last.d - 1), 1), '%']]));
+      outs([['Sensitivity left', fmt.pct(slope / p.s0, 1), '', 'of a new device'], ['Accumulated dose', fmt.fix(m.cum, 0), 'cGy'], ['Dose to lose 10% of sensitivity', fmt.fix(life, 0), 'cGy']]);
+      if (last) outs([['Last fraction: shift', fmt.fix(last.dmv, 1), 'mV'], ['Dose with a fixed calibration', fmt.fix(last.dmv / p.s0, 1), 'cGy'], ['True dose', fmt.fix(last.d, 1), 'cGy'], ['Error', pm(100 * (last.dmv / p.s0 / last.d - 1), 1), '%', 'with a fixed calibration']]);
     };
     const give = d => {
       const p = par(), before = mosfetShift(m.cum, p.s0, p.vSat); m.cum += d; const after = mosfetShift(m.cum, p.s0, p.vSat);
       m.log.push({ c: m.cum, mv: after + 3 * live.gauss(), d: d, dmv: after - before + 3 * live.gauss() * 1.4 }); save(); update();
     };
-    box.appendChild(prose('A <b>MOSFET</b> dosimeter is a metal–oxide–semiconductor transistor. Radiation makes electron–hole pairs in the oxide; the electrons leave and the holes are trapped, which shifts the <b>threshold voltage</b> by an amount that is close to proportional to dose and is read out as a voltage. The reading is permanent (no loss on read-out) and the device is very small (hundredths of a millimetre of sensitive depth, so it can sit on the skin), but the traps fill: the sensitivity falls with accumulated dose, and a MOSFET has a limited life (typically tens of gray, depending on bias). A higher bias gives more sensitivity per cGy and a shorter life.'));
-    box.appendChild(h('div', { class: 'row', style: 'align-items:flex-end' }, segf('det-mos-bias', 'Bias', [['std', 'Standard'], ['hi', 'High sensitivity']], m.bias, v => { m.bias = v; m.cum = 0; m.log = []; save(); update(); }),
-      button('det-mos-100', 'Deliver 2 Gy', () => give(200), 'primary'), button('det-mos-500', 'Deliver 10 Gy', () => give(1000)), button('det-mos-new', 'New device', () => { m.cum = 0; m.log = []; save(); update(); }, 'quiet small')));
-    box.appendChild(h('div', { class: 'split wide-side' }, panel('Threshold shift', [ch.el]), panel('Sensitivity and life', [out])));
-    box.appendChild(limits('The shift is modelled as saturating exponentially, ΔV = V<sub>sat</sub>[1 − exp(−s<sub>0</sub>D/V<sub>sat</sub>)], with illustrative s<sub>0</sub> and V<sub>sat</sub>. A real MOSFET is also temperature sensitive and shows fading and a reading that depends on the time since the exposure.'));
+    explain(prose('A <b>MOSFET</b> dosimeter is a metal–oxide–semiconductor transistor. Radiation makes electron–hole pairs in the oxide; the electrons leave and the holes are trapped, which shifts the <b>threshold voltage</b> by an amount that is close to proportional to dose and is read out as a voltage. The reading is permanent (no loss on read-out) and the device is very small (hundredths of a millimetre of sensitive depth, so it can sit on the skin), but the traps fill: the sensitivity falls with accumulated dose, and a MOSFET has a limited life (typically tens of gray, depending on bias). A higher bias gives more sensitivity per cGy and a shorter life.'));
+    dock('Device', segf('det-mos-bias', 'Bias', [['std', 'Standard'], ['hi', 'High sensitivity']], m.bias, v => { m.bias = v; m.cum = 0; m.log = []; save(); update(); }));
+    acts(button('det-mos-100', 'Deliver 2 Gy', () => give(200), 'primary'), button('det-mos-500', 'Deliver 10 Gy', () => give(1000)), button('det-mos-new', 'New device', () => { m.cum = 0; m.log = []; save(); update(); }, 'quiet'));
+    put(panel('Threshold shift', [ch.el]));
+    limits('The shift is modelled as saturating exponentially, ΔV = V<sub>sat</sub>[1 − exp(−s<sub>0</sub>D/V<sub>sat</sub>)], with illustrative s<sub>0</sub> and V<sub>sat</sub>. A real MOSFET is also temperature sensitive and shows fading and a reading that depends on the time since the exposure.');
     update();
   }
 
-  function scintExp(box) {
-    const ch = chart({ aspect: 0.5, maxH: 300 }), out = h('div', { class: 'stack' });
+  function scintExp() {
+    const ch = chart(), out = h('div', { class: 'stack' });
     let L = 15, noise = 0.3;
     const rn = rng(11);
     const update = () => {
       const Ls = linSpace(0, 40, 41), D = 1, cal = scintCalibrate(scintLight(D, 0), scintLight(D, 25), D);
       const naive = l => scintLight(D, l)[0] / D, corr = l => { const m = scintLight(D, l); return cal[0] * m[0] + cal[1] * m[1]; };
-      ch.set({ x: { label: 'Length of fibre in the beam (cm)', name: 'Length', unit: 'cm', min: 0, max: 40 }, y: { label: 'Dose read ÷ true dose (%)', unit: '%' }, series: [{ name: 'Blue band only', color: '--s2', dash: [5, 3], pts: Ls.map(l => [l, 100 * naive(l)]) }, { name: 'Two-band correction', color: '--s1', pts: Ls.map(l => [l, 100 * corr(l)]) }], marks: [{ x: L, label: 'your fibre' }], legendAlways: true, label: 'Scintillator dose error from Cerenkov light with and without correction' });
+      ch.set({ x: { label: 'Length of fibre in the beam (cm)', name: 'Length', unit: 'cm', min: 0, max: 40 }, y: { label: 'Dose read ÷ true dose (%)', unit: '%' }, series: [{ name: 'Blue band only', color: '--ss2', dash: [5, 3], pts: Ls.map(l => [l, 100 * naive(l)]) }, { name: 'Two-band correction', color: '--ss1', pts: Ls.map(l => [l, 100 * corr(l)]) }], marks: [{ x: L, label: 'your fibre' }], legendAlways: true, label: 'Scintillator dose error from Cerenkov light with and without correction' });
       const m = scintLight(1, L).map(v => v * (1 + noise / 100 * rn.gauss())), est = cal[0] * m[0] + cal[1] * m[1];
-      BL.clear(out); out.appendChild(outs([['Blue band', fmt.fix(scintLight(1, L)[0], 3), ''], ['Green band', fmt.fix(scintLight(1, L)[1], 3), ''], ['Blue band alone: error', pm(100 * (naive(L) - 1), 1), '%'], ['Two-band method: error, with ' + noise + '% noise', pm(100 * (est - 1), 2), '%'], ['Coefficients a, b', fmt.fix(cal[0], 3) + ', ' + fmt.fix(cal[1], 3), '']]));
+      outs([['Error, two-band method', pm(100 * (est - 1), 2), '%', 'with ' + fmt.sig(noise, 2) + '% noise on each band'], ['Error, one band', pm(100 * (naive(L) - 1), 1), '%', fmt.sig(L, 3) + ' cm of fibre'], ['Blue band', fmt.fix(scintLight(1, L)[0], 3), ''], ['Green band', fmt.fix(scintLight(1, L)[1], 3), ''], ['Coefficients {a}, {b}', fmt.fix(cal[0], 3) + ', ' + fmt.fix(cal[1], 3), '']]);
     };
-    box.appendChild(prose('A <b>plastic scintillator</b> turns dose into light in a small cylinder (about 1 mm across) and carries it along an optical fibre to a photodetector. The fibre itself, irradiated, makes <b>Cerenkov light</b> and fluorescence, a stem signal that grows with the length of fibre in the beam, and with field size and angle. The scintillator emits mostly in the blue and Cerenkov light has a broad spectrum with a different blue-to-green ratio. Measuring two bands, one irradiation with the fibre alone to calibrate (or two lengths in the beam), gives the weights a and b of D = a·M<sub>blue</sub> + b·M<sub>green</sub> that cancel the Cerenkov part (the <b>chromatic</b> method). The page calibrates with 0 and 25 cm of fibre in the beam.'));
-    box.appendChild(h('div', { class: 'row' }, slider('det-sc-l', 'Fibre in the beam', L, { min: 0, max: 40, step: 1, show: v => v + ' cm' }, v => { L = v; update(); }), slider('det-sc-n', 'Noise on each band', noise, { min: 0, max: 2, step: 0.1, show: v => fmt.fix(v, 1) + ' %' }, v => { noise = v; update(); })));
-    box.appendChild(h('div', { class: 'split wide-side' }, panel('Cerenkov error against fibre length', [ch.el]), panel('One reading', [out])));
-    box.appendChild(limits('Two spectral bands with fixed light per gray, an illustrative Cerenkov yield per centimetre of fibre and a calibration without noise. Scintillators are nearly water-equivalent in energy response and have no dose-rate dependence in the useful range, but are quenched at the very high ionisation density of the end of a proton or ion track.'));
+    explain(prose('A <b>plastic scintillator</b> turns dose into light in a small cylinder (about 1 mm across) and carries it along an optical fibre to a photodetector. The fibre itself, irradiated, makes <b>Cerenkov light</b> and fluorescence, a stem signal that grows with the length of fibre in the beam, and with field size and angle. The scintillator emits mostly in the blue and Cerenkov light has a broad spectrum with a different blue-to-green ratio. Measuring two bands, one irradiation with the fibre alone to calibrate (or two lengths in the beam), gives the weights a and b of D = a·M<sub>blue</sub> + b·M<sub>green</sub> that cancel the Cerenkov part (the <b>chromatic</b> method). The page calibrates with 0 and 25 cm of fibre in the beam.'));
+    dock('Fibre and noise', [slider('det-sc-l', 'Fibre in the beam', L, { min: 0, max: 40, step: 1, unit: 'cm' }, v => { L = v; update(); }), slider('det-sc-n', 'Noise on each band', noise, { min: 0, max: 2, step: 0.1, unit: '%' }, v => { noise = v; update(); })]);
+    put(panel('Cerenkov error against fibre length', [ch.el]));
+    limits('Two spectral bands with fixed light per gray, an illustrative Cerenkov yield per centimetre of fibre and a calibration without noise. Scintillators are nearly water-equivalent in energy response and have no dose-rate dependence in the useful range, but are quenched at the very high ionisation density of the end of a proton or ion track.');
     update();
   }
 
-  function alanineExp(box) {
+  function alanineExp() {
     const st = S.solid; if (!st.ala) st.ala = { dose: 20, cal: [] };
-    const a = st.ala, ch = chart({ aspect: 0.5, maxH: 280 }), ch2 = chart({ aspect: 0.5, maxH: 260 }), out = h('div', { class: 'stack' });
+    const a = st.ala, ch = chart(), ch2 = chart();
     const amp = dose => { let hi = -1e9, lo = 1e9; for (let b = -3; b <= 3; b += 0.02) { const v = eprSpectrum(b, dose); if (v > hi) hi = v; if (v < lo) lo = v; } return hi - lo; };
     const update = () => {
       const bs = linSpace(-8, 8, 200), r = rng(5), noise = 0.004 * amp(100);
       const sp = bs.map(b => [b, eprSpectrum(b, a.dose) + noise * r.gauss()]);
-      ch.set({ x: { label: 'Magnetic field offset (mT)', name: 'B', unit: 'mT', min: -8, max: 8 }, y: { label: 'First-derivative signal (arbitrary)' }, series: [{ name: a.dose + ' Gy', color: '--s1', pts: sp }], label: 'EPR first-derivative spectrum of irradiated alanine' });
+      ch.set({ x: { label: 'Magnetic field offset (mT)', name: 'B', unit: 'mT', min: -8, max: 8 }, y: { label: 'First-derivative signal (arbitrary)' }, series: [{ name: a.dose + ' Gy', color: '--ss1', pts: sp }], label: 'EPR first-derivative spectrum of irradiated alanine' });
       const f = a.cal.length >= 2 ? linfit(a.cal.map(c => c[1]), a.cal.map(c => c[0])) : null, A = amp(a.dose) * (1 + 0.003 * live.gauss());
-      ch2.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', min: 0, max: 110 }, y: { label: 'Peak-to-peak amplitude (arbitrary)', min: 0 }, series: [{ name: 'Calibration pieces', color: '--s1', pts: crosses(a.cal.map(c => [c[0], c[1]]), 1.5, 0.02) }].concat(f ? [{ name: 'Straight line', color: '--s2', pts: [[0, f.a], [110, f.a + f.b * 110]] }] : []), legendAlways: true, label: 'Alanine amplitude against dose' });
-      BL.clear(out);
-      out.appendChild(outs([['Peak-to-peak amplitude', fmt.fix(A, 3), 'a.u.']].concat(f ? [['Dose from the line', fmt.fix(f.b !== 0 ? (A - f.a) / f.b : NaN, 2), 'Gy']] : [])));
+      ch2.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', min: 0, max: 110 }, y: { label: 'Peak-to-peak amplitude (arbitrary)', min: 0 }, series: [{ name: 'Calibration pieces', color: '--ss1', pts: dots(a.cal.map(c => [c[0], c[1]])) }].concat(f ? [{ name: 'Straight line', color: '--ss2', pts: [[0, f.a], [110, f.a + f.b * 110]] }] : []), legendAlways: true, label: 'Alanine amplitude against dose', empty: 'Add calibration pieces at several doses.' });
+      outs([['Peak-to-peak amplitude', fmt.fix(A, 3), 'a.u.', 'rod given ' + fmt.sig(a.dose, 3) + ' Gy'], ['Dose from the line', f ? fmt.fix(f.b !== 0 ? (A - f.a) / f.b : NaN, 2) : '–', 'Gy', f ? a.cal.length + ' calibration pieces' : 'needs two calibration pieces']]);
     };
-    box.appendChild(prose('<b>Alanine</b> (a pressed rod of the amino acid in a polymer binder) makes stable free radicals when irradiated. The number of radicals is read by <b>electron paramagnetic resonance</b>: the rod sits in a microwave cavity in a magnetic field, and the absorption is recorded as its first derivative against field. The five-line spectrum from the hyperfine coupling of the radical, 1:4:6:4:1 in intensity, is shown here with the lines roughly 2.5 mT apart (approximate); the dose is taken from the central line’s peak-to-peak height. The read-out does not erase the signal, the response is linear from about 1 Gy to tens of kilogray and the rod is nearly tissue-equivalent. It is a transfer dosimeter of the best accuracy for mailed audits and high doses, but the sensitivity is low at radiotherapy doses (a few gray need larger rods and careful read-out).'));
-    box.appendChild(h('div', { class: 'row', style: 'align-items:flex-end' }, numBox('det-ala-d', 'Dose to the rod', a.dose, { min: 1, max: 100, unit: 'Gy' }, v => { a.dose = v; save(); update(); }),
-      button('det-ala-add', 'Add a calibration piece at this dose', () => { a.cal.push([a.dose, amp(a.dose) * (1 + 0.003 * live.gauss())]); save(); update(); }, 'primary'), button('det-ala-clear', 'Clear', () => { a.cal = []; save(); update(); }, 'quiet small')));
-    box.appendChild(h('div', { class: 'split even' }, panel('Spectrum', [ch.el]), panel('Calibration line', [ch2.el, out])));
-    box.appendChild(limits('Five Gaussian lines, differentiated; the real spectrum is a superposition of several radicals with a more complex shape, and the amplitude depends on the microwave power, the modulation and the rod’s position in the cavity. Reproducibility of 0.3% per read-out is typical of a careful laboratory, not a routine clinic.'));
+    explain(prose('<b>Alanine</b> (a pressed rod of the amino acid in a polymer binder) makes stable free radicals when irradiated. The number of radicals is read by <b>electron paramagnetic resonance</b>: the rod sits in a microwave cavity in a magnetic field, and the absorption is recorded as its first derivative against field. The five-line spectrum from the hyperfine coupling of the radical, 1:4:6:4:1 in intensity, is shown here with the lines roughly 2.5 mT apart (approximate); the dose is taken from the central line’s peak-to-peak height. The read-out does not erase the signal, the response is linear from about 1 Gy to tens of kilogray and the rod is nearly tissue-equivalent. It is a transfer dosimeter of the best accuracy for mailed audits and high doses, but the sensitivity is low at radiotherapy doses (a few gray need larger rods and careful read-out).'));
+    dock('Rod', numBox('det-ala-d', 'Dose to the rod', a.dose, { min: 1, max: 100, unit: 'Gy' }, v => { a.dose = v; save(); update(); }));
+    acts(button('det-ala-add', 'Add a calibration piece at this dose', () => { a.cal.push([a.dose, amp(a.dose) * (1 + 0.003 * live.gauss())]); save(); update(); }, 'primary'), button('det-ala-clear', 'Clear', () => { a.cal = []; save(); update(); }, 'quiet'));
+    put(panel('Spectrum', [ch.el]), panel('Calibration line', [ch2.el]));
+    limits('Five Gaussian lines, differentiated; the real spectrum is a superposition of several radicals with a more complex shape, and the amplitude depends on the microwave power, the modulation and the rod’s position in the cavity. Reproducibility of 0.3% per read-out is typical of a careful laboratory, not a routine clinic.');
     update();
   }
 
-  function gelExp(box) {
-    const ch = chart({ aspect: 0.5, maxH: 300 }), out = h('div', { class: 'stack' });
+  function gelExp() {
+    const ch = chart(), out = h('div', { class: 'stack' });
     let hrs = 1, Dm = gelParams.D;
     const update = () => {
       const xs = linSpace(-8, 8, 160), prof = t => xs.map(x => [x, gelEdge(x, t, Dm)]);
-      ch.set({ x: { label: 'Distance across the field edge (mm)', name: 'x', unit: 'mm', min: -8, max: 8 }, y: { label: 'Relative response', min: 0, max: 1.05 }, series: [{ name: 'At the end of irradiation', color: '--s1', pts: prof(0) }, { name: 'After ' + fmt.fix(hrs, 1) + ' h', color: '--s2', dash: [5, 3], pts: prof(hrs) }, { name: 'After 4 h', color: '--s3', dash: [2, 3], pts: prof(4) }], legendAlways: true, label: 'Gel dosimeter field edge blurring by diffusion' });
-      BL.clear(out); out.appendChild(outs([['Edge width, 20 to 80%, after ' + fmt.fix(hrs, 1) + ' h', fmt.fix(gelWidth(hrs, Dm), 2), 'mm'], ['After 4 h', fmt.fix(gelWidth(4, Dm), 2), 'mm'], ['After 24 h', fmt.fix(gelWidth(24, Dm), 2), 'mm']]));
+      ch.set({ x: { label: 'Distance across the field edge (mm)', name: 'x', unit: 'mm', min: -8, max: 8 }, y: { label: 'Relative response', min: 0, max: 1.05 }, series: [{ name: 'At the end of irradiation', color: '--ss1', pts: prof(0) }, { name: 'After ' + fmt.fix(hrs, 1) + ' h', color: '--ss2', dash: [5, 3], pts: prof(hrs) }, { name: 'After 4 h', color: '--ss3', dash: [2, 3], pts: prof(4) }], legendAlways: true, label: 'Gel dosimeter field edge blurring by diffusion' });
+      outs([['Edge width, 20 to 80%', fmt.fix(gelWidth(hrs, Dm), 2), 'mm', 'after ' + fmt.fix(hrs, 2) + ' h'], ['After {4 h}', fmt.fix(gelWidth(4, Dm), 2), 'mm'], ['After {24 h}', fmt.fix(gelWidth(24, Dm), 2), 'mm']]);
     };
-    box.appendChild(prose('<b>Gel dosimetry</b> records a three-dimensional dose distribution in a volume of gel. In a <b>Fricke gel</b>, radiation converts Fe<sup>2+</sup> to Fe<sup>3+</sup> in a gelatin matrix; the change is read by magnetic resonance imaging (the relaxation rate) or optical methods. The Fe<sup>3+</sup> ions <b>diffuse</b>, blurring the edges: a sharp edge becomes the error function of the diffusion length 2√(Dt), so the gel must be read soon after exposure. <b>Polymer gels</b> (monomers that polymerise where dose was given) do not diffuse, but are sensitive to oxygen (so are made in a sealed, deoxygenated container), and need careful read-out and temperature control. Both are a research and commissioning tool, not a routine one.'));
-    box.appendChild(h('div', { class: 'row' }, slider('det-gel-t', 'Time before read-out', hrs, { min: 0, max: 8, step: 0.25, show: v => fmt.fix(v, 2) + ' h' }, v => { hrs = v; update(); }), slider('det-gel-dd', 'Diffusion coefficient', Dm, { min: 0.2, max: 4, step: 0.1, show: v => fmt.fix(v, 1) + ' mm²/h' }, v => { Dm = v; update(); })));
-    box.appendChild(h('div', { class: 'split wide-side' }, panel('Edge blurring', [ch.el]), panel('Edge width', [out])));
-    box.appendChild(limits('One-dimensional diffusion of a step with a constant coefficient. About 1 to 2 mm²/h is a typical order of magnitude for ferric ions in a Fricke gel (the value depends on the gel and temperature). A real gel also has a signal-to-noise trade-off in the read-out.'));
+    explain(prose('<b>Gel dosimetry</b> records a three-dimensional dose distribution in a volume of gel. In a <b>Fricke gel</b>, radiation converts Fe<sup>2+</sup> to Fe<sup>3+</sup> in a gelatin matrix; the change is read by magnetic resonance imaging (the relaxation rate) or optical methods. The Fe<sup>3+</sup> ions <b>diffuse</b>, blurring the edges: a sharp edge becomes the error function of the diffusion length 2√(Dt), so the gel must be read soon after exposure. <b>Polymer gels</b> (monomers that polymerise where dose was given) do not diffuse, but are sensitive to oxygen (so are made in a sealed, deoxygenated container), and need careful read-out and temperature control. Both are a research and commissioning tool, not a routine one.'));
+    dock('Read-out', [slider('det-gel-t', 'Time before read-out', hrs, { min: 0, max: 8, step: 0.25, unit: 'h' }, v => { hrs = v; update(); }), slider('det-gel-dd', 'Diffusion coefficient', Dm, { min: 0.2, max: 4, step: 0.1, unit: 'mm²/h' }, v => { Dm = v; update(); })]);
+    put(panel('Edge blurring', [ch.el]));
+    limits('One-dimensional diffusion of a step with a constant coefficient. About 1 to 2 mm²/h is a typical order of magnitude for ferric ions in a Fricke gel (the value depends on the gel and temperature). A real gel also has a signal-to-noise trade-off in the read-out.');
     update();
   }
-  BUILD.solid = box => experiments(box, 'solid', [['diamond', 'Synthetic diamond'], ['mosfet', 'MOSFET'], ['scint', 'Plastic scintillator'], ['alanine', 'Alanine and EPR'], ['gel', 'Gel dosimetry']], { diamond: diamondExp, mosfet: mosfetExp, scint: scintExp, alanine: alanineExp, gel: gelExp });
+  BUILD.solid = { diamond: diamondExp, mosfet: mosfetExp, scint: scintExp, alanine: alanineExp, gel: gelExp };
 
 
   // ====================================================================================================
   // 6. Absolute standards
   // ====================================================================================================
   const MEDIA = { w4: ['Water at 4 °C', 4205], w20: ['Water at 20 °C', 4182], gr: ['Graphite at 20 °C', 710] };      // J/(kg K); typical values (rounded)
-  function calExp(box, redo) {
+  function calExp() {
     const st = S.std; if (!st.cal) st.cal = { D: 2, tOn: 60, drift: 0.3, noise: 5, hd: 0, tr: null, seed: 0 };
-    const o = st.cal, ch = chart({ aspect: 0.5, maxH: 320 }), out = h('div', { class: 'stack' });
+    const o = st.cal, ch = chart();
     const upd = () => {
       const c = MEDIA[st.medium][1], per = 1000 * calRise(1, c, 0);
-      BL.clear(out);
-      const rows = [['Specific heat c', fmt.sig(c, 4), 'J kg⁻¹ K⁻¹'], ['Rise for 1 Gy, no heat defect: 1 J kg⁻¹ ÷ c', fmt.fix(per, 4), 'mK']];
-      out.appendChild(outs(rows));
+      outs([['Rise for {1 Gy}', fmt.fix(per, 4), 'mK', 'no heat defect'], ['Specific heat {c}', fmt.sig(c, 4), 'J kg⁻¹ K⁻¹', MEDIA[st.medium][0].charAt(0).toLowerCase() + MEDIA[st.medium][0].slice(1)]]);
       if (o.tr) {
         const tr = o.tr, an = calAnalyse(tr, 5), expected = calRise(o.D, c, st.medium === 'gr' ? 0 : o.hd / 100), dose = an.rise * c;
         const fitA = [[0, an.pre.a], [tr.t0, an.pre.a + an.pre.b * tr.t0]], fitB = [[tr.t1, an.post.a + an.post.b * tr.t1], [tr.pts[tr.pts.length - 1][0], an.post.a + an.post.b * tr.pts[tr.pts.length - 1][0]]];
-        ch.set({ x: { label: 'Time (s)', name: 't', unit: 's', min: 0, max: tr.pts[tr.pts.length - 1][0] }, y: { label: 'Temperature change (mK)' }, series: [{ name: 'Thermistor', color: '--s1', pts: tr.pts.filter((p, i) => i % 2 === 0).map(p => [p[0], 1000 * p[1]]) }, { name: 'Drift lines', color: '--s2', pts: [[0, 1000 * an.pre.a], [tr.pts[tr.pts.length - 1][0], 1000 * (an.pre.a + an.pre.b * tr.pts[tr.pts.length - 1][0])]], dash: [5, 3] },
-          { name: 'Drift after the run', color: '--s3', dash: [2, 3], pts: [[tr.t1, 1000 * (an.post.a + an.post.b * tr.t1)], [tr.pts[tr.pts.length - 1][0], 1000 * (an.post.a + an.post.b * tr.pts[tr.pts.length - 1][0])]] }], marks: [{ x: tr.t0, label: 'beam on' }, { x: tr.t1, label: 'beam off' }], legendAlways: true, label: 'Calorimeter trace with drift lines' });
-        out.appendChild(outs([['Rise found by extrapolation', fmt.fix(an.rise * 1000, 4), 'mK'], ['Rise expected', fmt.fix(expected * 1000, 4), 'mK'], ['Dose from the rise, ignoring heat defect', fmt.fix(dose, 4), 'Gy'], ['Delivered dose', fmt.fix(o.D, 4), 'Gy'], ['Difference', pm(100 * (dose / o.D - 1), 2), '%']]));
-      } else ch.set({ x: { label: 'Time (s)', min: 0, max: 1 }, y: { label: 'Temperature change (mK)' }, series: [], empty: 'Press Run to irradiate the calorimeter.' });
+        ch.set({ x: { label: 'Time (s)', name: 't', unit: 's', min: 0, max: tr.pts[tr.pts.length - 1][0] }, y: { label: 'Temperature change (mK)' }, series: [{ name: 'Thermistor', color: '--ss1', pts: tr.pts.filter((p, i) => i % 2 === 0).map(p => [p[0], 1000 * p[1]]) }, { name: 'Drift lines', color: '--ss2', pts: [[0, 1000 * an.pre.a], [tr.pts[tr.pts.length - 1][0], 1000 * (an.pre.a + an.pre.b * tr.pts[tr.pts.length - 1][0])]], dash: [5, 3] },
+          { name: 'Drift after the run', color: '--ss3', dash: [2, 3], pts: [[tr.t1, 1000 * (an.post.a + an.post.b * tr.t1)], [tr.pts[tr.pts.length - 1][0], 1000 * (an.post.a + an.post.b * tr.pts[tr.pts.length - 1][0])]] }], marks: [{ x: tr.t0, label: 'beam on' }, { x: tr.t1, label: 'beam off' }], legendAlways: true, label: 'Calorimeter trace with drift lines' });
+        outs([['Rise found by extrapolation', fmt.fix(an.rise * 1000, 4), 'mK'], ['Rise expected', fmt.fix(expected * 1000, 4), 'mK'], ['Dose from the rise', fmt.fix(dose, 4), 'Gy', 'ignoring the heat defect'], ['Delivered dose', fmt.fix(o.D, 4), 'Gy'], ['Difference', pm(100 * (dose / o.D - 1), 2), '%', 'dose from the rise against delivered']]);
+      } else ch.set({ x: { label: 'Time (s)', min: 0, max: 90 + o.tOn + 120 }, y: { label: 'Temperature change (mK)' }, series: [], empty: 'Press Run to irradiate the calorimeter.' });
     };
     const run = () => { o.seed = 1 + Math.floor(live() * 1e6); o.tr = calTrace({ rate: o.D / o.tOn, tOn: o.tOn, c: MEDIA[st.medium][1], heatDefect: st.medium === 'gr' ? 0 : o.hd / 100, drift: o.drift * 1e-3 / 60, noise: o.noise * 1e-6, tau: 400, pre: 90, post: 120 }, rng(o.seed)); save(); upd(); };
-    box.appendChild(prose('A <b>calorimeter</b> measures absorbed dose from first principles: dose is energy per mass, and the energy comes out as heat, so ΔT = D·(1 − h) ÷ c, with c the specific heat and <b>h the heat defect</b>, the fraction of the energy that does not appear as heat (it goes into chemical change). One gray to water raises the temperature by only about a quarter of a millikelvin (computed below), so the thermistors, the bridge and the shielding against drift are the whole art. <b>Graphite</b> calorimeters are simple (h is close to zero, c is about six times smaller so ΔT is six times larger, and conduction is high) and are used to realise the absorbed dose to graphite, then converted to water. <b>Water</b> calorimeters work at 4 °C, where water has its density maximum so there is no convection, and measure absorbed dose to water directly; h depends on the dissolved gases and impurities of the water and is a few tenths of a percent at most.'));
-    box.appendChild(h('div', { class: 'row', style: 'align-items:flex-end' }, pick('det-cal-medium', 'Absorber', Object.keys(MEDIA).map(k => [k, MEDIA[k][0] + ' (c = ' + MEDIA[k][1] + ')']), st.medium, v => { st.medium = v; o.tr = null; save(); redo(); }),
+    explain(prose('A <b>calorimeter</b> measures absorbed dose from first principles: dose is energy per mass, and the energy comes out as heat, so ΔT = D·(1 − h) ÷ c, with c the specific heat and <b>h the heat defect</b>, the fraction of the energy that does not appear as heat (it goes into chemical change). One gray to water raises the temperature by only about a quarter of a millikelvin (the first read-out), so the thermistors, the bridge and the shielding against drift are the whole art. <b>Graphite</b> calorimeters are simple (h is close to zero, c is about six times smaller so ΔT is six times larger, and conduction is high) and are used to realise the absorbed dose to graphite, then converted to water. <b>Water</b> calorimeters work at 4 °C, where water has its density maximum so there is no convection, and measure absorbed dose to water directly; h depends on the dissolved gases and impurities of the water and is a few tenths of a percent at most.'));
+    dock('Calorimeter', [pick('det-cal-medium', 'Absorber', Object.keys(MEDIA).map(k => [k, MEDIA[k][0] + ' (c = ' + MEDIA[k][1] + ')']), st.medium, v => { st.medium = v; o.tr = null; save(); upd(); }),
+      numBox('det-cal-hd', 'Heat defect of the water', o.hd, { min: -2, max: 2, step: 0.1, unit: '%' }, v => { o.hd = v; save(); }, () => st.medium !== 'gr'),
       numBox('det-cal-d', 'Dose in the run', o.D, { min: 0.1, max: 20, unit: 'Gy' }, v => { o.D = v; save(); }), numBox('det-cal-t', 'Beam on for', o.tOn, { min: 10, max: 300, step: 5, unit: 's' }, v => { o.tOn = v; save(); }),
-      numBox('det-cal-drift', 'Drift of the baseline', o.drift, { min: 0, max: 5, step: 0.1, unit: 'mK/min' }, v => { o.drift = v; save(); }), numBox('det-cal-noise', 'Noise on one reading', o.noise, { min: 0, max: 100, step: 1, unit: 'µK' }, v => { o.noise = v; save(); }),
-      st.medium === 'gr' ? null : numBox('det-cal-hd', 'Heat defect of the water', o.hd, { min: -2, max: 2, step: 0.1, unit: '%' }, v => { o.hd = v; save(); })));
-    box.appendChild(h('div', { class: 'row' }, button('det-cal-run', 'Run', run, 'primary')));
-    box.appendChild(h('div', { class: 'split wide-side' }, panel('A run and its analysis', [ch.el]), panel('Results', [out])));
-    box.appendChild(panel('The analysis', [prose('A run has three parts: a drift period before the beam, the irradiation, and a drift period afterwards. A straight line through each drift period is extended to the <b>middle of the irradiation</b>, and the difference of the two lines there is the rise: this removes a steady drift of the baseline. Heat lost to the surroundings is exponential, not linear, so it leaves a residual error (about 2% for the 400 s time constant used here); a real calorimeter corrects for it by modelling the heat transfer. The specific heats are typical, rounded values; a standards laboratory measures its own.'),
-      limits('The thermistor and the heat-loss model are a simple drift plus an exponential loss to a bath. A real water calorimeter also corrects for heat transport (conduction in the water, the vessel and the thermistor), for the dose gradient across the thermistor and for the radiation-field perturbation of the vessel wall, each a fraction of a percent.')]));
+      numBox('det-cal-drift', 'Drift of the baseline', o.drift, { min: 0, max: 5, step: 0.1, unit: 'mK/min' }, v => { o.drift = v; save(); }), numBox('det-cal-noise', 'Noise on one reading', o.noise, { min: 0, max: 100, step: 1, unit: 'µK' }, v => { o.noise = v; save(); })]);
+    acts(button('det-cal-run', 'Run', run, 'primary'));
+    put(panel('A run and its analysis', [ch.el]));
+    explain([prose('A run has three parts: a drift period before the beam, the irradiation, and a drift period afterwards. A straight line through each drift period is extended to the <b>middle of the irradiation</b>, and the difference of the two lines there is the rise: this removes a steady drift of the baseline. Heat lost to the surroundings is exponential, not linear, so it leaves a residual error (about 2% for the 400 s time constant used here); a real calorimeter corrects for it by modelling the heat transfer. The specific heats are typical, rounded values; a standards laboratory measures its own.'),
+      limits('The thermistor and the heat-loss model are a simple drift plus an exponential loss to a bath. A real water calorimeter also corrects for heat transport (conduction in the water, the vessel and the thermistor), for the dose gradient across the thermistor and for the radiation-field perturbation of the vessel wall, each a fraction of a percent.')]);
     upd();
   }
 
-  function airKermaExp(box) {
+  function airKermaExp() {
     const st = S.std; if (!st.fa) st.fa = { dia: 10, len: 100, Q: 27.7, g: 0, k: 1.01, T: 22, P: 101.3, E: 0.1 };
-    const f = st.fa, out = h('div', { class: 'stack' }), out2 = h('div', { class: 'stack' }), ch = chart({ aspect: 0.5, maxH: 260 });
+    const f = st.fa, ch = chart();
     const upd = () => {
       const A = Math.PI * Math.pow(f.dia * 1e-3 / 2, 2), L = f.len * 1e-3, vol = A * L, rho = airDensity(f.T, f.P), K = facKerma(f.Q * 1e-9, A, L, f.T, f.P, f.g / 100, f.k);
-      BL.clear(out);
-      out.appendChild(outs([['Air density', fmt.fix(rho, 4), 'kg/m³'], ['Collecting volume A·L', fmt.fix(vol * 1e6, 3), 'cm³'], ['Mass of air', fmt.fix(rho * vol * 1e6, 3), 'mg'], ['Charge per gray, W/e', fmt.fix(rho * vol / W_E * 1e9, 1), 'nC/Gy'], ['Air kerma', fmt.sig(K, 4), 'Gy']]));
+      outs([['Air kerma', fmt.sig(K, 4), 'Gy', 'from ' + fmt.sig(f.Q, 4) + ' nC'], ['Air density', fmt.fix(rho, 4), 'kg/m³'], ['Collecting volume {A·L}', fmt.fix(vol * 1e6, 3), 'cm³'], ['Mass of air', fmt.fix(rho * vol * 1e6, 3), 'mg'], ['Charge per gray, {W/e}', fmt.fix(rho * vol / W_E * 1e9, 1), 'nC/Gy']]);
       const Ts = logSpace(0.02, 1.5, 60), Tmax = comptonTmax(f.E);
-      ch.set({ x: { label: 'Photon energy (MeV)', name: 'E', unit: 'MeV', log: true, min: 0.02, max: 1.5 }, y: { label: 'Range of the fastest electrons in air (cm)', log: true, min: 0.01, max: 1000 }, series: [{ name: 'Largest Compton electron', color: '--s1', pts: Ts.map(e => [e, rangeInAir(comptonTmax(e))]).filter(p => p[1] > 0) }], marks: [{ x: f.E, label: 'your beam' }], label: 'Electron range in air against photon energy' });
-      BL.clear(out2);
-      out2.appendChild(outs([['Largest Compton electron', fmt.sig(Tmax * 1000, 3), 'keV'], ['Its range in air', fmt.sig(rangeInAir(Tmax), 3), 'cm'], ['Plate separation needed', '> ' + fmt.sig(rangeInAir(Tmax), 2), 'cm'], ['Air-to-graphite μ<sub>en</sub>/ρ', fmt.fix(muEnRatio('air', f.E) / muEnRatio('graphite', f.E), 4), '']].map(r => [r[0].replace(/<[^>]+>/g, ''), r[1], r[2]])));
+      ch.set({ x: { label: 'Photon energy (MeV)', name: 'E', unit: 'MeV', log: true, min: 0.02, max: 1.5 }, y: { label: 'Range of the fastest electrons in air (cm)', log: true, min: 0.01, max: 1000 }, series: [{ name: 'Largest Compton electron', color: '--ss1', pts: Ts.map(e => [e, rangeInAir(comptonTmax(e))]).filter(p => p[1] > 0) }], marks: [{ x: f.E, label: 'your beam' }], label: 'Electron range in air against photon energy' });
+      outs([['Largest Compton electron', fmt.sig(Tmax * 1000, 3), 'keV', 'at ' + fmt.sig(f.E, 3) + ' MeV'], ['Its range in air', fmt.sig(rangeInAir(Tmax), 3), 'cm', 'the plates must be farther apart'], ['Air-to-graphite {μ<sub>en</sub>/ρ}', fmt.fix(muEnRatio('air', f.E) / muEnRatio('graphite', f.E), 4), '']]);
     };
-    box.appendChild(prose('The <b>free-air ionisation chamber</b> is the primary standard of air kerma for x-rays up to about 300 kV. A narrow beam passes through an aperture of known area A into a chamber, and the charge Q made in a length L of the beam, defined by the field lines between two plates, is measured. All the secondary electrons made in that length must stop in the air, so the plates must be farther from the beam than the electron range (below). The air kerma is K<sub>air</sub> = (Q ÷ ρAL)·(W/e)·(1 ÷ (1 − g))·∏k, with ρ the density of air at the temperature and pressure of the measurement, <i>g</i> the fraction of the electrons’ energy lost to bremsstrahlung and ∏k the product of corrections for attenuation in air, scatter, recombination, and so on. For cobalt-60 and above, the electron range is metres, so a free-air chamber is impractical and a <b>graphite-walled cavity chamber</b> is used instead, with the wall thick enough for electronic equilibrium.'));
-    box.appendChild(h('div', { class: 'row', style: 'align-items:flex-end' }, numBox('det-fa-dia', 'Aperture diameter', f.dia, { min: 1, max: 50, unit: 'mm' }, v => { f.dia = v; save(); upd(); }), numBox('det-fa-len', 'Collecting length', f.len, { min: 10, max: 500, unit: 'mm' }, v => { f.len = v; save(); upd(); }),
-      numBox('det-fa-q', 'Charge collected', f.Q, { min: 0.001, max: 1e6, unit: 'nC' }, v => { f.Q = v; save(); upd(); }), numBox('det-fa-g', 'Radiative loss, g', f.g, { min: 0, max: 5, step: 0.01, unit: '%' }, v => { f.g = v; save(); upd(); }),
-      numBox('det-fa-k', 'Product of other corrections', f.k, { min: 0.9, max: 1.2, step: 0.001 }, v => { f.k = v; save(); upd(); }), numBox('det-fa-t', 'Temperature', f.T, { min: 10, max: 35, step: 0.5, unit: '°C' }, v => { f.T = v; save(); upd(); }), numBox('det-fa-p', 'Pressure', f.P, { min: 80, max: 105, step: 0.1, unit: 'kPa' }, v => { f.P = v; save(); upd(); })));
-    box.appendChild(h('div', { class: 'split even' }, panel('The air kerma', [out]), panel('Why not above about 300 kV?', [h('div', { class: 'row' }, slider('det-fa-e', 'Photon energy', Math.log10(f.E), { min: -1.7, max: 0.18, step: 0.02, show: v => fmt.sig(Math.pow(10, v), 3) + ' MeV' }, v => { f.E = Math.pow(10, v); upd(); })), ch.el, out2])));
-    box.appendChild(limits('For a monoenergetic beam the maximum energy of a Compton electron is T<sub>max</sub> = E·2α/(1 + 2α), α = E/0.511 MeV. The range comes from this program’s own stopping-power tables for air (continuous slowing down). Real standards use the range of the most energetic photoelectrons and the beam’s own spectrum, and several further corrections.'));
+    explain(prose('The <b>free-air ionisation chamber</b> is the primary standard of air kerma for x-rays up to about 300 kV. A narrow beam passes through an aperture of known area A into a chamber, and the charge Q made in a length L of the beam, defined by the field lines between two plates, is measured. All the secondary electrons made in that length must stop in the air, so the plates must be farther from the beam than the electron range (the picture). The air kerma is K<sub>air</sub> = (Q ÷ ρAL)·(W/e)·(1 ÷ (1 − g))·∏k, with ρ the density of air at the temperature and pressure of the measurement, <i>g</i> the fraction of the electrons’ energy lost to bremsstrahlung and ∏k the product of corrections for attenuation in air, scatter, recombination, and so on. For cobalt-60 and above, the electron range is metres, so a free-air chamber is impractical and a <b>graphite-walled cavity chamber</b> is used instead, with the wall thick enough for electronic equilibrium.'));
+    dock('Chamber', [numBox('det-fa-dia', 'Aperture diameter', f.dia, { min: 1, max: 50, unit: 'mm' }, v => { f.dia = v; save(); upd(); }), numBox('det-fa-len', 'Collecting length', f.len, { min: 10, max: 500, unit: 'mm' }, v => { f.len = v; save(); upd(); }),
+      slider('det-fa-e', 'Photon energy', f.E, { min: 0.02, max: 1.5, log: true, unit: 'MeV' }, v => { f.E = v; upd(); })]);
+    dock('Reading and corrections', [numBox('det-fa-q', 'Charge collected', f.Q, { min: 0.001, max: 1e6, unit: 'nC' }, v => { f.Q = v; save(); upd(); }), numBox('det-fa-g', 'Radiative loss, g', f.g, { min: 0, max: 5, step: 0.01, unit: '%' }, v => { f.g = v; save(); upd(); }),
+      numBox('det-fa-k', 'Product of other corrections', f.k, { min: 0.9, max: 1.2, step: 0.001 }, v => { f.k = v; save(); upd(); }), numBox('det-fa-t', 'Temperature', f.T, { min: 10, max: 35, step: 0.5, unit: '°C' }, v => { f.T = v; save(); upd(); }), numBox('det-fa-p', 'Pressure', f.P, { min: 80, max: 105, step: 0.1, unit: 'kPa' }, v => { f.P = v; save(); upd(); })]);
+    put(panel('Why not above about 300 kV?', [ch.el]));
+    limits('For a monoenergetic beam the maximum energy of a Compton electron is T<sub>max</sub> = E·2α/(1 + 2α), α = E/0.511 MeV. The range comes from this program’s own stopping-power tables for air (continuous slowing down). Real standards use the range of the most energetic photoelectrons and the beam’s own spectrum, and several further corrections.');
     upd();
   }
 
-  function frickeExp(box) {
+  function frickeExp() {
     const st = S.std; if (!st.fr) st.fr = { G: 15.5, eps: 2200, len: 1, D: 40 };
-    const f = st.fr, out = h('div', { class: 'stack' }), ch = chart({ aspect: 0.5, maxH: 280 });
+    const f = st.fr, ch = chart();
     const upd = () => {
       const G = f.G / (100 * 1.602176634e-19 * 6.02214076e23) * 1e0 * 1e0, rho = 1.024;     // eV to J: 1.602e-19 J per eV; 100 eV per G unit
       const od = frickeOD(f.D, G, f.eps, f.len, rho), ds = linSpace(0, 500, 60);
-      BL.clear(out); out.appendChild(outs([['G in SI units', fmt.sig(G * 1e6, 4), 'µmol/J'], ['Fe³⁺ made per gray', fmt.sig(G * rho * 1e6, 3), 'µmol/L'], ['Change in absorbance', fmt.fix(od, 4), ''], ['Absorbance per gray', fmt.sig(od / f.D * 1000, 3), 'mAU/Gy']]));
-      ch.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', min: 0, max: 500 }, y: { label: 'Change in absorbance at 304 nm', min: 0 }, series: [{ name: 'Fricke dosimeter', color: '--s1', pts: ds.map(d => [d, frickeOD(d, G, f.eps, f.len, rho)]) }], marks: [{ x: 20, label: '20 Gy' }, { x: 400, label: '400 Gy' }, { x: f.D, label: 'now' }], label: 'Fricke dosimeter response' });
+      outs([['Change in absorbance', fmt.fix(od, 4), '', 'at ' + fmt.sig(f.D, 3) + ' Gy'], ['Absorbance per gray', fmt.sig(od / f.D * 1000, 3), 'mAU/Gy'], ['{Fe³⁺} made per gray', fmt.sig(G * rho * 1e6, 3), 'µmol/L'], ['G in SI units', fmt.sig(G * 1e6, 4), 'µmol/J']]);
+      ch.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', min: 0, max: 500 }, y: { label: 'Change in absorbance at 304 nm', min: 0 }, series: [{ name: 'Fricke dosimeter', color: '--ss1', pts: ds.map(d => [d, frickeOD(d, G, f.eps, f.len, rho)]) }], marks: [{ x: 20, label: '20 Gy' }, { x: 400, label: '400 Gy' }, { x: f.D, label: 'now' }], label: 'Fricke dosimeter response' });
     };
-    box.appendChild(prose('The <b>Fricke dosimeter</b> is an acidic solution of ferrous sulphate in air-saturated water. Radiation oxidises Fe<sup>2+</sup> to Fe<sup>3+</sup>, which absorbs strongly at about 304 nm. The yield is the <b>G value</b>: the number of Fe<sup>3+</sup> ions made per 100 eV absorbed (typical: 15.5 for cobalt-60 gamma rays; the value depends on the beam quality and temperature). Dose follows from the change in absorbance A: D = ΔA ÷ (ε · l · G · ρ), with ε the molar absorption coefficient (typically about 2200 L mol<sup>−1</sup> cm<sup>−1</sup> at 304 nm and 25 °C), l the path length and ρ the density. It is a chemical standard with a useful range of about 20 to 400 Gy (typical), so it is used to calibrate high-dose sources and in comparisons of primary standards, not to measure fractions of a few gray; at about 400 Gy the dissolved oxygen is consumed and the response is no longer linear.'));
-    box.appendChild(h('div', { class: 'row', style: 'align-items:flex-end' }, numBox('det-fr-d', 'Dose', f.D, { min: 1, max: 500, unit: 'Gy' }, v => { f.D = v; save(); upd(); }), numBox('det-fr-g', 'G value', f.G, { min: 10, max: 20, step: 0.1, unit: 'per 100 eV' }, v => { f.G = v; save(); upd(); }),
-      numBox('det-fr-e', 'ε at 304 nm', f.eps, { min: 1500, max: 3000, step: 10, unit: 'L/(mol cm)' }, v => { f.eps = v; save(); upd(); }), numBox('det-fr-l', 'Path length', f.len, { min: 0.1, max: 5, step: 0.1, unit: 'cm' }, v => { f.len = v; save(); upd(); })));
-    box.appendChild(h('div', { class: 'split even' }, panel('Response', [ch.el]), panel('Numbers', [out])));
-    box.appendChild(limits('G and ε are typical values, not citations; both vary with temperature (about 0.1 to 0.7 % per kelvin) and the real response includes the effect of dissolved gases. The oxygen limit at the top of the range is drawn as a marker, not a curve.'));
+    explain(prose('The <b>Fricke dosimeter</b> is an acidic solution of ferrous sulphate in air-saturated water. Radiation oxidises Fe<sup>2+</sup> to Fe<sup>3+</sup>, which absorbs strongly at about 304 nm. The yield is the <b>G value</b>: the number of Fe<sup>3+</sup> ions made per 100 eV absorbed (typical: 15.5 for cobalt-60 gamma rays; the value depends on the beam quality and temperature). Dose follows from the change in absorbance A: D = ΔA ÷ (ε · l · G · ρ), with ε the molar absorption coefficient (typically about 2200 L mol<sup>−1</sup> cm<sup>−1</sup> at 304 nm and 25 °C), l the path length and ρ the density. It is a chemical standard with a useful range of about 20 to 400 Gy (typical), so it is used to calibrate high-dose sources and in comparisons of primary standards, not to measure fractions of a few gray; at about 400 Gy the dissolved oxygen is consumed and the response is no longer linear.'));
+    dock('Dosimeter', [numBox('det-fr-d', 'Dose', f.D, { min: 1, max: 500, unit: 'Gy' }, v => { f.D = v; save(); upd(); }), numBox('det-fr-g', 'G value', f.G, { min: 10, max: 20, step: 0.1, unit: 'per 100 eV' }, v => { f.G = v; save(); upd(); }),
+      numBox('det-fr-e', 'ε at 304 nm', f.eps, { min: 1500, max: 3000, step: 10, unit: 'L/(mol cm)' }, v => { f.eps = v; save(); upd(); }), numBox('det-fr-l', 'Path length', f.len, { min: 0.1, max: 5, step: 0.1, unit: 'cm' }, v => { f.len = v; save(); upd(); })]);
+    put(panel('Response', [ch.el]));
+    limits('G and ε are typical values, not citations; both vary with temperature (about 0.1 to 0.7 % per kelvin) and the real response includes the effect of dissolved gases. The oxygen limit at the top of the range is drawn as a marker, not a curve.');
     upd();
   }
 
   const CHAIN = [['Primary standard (national laboratory)', 0.3], ['Secondary standard at a calibration laboratory', 0.3], ['Hospital reference chamber, calibrated in cobalt-60', 0.4], ['Beam quality conversion k<sub>Q</sub> to the user’s beam', 0.6], ['Reference measurement in the user’s beam (set-up, T, P, P<sub>ion</sub>, P<sub>pol</sub>)', 0.5], ['Monitor-unit calibration and its stability', 0.3]];
-  function chainExp(box) {
+  function chainExp() {
     const st = S.std; if (!st.chain) st.chain = CHAIN.map(c => c[1]);
-    const u = st.chain, out = h('div', { class: 'stack' }), ch = chart({ aspect: 0.5, maxH: 260 });
+    const u = st.chain, out = h('div', { class: 'stack' }), ch = chart();
     const upd = () => {
       let cum = 0; const rows = [], pts = [];
       u.forEach((x, i) => { cum = quadrature(u.slice(0, i + 1)); rows.push([CHAIN[i][0].replace(/<[^>]+>/g, ''), fmt.fix(x, 2), fmt.fix(cum, 2)]); pts.push([i + 1, cum]); });
       BL.clear(out);
       out.appendChild(table([['Link in the chain', 0], ['Standard uncertainty (%)', 1], ['Combined so far (%)', 1]], rows));
-      out.appendChild(outs([['Combined standard uncertainty', fmt.fix(cum, 2), '%'], ['Expanded, k = 2', fmt.fix(2 * cum, 2), '%'], ['Largest link', CHAIN[u.indexOf(Math.max.apply(null, u))][0].replace(/<[^>]+>/g, '').slice(0, 30), '']]));
-      ch.set({ x: { label: 'Link in the chain', name: 'Link', min: 0.5, max: u.length + 0.5 }, y: { label: 'Combined uncertainty (%)', min: 0 }, series: [{ name: 'Combined standard uncertainty', color: '--s1', type: 'step', pts: [[0.5, 0]].concat(pts.map(p => [p[0], p[1]])) }], label: 'Combined uncertainty along the calibration chain' });
+      const big = u.indexOf(Math.max.apply(null, u));
+      outs([['Combined standard uncertainty', fmt.fix(cum, 2), '%', 'k = 1, all six links'], ['Expanded, {k} = 2', fmt.fix(2 * cum, 2), '%'], ['Largest link', fmt.fix(u[big], 2), '%', 'link ' + (big + 1) + ' of ' + u.length]]);
+      ch.set({ x: { label: 'Link in the chain', name: 'Link', min: 0.5, max: u.length + 0.5 }, y: { label: 'Combined uncertainty (%)', min: 0 }, series: [{ name: 'Combined standard uncertainty', color: '--ss1', type: 'step', pts: [[0.5, 0]].concat(pts.map(p => [p[0], p[1]]), [[u.length + 0.5, cum]]) }], label: 'Combined uncertainty along the calibration chain' });
     };
-    box.appendChild(prose('Every clinical dose is traceable through an unbroken chain of calibrations, each adding its uncertainty. The uncertainties of independent links combine in quadrature, u = √(Σu<sub>i</sub>²), so the largest link dominates and no link smaller than a third of the largest matters much. The size of each link below is a placeholder of the right order (typical standard uncertainties, k = 1); the certificate for your chamber and the protocol you follow give the real ones.'));
-    box.appendChild(h('div', { class: 'stack' }, CHAIN.map((c, i) => slider('det-chain-' + i, c[0].replace(/<[^>]+>/g, ''), u[i], { min: 0, max: 2, step: 0.05, show: v => fmt.fix(v, 2) + ' %' }, v => { u[i] = v; save(); upd(); }))));
-    box.appendChild(h('div', { class: 'split even' }, panel('Budget', [out]), panel('Growth along the chain', [ch.el])));
-    box.appendChild(limits('These links are the usual ones in outline. The full budget has many more components (see the uncertainty tables in the calibration protocols), and each is a typical order rather than a stated value. Correlations between links (the same chamber used twice, for example) are ignored.'));
+    explain(prose('Every clinical dose is traceable through an unbroken chain of calibrations, each adding its uncertainty. The uncertainties of independent links combine in quadrature, u = √(Σu<sub>i</sub>²), so the largest link dominates and no link smaller than a third of the largest matters much. The size of each link here is a placeholder of the right order (typical standard uncertainties, k = 1); the certificate for your chamber and the protocol you follow give the real ones.'));
+    dock('Standard uncertainty of each link', CHAIN.map((c, i) => slider('det-chain-' + i, c[0].replace(/<[^>]+>/g, ''), u[i], { min: 0, max: 2, step: 0.05, unit: '%' }, v => { u[i] = v; save(); upd(); })));
+    put(panel('Growth along the chain', [ch.el]), panel('Budget', [out]));
+    limits('These links are the usual ones in outline. The full budget has many more components (see the uncertainty tables in the calibration protocols), and each is a typical order rather than a stated value. Correlations between links (the same chamber used twice, for example) are ignored.');
     upd();
   }
-  BUILD.std = box => experiments(box, 'std', [['cal', 'Calorimetry'], ['fa', 'Free-air chamber and air kerma'], ['fricke', 'Fricke dosimetry'], ['chain', 'Calibration chain']], { cal: calExp, fa: airKermaExp, fricke: frickeExp, chain: chainExp });
+  BUILD.std = { cal: calExp, fa: airKermaExp, fricke: frickeExp, chain: chainExp };
 
   // ====================================================================================================
   // 7. Comparison and choice
@@ -1173,44 +1248,44 @@
       o: [['TLD or OSLD at each point', 2, 'Small, cable-free, many of them, an accuracy of 2 to 3% is acceptable here and the dose rate is within their range.'], ['Diodes with cables at a few points', 1, 'Immediate and good for real-time checks, but cables to many points on the patient are awkward and the correction factors apply.'],
         ['Radiochromic film', 1, 'Can be placed on the skin, but a film is single use and the low dose may be near its low limit.'], ['Plastic scintillator', 0, 'Fibre cables, and not usually the first choice for this.'], ['Gel dosimeter', 0, 'Impractical.']] },
   ];
-  function cmpMatrix(box) {
-    box.appendChild(prose('All entries are <b>typical</b> and approximate, to compare detectors by the properties that matter in a decision. The size of an effect depends on the particular detector, the beam and the way you use it.'));
-    box.appendChild(h('div', { class: 'scroll-x' }, h('table', { class: 'tbl', id: 'det-matrix' }, h('thead', null, h('tr', null, ['Detector', 'Dose range', 'Energy dependence', 'Spatial resolution', 'Dose-rate dependence', 'Read-out', 'Reuse', 'Typical uncertainty'].map(t => h('th', { text: t })))),
-      h('tbody', null, MATRIX.map(r => h('tr', null, r.map((c, i) => h('td', i === 0 ? { html: '<b>' + c + '</b>' } : { html: c }))))))));
-    box.appendChild(limits('Uncertainty is the typical routine standard uncertainty (k = 1) for a clinical user following a good protocol, not a limit and not the performance of a specific product.'));
+  function cmpMatrix() {
+    explain(prose('All entries are <b>typical</b> and approximate, to compare detectors by the properties that matter in a decision. The size of an effect depends on the particular detector, the beam and the way you use it.'));
+    page.sheet(KIT.table({ id: 'det-matrix', caption: 'Detectors compared by the properties that matter in a choice', columns: ['Detector', 'Dose range', 'Energy dependence', 'Spatial resolution', 'Dose-rate dependence', 'Read-out', 'Reuse', 'Typical uncertainty'].map((t, i) => ({ label: t, html: true, rowHeader: i === 0 })), rows: MATRIX.map(r => r.map(t => '<span>' + t + '</span>')) }));
+    limits('Uncertainty is the typical routine standard uncertainty (k = 1) for a clinical user following a good protocol, not a limit and not the performance of a specific product.');
   }
-  function cmpChoose(box) {
+  function cmpChoose() {
     const st = S.cmp; if (!st.answers) st.answers = {};
-    const cards = h('div', { class: 'stack' });
-    const draw = () => {
-      BL.clear(cards);
-      SCEN.forEach(sc => {
-        const a = st.answers[sc.id], fb = h('div', { class: 'stack', id: 'det-fb-' + sc.id });
-        if (a !== undefined) {
-          const pick_ = sc.o.find(x => x[0] === a);
-          fb.appendChild(h('span', { class: 'chip ' + (pick_[1] === 2 ? 'good' : pick_[1] === 1 ? 'warn' : 'bad'), text: pick_[1] === 2 ? 'A good choice' : pick_[1] === 1 ? 'Possible, with reservations' : 'Not the best choice' }));
-          fb.appendChild(h('ul', { class: 'small' }, sc.o.map(x => h('li', null, h('b', { text: x[0] + ': ' }), x[2]))));
-        }
-        const sel = h('select', { class: 'input', id: 'det-ch-' + sc.id }); sel.appendChild(h('option', { value: '', text: 'Choose a detector' }));
-        sc.o.forEach(x => { const op = h('option', { value: x[0], text: x[0] }); if (a === x[0]) op.selected = true; sel.appendChild(op); });
-        if (a !== undefined) sel.value = a;
-        sel.addEventListener('change', () => { if (sel.value) { st.answers[sc.id] = sel.value; save(); refocus(draw); } });
-        cards.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: sc.title }), h('p', { text: sc.text }), h('div', { class: 'field', style: 'max-width:420px' }, h('label', { 'for': 'det-ch-' + sc.id, text: 'Your choice' }), sel), fb));
-      });
-      const score = SCEN.reduce((s, sc) => { const a = st.answers[sc.id]; const o = a !== undefined && sc.o.find(x => x[0] === a); return s + (o ? o[1] : 0); }, 0);
-      const nAns = SCEN.filter(sc => st.answers[sc.id] !== undefined).length;
-      if (nAns >= 1) W3.step('det-choose', 0);
-      if (nAns === SCEN.length) W3.step('det-choose', 1);
-      if (nAns === SCEN.length && score >= 9) W3.step('det-choose', 2);
-      if (SCEN.every(sc => st.answers[sc.id] !== undefined)) W3.done('det-choose', { stars: score >= 2 * SCEN.length ? 3 : score >= 9 ? 2 : 1, value: score, unit: 'of ' + 2 * SCEN.length, note: 'Score ' + score + ' of ' + 2 * SCEN.length });
-      else W3.progress('det-choose', SCEN.filter(sc => st.answers[sc.id] !== undefined).length / SCEN.length, '');
-      cards.appendChild(h('div', { class: 'row' }, h('span', { class: 'chip accent', id: 'det-score', text: 'Score ' + score + ' of ' + 2 * SCEN.length }), button('det-ch-reset', 'Start again', () => { st.answers = {}; save(); draw(); }, 'quiet small')));
+    const score = h('span', { id: 'det-score' }), cards = h('div'), fbs = {}, sels = {};
+    const feedback = sc => {
+      const a = st.answers[sc.id], fb = fbs[sc.id]; BL.clear(fb); if (a === undefined) return;
+      const mine = sc.o.find(x => x[0] === a) || [a, 0, ''];
+      fb.appendChild(h('span', { class: 'chip ' + (mine[1] === 2 ? 'good' : mine[1] === 1 ? 'warn' : 'bad'), text: mine[1] === 2 ? 'A good choice' : mine[1] === 1 ? 'Possible, with reservations' : 'Not the best choice' }));
+      fb.appendChild(h('ul', { class: 'small' }, sc.o.map(x => h('li', null, h('b', { text: x[0] + ': ' }), x[2]))));
     };
-    box.appendChild(prose('Six clinical situations. Choose the detector you would use; the explanation shows each option’s strengths and weaknesses. Scores: two for a good choice, one for a possible one.'));
-    box.appendChild(cards);
-    draw();
+    SCEN.forEach((sc, i) => {
+      fbs[sc.id] = h('div', { class: 'stack', id: 'det-fb-' + sc.id });
+      const sel = sels[sc.id] = KIT.select({ id: 'det-ch-' + sc.id, label: 'Your choice', items: [['', 'Choose a detector']].concat(sc.o.map(x => [x[0], x[0]])), value: st.answers[sc.id] || '',
+        onChange: v => { if (!v) { sel.set(st.answers[sc.id] || '', false); return; } st.answers[sc.id] = v; save(); feedback(sc); count(); settle(); } });
+      cards.appendChild(h('section', { class: 'det-case stack', 'aria-labelledby': 'det-case-' + sc.id }, h('h3', { class: 'ui-panel-title', id: 'det-case-' + sc.id, text: (i + 1) + '. ' + sc.title }), h('p', { text: sc.text }), sel, fbs[sc.id]));
+      feedback(sc);
+    });
+    const count = () => {
+      const pts = SCEN.map(sc => { const a = st.answers[sc.id], o = a !== undefined && sc.o.find(x => x[0] === a); return o ? o[1] : 0; }), total = pts.reduce((s, v) => s + v, 0), n = SCEN.filter(sc => st.answers[sc.id] !== undefined).length;
+      score.textContent = 'Score ' + total + ' of ' + 2 * SCEN.length;
+      outs([['Situations answered', n, 'of ' + SCEN.length, n === SCEN.length ? 'all answered' : 'choose a detector for each'], ['Good choices', pts.filter(v => v === 2).length, '', 'two points each'], ['Possible choices', pts.filter(v => v === 1).length, '', 'one point each']]);
+      if (n >= 1) W3.step('det-choose', 0);
+      if (n === SCEN.length) W3.step('det-choose', 1);
+      if (n === SCEN.length && total >= 9) W3.step('det-choose', 2);
+      if (n === SCEN.length) W3.done('det-choose', { stars: total >= 2 * SCEN.length ? 3 : total >= 9 ? 2 : 1, value: total, unit: 'of ' + 2 * SCEN.length, note: 'Score ' + total + ' of ' + 2 * SCEN.length });
+      else W3.progress('det-choose', n / SCEN.length, '');
+    };
+    page.note = score;
+    acts(button('det-ch-reset', 'Start again', () => { st.answers = {}; save(); for (const sc of SCEN) { sels[sc.id].set('', false); feedback(sc); } count(); }, 'quiet'));
+    explain(prose('Six clinical situations. Choose the detector you would use; the explanation shows each option’s strengths and weaknesses. Scores: two for a good choice, one for a possible one.'));
+    page.sheet(cards);
+    count();
   }
-  BUILD.cmp = box => experiments(box, 'cmp', [['matrix', 'Comparison matrix'], ['choose', 'Choose the detector']], { matrix: cmpMatrix, choose: cmpChoose });
+  BUILD.cmp = { matrix: cmpMatrix, choose: cmpChoose };
 
 
   // ====================================================================================================
@@ -1296,128 +1371,171 @@
   }
   Object.assign(BL.detectors, { ownRoi: ownRoi, ownFilmFit: ownFilmFit, ownSampleFilm: ownSampleFilm, ownJaffe: ownJaffe, ownSampleJaffe: ownSampleJaffe, ownTld: ownTld, ownSampleTld: ownSampleTld });
 
-  // a drop zone, an open button, a sample button and a clear button, with the privacy note
-  function ownBar(key, o) {
-    const zone = h('div', { id: 'det-own-' + key + '-drop' });
-    IMPT().dropZone(zone, { accept: o.accept, hint: o.hint, onData: o.onData, onError: e => { o.fail(e.message); } });
-    return h('div', { class: 'stack' }, zone, h('div', { class: 'row' },
-      button('det-own-' + key + '-open', o.openText || 'Choose a file or paste a table', () => IMPT().open({ accept: o.accept, title: o.title, help: o.help, columns: o.columns, onData: o.onData, sample: o.dialogSample }), 'primary'),
-      button('det-own-' + key + '-sample', 'Try a sample with a known answer', o.sample, 'quiet'), button('det-own-' + key + '-clear', 'Clear my data', () => { o.clear(); BL.toast('Your data was cleared.'); }, 'quiet small')), IMPT().privacyNote());
+  // the parts the three pages share: the drop zone in the dock; the dialog, a sample and "Clear my data" in the toolbar. The message
+  // of a file that could not be used is said at once, under the drop zone.
+  function ownLoader(key, o) {
+    const zone = h('div', { id: 'det-own-' + key + '-drop' }), err = h('p', { class: 'small imp-err', id: 'det-own-error', role: 'alert', hidden: true });
+    const P = page, tell = msg => { err.textContent = msg || ''; err.hidden = !msg; };
+    const done = msg => { tell(msg); o.update(); if (page === P) settle(); };
+    const take = res => done(o.onData(res));
+    IMPT().dropZone(zone, { accept: o.accept, hint: o.hint, onData: take, onError: e => done(e.message) });
+    dock('Your data', [zone, err].concat(o.kids || [], IMPT().privacyNote()));
+    acts(button('det-own-' + key + '-open', 'Choose a file or paste a table', () => IMPT().open({ accept: o.accept, title: o.title, help: o.help, columns: o.columns, onData: take, sample: o.dialogSample }), 'open'),
+      button('det-own-' + key + '-sample', 'Try a sample', () => { o.sample(); done(''); }), button('det-own-' + key + '-clear', 'Clear my data', () => { o.clear(); done(''); BL.toast('Your data was cleared.'); }, 'quiet'));
+    return done;
   }
-  const errLine = (id, msg) => (msg ? h('p', { class: 'small imp-err', id: id, role: 'alert', text: msg }) : null);
-  const assumeP = (id, text) => h('p', { class: 'small muted', id: id, text: 'What the analysis assumes. ' + text });
+  const assumeP = (id, text) => explain(h('p', { id: id, text: 'What the analysis assumes. ' + text }));
+  const cell = (id, label, value, on) => { const e = h('input', { class: 'input num det-cell', type: 'number', step: 'any', id: id, 'aria-label': label }); e.value = value; e.addEventListener('change', () => { on(parseFloat(e.value)); settle(); }); return e; };
 
   // ---- film
-  function filmOwn(box, redo) {
-    const O = OWN.film, err = { msg: '' }, out = h('div', { class: 'stack' }), can = h('canvas', { id: 'det-own-film-canvas', class: 'qa-img', role: 'img', 'aria-label': 'Your scanned film', style: 'width:100%;max-width:520px;height:auto;background:var(--screen);cursor:crosshair;touch-action:none' }), roiBox = h('div', { class: 'stack' });
-    const doseFor = r => r.dose;
-    const setImg = res => {
-      err.msg = ''; if (res.kind !== 'image') { err.msg = 'Load a scanned image (TIFF is best).'; return redo(); }
-      O.img = res; O.rois = []; O.truth = null; redo();
-    };
-    const sample = () => { const s = ownSampleFilm(); O.img = s.img; O.rois = s.rects.map(r => ({ x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, dose: r.dose === null ? NaN : r.dose, stats: ownRoi(s.img, r) })); O.truth = s.truth; O.ch = 'red'; O.fit = 'rational'; redo(); };
-    const addRoi = (r, dose) => { if (!O.img) return; const st = ownRoi(O.img, r); if (st.n < 4) { BL.toast('That region is too small.'); return; } O.rois.push({ x0: st.x0, y0: st.y0, x1: st.x1, y1: st.y1, dose: dose === undefined ? NaN : dose, stats: st }); redo(); };
-    box.appendChild(panel('Load a scanned film', [ownBar('film', { accept: ['image'], hint: 'Drop a scanned film (a TIFF with the pieces in it) here', title: 'Your scanned film', help: 'A scan of calibration pieces and the film to read, in transmission mode with no colour correction, as a 16-bit RGB TIFF if you can. Choose one colour channel below. You then mark regions on the image and give the dose of each.', onData: setImg, sample: sample, fail: m => { err.msg = m; redo(); }, clear: () => { O.img = null; O.rois = []; O.truth = null; redo(); } }), errLine('det-own-error', err.msg)]));
-    if (!O.img) { box.appendChild(panel('Your result', [h('p', { class: 'small dim', text: 'Load a film scan, or try the sample, to calibrate it.' })])); return; }
-    const img = O.img, ch = O.img.channels ? O.ch : 'red';
-    const k = IMPT().toCanvas(Object.assign({}, O.img, { data: O.img.channels ? O.img.channels[ch] : O.img.data }), can, { maxW: 520, maxH: 360, invert: false });
-    const ctx = can.getContext('2d');
-    if (ctx) { ctx.lineWidth = 2; O.rois.forEach((r, i) => { ctx.strokeStyle = r.dose === 0 ? '#3ad' : isFinite(r.dose) ? '#fc4' : '#f6a'; ctx.strokeRect(r.x0 * k, r.y0 * k, (r.x1 - r.x0) * k, (r.y1 - r.y0) * k); ctx.fillStyle = ctx.strokeStyle; ctx.font = '12px sans-serif'; ctx.fillText(String(i + 1), r.x0 * k + 3, r.y0 * k + 13); }); }
-    let drag = null;
-    const at = ev => { const b = can.getBoundingClientRect(); return [(ev.clientX - b.left) / (b.width || can.width) * can.width / k, (ev.clientY - b.top) / (b.height || can.height) * can.height / k]; };
-    can.addEventListener('pointerdown', ev => { drag = at(ev); });
-    can.addEventListener('pointerup', ev => { if (!drag) return; const e = at(ev), d = drag; drag = null; if (Math.abs(e[0] - d[0]) > 3 && Math.abs(e[1] - d[1]) > 3) addRoi({ x0: d[0], y0: d[1], x1: e[0], y1: e[1] }); });
-    const nIn = (id, label, v) => { const i = h('input', { class: 'input num', type: 'number', min: '0', step: '1', id: id, style: 'width:90px', 'aria-label': label }); i.value = String(v); return BL.field(label, i, id); };
-    const xs = { x: 0, y: 0, w: 100, h: 100 };
-    const fx = nIn('det-own-roi-x', 'x (px)', xs.x), fy = nIn('det-own-roi-y', 'y (px)', xs.y), fw = nIn('det-own-roi-w', 'width (px)', xs.w), fh = nIn('det-own-roi-h', 'height (px)', xs.h);
-    const val = f => parseFloat(f.querySelector('input').value);
-    const A = ownFilmFit(O.rois.filter(r => r.stats), ch, O.fit);
-    const rows = O.rois.map((r, i) => {
-      const di = h('input', { class: 'input num', type: 'number', step: 'any', id: 'det-own-roi-dose-' + i, style: 'width:90px', 'aria-label': 'Dose of region ' + (i + 1) + ', Gy; empty if unknown' }); di.value = isFinite(r.dose) ? String(r.dose) : '';
-      di.addEventListener('change', () => { const v = parseFloat(di.value); r.dose = isFinite(v) ? v : NaN; redo(); });
-      const p = A && A.pts ? A.pts[i] : null;
-      return [i + 1, (r.x1 - r.x0) + ' × ' + (r.y1 - r.y0) + ' at ' + r.x0 + ', ' + r.y0, fmt.sig(r.stats.mean[ch], 5), fmt.pct(r.stats.sd[ch] / r.stats.mean[ch], 2), di, p && isFinite(p.hat) ? fmt.fix(p.hat, 3) : '–', p && !p.unknown && isFinite(p.res) ? pm(p.res, 3) : (p && p.unknown && isFinite(p.u) ? '± ' + fmt.fix(p.u, 3) : ''), button('det-own-roi-del-' + i, 'Remove', () => { O.rois.splice(i, 1); redo(); }, 'quiet small')];
-    });
-    const chCtl = img.channels ? segf('det-own-ch', 'Colour channel', CHN.map(c => [c, c]), O.ch, v => { O.ch = v; redo(); }) : null;
-    box.appendChild(h('div', { class: 'split wide-side' }, h('div', { class: 'stack' }, panel('Mark the regions', [h('div', { class: 'row' }, chCtl, segf('det-own-fit', 'Calibration function', [['rational', 'Rational'], ['power', 'Power law']], O.fit, v => { O.fit = v; redo(); })), can,
-      small('Drag across a piece to mark it (keep inside the piece, away from its edges). Or type the corner and size in pixels. Give each region its dose in gray: 0 for unexposed film, empty for the film you want to read.'),
-      h('div', { class: 'row', style: 'align-items:flex-end' }, fx, fy, fw, fh, button('det-own-roi-add', 'Add this region', () => addRoi({ x0: val(fx), y0: val(fy), x1: val(fx) + val(fw), y1: val(fy) + val(fh) }), 'primary'))]),
-      panel('Regions', [rows.length ? table([['#', 0], ['Region'], ['Mean pixel value', 1], ['Spread', 1], ['Dose (Gy)'], ['Dose by the fit (Gy)', 1], ['Residual, or uncertainty', 1], ['']], rows) : h('p', { class: 'small dim', text: 'No regions yet.' })])),
-    h('div', { class: 'stack' }, panel('Your result', [out]))));
-    BL.clear(out);
-    if (!A || A.error) out.appendChild(h('p', { class: 'small', id: 'det-own-film-note', text: A ? A.error : 'Mark the regions.' }));
-    else {
-      const unk = A.pts.filter(p => p.unknown && isFinite(p.hat));
-      out.appendChild(outs([['Unexposed film, pixel value', fmt.sig(A.u0, 5), ''], ['Fit, rms residual', fmt.fix(A.rms, 3), 'Gy'], ['Calibration regions', String(A.pts.filter(p => !p.unknown).length), '']]));
-      if (unk.length) out.appendChild(table([['Region', 0], ['Dose by the fit', 1], ['Uncertainty from the scatter in the region', 1]], unk.map(p => [p.i + 1, fmt.fix(p.hat, 3) + ' Gy', '± ' + fmt.fix(p.u, 3) + ' Gy'])));
-      else out.appendChild(h('p', { class: 'small dim', text: 'Add a region with no dose to read an unknown film.' }));
+  function filmOwn() {
+    const O = OWN.film, out = h('div', { class: 'stack' }), regions = h('div', { class: 'stack' }), ch = chart('Calibration curve');
+    let plate = null, plateOf = null, scale = 1, map = null, drag = null, V = null;
+    const chNow = () => (O.img && !O.img.channels ? 'red' : O.ch);
+    // the scan on the stage, with the marked regions; a drag marks one, and so do the boxes in the dock
+    const can = h('canvas', { id: 'det-own-film-canvas', role: 'img', 'aria-label': 'Your scanned film. Drag across a piece to mark it, or type a corner and a size in the dock.' });
+    const scan = { el: can, title: 'Your scan',
+      mount: () => { if (V) return; V = KIT.stage(can, { zoom: false, pan: false, height: () => 720, describe: () => (O.img ? O.rois.length + (O.rois.length === 1 ? ' region is marked.' : ' regions are marked.') : 'No film yet.'), draw: paint,
+        onPointer: (kind, w, ev, p) => {
+          if (!map) return false;
+          const at = [(p[0] - map.x) / map.s, (p[1] - map.y) / map.s];
+          if (kind === 'down') { drag = { a: at, b: at }; return true; }
+          if (kind === 'move' && drag) { drag.b = at; V.drawNow(); return true; }
+          if (kind === 'up' && drag) { const d = drag; drag = null; if (Math.abs(at[0] - d.a[0]) > 3 && Math.abs(at[1] - d.a[1]) > 3) addRoi({ x0: d.a[0], y0: d.a[1], x1: at[0], y1: at[1] }); else V.drawNow(); settle(); return true; }
+          return false;
+        } }); can.style.touchAction = 'none'; },
+      destroy: () => { if (V) V.destroy(); V = null; } };
+    can._plot = scan; page.plots.unshift(scan);
+    function paint(c, St) {
+      map = null;
+      if (!O.img) { St.text('Load a film scan, or try the sample, to calibrate it.', St.w / 2, St.h / 2, { align: 'center', baseline: 'middle', size: 14, color: BL.css('--screen-dim') }); return; }
+      if (plateOf !== O.img || plate._ch !== chNow()) { plate = document.createElement('canvas'); scale = IMPT().toCanvas(Object.assign({}, O.img, { data: O.img.channels ? O.img.channels[chNow()] : O.img.data }), plate, { maxW: 1400, maxH: 1000, invert: false }); plateOf = O.img; plate._ch = chNow(); }
+      const s = Math.min((St.w - 24) / plate.width, (St.h - 24) / plate.height), x = Math.round((St.w - s * plate.width) / 2), y = Math.round((St.h - s * plate.height) / 2);
+      c.drawImage(plate, x, y, s * plate.width, s * plate.height);
+      map = { x: x, y: y, s: s * scale };
+      const box = (r, col, name) => {
+        const X = x + r.x0 * map.s, Y = y + r.y0 * map.s, W = (r.x1 - r.x0) * map.s, H = (r.y1 - r.y0) * map.s;
+        c.save(); c.strokeStyle = BL.css('--screen'); c.lineWidth = 4.5; c.strokeRect(X, Y, W, H); c.strokeStyle = col; c.lineWidth = 2; c.strokeRect(X, Y, W, H); c.restore();
+        if (name) St.text(name, X + 5, Y + 4, { size: 13, baseline: 'top', color: col });
+      };
+      O.rois.forEach((r, i) => box(r, BL.css(r.dose === 0 ? '--ss1' : isFinite(r.dose) ? '--ss3' : '--ss4'), String(i + 1)));
+      if (drag) box({ x0: Math.min(drag.a[0], drag.b[0]), y0: Math.min(drag.a[1], drag.b[1]), x1: Math.max(drag.a[0], drag.b[0]), y1: Math.max(drag.a[1], drag.b[1]) }, BL.css('--screen-ink'));
+    }
+    function addRoi(r, dose) {
+      if (!O.img) { BL.toast('Load a film scan first.'); return; }
+      const st = ownRoi(O.img, r); if (st.n < 4) { BL.toast('That region is too small.'); update(); return; }
+      O.rois.push({ x0: st.x0, y0: st.y0, x1: st.x1, y1: st.y1, dose: dose === undefined ? NaN : dose, stats: st }); update();
+    }
+    const xs = { x: 0, y: 0, w: 100, h: 100 }, px = (k, label) => numBox('det-own-roi-' + k, label, xs[k], { min: 0, step: 1, unit: 'px' }, v => { xs[k] = v; });
+    ownLoader('film', { accept: ['image'], hint: 'Drop a scanned film (a TIFF with the pieces in it) here', title: 'Your scanned film', help: 'A scan of calibration pieces and the film to read, in transmission mode with no colour correction, as a 16-bit RGB TIFF if you can. Choose one colour channel in the dock. You then mark regions on the image and give the dose of each.',
+      update: () => update(), clear: () => { O.img = null; O.rois = []; O.truth = null; },
+      onData: res => { if (res.kind !== 'image') return 'Load a scanned image (TIFF is best).'; O.img = res; O.rois = []; O.truth = null; return ''; },
+      sample: () => { const s = ownSampleFilm(); O.img = s.img; O.rois = s.rects.map(r => ({ x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, dose: r.dose === null ? NaN : r.dose, stats: ownRoi(s.img, r) })); O.truth = s.truth; O.ch = 'red'; O.fit = 'rational'; chCtl.set('red', false); fitCtl.set('rational', false); } });
+    const chCtl = segf('det-own-ch', 'Colour channel', CHN.map(c => [c, c[0].toUpperCase() + c.slice(1)]), O.ch, v => { O.ch = v; update(); }), fitCtl = segf('det-own-fit', 'Calibration function', [['rational', 'Rational'], ['power', 'Power law']], O.fit, v => { O.fit = v; update(); });
+    page.syncs.push(() => { chCtl.hidden = !!O.img && !O.img.channels; });
+    dock('Calibration', [chCtl, fitCtl]);
+    dock('Mark a region', [h('div', { class: 'det-pair' }, px('x', 'Left edge'), px('y', 'Top edge'), px('w', 'Width'), px('h', 'Height')), button('det-own-roi-add', 'Add this region', () => addRoi({ x0: xs.x, y0: xs.y, x1: xs.x + xs.w, y1: xs.y + xs.h }))],
+      { hint: 'Or drag across a piece on the picture. Keep inside the piece, away from its edges. Give each region its dose in gray: 0 for unexposed film, empty for the film to read.' });
+    const update = () => {
+      const a = document.activeElement, fid = a && a.id && regions.contains(a) ? a.id : '', img = O.img, ck = chNow();
+      BL.clear(out); BL.clear(regions); if (V) V.drawNow();
+      const none = why => { outs([['Dose of the film to read', '–', 'Gy', why]]); ch.set({ x: { label: 'Dose (Gy)', min: 0, max: 10 }, y: { label: 'Net optical density', min: 0 }, series: [], empty: img ? 'Mark the regions and give their doses.' : 'The calibration curve appears here.' }); };
+      if (!img) { none('load a film scan, or try the sample'); return; }
+      const A = ownFilmFit(O.rois.filter(r => r.stats), ck, O.fit);
+      regions.appendChild(O.rois.length ? table([['#', 0], ['Region'], ['Mean pixel value', 1], ['Spread', 1], ['Dose (Gy)'], ['Dose by the fit (Gy)', 1], ['Residual, or uncertainty', 1], ['']], O.rois.map((r, i) => {
+        const p = A && A.pts ? A.pts[i] : null;
+        return [i + 1, (r.x1 - r.x0) + ' × ' + (r.y1 - r.y0) + ' at ' + r.x0 + ', ' + r.y0, fmt.sig(r.stats.mean[ck], 5), fmt.pct(r.stats.sd[ck] / r.stats.mean[ck], 2), cell('det-own-roi-dose-' + i, 'Dose of region ' + (i + 1) + ', Gy; empty if unknown', isFinite(r.dose) ? String(r.dose) : '', v => { r.dose = isFinite(v) ? v : NaN; update(); }),
+          p && isFinite(p.hat) ? fmt.fix(p.hat, 3) : '–', p && !p.unknown && isFinite(p.res) ? pm(p.res, 3) : (p && p.unknown && isFinite(p.u) ? '± ' + fmt.fix(p.u, 3) : ''), button('det-own-roi-del-' + i, 'Remove', () => { O.rois.splice(i, 1); update(); }, 'quiet')];
+      }), 'The marked regions') : h('p', { class: 'small dim', text: 'No regions yet.' }));
+      if (fid) { const n = BL.$(fid); if (n && n.focus) { try { n.focus({ preventScroll: true }); } catch (e) { /* not essential */ } } }
+      if (!A || A.error) { none(A ? 'see the note below' : 'mark the regions'); out.appendChild(h('p', { class: 'small', id: 'det-own-film-note', text: A ? A.error : 'Mark the regions.' })); return; }
+      const unk = A.pts.filter(p => p.unknown && isFinite(p.hat)), known = A.pts.filter(p => !p.unknown);
+      outs([['Dose of the film to read', unk.length ? fmt.fix(unk[0].hat, 3) : '–', 'Gy', unk.length ? '± ' + fmt.fix(unk[0].u, 3) + ' Gy from the scatter in region ' + (unk[0].i + 1) : 'add a region with no dose'], ['Fit, rms residual', fmt.fix(A.rms, 3), 'Gy', known.length + ' calibration regions'], ['Unexposed film, pixel value', fmt.sig(A.u0, 5), '']]);
+      if (unk.length) out.appendChild(table([['Region', 0], ['Dose by the fit', 1], ['Uncertainty from the scatter in the region', 1]], unk.map(p => [p.i + 1, fmt.fix(p.hat, 3) + ' Gy', '± ' + fmt.fix(p.u, 3) + ' Gy']), 'Regions with no dose given'));
       out.appendChild(h('div', { id: 'det-own-film-unknown', hidden: true, text: unk.length ? fmt.fix(unk[0].hat, 3) : '' }));
       const all = CHN.filter(c => img.channels || c === 'red').map(c => ({ c: c, a: ownFilmFit(O.rois, c, O.fit) })).filter(x => x.a && !x.a.error);
-      if (all.length > 1) out.appendChild(table([['Channel', 0], ['rms residual of the calibration (Gy)', 1]], all.map(x => [x.c + (x.c === ch ? ' (shown)' : ''), fmt.fix(x.a.rms, 3)])));
+      if (all.length > 1) out.appendChild(table([['Channel', 0], ['rms residual of the calibration (Gy)', 1]], all.map(x => [x.c + (x.c === ck ? ' (shown)' : ''), fmt.fix(x.a.rms, 3)]), 'The three channels compared'));
       if (O.truth !== null && O.truth !== undefined) out.appendChild(h('p', { class: 'small', id: 'det-own-film-truth', text: 'Sample: the film to read was given ' + O.truth + ' Gy.' }));
-      const c1 = chart({ aspect: 0.55, maxH: 300 }); out.appendChild(c1.el);
-      const dmax = Math.max.apply(null, A.pts.filter(p => !p.unknown).map(p => p.dose)) * 1.1, curve = [];
+      const dmax = Math.max.apply(null, known.map(p => p.dose)) * 1.1, curve = [];
       for (let i = 0; i <= 80; i++) { const d = dmax * i / 80; let od = NaN; if (A.kind === 'rational') od = -Math.log10(A.fit.a + A.fit.b / (d - A.fit.c)); else { let lo = 0, hi = 3; for (let q = 0; q < 50; q++) { const m = (lo + hi) / 2; if (A.fit.dose(m) < d) lo = m; else hi = m; } od = (lo + hi) / 2; } curve.push([d, od]); }
-      c1.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', min: 0, max: dmax }, y: { label: 'Net optical density, ' + ch + ' channel', min: 0 }, series: [{ name: 'Calibration regions', color: '--s1', pts: crosses(A.pts.filter(p => !p.unknown).map(p => [p.dose, p.od]), dmax * 0.012, 0.01) }, { name: 'The fit', color: '--s2', pts: curve }].concat(unk.length ? [{ name: 'Region to read', color: '--s3', pts: crosses(unk.map(p => [p.hat, p.od]), dmax * 0.012, 0.01) }] : []), legendAlways: true, label: 'Your calibration curve' });
-    }
-    box.appendChild(assumeP('det-own-film-assume', 'Pixel values are proportional to the light transmitted by the film, with no scanner correction, so that the response relative to unexposed film is X = pixel ÷ unexposed pixel and the net optical density is −log10 X. Every region is uniform, away from the edges of its piece, and every piece was scanned in the same place and at the same time after exposure (see the lateral response and waiting-time experiments). The rational function is X = a + b ÷ (D − c); the power law is D = p·netOD + q·netOD^n. The uncertainty shown is from the scatter of pixels inside the region only: it does not include the scanner, the film batch, or the calibration doses.'));
-    box.appendChild(limits('One scan, one calibration. The fit passes close to every point by design (three parameters for the calibration regions); look at the residuals, and use more regions than the minimum. A dose outside the calibrated range is extrapolation.'));
+      ch.set({ x: { label: 'Dose (Gy)', name: 'Dose', unit: 'Gy', min: 0, max: dmax }, y: { label: 'Net optical density, ' + ck + ' channel', min: 0 }, series: [{ name: 'Calibration regions', color: '--ss1', pts: dots(known.map(p => [p.dose, p.od])) }, { name: 'The fit', color: '--ss2', pts: curve }].concat(unk.length ? [{ name: 'Region to read', color: '--ss4', markers: 'triangle', pts: dots(unk.map(p => [p.hat, p.od])) }] : []), legendAlways: true, label: 'Your calibration curve' });
+    };
+    put(panel('Your scan', [can]), panel('Calibration curve', [ch.el]), panel('Regions', [regions]), panel('Your result', [out]));
+    assumeP('det-own-film-assume', 'Pixel values are proportional to the light transmitted by the film, with no scanner correction, so that the response relative to unexposed film is X = pixel ÷ unexposed pixel and the net optical density is −log10 X. Every region is uniform, away from the edges of its piece, and every piece was scanned in the same place and at the same time after exposure (see the lateral response and waiting-time experiments). The rational function is X = a + b ÷ (D − c); the power law is D = p·netOD + q·netOD^n. The uncertainty shown is from the scatter of pixels inside the region only: it does not include the scanner, the film batch, or the calibration doses.');
+    limits('One scan, one calibration. The fit passes close to every point by design (three parameters for the calibration regions); look at the residuals, and use more regions than the minimum. A dose outside the calibrated range is extrapolation.');
+    update();
   }
 
   // ---- Jaffé plot
-  function ionOwn(box, redo) {
-    const O = OWN.jaffe, err = { msg: '' };
-    const load = res => {
-      err.msg = ''; if (res.kind !== 'table' || !res.map || !res.map.v) { err.msg = 'Load a table with a voltage column and a reading column.'; return redo(); }
-      const rows = []; res.map.v.values.forEach((v, i) => { const q = res.map.q.values[i]; if (typeof v === 'number' && typeof q === 'number' && v > 0 && q > 0) rows.push({ v: v, q: Math.abs(q) }); });
-      if (rows.length < 4) { err.msg = 'At least four readings with a voltage and a charge are needed.'; return redo(); }
-      O.rows = rows; O.truth = null; O.name = res.name; const vs = [...new Set(rows.map(r => r.v))].sort((a, b) => a - b); if (!vs.includes(O.v0)) O.v0 = vs[vs.length - 1]; if (!vs.includes(O.vh)) O.vh = O.v0; if (!vs.includes(O.vl)) O.vl = vs[0]; redo();
-    };
-    const sample = () => { const s = ownSampleJaffe(); O.rows = s.rows; O.truth = s.truth; O.name = 'sample readings'; O.p = 1; O.v0 = 300; O.vh = 300; O.vl = 150; O.vmax = 1000; redo(); };
-    box.appendChild(panel('Load your readings', [ownBar('jaffe', { accept: ['table'], hint: 'Drop a CSV of voltage and reading here', title: 'Readings at several voltages', help: 'One row for each reading: the polarising voltage and the charge or reading (any unit). Repeat readings at one voltage are fine.', columns: [{ id: 'v', label: 'Voltage', units: [['V', 1], ['kV', 1000]], match: /volt|^v\b|hv/i, index: 0 }, { id: 'q', label: 'Reading', match: /read|charge|^q|nc|signal|m\b/i, index: 1 }], onData: load, sample: sample, dialogSample: () => 'Voltage (V),Reading (nC)\n' + ownSampleJaffe().rows.map(r => r.v + ',' + r.q.toFixed(5)).join('\n'), fail: m => { err.msg = m; redo(); }, clear: () => { O.rows = null; O.truth = null; redo(); } }), errLine('det-own-error', err.msg)]));
-    if (!O.rows) { box.appendChild(panel('Your result', [h('p', { class: 'small dim', text: 'Load your readings, or try the sample.' })])); return; }
-    const vs = [...new Set(O.rows.map(r => r.v))].sort((a, b) => a - b), opt = vs.map(v => [v, v + ' V']);
-    const R = ownJaffe(O.rows, O), out = h('div', { class: 'stack' }), ch = chart({ aspect: 0.5, maxH: 320 });
-    box.appendChild(panel('Settings', [h('div', { class: 'row', style: 'align-items:flex-end' }, segf('det-own-jf-beam', 'Beam', [[1, 'Pulsed or pulsed-scanned (1/V)'], [2, 'Continuous (1/V²)']], O.p, v => { O.p = +v; redo(); }),
-      pick('det-own-jf-v0', 'Operating voltage', opt, O.v0, v => { O.v0 = +v; redo(); }), pick('det-own-jf-vh', 'Two-voltage: high', opt, O.vh, v => { O.vh = +v; redo(); }), pick('det-own-jf-vl', 'Two-voltage: low', opt, O.vl, v => { O.vl = +v; redo(); }),
-      numBox('det-own-jf-max', 'Fit readings up to', O.vmax, { min: 10, max: 100000, unit: 'V' }, v => { O.vmax = v; redo(); }))]));
-    if (R.error) out.appendChild(h('p', { class: 'small', id: 'det-own-jf-note', text: R.error }));
-    else {
-      out.appendChild(outs([['Charge at infinite voltage, Q_sat', fmt.sig(R.qsat, 5), 'reading unit'], ['Recombination correction at ' + O.v0 + ' V (Jaffé)', fmt.fix(R.pion, 4), ''], ['Line fitted to', R.n + ' readings, R² = ' + fmt.fix(R.r2, 5), '']]));
-      out.appendChild(table([['Method', 0], ['Correction at ' + O.vh + ' V', 1], ['Against the Jaffé value', 1]], [['Jaffé plot, straight line', fmt.fix(R.pion, 4), ''], ['Two voltages, ' + O.vh + ' and ' + O.vl + ' V (' + (O.p === 2 ? 'continuous-beam formula, TG-51' : 'pulsed-beam formula, TG-51') + ')', isFinite(R.two) ? fmt.fix(R.two, 4) : '–', isFinite(R.two) ? pm(100 * (R.two / R.pion - 1), 2) + '%' : '']]));
+  function ionOwn() {
+    const O = OWN.jaffe, ch = chart(), out = h('div', { class: 'stack' });
+    const volts = () => [...new Set((O.rows || []).map(r => r.v))].sort((a, b) => a - b), opts = () => (O.rows ? volts() : [...new Set([O.v0, O.vh, O.vl])].sort((a, b) => a - b)).map(v => [String(v), v + ' V']);
+    ownLoader('jaffe', { accept: ['table'], hint: 'Drop a CSV of voltage and reading here', title: 'Readings at several voltages', help: 'One row for each reading: the polarising voltage and the charge or reading (any unit). Repeat readings at one voltage are fine.',
+      columns: [{ id: 'v', label: 'Voltage', units: [['V', 1], ['kV', 1000]], match: /volt|^v\b|hv/i, index: 0 }, { id: 'q', label: 'Reading', match: /read|charge|^q|nc|signal|m\b/i, index: 1 }], dialogSample: () => 'Voltage (V),Reading (nC)\n' + ownSampleJaffe().rows.map(r => r.v + ',' + r.q.toFixed(5)).join('\n'),
+      update: () => update(), clear: () => { O.rows = null; O.truth = null; },
+      onData: res => {
+        if (res.kind !== 'table' || !res.map || !res.map.v) return 'Load a table with a voltage column and a reading column.';
+        const rows = []; res.map.v.values.forEach((v, i) => { const q = res.map.q.values[i]; if (typeof v === 'number' && typeof q === 'number' && v > 0 && q > 0) rows.push({ v: v, q: Math.abs(q) }); });
+        if (rows.length < 4) return 'At least four readings with a voltage and a charge are needed.';
+        O.rows = rows; O.truth = null; O.name = res.name; const vs = volts(); if (!vs.includes(O.v0)) O.v0 = vs[vs.length - 1]; if (!vs.includes(O.vh)) O.vh = O.v0; if (!vs.includes(O.vl)) O.vl = vs[0];
+        return '';
+      },
+      sample: () => { const s = ownSampleJaffe(); O.rows = s.rows; O.truth = s.truth; O.name = 'sample readings'; O.p = 1; O.v0 = 300; O.vh = 300; O.vl = 150; O.vmax = 1000; beam.set(1, false); vmax.set(1000, false); } });
+    const beam = segf('det-own-jf-beam', 'Beam', [[1, 'Pulsed or pulsed-scanned (1/V)'], [2, 'Continuous (1/V²)']], O.p, v => { O.p = +v; update(); }), vmax = numBox('det-own-jf-max', 'Fit readings up to', O.vmax, { min: 10, max: 100000, unit: 'V' }, v => { O.vmax = v; update(); });
+    const sel = [['v0', 'Operating voltage'], ['vh', 'Two-voltage: high'], ['vl', 'Two-voltage: low']].map(x => ({ k: x[0], el: pick('det-own-jf-' + x[0], x[1], opts(), O[x[0]], v => { O[x[0]] = +v; update(); }) }));
+    dock('Settings', [beam, vmax].concat(sel.map(x => x.el)));
+    let seen = '';
+    const update = () => {
+      const key = opts().map(o => o[0]).join(); if (key !== seen) { seen = key; for (const x of sel) x.el.setItems(opts()); }
+      for (const x of sel) x.el.set(String(O[x.k]), false);
+      BL.clear(out);
+      const none = why => { outs([['Recombination correction', '–', '', why]]); ch.set({ x: { label: '1 ÷ V (V⁻¹)', min: 0, max: 0.02 }, y: { label: '1 ÷ Q' }, series: [], empty: 'Load your readings, or try the sample.' }); };
+      if (!O.rows) { none('load your readings, or try the sample'); return; }
+      const R = ownJaffe(O.rows, O);
+      if (R.error) { none('see the note below'); out.appendChild(h('p', { class: 'small', id: 'det-own-jf-note', text: R.error })); return; }
+      outs([['Recombination correction', fmt.fix(R.pion, 4), '', 'Jaffé plot, at ' + O.v0 + ' V'], ['Charge at infinite voltage, {Q<sub>sat</sub>}', fmt.sig(R.qsat, 5), '', 'in the unit of your readings'], ['Straightness, R²', fmt.fix(R.r2, 5), '', 'line fitted to ' + R.n + ' readings']]);
+      out.appendChild(table([['Method', 0], ['Correction at ' + O.vh + ' V', 1], ['Against the Jaffé value', 1]], [['Jaffé plot, straight line', fmt.fix(R.pion, 4), ''], ['Two voltages, ' + O.vh + ' and ' + O.vl + ' V (' + (O.p === 2 ? 'continuous-beam formula, TG-51' : 'pulsed-beam formula, TG-51') + ')', isFinite(R.two) ? fmt.fix(R.two, 4) : '–', isFinite(R.two) ? pm(100 * (R.two / R.pion - 1), 2) + '%' : '']], 'The two methods compared'));
       out.appendChild(h('div', { id: 'det-own-jf-result', hidden: true, text: fmt.fix(R.qsat, 4) + ' ' + fmt.fix(R.pion, 5) }));
       if (R.pion > 1.05) out.appendChild(small('The correction is above 1.05. TG-51 says to use another chamber here, and the two-voltage formula is no longer safe.'));
       if (R.r2 < 0.999) out.appendChild(small('The points do not lie on a straight line (R² below 0.999). The linear model fails when the recombination is large, when there is leakage or a polarity effect, or if the readings were not taken in the same conditions: look at the plot and drop the highest voltage points.'));
       if (O.truth) out.appendChild(h('p', { class: 'small', id: 'det-own-jf-truth', text: 'Sample: the readings were made with Q_sat = ' + O.truth.qsat + ' and a correction of ' + O.truth.pion + ' at 300 V.' }));
-      const xmax = Math.max.apply(null, R.pts.map(p => p[0])) * 1.08; ch.set({ x: { label: O.p === 2 ? '1 ÷ V² (V⁻²)' : '1 ÷ V (V⁻¹)', name: O.p === 2 ? '1/V²' : '1/V', min: 0, max: xmax }, y: { label: '1 ÷ Q', min: Math.min(R.fit.intercept, Math.min.apply(null, R.pts.map(p => p[1]))) * 0.998 }, series: [{ name: 'Your readings', color: '--s1', pts: crosses(R.pts, xmax * 0.01, (Math.max.apply(null, R.pts.map(p => p[1])) - R.fit.intercept) * 0.03) }, { name: 'Straight line', color: '--s2', pts: [[0, R.fit.intercept], [xmax, R.fit.intercept + R.fit.slope * xmax]] }], legendAlways: true, label: 'Jaffé plot of your readings' });
-    }
-    box.appendChild(h('div', { class: 'split even' }, panel('Your Jaffé plot', [ch.el]), panel('Your result', [out])));
-    box.appendChild(assumeP('det-own-jf-assume', 'Every reading is the charge for the same dose (same monitor units, same set-up, same polarity), corrected for nothing else, and the voltage is the one across the chamber. For a pulsed beam 1/Q is a straight line against 1/V near saturation, and for a continuous beam against 1/V²; Q_sat is where the line meets the axis. The two-voltage values use the TG-51 formulae and the mean reading at each of the two voltages you pick.'));
+      const xmax = Math.max.apply(null, R.pts.map(p => p[0])) * 1.08;
+      ch.set({ x: { label: O.p === 2 ? '1 ÷ V² (V⁻²)' : '1 ÷ V (V⁻¹)', name: O.p === 2 ? '1/V²' : '1/V', min: 0, max: xmax }, y: { label: '1 ÷ Q', min: Math.min(R.fit.intercept, Math.min.apply(null, R.pts.map(p => p[1]))) * 0.998 }, series: [{ name: 'Your readings', color: '--ss1', pts: dots(R.pts) }, { name: 'Straight line', color: '--ss2', pts: [[0, R.fit.intercept], [xmax, R.fit.intercept + R.fit.slope * xmax]] }], legendAlways: true, label: 'Jaffé plot of your readings' });
+    };
+    put(panel('Your Jaffé plot', [ch.el]), panel('Your result', [out]));
+    assumeP('det-own-jf-assume', 'Every reading is the charge for the same dose (same monitor units, same set-up, same polarity), corrected for nothing else, and the voltage is the one across the chamber. For a pulsed beam 1/Q is a straight line against 1/V near saturation, and for a continuous beam against 1/V²; Q_sat is where the line meets the axis. The two-voltage values use the TG-51 formulae and the mean reading at each of the two voltages you pick.');
+    update();
   }
 
   // ---- TLD batch
-  function tlOwn(box, redo) {
-    const O = OWN.tld, err = { msg: '' };
+  function tlOwn() {
+    const O = OWN.tld, ch = chart(), out = h('div', { class: 'stack' });
     const cols = [{ id: 'id', label: 'Chip', match: /chip|element|id|tld|no|name/i, index: 0 }, { id: 'q', label: 'Reading', match: /read|nc|signal|charge|value|q/i, index: 1 }];
-    const rowsOf = res => { const out = []; res.map.id.values.forEach((id, i) => { const q = res.map.q.values[i]; if (typeof q === 'number' && q > 0) out.push({ id: String(id), q: q }); }); return out; };
-    const loadCal = res => { err.msg = ''; if (res.kind !== 'table' || !res.map) { err.msg = 'Load a table with a chip column and a reading column.'; return redo(); } const rows = rowsOf(res); if (rows.length < 6) { err.msg = 'At least six readings are needed.'; return redo(); } O.cal = rows; O.truth = null; redo(); };
-    const loadMeas = res => { err.msg = ''; if (res.kind !== 'table' || !res.map) { err.msg = 'Load a table with a chip column and a reading column.'; return redo(); } O.meas = rowsOf(res); redo(); };
-    const sample = () => { const s = ownSampleTld(); O.cal = s.cal; O.meas = s.meas; O.dose = s.dose; O.truth = { ecc: s.truthEcc, dose: s.truthDose, ids: s.ids }; redo(); };
-    const csv = (rows) => 'Chip,Reading (nC)\n' + rows.map(r => r.id + ',' + r.q.toFixed(3)).join('\n');
-    box.appendChild(panel('Load the calibration readings', [ownBar('tld', { accept: ['table'], hint: 'Drop a CSV of chip and reading here (the batch irradiated to one known dose)', title: 'TLD calibration readings', help: 'One row for each reading: the chip number and the reading in nC (or any unit). Give a chip several rows if you irradiated it more than once. All chips must have had the same dose.', columns: cols, onData: loadCal, sample: sample, dialogSample: () => csv(ownSampleTld().cal), fail: m => { err.msg = m; redo(); }, clear: () => { O.cal = null; O.meas = null; O.truth = null; redo(); } }), errLine('det-own-error', err.msg),
-      h('div', { class: 'row', style: 'align-items:flex-end' }, numBox('det-own-tld-dose', 'Calibration dose', O.dose, { min: 0.001, max: 100, unit: 'Gy' }, v => { O.dose = v; redo(); }), button('det-own-tld-meas', 'Load readings of the same chips after an unknown exposure', () => IMPT().open({ accept: ['table'], title: 'TLD readings to correct', help: 'The same chips, read after the exposure whose dose you want. One reading for each chip.', columns: cols, onData: loadMeas, sample: () => csv(ownSampleTld().meas) }), 'quiet'))]));
-    if (!O.cal) { box.appendChild(panel('Your result', [h('p', { class: 'small dim', text: 'Load your calibration readings, or try the sample.' })])); return; }
-    const R = ownTld(O.cal, O.dose, O.meas), out = h('div', { class: 'stack' }), ch = chart({ aspect: 0.5, maxH: 280 });
-    if (R.error) out.appendChild(h('p', { class: 'small', id: 'det-own-tld-note', text: R.error }));
-    else {
-      out.appendChild(outs([['Chips', String(R.ids.length), ''], ['Mean reading per gray', fmt.fix(R.perGy, 2), 'per Gy'], ['Chip-to-chip spread', fmt.pct(R.spread, 2), '1 s.d.'], ['Repeatability of one chip', isFinite(R.repeat) ? fmt.pct(R.repeat, 2) : 'one reading each', isFinite(R.repeat) ? '1 s.d.' : '']]));
-      out.appendChild(table([['Chip', 0], ['Readings', 1], ['Mean reading', 1], ['Element correction coefficient', 1]], R.ids.map((id, i) => [id, O.cal.filter(r => r.id === id).length, fmt.fix(R.mean[i], 2), fmt.fix(R.ecc[i], 4)])));
-      if (R.meas) { out.appendChild(outs([['Dose, mean of uncorrected chips', fmt.fix(R.meas.mRaw, 3), 'Gy'], ['Spread, uncorrected', fmt.pct(R.meas.sRaw, 2), ''], ['Dose, with the coefficients', fmt.fix(R.meas.mCor, 3), 'Gy'], ['Spread, corrected', fmt.pct(R.meas.sCor, 2), '']])); out.appendChild(h('div', { id: 'det-own-tld-result', hidden: true, text: fmt.fix(R.meas.mCor, 4) + ' ' + fmt.fix(R.meas.sRaw, 5) + ' ' + fmt.fix(R.meas.sCor, 5) })); if (R.meas.missing.length) out.appendChild(small('These chips in the second table are not in the calibration and were left out: ' + R.meas.missing.join(', ') + '.')); }
+    const rowsOf = res => { const o = []; res.map.id.values.forEach((id, i) => { const q = res.map.q.values[i]; if (typeof q === 'number' && q > 0) o.push({ id: String(id), q: q }); }); return o; };
+    const csv = rows => 'Chip,Reading (nC)\n' + rows.map(r => r.id + ',' + r.q.toFixed(3)).join('\n'), wrong = 'Load a table with a chip column and a reading column.';
+    const dose = numBox('det-own-tld-dose', 'Calibration dose', O.dose, { min: 0.001, max: 100, unit: 'Gy' }, v => { O.dose = v; update(); });
+    const done = ownLoader('tld', { accept: ['table'], hint: 'Drop a CSV of chip and reading here (the batch irradiated to one known dose)', title: 'TLD calibration readings', help: 'One row for each reading: the chip number and the reading in nC (or any unit). Give a chip several rows if you irradiated it more than once. All chips must have had the same dose.', columns: cols, dialogSample: () => csv(ownSampleTld().cal),
+      kids: [dose, button('det-own-tld-meas', 'Load readings after an unknown exposure', () => IMPT().open({ accept: ['table'], title: 'TLD readings to correct', help: 'The same chips, read after the exposure whose dose you want. One reading for each chip.', columns: cols, sample: () => csv(ownSampleTld().meas),
+        onData: res => { if (res.kind !== 'table' || !res.map) { done(wrong); return; } O.meas = rowsOf(res); done(''); } }))],
+      update: () => update(), clear: () => { O.cal = null; O.meas = null; O.truth = null; },
+      onData: res => { if (res.kind !== 'table' || !res.map) return wrong; const rows = rowsOf(res); if (rows.length < 6) return 'At least six readings are needed.'; O.cal = rows; O.truth = null; return ''; },
+      sample: () => { const s = ownSampleTld(); O.cal = s.cal; O.meas = s.meas; O.dose = s.dose; O.truth = { ecc: s.truthEcc, dose: s.truthDose, ids: s.ids }; dose.set(O.dose, false); } });
+    const update = () => {
+      BL.clear(out);
+      const none = why => { outs([['Chip-to-chip spread', '–', '', why]]); ch.set({ x: { label: 'Chip number', min: 0, max: 13 }, y: { label: 'Element correction coefficient' }, series: [], empty: 'Load your calibration readings, or try the sample.' }); };
+      if (!O.cal) { none('load your calibration readings, or try the sample'); return; }
+      const R = ownTld(O.cal, O.dose, O.meas);
+      if (R.error) { none('see the note below'); out.appendChild(h('p', { class: 'small', id: 'det-own-tld-note', text: R.error })); return; }
+      const M = R.meas;
+      outs((M ? [['Dose, with the coefficients', fmt.fix(M.mCor, 3), 'Gy', 'spread ' + fmt.pct(M.sCor, 2) + ' over ' + M.n + ' chips'], ['Dose, uncorrected chips', fmt.fix(M.mRaw, 3), 'Gy', 'spread ' + fmt.pct(M.sRaw, 2)]] : []).concat([['Chip-to-chip spread', fmt.pct(R.spread, 2), '', '1 s.d. of ' + R.ids.length + ' chips'], ['Mean reading per gray', fmt.fix(R.perGy, 2), 'per Gy'], ['Repeatability of one chip', isFinite(R.repeat) ? fmt.pct(R.repeat, 2) : '–', '', isFinite(R.repeat) ? '1 s.d.' : 'one reading each']]));
+      out.appendChild(table([['Chip', 0], ['Readings', 1], ['Mean reading', 1], ['Element correction coefficient', 1]], R.ids.map((id, i) => [id, O.cal.filter(r => r.id === id).length, fmt.fix(R.mean[i], 2), fmt.fix(R.ecc[i], 4)]), 'Element correction coefficient of each chip'));
+      if (M) { out.appendChild(h('div', { id: 'det-own-tld-result', hidden: true, text: fmt.fix(M.mCor, 4) + ' ' + fmt.fix(M.sRaw, 5) + ' ' + fmt.fix(M.sCor, 5) })); if (M.missing.length) out.appendChild(small('These chips in the second table are not in the calibration and were left out: ' + M.missing.join(', ') + '.')); }
       if (O.truth) out.appendChild(h('p', { class: 'small', id: 'det-own-tld-truth', text: 'Sample: the chips were drawn with a 4% spread in sensitivity, and the unknown exposure was ' + O.truth.dose + ' Gy.' }));
-      ch.set({ x: { label: 'Chip number', name: 'Chip', min: 0, max: R.ids.length + 1 }, y: { label: 'Element correction coefficient', min: Math.min(0.9, Math.min.apply(null, R.ecc) * 0.99) }, series: [{ name: 'Your chips', color: '--s1', pts: crosses(R.ecc.map((v, i) => [i + 1, v]), 0.12, 0.003) }], label: 'Element correction coefficient for each chip' });
-    }
-    box.appendChild(h('div', { class: 'split even' }, panel('Your result', [out]), panel('The coefficients', [ch.el])));
-    box.appendChild(assumeP('det-own-tld-assume', 'All the chips were irradiated together to the same dose, annealed and read with one procedure, and the readings are in one unit. A chip’s coefficient is the mean reading of the batch divided by the mean reading of that chip, so a chip that reads high is turned down. The coefficients hold for the same batch, reader and dose range: the response is not corrected for supralinearity or fading here, and they should be renewed on a schedule.'));
+      ch.set({ x: { label: 'Chip number', name: 'Chip', min: 0.5, max: Math.max(9.5, R.ids.length + 0.5) }, y: { label: 'Element correction coefficient', min: Math.min(0.9, Math.min.apply(null, R.ecc) * 0.99) }, series: [{ name: 'Your chips', color: '--ss1', pts: dots(R.ecc.map((v, i) => [i + 1, v])) }], label: 'Element correction coefficient for each chip' });
+    };
+    put(panel('The coefficients', [ch.el]), panel('Your result', [out]));
+    assumeP('det-own-tld-assume', 'All the chips were irradiated together to the same dose, annealed and read with one procedure, and the readings are in one unit. A chip’s coefficient is the mean reading of the batch divided by the mean reading of that chip, so a chip that reads high is turned down. The coefficients hold for the same batch, reader and dose range: the response is not corrected for supralinearity or fading here, and they should be renewed on a schedule.');
+    update();
   }
 
   const TABS = [['ion', 'Chambers'], ['diode', 'Diodes'], ['tl', 'TLD, OSL'], ['film', 'Film'], ['solid', 'Solid state'], ['std', 'Standards'], ['cmp', 'Compare']];
@@ -1439,12 +1557,45 @@
       stars: ['Within 3 per cent', 'Within 2 per cent', 'Within 1 per cent'] },
   ];
   W3.missions(MISSIONS);
-  const PRESET = { ownfilm: ['film', 'own'], ownjaffe: ['ion', 'own'], owntld: ['tl', 'own'], saturation: ['ion', 'sat'], jaffe: ['ion', 'jaffe'], polarity: ['ion', 'pol'], diode: ['diode', 'invivo'], tld: ['tl', 'glow'], osl: ['tl', 'osl'], film: ['film', 'cal'], mosfet: ['solid', 'mosfet'], calorimeter: ['std', 'cal'], choose: ['cmp', 'choose'] };
+  // the experiments: [family, id, address, name in the family, title of the set-up, short title, title of the stage, lead read-out, what to try]
+  const OWNG = 'My data';
+  const EXPS = [
+    ['ion', 'sat', 'saturation', 'Saturation', 'Ion chamber: the saturation curve', 'Saturation curve', 'Saturation curve', 'Correction to the reading', 'guess the loss at 150 V, then change the operating voltage.'],
+    ['ion', 'jaffe', 'jaffe', 'Jaffé plot and two voltages', 'Ion chamber: Jaffé plot and the two-voltage method', 'Jaffé plot', 'Jaffé plot', 'Jaffé plot', 'take one reading at every voltage, then raise the dose per pulse to 30 mGy and take them again.'],
+    ['ion', 'pol', 'polarity', 'Polarity, leakage, stem', 'Ion chamber: polarity, leakage and stem', 'Polarity and leakage', 'Polarity, leakage and stem', '', 'read three times at each polarity, then work out the polarity correction yourself.'],
+    ['ion', 'ktp', 'ktp', 'Temperature and pressure', 'Ion chamber: temperature and pressure', 'Temperature, pressure', 'Reaching the water temperature', 'Error if the factor', 'seal the cavity, and see the error that the correction then makes.'],
+    ['ion', 'vol', 'volume', 'Volume and guard', 'Ion chamber: volume and guard electrode', 'Volume and guard', 'Current through the insulator', '', 'lower the insulator resistance, and compare the two lines.'],
+    ['diode', 'char', 'diodechar', 'Characterise', 'Diode: what changes its response', 'Diode response', 'Diode response', '', 'choose Accumulated dose, then irradiate the diode by 1 kGy several times.'],
+    ['diode', 'invivo', 'diode', 'In-vivo correction factors', 'Diode: in-vivo correction factors', 'In-vivo diode', 'Diode', 'Product', 'read the reference set-up twice, then change one condition at a time and read again.'],
+    ['tl', 'glow', 'tld', 'Glow curve', 'TLD: the glow curve', 'Glow curve', 'Glow curve', '', 'store the chip for 30 days, then try each pre-heat.'],
+    ['tl', 'batch', 'tldbatch', 'Batch calibration', 'TLD: batch calibration', 'TLD batch', 'Chips', '', 'irradiate the batch to 1.00 Gy three times before you measure the unknown dose.'],
+    ['tl', 'supra', 'supralinearity', 'Supralinearity', 'TLD: supralinearity', 'Supralinearity', 'Response against dose', '', 'raise the dose above 5 Gy.'],
+    ['tl', 'osl', 'osl', 'OSL', 'OSL: depletion and bleaching', 'OSL', 'Depletion and bleaching', 'Last read-out', 'read the chip out ten times, then bleach it.'],
+    ['film', 'cal', 'film', 'Calibration', 'Radiochromic film: calibration', 'Film calibration', 'Calibration curve', '', 'expose the pieces, then compare the fit with the true response.'],
+    ['film', 'chan', 'filmchannels', 'Colour channels', 'Radiochromic film: colour channels', 'Colour channels', 'Three colour channels', '', 'halve the scanner noise, and see each range grow.'],
+    ['film', 'lat', 'filmlateral', 'Scanner lateral response', 'Radiochromic film: scanner lateral response', 'Lateral response', 'Error across the scanner', '', 'move the film to 10 cm, then calibrate at the same position.'],
+    ['film', 'grow', 'filmwait', 'Waiting time', 'Radiochromic film: waiting time', 'Waiting time', 'Error from the waiting time', '', 'scan after 1 hour, then after 48 hours.'],
+    ['film', 'unk', 'filmunknown', 'Unknown dose and uncertainty', 'Radiochromic film: an unknown dose', 'Unknown film', 'An unknown film', '', 'measure the unknown film, then reveal its dose.'],
+    ['film', 'rad', 'filmsilver', 'Radiographic film', 'Radiographic film: processor drift', 'Radiographic film', 'Characteristic curve', '', 'warm the developer by 1 °C.'],
+    ['solid', 'diamond', 'diamond', 'Synthetic diamond', 'Synthetic diamond: dose rate and priming', 'Synthetic diamond', 'Dose rate and priming', '', 'set the exponent to 0.95, and compare low and high dose rates.'],
+    ['solid', 'mosfet', 'mosfet', 'MOSFET', 'MOSFET: threshold shift and lifetime', 'MOSFET', 'Threshold voltage shift', 'Sensitivity left', 'deliver 10 Gy several times, and watch the error grow.'],
+    ['solid', 'scint', 'scintillator', 'Plastic scintillator', 'Plastic scintillator: Cerenkov light', 'Plastic scintillator', 'Error from Cerenkov light', '', 'lengthen the fibre in the beam, and compare the two methods.'],
+    ['solid', 'alanine', 'alanine', 'Alanine and EPR', 'Alanine: the EPR spectrum and its calibration', 'Alanine', 'Alanine and EPR', '', 'add calibration pieces at 10, 50 and 100 Gy.'],
+    ['solid', 'gel', 'gel', 'Gel dosimetry', 'Gel dosimetry: diffusion of the edge', 'Gel dosimetry', 'Field edge in the gel', '', 'wait 4 hours before the read-out.'],
+    ['std', 'cal', 'calorimeter', 'Calorimetry', 'Calorimetry: a run and its analysis', 'Calorimeter', 'A calorimeter run', 'Difference', 'run once in water, then in graphite.'],
+    ['std', 'fa', 'freeair', 'Free-air chamber and air kerma', 'Free-air chamber: air kerma', 'Free-air chamber', 'Range of the electrons in air', '', 'raise the photon energy to 1.25 MeV.'],
+    ['std', 'fricke', 'fricke', 'Fricke dosimetry', 'Fricke dosimetry: absorbance and dose', 'Fricke dosimeter', 'Response of the Fricke dosimeter', '', 'find the dose that gives an absorbance of 0.1.'],
+    ['std', 'chain', 'chain', 'Calibration chain', 'The calibration chain and its uncertainty', 'Calibration chain', 'Uncertainty along the chain', '', 'halve the largest link, then halve the smallest.'],
+    ['cmp', 'matrix', 'matrix', 'Comparison matrix', 'Detectors compared', 'Comparison matrix', 'Detectors compared', '', ''],
+    ['cmp', 'choose', 'choose', 'Choose the detector', 'Choose the detector', 'Choose the detector', 'Six situations', '', ''],
+    ['film', 'own', 'ownfilm', 'Your own film', 'Your own film: calibrate a scan', 'My film', 'Your scanned film', '', ''],
+    ['ion', 'own', 'ownjaffe', 'Your own readings', 'Your own readings: a Jaffé plot', 'My Jaffé plot', 'Your Jaffé plot', '', ''],
+    ['tl', 'own', 'owntld', 'Your own chips', 'Your own TLD chips: batch calibration', 'My TLD chips', 'Your TLD chips', '', ''],
+  ].map(x => ({ tab: x[0], id: x[1], arg: x[2], name: x[3], title: x[4], short: x[5], stage: x[6], lead: x[7], hint: x[8], surface: x[0] === 'cmp', group: x[1] === 'own' ? OWNG : (TABS.find(t => t[0] === x[0]) || [])[1] }));
+  const PRESET = {}; for (const x of EXPS) PRESET[x.arg] = [x.tab, x.id];
   BL.addSection('physics', 'detectors', 'Detector lab', 50);
-  BL.addPresets('detectors', [{ id: 'ownfilm', title: 'Your own film: calibrate a scan' }, { id: 'ownjaffe', title: 'Your own readings: a Jaffé plot' }, { id: 'owntld', title: 'Your own TLD chips: batch calibration' }, { id: 'saturation', title: 'Ion chamber: the saturation curve' }, { id: 'jaffe', title: 'Ion chamber: Jaffé plot and the two-voltage method' }, { id: 'polarity', title: 'Ion chamber: polarity, leakage and stem' },
-    { id: 'diode', title: 'Diode: in-vivo correction factors' }, { id: 'tld', title: 'TLD: the glow curve' }, { id: 'osl', title: 'OSL: depletion and bleaching' }, { id: 'film', title: 'Radiochromic film: calibration' },
-    { id: 'mosfet', title: 'MOSFET: threshold shift and lifetime' }, { id: 'calorimeter', title: 'Calorimetry: a run and its analysis' }, { id: 'choose', title: 'Choose the detector' }]);
-  BL.detectorsLab = { missions: MISSIONS };
+  BL.addPresets('detectors', EXPS.map(x => ({ id: x.arg, title: x.title, group: x.group, short: x.short })));
+  BL.detectorsLab = { missions: MISSIONS, experiments: EXPS };
   // Starting a mission puts the page it uses back to a first visit's settings (the page keeps its settings between visits): the chamber, the
   // voltage and the dose per pulse of the saturation page, the channel, set and fit of the film pages with any calibration and unknown film,
   // and the answers given to the six situations. A setting or answer made before Start is not the trainee's work on the mission. The preset
@@ -1454,28 +1605,52 @@
     const pr = PRESET[ev.mission.preset], o = Object.assign({}, BL.store.get('detectors', {}) || {});
     if (pr && o[pr[0]] !== undefined) { delete o[pr[0]]; BL.store.set('detectors', o); }
   });
+  BL.addStyle('det', '.det-row{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}.det-answer{align-items:flex-end}.det-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2) var(--sp-3)}.det-cell{width:calc(84px * var(--ts))}' +
+    '#view:not([data-tier="compact"]) #det-wb{--wb-chrome:194px}#view[data-tier="compact"] #det-wb .wb-stage-body.has-panes:has(.wb-pane:not([hidden]) .chart){height:max(var(--stage-h),calc(240px + 128px * var(--ts)))}#view:not([data-tier="compact"]) #det-wb .det-one .wb-pane-title{display:none}#view[data-tier="compact"] #det-wb .det-more{display:none}#view[data-tier="compact"] #det-wb .det-one .wb-pane-title{min-height:0;padding-bottom:0}#view[data-tier="compact"] #det-wb .det-one .wb-pane-name{font-size:var(--t-sm);line-height:var(--lh-head)}#det-wb .wb-tiles .ui-tile-label .sym{text-transform:none;letter-spacing:0;white-space:nowrap}' +          // with a tab row the stage would end just under half of the view: it takes the gap under the strip; on a phone a pane holds its whole chart (the legend, the tools and 240 px of plot)
+    '.wb-stage-body.det-sheet{height:auto;max-height:none;overflow:visible;padding:var(--sp-3) var(--sp-4) var(--sp-4)}.det-case{padding:var(--sp-3) 0;border-top:1px solid var(--line)}.det-case:first-child{border-top:0;padding-top:0}.det-case .ui-select-field,.det-case .ui-field{max-width:calc(420px * var(--ts))}');
+  // which experiment an address opens: a set-up; a family by its name (the experiment last open there); nothing: the one last open
+  const inTab = tab => EXPS.find(x => x.tab === tab && x.id === S[tab].exp) || EXPS.find(x => x.tab === tab) || null;
+  const expFor = arg => EXPS.find(x => x.arg === arg) || (TABS.some(t => t[0] === arg) ? inTab(arg) : null);
+  let host = null;
+  function close() { const P = page; page = null; if (P) for (const C of P.plots) { try { C.destroy(); } catch (e) { console.error(e); } } }
+  function show(root, x) {
+    close(); BL.clear(root); host = root;
+    S.tab = x.tab; S[x.tab].exp = x.id; save();
+    const about = h('div', { class: 'stack' });
+    const wb = KIT.workbench({ id: 'det-wb', section: 'detectors', eyebrow: 'Physics lab', title: 'Detector lab', purpose: 'Every dosimeter used in radiotherapy as a small experiment: take the readings, find the corrections, and see where each detector stops being ideal.',
+      stageTitle: x.stage, stage: x.surface ? 'surface' : undefined, limits: ' ', about: about, presets: { view: 'detectors', current: x.arg } });
+    root.appendChild(wb.root);
+    const P = page = { x: x, wb: wb, about: about, limits: '', plots: [], tiles: new Map(), round: new Set(), syncs: [], key: '', els: [], chip: null, note: null, traced: false };
+    P.sheet = el => { wb.stage.classList.add('det-sheet'); wb.stage.appendChild(el); return el; };
+    wb.setup(x.arg);
+    const body = wb.root.querySelector('.wb-body'); if (body && !body.id) body.id = 'det-body';
+    wb.topics(KIT.tabs({ id: 'det-tab', items: TABS.map(t => [t[0], t[1]]), value: x.tab, label: 'Detector families', panel: body || undefined, onChange: t => go(inTab(t), 'det-tab-' + t) }));
+    dock('Experiment', KIT.seg({ id: 'det-' + x.tab + '-exp', ariaLabel: 'Experiment', size: 'small', items: EXPS.filter(e => e.tab === x.tab).map(e => [e.id, e.name]), value: x.id, onChange: v => go(EXPS.find(e => e.tab === x.tab && e.id === v), 'det-' + x.tab + '-exp-' + v) })).addEventListener('bl:control', ev => ev.stopPropagation(), true);   // it opens another set-up: that set-up is not "changed" by it
+    if (x.hint) { const q = wb.hint('Try this: ' + x.hint); if (q) q.id = 'det-try'; }
+    BUILD[x.tab][x.id]();
+    // the pictures: one alone (its name shows on a phone, where the toolbar has no room for it), or two side by side
+    if (P.plots.length === 1) { wb.stage.classList.add('det-one'); wb.panes([{ id: 'p1', title: x.stage, el: P.plots[0].el, min: 340 }], { layouts: ['single'] }); }
+    else if (P.plots.length) wb.panes(P.plots.map((C, i) => ({ id: 'p' + (i + 1), title: C.title, el: C.el, min: 340 })));
+    for (const C of P.plots) C.mount();
+    const lim = BL.$('det-wb-limits'); if (lim) { lim.innerHTML = P.limits; lim.hidden = !P.limits; }
+    settle();
+  }
+  // another experiment, in place: its own bench and its own address; no new page in the history, and what was measured stays
+  function go(x, focusId) {
+    if (!x || !host) return;
+    const root = host, a = document.activeElement, mine = !!(a && a !== document.body && root.contains(a));
+    try { if (KIT.pageChanged) KIT.pageChanged(); } catch (e) { /* a convenience */ }
+    show(root, x);
+    try { BL.link('detectors-' + x.arg, x.title); } catch (e) { /* the address is a convenience */ }
+    if (mine && focusId) { const n = BL.$(focusId); if (n) { try { n.focus({ preventScroll: true }); } catch (e) { /* not essential */ } } }
+  }
   BL.views.detectors = {
     enter(root, arg) {
       loadState();
-      if (arg && PRESET[arg]) { S.tab = PRESET[arg][0]; S[S.tab].exp = PRESET[arg][1]; }
       if (!TABS.some(t => t[0] === S.tab)) S.tab = 'ion';
-      const wb = BL.ui.workbench({ id: 'det-wb', eyebrow: 'Physics lab', title: 'Detector lab', purpose: 'Every dosimeter used in radiotherapy as a small experiment: take the readings, find the corrections, and see where each detector stops being ideal.', presets: { view: 'detectors', current: arg } });
-      const wrap = h('div', { class: 'wrap wb stack', id: 'det' }, wb.head, wb.dock);
-      root.appendChild(wrap);
-      const tabs = BL.ui.tabs({ id: 'det-tab', items: TABS.map(t => [t[0], t[1]]), value: S.tab, label: 'Detector families', onChange: t => show(t) }), body = h('div', { class: 'stack', id: 'det-body' });
-      // the tabs, with the section's missions button at their right end (so no idle mission bar), then one quiet line, then the page
-      const tabRow = h('div', { class: 'tabrow-det', id: 'det-tabrow' }, h('div', { class: 'grow' }, tabs), wb.dock && wb.dock.button ? wb.dock.button : null);
-      BL.addStyle('det-calm', '.tabrow-det{display:flex;align-items:center;gap:10px}.tabrow-det>.grow{flex:1 1 auto;min-width:0}#det-body .card,#det-body .panel{background:transparent;border-width:1px 0 0;border-radius:0;box-shadow:none}#det-body .card.pad{padding-left:0;padding-right:0}#det-body .panel>header,#det-body .panel>.body{padding-left:0;padding-right:0}');
-      wrap.appendChild(tabRow); wrap.appendChild(body);
-      W3.hint({ stageEl: tabRow }, 'det-try', 'guess the loss at 150 V, then change the operating voltage on the saturation curve (Chambers page).');
-      const show = t => {
-        killCharts(); S.tab = t; save();
-        if (tabs.set) tabs.set(t);
-        BL.clear(body);
-        (BUILD[t] || BUILD.ion)(body);
-      };
-      show(S.tab);
+      show(root, (arg && expFor(arg)) || inTab(S.tab));
+      if (arg && !expFor(arg)) BL.unknownArg('detectors', arg);
     },
-    leave() { killCharts(); },
+    leave() { close(); host = null; },
   };
 })();

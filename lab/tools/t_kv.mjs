@@ -183,6 +183,11 @@ for (const [E, key] of [[30, 'aluminium'], [60, 'aluminium'], [100, 'aluminium']
   K.own.rows = smp.rows; app.click('#kv-tab-beam'); app.click('#kv-tab-own');
   ok(/\d/.test(app.text('#kv-own-hvl1')) && !!app.document.getElementById('kv-owntable'), 'the page shows the HVL tiles and the table for the loaded readings');
   app.click('#kv-ownexample'); ok(/\d/.test(app.text('#kv-own-d0')) && app.text('#kv-own-work-D0').length > 20, 'the example in-air calibration shows the dose rate and the working');
+  { const lab = k => app.text('#kv-own-' + k + '-label'), form = app.text('#kv-owncalpanel');
+    ok(/^Air-kerma calibration coefficient NK$/.test(lab('NK')) && /^Backscatter factor Bw /.test(lab('bw')) && /^Energy-absorption ratio/.test(lab('ratio')) && /^Stem correction Pstem,air$/.test(lab('pst')) && !/[A-Za-z]_[A-Za-z]/.test(form), 'the calibration form names each quantity in words, its symbols with true subscripts');
+    const hint = id => { app.visit('kv-' + id); app.pump(2); const e = app.document.getElementById('kv-try'); return e && !e.hidden ? e.textContent : ''; };
+    ok(/tube potential/.test(hint('spectrum')) && /copper/.test(hint('hvl')) && hint('depthdose') === '' && hint('timer') === '' && /Load my HVL readings/.test(hint('own')), 'each hint belongs to its topic, and a topic without one shows none');
+    ok(!/project notes/.test(app.$('#view').textContent), 'the page does not speak of project notes'); }
   app.click('#kv-ownclear'); ok(K.own.rows.length === 0, 'Clear my data empties the readings');
   ok(/50 kV/.test(app.text('#kv-qrail')), 'the quality picker is grouped'); ok(/\d/.test(app.text('#kv-tile-hvl1')), 'the headline tiles are on every page');
 }

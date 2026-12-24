@@ -1031,6 +1031,24 @@
   function inputsPanel(idp, model, o) {
     const table = ui.table({ id: idp + '-inputs', caption: 'Uncertainty budget: the inputs', columns: IN_COLS, rows: [], frozen: true, stack: true, long: false }), num0 = h('span'), count = h('span', { class: 'chip', id: idp + '-count' }, num0, h('span', { class: 'sr', text: ' inputs' }));
     (table.querySelector('table') || table).classList.add('un-in');
+    // the closed rows of the phone: a button in the row's head says the symbol, the meaning, the estimate and the share of the variance and
+    // opens the fields of its input, one input at a time. Wider pages do not show the button (the style of the section)
+    let heads = [], openAt = -1, share = null;
+    const phone = () => ui.tier() === 'compact';
+    const paint = () => heads.forEach((q, i) => {
+      const r = model.inputs[i], x = num(r.x); q.sym.textContent = r.sym || 'input ' + (i + 1); q.what.textContent = r.what || ''; q.x.textContent = isFinite(x) ? g5(x) : '–';
+      q.share.textContent = share && isFinite(share[i]) ? fmt.fix(100 * share[i], 1) + '%' : '–'; q.b.setAttribute('aria-expanded', String(i === openAt)); q.tr.classList.toggle('un-shut', i !== openAt);
+    });
+    function headOf(tr, i) {
+      const q = { tr: tr, sym: h('b'), what: h('span'), x: h('span', { class: 'num' }), share: h('span', { class: 'num' }) };
+      q.b = h('button', { type: 'button', class: 'un-open', id: idp + '-open-' + i, 'aria-expanded': 'false', on: { click: () => {
+        openAt = openAt === i ? -1 : i; paint();
+        try { q.b.scrollIntoView({ block: 'nearest' }); } catch (e) { /* the row above may have closed: only the place on the screen */ }
+      } } }, h('span', null, q.sym, h('span', { class: 'sr', text: ', ' }), q.what), h('span', { class: 'un-nums' }, h('span', null, h('span', { class: 'sr', text: ', ' }), 'Estimate ', q.x), o.shares ? h('span', null, h('span', { class: 'sr', text: ', ' }), 'Share ', h('span', { class: 'sr', text: 'of the variance ' }), q.share) : null), ui.icon('chevron-down', { size: 18 }));
+      const cell = tr.firstElementChild; cell.insertBefore(q.b, cell.firstChild);
+      return q;
+    }
+    const typed = () => { paint(); o.onType(); };
     function row(r, i) {
       const isA = r.type === 'A', named = [];
       const nm = (el, column) => { named.push([el, column]); return el; };
@@ -1038,29 +1056,31 @@
       const type = v => { r.type = v; if (v === 'A' && !(num(r.n) >= 2)) r.n = 10; build(); o.onPick(); const el = BL.$(idp + '-type-' + i); if (el) el.focus(); };
       const pick = (id, items, v, cb, column) => { const s = h('select', { class: 'input ui-select ' + (column === 'Type' ? 'un-type' : 'un-dist'), id: id, on: { change: e => cb(e.target.value) } }, items.map(q => h('option', { value: q[0], text: q[1] }))); s.value = String(v); return nm(s, column); };
       // the browser brings only the caret of a text box into view; here the whole box comes clear of the bar on a phone
-      const what = nm(h('textarea', { class: 'input un-what', id: idp + '-what-' + i, rows: 2, on: { input: e => { r.what = e.target.value; }, focus: e => { try { e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) { /* ignore */ } } } }, r.what || ''), 'Meaning'); what.value = r.what || '';
+      const what = nm(h('textarea', { class: 'input un-what', id: idp + '-what-' + i, rows: 2, on: { input: e => { r.what = e.target.value; paint(); }, focus: e => { try { e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) { /* ignore */ } } } }, r.what || ''), 'Meaning'); what.value = r.what || '';
       const rel = h('input', { type: 'checkbox', class: 'ui-check', id: idp + '-rel-' + i, on: { change: e => { r.rel = e.target.checked; o.onPick(); } } }); rel.checked = !!r.rel; nm(rel, '% of x');
       const out = { key: 'r' + i,
-        sym: h('input', { class: 'input un-symbox', id: idp + '-sym-' + i, type: 'text', value: String(r.sym), autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Symbol of input ' + (i + 1), on: { input: e => { r.sym = e.target.value.trim(); names(); o.onType(); } } }),
-        what: what, x: nm(numIn(idp + '-x-' + i, r.x, v => { r.x = v; o.onType(); }), 'Estimate x'),
+        sym: h('input', { class: 'input un-symbox', id: idp + '-sym-' + i, type: 'text', value: String(r.sym), autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Symbol of input ' + (i + 1), on: { input: e => { r.sym = e.target.value.trim(); names(); typed(); } } }),
+        what: what, x: nm(numIn(idp + '-x-' + i, r.x, v => { r.x = v; typed(); }), 'Estimate x'),
         type: pick(idp + '-type-' + i, [['A', 'A: from readings'], ['B', 'B: other']], r.type, type, 'Type'),
         dist: isA ? h('span', { class: 'small dim', text: 'Normal (t) from s / √n' }) : pick(idp + '-dist-' + i, Object.keys(DISTS).map(q => [q, DISTS[q].label]), r.dist, v => { r.dist = v; o.onPick(); }, 'Distribution'),
         a: h('div', { class: 'row un-val' }, nm(numIn(idp + '-a-' + i, r.a, v => { r.a = v; o.onType(); }), isA ? 'Standard deviation of the readings' : 'Value of the uncertainty'), h('label', { class: 'un-rel' }, rel, h('span', { text: '% of x' }))),
         nu: nm(isA ? numIn(idp + '-n-' + i, r.n, v => { r.n = v; o.onType(); }) : numIn(idp + '-nu-' + i, r.nu === '' || r.nu === Infinity ? '' : r.nu, v => { r.nu = v; o.onType(); }, { placeholder: '∞' }), isA ? 'Number of readings n' : 'Degrees of freedom ν'),
         c: nm(numIn(idp + '-c-' + i, r.c === undefined ? '' : r.c, v => { r.c = v; o.onType(); }, { placeholder: 'auto' }), 'c (own)'),
         del: nm(ui.button({ id: idp + '-del-' + i, icon: 'close', ariaLabel: 'Remove', title: 'Remove this input', kind: 'quiet', size: 'small', onClick: () => {
-          model.inputs.splice(i, 1); build(); o.onPick();
-          const el = BL.$(idp + '-del-' + Math.min(i, model.inputs.length - 1)) || add; el.focus(); BL.ui.announce(r.sym + ' removed. ' + model.inputs.length + ' inputs.');
+          model.inputs.splice(i, 1); openAt = -1; build(); o.onPick();
+          const el = BL.$(idp + (phone() ? '-open-' : '-del-') + Math.min(i, model.inputs.length - 1)) || add; el.focus(); BL.ui.announce(r.sym + ' removed. ' + model.inputs.length + ' inputs.');
         } }), 'Remove') };
       names();
       return out;
     }
     // a changed set of rows is built again (the ids follow the row numbers); typing never comes here, so the caret stays
-    function build() { table.setRows([]); table.setRows(model.inputs.map(row)); num0.textContent = String(model.inputs.length); }
-    const add = ui.button({ id: idp + '-add', label: 'Add an input', icon: 'plus', size: 'small', onClick: () => { model.inputs.push({ sym: 'x' + (model.inputs.length + 1), what: '', x: 1, type: 'B', dist: 'norm', a: 0.01, rel: true, n: '', nu: '', c: '' }); build(); o.onPick(); const el = BL.$(idp + '-sym-' + (model.inputs.length - 1)); if (el) el.focus(); } });
+    function build() { table.setRows([]); table.setRows(model.inputs.map(row)); heads = Array.from(table.querySelectorAll('tbody tr')).map(headOf); share = null; paint(); num0.textContent = String(model.inputs.length); }
+    const add = ui.button({ id: idp + '-add', label: 'Add an input', icon: 'plus', size: 'small', onClick: () => { model.inputs.push({ sym: 'x' + (model.inputs.length + 1), what: '', x: 1, type: 'B', dist: 'norm', a: 0.01, rel: true, n: '', nu: '', c: '' }); openAt = model.inputs.length - 1; build(); o.onPick(); const el = BL.$(idp + '-sym-' + (model.inputs.length - 1)); if (el) el.focus(); } });
     const again = o.restore ? ui.button({ id: idp + '-restore', label: 'Put the values back', icon: 'reset', size: 'small', kind: 'quiet', onClick: o.restore }) : null;
     build();
-    return panel(idp + '-panel', 'Inputs of the budget', [table, h('p', { class: 'small dim', text: 'Type A: the value is the standard deviation s of n readings (u = s / √n, ν = n − 1). Type B: the value is a standard uncertainty (normal) or a half-width a (rectangular a/√3, triangular a/√6, U-shaped a/√2). Leave c empty to differentiate the equation numerically.' })], { span: 'all', actions: [count, again, add].filter(Boolean) });
+    const box = panel(idp + '-panel', 'Inputs of the budget', [table, h('p', { class: 'small dim', text: 'Type A: the value is the standard deviation s of n readings (u = s / √n, ν = n − 1). Type B: the value is a standard uncertainty (normal) or a half-width a (rectangular a/√3, triangular a/√6, U-shaped a/√2). Leave c empty to differentiate the equation numerically.' })], { span: 'all', actions: [count, again, add].filter(Boolean) });
+    box.shares = l => { share = l; paint(); };      // the share of the variance of each input after a calculation, or null when there is none
+    return box;
   }
   function showInputs(wb, el) { BL.clear(wb.wide); wb.wide.appendChild(el); wb.wide.hidden = false; }
   // "Put the values back" builds the inputs again, itself with them: the focus goes to the new button
@@ -1133,8 +1153,8 @@
       BL.clear(tab); tab.appendChild(statTable('un-bud-table', 'Uncertainty budget: the contribution of each input', rows, ['Input', ['Estimate', 1], ['u(x)', 1], ['Sensitivity c', 1], ['|c u(x)|', 1], ['Share of variance', 1], ['ν', 1]]));
       pic.say();
     }
-    let pane = () => {};
-    function recompute() { const res = budget(m()); ST.budRes = res; show(res); pane(); budCheck(res); }
+    let pane = () => {}, inputs = null;
+    function recompute() { const res = budget(m()); ST.budRes = res; show(res); if (inputs) inputs.shares(res.ok ? res.rows.map(r => r.share) : null); pane(); budCheck(res); }
     // the budget has no run, so its read-outs stand from the start; only U, the answer, is kept back until it is predicted
     const guess = predictFirst(wb, 'budTold', { id: 'un-pred-bud', prompt: 'What is the expanded uncertainty U of this budget, as a percentage of the result?', unit: '%', relative: true, tolerance: 0.25, format: v => fmt.fix(v, 1) },
       () => (ST.budRes && ST.budRes.ok ? 100 * Math.abs(ST.budRes.U / ST.budRes.y) : NaN), () => { W3.step('uncert-budget-halve', 0); }, () => { if (ST.budRes) show(ST.budRes); });
@@ -1142,7 +1162,7 @@
     // the controls of a model: written again when another budget is loaded
     function mount() {
       noteBox.textContent = m().note; BL.clear(grp); grp.appendChild(eqField('un-bud', m(), recompute)); grp.appendChild(coverField('un-bud', m(), recompute));
-      showInputs(wb, inputsPanel('un-bud', m(), { onType: recompute, onPick: recompute, restore: () => { load(m().id); refocus('un-bud-restore'); ui.announce('The typical values are back.'); } }));
+      inputs = inputsPanel('un-bud', m(), { shares: true, onType: recompute, onPick: recompute, restore: () => { load(m().id); refocus('un-bud-restore'); ui.announce('The typical values are back.'); } }); showInputs(wb, inputs);
     }
     function load(id) { ST.bud = cloneModel(id, ST.bud && ST.bud.cover); mount(); recompute(); }
     const pick = selF({ id: 'un-bud-case', label: 'Worked budget', items: BUD_CASES, value: m().id, onChange: load });
@@ -1935,7 +1955,7 @@
   // 12. Registration
   // =====================================================================================================
   // short names for the page tabs (the preset titles keep the full names)
-  const SHORT = { budget: 'Budget', montecarlo: 'Propagation', readings: 'Readings', counting: 'Counting', compare: 'Comparing', fit: 'Fitting', spc: 'Control charts', mcstats: 'MC dose', roc: 'Diagnostic tests' };
+  const SHORT = { budget: 'Budget', montecarlo: 'Propagation', readings: 'Readings', counting: 'Counting', compare: 'Comparing', fit: 'Fitting', spc: 'Control charts', mcstats: 'Monte Carlo dose', roc: 'Diagnostic tests' };
   const TRY = { budget: 'Predict the expanded uncertainty as a percentage of the result, then find the input with the largest share of variance.', montecarlo: 'Press Run and compare the simulated spread with the law of propagation.',
     readings: 'Change the number of readings and watch the confidence interval narrow, then add an outlier.', counting: 'Lower the ratio of sample time to background time and watch the detection limit fall.',
     compare: 'Run a test on two sets of readings, then repeat it twenty times and see how often chance gives a difference.', fit: 'Add a point far from the line and see what it does to the slope and its uncertainty.',
@@ -1982,7 +2002,7 @@
         h('p', { html: 'For independent inputs the law of propagation gives <i>u</i><sub>c</sub><sup>2</sup>(<i>y</i>) = Σ (<i>c</i><sub>i</sub> <i>u</i>(<i>x</i><sub>i</sub>))<sup>2</sup>, where the sensitivity coefficient <i>c</i><sub>i</sub> = ∂<i>f</i>/∂<i>x</i><sub>i</sub> (here by a central difference). The effective degrees of freedom follow the Welch-Satterthwaite formula, ν<sub>eff</sub> = <i>u</i><sub>c</sub><sup>4</sup> / Σ [(<i>c</i><sub>i</sub> <i>u</i><sub>i</sub>)<sup>4</sup> / ν<sub>i</sub>], and the expanded uncertainty is <i>U</i> = <i>k</i> <i>u</i><sub>c</sub> with <i>k</i> the Student <i>t</i> factor for ν<sub>eff</sub> at the chosen coverage (JCGM 100:2008, clause G.4). A type B input is taken to have infinite degrees of freedom unless you give a finite one.' }),
         h('p', { text: 'Read the share-of-variance column before anything else. In most budgets one or two inputs carry nearly all the variance, and spending effort on the others buys nothing. Check also for a term you left out: a missing component is a far more common error than a badly estimated one.' }),
         h('p', { html: 'Worked budgets here are examples of method with typical numbers. They are not the uncertainty of any particular clinic, calibration laboratory or protocol. Inputs are assumed independent: correlated inputs (a calibration factor used twice, two film curve parameters from one fit) need the covariance terms of GUM clause 5.2, which this page does not include.' }),
-h('p', { html: 'Open the <a href="#uncert-montecarlo">Monte Carlo page</a> to propagate the distributions themselves and see where the law of propagation fails.' }), refList(['jcgm100', 'jcgm101', 'welch47'])],
+h('p', { html: 'Open the <a href="#uncert-montecarlo">Propagation page</a> to propagate the distributions themselves and see where the law of propagation fails.' }), refList(['jcgm100', 'jcgm101', 'welch47'])],
     montecarlo: () => [
         h('h3', { text: 'What this shows' }),
         h('p', { html: 'Each trial draws every input from its own distribution (a scaled and shifted <i>t</i> distribution for a type A input), evaluates the equation, and keeps the result. After many trials the histogram is the distribution of the measurand, and the coverage interval is read from it directly, with no assumption about its shape (JCGM 101:2008). The curve is the normal distribution the law of propagation implies.' }),
@@ -2005,7 +2025,7 @@ h('p', { html: 'The estimate of a dose is the mean score per history, and a hist
     roc: () => [h('h3', { text: 'The reasoning' }),
 h('p', { html: '<b>Sensitivity</b> is the share of plans with a real error that the test flags. <b>Specificity</b> is the share of good plans it passes. They are properties of the test and of the action level, and move in opposite directions as the level moves. The ROC curve plots sensitivity against 1 − specificity over every level; the area under it is the chance that a randomly chosen plan with an error scores below a randomly chosen good one. It does not depend on any one level, and equals the Mann-Whitney statistic of the two groups.' }), h('p', { html: 'What the person holding the result needs is the <b>predictive value</b>, and that depends on prevalence. If only 1 plan in 20 has an error, then even a test with sensitivity and specificity of 90% gives mostly false alarms: of 1000 plans, 45 true and 95 false flags. Likelihood ratios (sensitivity / (1 − specificity) for a flag, (1 − sensitivity) / specificity for a pass) do not depend on prevalence and update the odds directly.' }), h('p', { html: 'A pass rate of a gamma analysis (Low and colleagues, 1998) cannot exceed 100%, and a real distribution of pass rates is skewed with a pile near 100%; the normal curves here are a simplification. Studies of how well pass rates predict clinically relevant dose errors have found the link weak, which is the kind of finding an ROC analysis exposes. Choose the level by weighing the cost of a missed error against the cost of a false alarm, and revisit it when the process or the criteria change.' }), refList(['low13', 'metz'])] };
   const LIMITS = {
-    budget: 'The numeric derivative assumes the equation is smooth near the estimates. Inputs are independent and the final distribution is taken to be normal or a t distribution; see the Monte Carlo page for when that is wrong. Typical values are illustrations, not data.',
+    budget: 'The numeric derivative assumes the equation is smooth near the estimates. Inputs are independent and the final distribution is taken to be normal or a t distribution; see Propagation for when that is wrong. Typical values are illustrations, not data.',
     montecarlo: 'Inputs are independent. The shortest interval is found from the sorted trials, so it carries Monte Carlo noise of order the standard deviation divided by the square root of the number of trials. This is a teaching implementation, not a validated uncertainty tool.',
     readings: 'The readings are generated from a normal distribution unless you inject a bad reading or a drift. Real electrometer noise has other forms (leakage, pickup). The outlier tests are given as examples of method and none is a rule of any protocol.',
     counting: 'Counting uncertainty is only one part of a count-rate measurement. Currie’s limits assume Poisson counts with a background large enough to be treated as normal, equal confidence in the background estimate, and no systematic error in the background. The dead-time models are idealisations, and the two-source formula holds for the non-paralysable model only.',
@@ -2045,8 +2065,6 @@ h('p', { html: '<b>Sensitivity</b> is the share of plans with a real error that 
     #un .wb-tiles > .ui-tile { padding-bottom: var(--sp-2); } #un .wb-topics { margin-top: calc(var(--sp-2) - 2px); }
     #view[data-tier="compact"] #un :is(.chart-top .chart-legend > button, .ui-predict .input) { min-height: 36px; }
     #view[data-tier="compact"] #un-purpose-more { min-height: 36px; margin-block: -2px -6px; }
-    /* the arrows of a tab row that is wider than the page stand beside the tabs, not over them */
-    #un .wb-topics.is-cut .tabs { margin-right: var(--hit); } #un .wb-topics.is-cut-start .tabs { margin-left: var(--hit); }
     /* on a phone one picture shows at a time: the stage grows to hold its whole chart (legend, tools and at least 240 px of plot) */
     #view[data-tier="compact"] #un .wb-stage-body.has-panes { height: auto; } #view[data-tier="compact"] #un .wb-pane-box { overflow: visible; }
     #un-bud-panel > header, #un-mc-panel > header { flex-wrap: wrap; } #view[data-tier="compact"] :is(#un-bud-panel, #un-mc-panel) > header > h3 { flex: 1 0 100%; }
@@ -2056,6 +2074,14 @@ h('p', { html: '<b>Sensitivity</b> is the share of plans with a real error that 
     #un-wide .input.num { width: calc(80px * var(--ts)); text-align: right; }
     #un-wide .un-type { width: calc(144px * var(--ts)); } #un-wide .un-dist { width: calc(226px * var(--ts)); }
     #un-wide .un-val { flex-wrap: nowrap; gap: var(--sp-2); align-items: center; }
+    /* on a phone each input is one closed row (un-shut) with a button that opens its fields; the wider pages show the table as it is */
+    .un-open { display: none; }
+    #view[data-tier="compact"] #un .un-open { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--sp-1) var(--sp-3); align-items: center; width: 100%; min-height: var(--hit); padding: 0; border: 0; background: none; text-align: left; font-family: var(--font-b); font-weight: var(--w-body); font-size: var(--t-s); line-height: var(--lh-head); color: var(--ink); cursor: pointer; }
+    #un .un-open b { font-family: var(--font-m); font-weight: var(--w-num); font-size: var(--t-l); } #un .un-open > span { display: grid; gap: var(--sp-1); min-width: 0; } #un .un-open .un-nums { justify-items: end; color: var(--ink-2); } #un .un-open .num { color: var(--ink); }
+    #un .un-open[aria-expanded="true"] .ui-icon { transform: rotate(180deg); }
+    #view[data-tier="compact"] #un .un-in > tbody > tr > th { grid-column: 1 / -1; grid-row: 1; gap: var(--sp-3); }
+    #view[data-tier="compact"] #un .un-in > tbody > tr > th > .un-symbox { max-width: calc(50% - var(--sp-2)); } #view[data-tier="compact"] #un .un-in > tbody > tr > td:last-child { align-self: end; }
+    #view[data-tier="compact"] #un .un-in > tbody > tr.un-shut > td, #view[data-tier="compact"] #un .un-in > tbody > tr.un-shut > th > .un-symbox { display: none; }
     .un-rel { display: inline-flex; gap: var(--sp-1); align-items: center; white-space: nowrap; min-height: 36px; }
   `);
 
