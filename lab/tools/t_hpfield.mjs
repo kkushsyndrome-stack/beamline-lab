@@ -301,7 +301,7 @@ app.visit('hpfield-task');
 {
   const PAGES = [['survey', 'response', 'gm-bare'], ['survey', 'cal', 'calibration'], ['survey', 'walk', 'walkaround'], ['survey', 'own', 'mysurvey'], ['contam', 'probe', 'beta-probe'], ['contam', 'wipe', 'wipe'], ['counting', 'limits', 'currie'], ['counting', 'times', 'times'],
     ['counting', 'spectrum', 'spectrum'], ['counting', 'eff', 'efficiency'], ['counting', 'own', 'mycounts'], ['dose', 'sources', 'extended'], ['dose', 'shield', 'slab'], ['dose', 'beta', 'betashield'], ['dose', 'task', 'task'], ['air', 'air', 'radon']];
-  const all = (sel, el) => [...(el || app.document).querySelectorAll(sel)], bad = { head: [], stage: [], lead: [], filled: [], dock: [], sets: [], title: [] };
+  const all = (sel, el) => [...(el || app.document).querySelectorAll(sel)], bad = { head: [], stage: [], lead: [], filled: [], dock: [], sets: [], title: [], pane: [] };
   for (const [tab, mode, id] of PAGES) {
     app.visit('hpfield-' + id); app.pump(3);
     const root = app.$('#hpf-wb'), head = all('.wb-head', root)[0], st = all('.wb-stage-body', root)[0];
@@ -311,6 +311,8 @@ app.visit('hpfield-task');
     if (!(all('.wb-stage.screen', root).length === 1 && all('.wb-pane', st).length >= 1 && (plots.length || all('canvas', st).length) && plots.every(c => c.classList.contains('on-screen')) && all('.wb-panels .on-screen', root).length === 0)) bad.stage.push(id);
     // the title of the stage names the picture where the pane has no title of its own: it has to fit in the toolbar beside the tools, also with wide text spacing
     const name = app.$('#hpf-wb-stage').getAttribute('aria-label') || ''; if (!name || name.length > 50) bad.title.push(id + ' (' + name.length + ')');
+    // the pane's own title is what a phone shows over a plot, in one line
+    if (!all('.wb-pane-name', st).every(e => e.textContent.trim().length > 3 && e.textContent.length <= 40)) bad.pane.push(id);
     if (all('.wb-tiles > .ui-tile.lead', root).length !== 1) bad.lead.push(id);
     if (all('.btn.primary', root).filter(b => !b.closest('.ui-predict') && !b.closest('.mission-dock') && !b.closest('[hidden]')).length > 1) bad.filled.push(id);
     if (all('.wb-rail input, .wb-rail select', root).some(c => !c.id)) bad.dock.push(id);
@@ -322,6 +324,19 @@ app.visit('hpfield-task');
   ok(!bad.filled.length, 'all 16 pages: at most one filled button' + (bad.filled.length ? ' (not ' + bad.filled.join(', ') + ')' : ''));
   ok(!bad.dock.length, 'all 16 pages: every control of the dock has an id of its own' + (bad.dock.length ? ' (not ' + bad.dock.join(', ') + ')' : ''));
   ok(!bad.title.length, 'all 16 pages: the stage has a title of 50 characters at the most' + (bad.title.length ? ' (not ' + bad.title.join(', ') + ')' : ''));
+  ok(!bad.pane.length, 'all 16 pages: every pane has a title of its own, 40 characters at the most' + (bad.pane.length ? ' (not ' + bad.pane.join(', ') + ')' : ''));
+  // the colour bar of a survey map: 16 to the bar, 12 wide, 5 to its values, 7.2 for each of six characters
+  {
+    const tier = BL.ui.tier, stage = BL.ui.stage; let r = 0; BL.ui.stage = Object.assign((c, o) => { r = o.pad ? o.pad.r : r; return stage(c, o); }, stage);
+    BL.ui.tier = () => 'compact'; app.visit('hpfield-walkaround'); BL.ui.tier = tier; BL.ui.stage = stage;
+    ok(r >= 16 + 12 + 5 + 6 * 7.2, 'on a phone the values of the colour bar stand inside the picture (' + r + ' px at its right)');
+  }
+  // a phone has no stage title and a narrow plot no axis titles: no rule that also holds at 640 px and below takes the title of a plot's pane away
+  {
+    const css = all('style').map(e => e.textContent).find(s => s.includes('#hpf-wb .wb-tiles')) || '', wide = css.replace(/@media \(min-width:\d+px\)\{(?:[^{}]*\{[^{}]*\})*\}/g, '');
+    const hides = wide.split('}').filter(r => /wb-pane-title[^{]*\{[^{]*(clip-path|display:none)/.test(r)).flatMap(r => r.split('{')[0].split(','));
+    ok(css.length > 500 && css !== wide && hides.length > 0 && hides.every(s => /:not\(:has\(\.hpf-chart\)\)|:has\(\.wb-pane-switch:not\(\[hidden\]\)\)|\[data-ctl-cap\]/.test(s)), 'on a phone the pane of a plot keeps its title in sight');
+  }
   ok(!bad.sets.length, 'all 16 pages: the switcher holds all ' + Object.keys(P.PRE).length + ' set-ups' + (bad.sets.length ? ' (not ' + bad.sets.join(', ') + ')' : ''));
   // Back shows a page as it was left; picking a set-up starts it afresh
   const kind = BL.navKind, back = () => { BL.navKind = () => 'back'; }, fwd = () => { BL.navKind = kind; };

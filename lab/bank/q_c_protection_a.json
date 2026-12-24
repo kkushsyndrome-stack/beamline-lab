@@ -151,7 +151,7 @@
    "About 1 in 2000, as a prediction for her own case"
   ],
   "a": 1,
-  "x": "1 mSv is 0.001 Sv, and 0.001 × 0.05 = 5 × 10<sup>−5</sup>, which is 1 in 20 000. The coefficient is a nominal value for a population of both sexes and all ages, based on the linear no-threshold convention at low dose. It is therefore not a prediction for her own case, whatever the number: her age, sex and health are not in it. The figure 1 in 2000 is ten times too high; it comes from taking 1 mSv as 0.01 Sv. A fair answer also says that the lifetime risk of cancer without this dose is tens of per cent."
+  "x": "1 mSv is 0.001 Sv, and 0.001 × 0.05 = 5 × 10<sup>−5</sup>, which is 1 in 20 000. The coefficient is a nominal value for a population of both sexes and all ages, based on the linear no-threshold convention at low dose. It is therefore not a prediction for her own case, whatever the number: her age, sex and health are not in it. The figure 1 in 2000 is ten times too high; it comes from taking 1 mSv as 0.01 Sv. A fair answer also says that the lifetime risk of dying of cancer without this dose is about 1 in 5 (typical for developed countries)."
  },
  {
   "id": "pra-w01",
@@ -458,10 +458,10 @@
    "(a) Net = reading − control: 0.10, 0.06, 0.43, 0.08 mSv; the year is 0.67 mSv.",
    "(b) Quarter 3 has a net of 0.43 mSv, above 0.3 mSv, so it needs an investigation: ask what work was done, whether the dosimeter was left in a field, and whether anything abnormal happened.",
    "(c) 0.67/20 = 3.35% of the limit.",
-   "(d) Risk = 0.00067 Sv × 0.05 = 3.35e-05, about 3.4 in 100 000."
+   "(d) Risk = 0.00067 Sv × 0.05 = 3.35 × 10<sup>-5</sup>, about 3.4 in 100 000."
   ],
-  "ans": "(a) 0.67 mSv for the year; (b) quarter 3; (c) 3.35%; (d) about 3.4e-05 (3.35e-05).",
-  "num": [{ "label": "(a)", "of": "net dose for the year", "v": "0.67", "unit": "mSv" }, { "label": "(b)", "of": "number of the quarter to investigate", "v": "3", "unit": "" }, { "label": "(c)", "of": "fraction of the annual limit", "v": "3.35", "unit": "%" }, { "label": "(d)", "of": "added lifetime risk", "v": "3.4e-05", "unit": "" }],
+  "ans": "(a) 0.10 mSv, 0.06 mSv, 0.43 mSv and 0.08 mSv in the four quarters, 0.67 mSv for the year; (b) quarter 3; (c) 3.35%; (d) 3.35 × 10<sup>-5</sup>, about 3.4 in 100 000.",
+  "num": [{ "label": "(a)", "of": "net dose in quarter 1", "v": "0.10", "unit": "mSv" }, { "label": "(a)", "of": "net dose in quarter 2", "v": "0.06", "unit": "mSv" }, { "label": "(a)", "of": "net dose in quarter 3", "v": "0.43", "unit": "mSv" }, { "label": "(a)", "of": "net dose in quarter 4", "v": "0.08", "unit": "mSv" }, { "label": "(a)", "of": "net dose for the year", "v": "0.67", "unit": "mSv" }, { "label": "(b)", "of": "number of the quarter to investigate", "v": "3", "unit": "" }, { "label": "(c)", "of": "fraction of the annual limit", "v": "3.35", "unit": "%" }, { "label": "(d)", "of": "added lifetime risk", "v": "3.35 × 10<sup>-5</sup>", "unit": "" }],
   "x": "The reading is for the badge, not necessarily the person: a badge left in a room reads the room. The investigation should establish that before the dose is entered in the record."
  },
  {
@@ -629,12 +629,12 @@
   "points": [
    "Stop the exposure remotely first: console retract and emergency stop, and keep everyone who is not needed out of the room.",
    "Check the room monitor and confirm the source position with a survey meter whose operation has been checked, and secure the area.",
-   "If the source is still out, follow the written emergency procedure (emergency retract on the unit, manual crank, then the emergency kit to free the patient, who is taken out of the room and surveyed), with entry only as the procedure allows, using time limits and a dose estimate for each person who enters.",
+   "If the source is still out, follow the written emergency procedure (emergency retract on the unit, manual crank, then the emergency kit to free the patient; survey the patient and the container, then take the patient out and survey the room), with entry only as the procedure allows, using time limits and a dose estimate for each person who enters.",
    "Notify the radiation safety officer, the responsible clinician and the manufacturer, and the regulator within the time that the law requires.",
    "Estimate doses to the patient and to staff by dose rate, distance and time, and record them with their uncertainty; disclose the facts to the patient.",
    "Keep the machine out of service until the cause is found and it has passed tests, review the incident, and implement and test the corrective actions."
   ],
-  "x": "The order is make safe, assess, secure, notify, estimate, record, learn. Retract from the console, press the emergency stop and keep others out. Read the room monitor. If the source is still out, act without delay, because the patient is receiving a high dose. Enter only as the written procedure allows, with a checked survey meter, a time limit and a dose estimate for each person: first the retract on the unit, then the hand crank, then the emergency kit, with the applicator taken out and put into the shielded container. Take the patient out of the room and survey them, and secure the room. Tell the radiation safety officer, the clinician, the manufacturer and, within the legal time, the regulator. Estimate and record the doses to patient and staff with their uncertainty, and tell the patient the facts. The unit stays out of service until the cause is found, it has passed its tests and the corrective actions are in place. The common failures are entering without a plan, trusting a meter that has not been checked, and closing the file too early."
+  "x": "The order is make safe, assess, secure, notify, estimate, record, learn. Retract from the console, press the emergency stop and keep others out. Read the room monitor. If the source is still out, act without delay, because the patient is receiving a high dose. Enter only as the written procedure allows, with a checked survey meter, a time limit and a dose estimate for each person: first the retract on the unit, then the hand crank, then the emergency kit, with the applicator taken out and put into the shielded container. Survey the patient and the container at once, then take the patient out of the room, survey the room and secure it. Tell the radiation safety officer, the clinician, the manufacturer and, within the legal time, the regulator. Estimate and record the doses to patient and staff with their uncertainty, and tell the patient the facts. The unit stays out of service until the cause is found, it has passed its tests and the corrective actions are in place. The common failures are entering without a plan, trusting a meter that has not been checked, and closing the file too early."
  },
  {
   "id": "pra-w08",
@@ -663,8 +663,8 @@
    "(c) The RPN of C fell from 160 to 80, but its severity is still 10. A product of scores hides a catastrophic consequence behind low occurrence and detection scores, and the change in D does not change the harm if it occurs.",
    "Therefore C is kept under review, with a further independent safeguard or an engineered barrier, regardless of its rank."
   ],
-  "ans": "(a) A 162, C 160, B 140, D 100; (b) B 140, D 100, A 81, C 80; (c) severity 10 stays unchanged and one occurrence would be catastrophic.",
-  "num": [{ "label": "(a)", "of": "RPN of A", "v": "162", "unit": "" }, { "label": "(a)", "of": "RPN of C", "v": "160", "unit": "" }, { "label": "(a)", "of": "RPN of B", "v": "140", "unit": "" }, { "label": "(a)", "of": "RPN of D", "v": "100", "unit": "" }, { "label": "(b)", "of": "RPN of B, after the check", "v": "140", "unit": "" }, { "label": "(b)", "of": "RPN of D, after the check", "v": "100", "unit": "" }, { "label": "(b)", "of": "RPN of A, after the check", "v": "81", "unit": "" }, { "label": "(b)", "of": "RPN of C, after the check", "v": "80", "unit": "" }],
+  "ans": "(a) A 162, B 140, C 160, D 100, so the order is A, C, B, D; (b) A 81, B 140, C 80, D 100, so the order becomes B, D, A, C; (c) severity 10 stays unchanged and one occurrence would be catastrophic.",
+  "num": [{ "label": "(a)", "of": "RPN of A", "v": "162", "unit": "" }, { "label": "(a)", "of": "RPN of B", "v": "140", "unit": "" }, { "label": "(a)", "of": "RPN of C", "v": "160", "unit": "" }, { "label": "(a)", "of": "RPN of D", "v": "100", "unit": "" }, { "label": "(b)", "of": "RPN of A, after the check", "v": "81", "unit": "" }, { "label": "(b)", "of": "RPN of B, after the check", "v": "140", "unit": "" }, { "label": "(b)", "of": "RPN of C, after the check", "v": "80", "unit": "" }, { "label": "(b)", "of": "RPN of D, after the check", "v": "100", "unit": "" }],
   "x": "RPN is an aid to ranking, not a measure of risk. A common mistake is to treat a lower RPN as lower harm."
  },
  {

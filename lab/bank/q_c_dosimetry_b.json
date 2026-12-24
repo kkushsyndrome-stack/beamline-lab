@@ -429,17 +429,17 @@
   "t": "smallfields",
   "kind": "wp",
   "marks": 6,
-  "q": "For a 0.8 × 0.8 cm<sup>2</sup> field the readings ratio M<sub>clin</sub>/M<sub>msr</sub> is 0.652 for an unshielded diode (output correction factor k = 0.962) and 0.589 for a microchamber (k = 1.065); the values are illustrative. (a) Calculate the output factor from each detector. (b) Find the percentage difference, with its sign, of the diode result from the microchamber result. (c) Taking the mean as the result, say what the uncorrected diode would have overstated by.",
+  "q": "For a 1 × 1 cm<sup>2</sup> field at 6 MV the readings ratio M<sub>clin</sub>/M<sub>msr</sub> is 0.676 for an unshielded diode (output correction factor k = 0.986) and 0.645 for a microchamber (k = 1.027); the readings are illustrative. (a) Calculate the output factor from each detector. (b) Find the percentage difference, with its sign, of the diode result from the microchamber result. (c) Taking the mean as the result, say what the uncorrected diode would have overstated by.",
   "steps": [
-   "Diode: Ω<sub>d</sub> = 0.652 × 0.962 = 0.6272.",
-   "Microchamber: Ω<sub>c</sub> = 0.589 × 1.065 = 0.6273.",
-   "Difference: (0.6272 − 0.6273)/0.6273 × 100 = −0.01%, which is well inside the expected agreement of about 2% for a field near 1 cm.",
-   "Mean output factor = (0.6272 + 0.6273)/2 = 0.6273.",
-   "Uncorrected diode: 0.652 against the mean 0.6273: an overstatement of 3.9%."
+   "Diode: Ω<sub>d</sub> = 0.676 × 0.986 = 0.6665.",
+   "Microchamber: Ω<sub>c</sub> = 0.645 × 1.027 = 0.6624.",
+   "Difference: (0.6665 − 0.6624)/0.6624 × 100 = +0.6%, which is well inside the expected agreement of about 2% for a field near 1 cm.",
+   "Mean output factor = (0.6665 + 0.6624)/2 = 0.6645.",
+   "Uncorrected diode: 0.676 against the mean 0.6645: an overstatement of 1.7%."
   ],
-  "ans": "Ω = 0.627 (diode) and 0.627 (microchamber); difference −0.01%; mean 0.627. The uncorrected diode would overstate by 3.9%.",
-  "num": [{ "label": "", "of": "output factor from the diode", "v": "0.627", "unit": "" }, { "label": "", "of": "output factor from the microchamber", "v": "0.627", "unit": "" }, { "label": "", "of": "difference of diode from microchamber", "v": "−0.01", "unit": "%" }, { "label": "", "of": "mean output factor", "v": "0.627", "unit": "" }, { "label": "", "of": "overstatement by the uncorrected diode", "v": "3.9", "unit": "%" }],
-  "x": "Common mistakes: dividing by k, applying the factor to one detector only, and using the readings of different detectors in the numerator and denominator. The uncorrected microchamber would understate by 6.1% (0.589 against 0.6273); the opposite signs are why such a pair of detectors is a good check."
+  "ans": "Ω = 0.667 (diode) and 0.662 (microchamber); difference +0.6%; mean 0.664. The uncorrected diode would overstate by 1.7%.",
+  "num": [{ "label": "", "of": "output factor from the diode", "v": "0.667", "unit": "" }, { "label": "", "of": "output factor from the microchamber", "v": "0.662", "unit": "" }, { "label": "", "of": "difference of diode from microchamber", "v": "+0.6", "unit": "%", "tol": 0.2, "tolWhy": "The output factors rounded to 0.667 and 0.662 give +0.8%." }, { "label": "", "of": "mean output factor", "v": "0.664", "unit": "" }, { "label": "", "of": "overstatement by the uncorrected diode", "v": "1.7", "unit": "%", "tol": 0.15, "tolWhy": "With the mean rounded to 0.664 it is 1.81%." }],
+  "x": "Common mistakes: dividing by k, applying the factor to one detector only, and using the readings of different detectors in the numerator and denominator. The uncorrected microchamber would understate by 2.9% (0.645 against 0.6645); the opposite signs are why such a pair of detectors is a good check."
  },
  {
   "id": "dsb-p05",

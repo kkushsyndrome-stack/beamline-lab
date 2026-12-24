@@ -627,8 +627,8 @@
    "(d) q = 30,000 × 0.5 = 15,000 per mm<sup>2</sup>. DQE(1) = 0.64/(15,000 × 1.0 × 10<sup>-4</sup>) = 0.64/1.5 = 0.43.",
    "If the noise were purely quantum, a fivefold fall in q would raise the NNPS fivefold, to 8.0 × 10<sup>-5</sup> mm<sup>2</sup>, and the DQE would stay at 0.53. The NNPS rose by 6.25 instead, because additive electronic noise does not fall with the exposure, so the DQE falls from 0.53 to 0.43: the detector is less efficient at low dose."
   ],
-  "ans": "(a) 75,000 mm<sup>-2</sup>; (b) 0.53 and 0.23; (c) 40,000 and 17,500 mm<sup>-2</sup>; (d) 0.43, lower because of electronic noise.",
-  "num": [{"label": "(a)", "of": "fluence q at 2.5 µGy", "v": "75,000", "unit": "mm<sup>−2</sup>"}, {"label": "(b)", "of": "DQE at 1 lp/mm, 2.5 µGy", "v": "0.53", "unit": ""}, {"label": "(b)", "of": "DQE at 3 lp/mm, 2.5 µGy", "v": "0.23", "unit": ""}, {"label": "(c)", "of": "NEQ at 1 lp/mm", "v": "40,000", "unit": ""}, {"label": "(c)", "of": "NEQ at 3 lp/mm", "v": "17,500", "unit": "mm<sup>−2</sup>"}, {"label": "(d)", "of": "DQE at 1 lp/mm, 0.5 µGy", "v": "0.43", "unit": ""}],
+  "ans": "(a) 75,000 mm<sup>-2</sup>; (b) 0.53 and 0.23; (c) 40,000 mm<sup>-2</sup> and 17,500 mm<sup>-2</sup>; (d) 0.43, lower because of electronic noise.",
+  "num": [{"label": "(a)", "of": "fluence q at 2.5 µGy", "v": "75,000", "unit": "mm<sup>−2</sup>"}, {"label": "(b)", "of": "DQE at 1 lp/mm, 2.5 µGy", "v": "0.53", "unit": ""}, {"label": "(b)", "of": "DQE at 3 lp/mm, 2.5 µGy", "v": "0.23", "unit": ""}, {"label": "(c)", "of": "NEQ at 1 lp/mm", "v": "40,000", "unit": "mm<sup>−2</sup>"}, {"label": "(c)", "of": "NEQ at 3 lp/mm", "v": "17,500", "unit": "mm<sup>−2</sup>"}, {"label": "(d)", "of": "DQE at 1 lp/mm, 0.5 µGy", "v": "0.43", "unit": ""}],
   "x": "NNPS must be in mm<sup>2</sup> and q in photons per mm<sup>2</sup>; mixing mm and cm is the usual slip. The MTF is squared, not used directly."
  },
  {

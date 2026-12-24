@@ -447,7 +447,7 @@
   "t": "ctdosimetry",
   "kind": "wp",
   "marks": 6,
-  "q": "A thorax CT slice has a patient region of interest of area 760 cm<sup>2</sup> with a mean CT number of −310 HU. The scanner reports CTDI<sub>vol</sub> = 8.0 mGy for the 32 cm phantom. Using the AAPM Report 204 fit f = 3.704369 exp(−0.03671937 D) and the water-equivalent diameter of AAPM Report 220, D<sub>w</sub> = 2 √[(mean HU/1000 + 1) × area/π], find the SSDE. Find also the value obtained using the geometric effective diameter 2 √(area/π), and state by what percentage it is lower than the SSDE from D<sub>w</sub>.",
+  "q": "A thorax CT slice has a patient region of interest of area 760 cm<sup>2</sup> with a mean CT number of −310 HU. The scanner reports CTDI<sub>vol</sub> = 8.0 mGy for the 32 cm phantom. Using the AAPM Report 204 fit f = 3.704369 exp(−0.03671937 D) and the water-equivalent diameter of AAPM Report 220, D<sub>w</sub> = 2 √[(mean HU/1000 + 1) × area/π], find the SSDE. Find also the value obtained using the geometric effective diameter 2 √(area/π), and state by what percentage it is lower than the SSDE from D<sub>w</sub>, using the values before rounding.",
   "steps": [
    "Water-equivalent diameter: D<sub>w</sub> = 2 √[(−310/1000 + 1) × 760/π] = 2 √(0.69 × 241.9) = 2 √166.9 = 25.8 cm.",
    "Geometric effective diameter: D<sub>eff</sub> = 2 √(760/π) = 2 √241.9 = 31.1 cm.",

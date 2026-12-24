@@ -162,7 +162,7 @@
   "q": "Describe how you would set up and operate a control chart for the daily check-source reading of a contamination monitor.",
   "points": [
    "Take at least 20 readings in a fixed, reproducible geometry (same source position, probe distance and counting time) to set the baseline.",
-   "Calculate the mean and standard deviation, and compare the standard deviation with the Poisson expectation √mean to confirm the baseline scatter is only counting statistics.",
+   "Calculate the mean and standard deviation, and compare the standard deviation with the Poisson standard deviation √mean to confirm the baseline scatter is only counting statistics.",
    "Set warning limits at the mean ± 2σ and action limits at ± 3σ.",
    "Plot each daily reading with date, operator and instrument, and record the background and the battery or high-voltage check.",
    "Apply rules: one point beyond 3σ, two of three beyond 2σ on the same side, or a run of about seven points on one side of the mean (drift), all trigger action.",
@@ -183,8 +183,8 @@
    "σ(A) = 7.86/0.25/60 = 0.524 Bq (counting only).",
    "The 95% interval is ±1.96σ = ±1.03 Bq, that is 16.8 ± 1.0 Bq (16.8 Bq, 95% interval about 15.8 to 17.8 Bq)."
   ],
-  "ans": "(a) 252 cpm ± 7.9 cpm. (b) 16.8 Bq ± 0.52 Bq (1σ, counting only). (c) 16.8 Bq ± 1.0 Bq at about 95%.",
-  "num": [{ "label": "(a)", "of": "net count rate", "v": "252", "unit": "cpm" }, { "label": "(a)", "of": "standard uncertainty of net count rate", "v": "7.9", "unit": "cpm" }, { "label": "(b)", "of": "activity of the sample", "v": "16.8", "unit": "Bq" }, { "label": "(b)", "of": "standard uncertainty of the activity", "v": "0.52", "unit": "Bq" }, { "label": "(c)", "of": "central value of the 95% interval", "v": "16.8", "unit": "Bq" }, { "label": "(c)", "of": "half-width of the 95% interval", "v": "1.0", "unit": "Bq" }],
+  "ans": "(a) 252 cpm ± 7.9 cpm. (b) 16.8 Bq ± 0.52 Bq (1σ, counting only). (c) 15.8 Bq to 17.8 Bq (16.8 Bq ± 1.0 Bq) at about 95%.",
+  "num": [{ "label": "(a)", "of": "net count rate", "v": "252", "unit": "cpm" }, { "label": "(a)", "of": "standard uncertainty of net count rate", "v": "7.9", "unit": "cpm" }, { "label": "(b)", "of": "activity of the sample", "v": "16.8", "unit": "Bq" }, { "label": "(b)", "of": "standard uncertainty of the activity", "v": "0.52", "unit": "Bq" }, { "label": "(c)", "of": "lower end of the 95% interval", "v": "15.8", "unit": "Bq" }, { "label": "(c)", "of": "upper end of the 95% interval", "v": "17.8", "unit": "Bq" }],
   "x": "Do not use √(net counts) or subtract standard deviations. This result excludes the uncertainty of the efficiency, which must be combined in quadrature before the result is reported as a complete uncertainty."
  },
  {
@@ -228,16 +228,16 @@
   "t": "hpcounting",
   "kind": "wp",
   "marks": 8,
-  "q": "A technician counts a check source eight times for 1 min each: 4,012; 3,965; 4,047; 3,960; 4,070; 3,990; 3,935; 4,021. (a) Calculate the mean, the standard deviation and the Poisson expectation. (b) Calculate χ² and test it against the acceptance band 0.05 to 0.95 (for 7 degrees of freedom the 5% and 95% points are 2.17 and 14.07). (c) State the warning and action limits to be used on the control chart, with the Poisson standard deviation as σ.",
+  "q": "A technician counts a check source eight times for 1 min each: 4,012; 3,965; 4,047; 3,960; 4,070; 3,990; 3,935; 4,021. (a) Calculate the mean, the standard deviation and the standard deviation expected from Poisson statistics. (b) Calculate χ² and test it against the acceptance band 0.05 to 0.95 (for 7 degrees of freedom the 5% and 95% points are 2.17 and 14.07). (c) State the warning and action limits to be used on the control chart, with the Poisson standard deviation as σ.",
   "steps": [
    "Mean = 32,000/8 = 4,000 counts. The sum of squared deviations is 144 + 1,225 + 2,209 + 1,600 + 4,900 + 100 + 4,225 + 441 = 14,844.",
-   "Sample standard deviation = √(14,844/7) = 46.0 counts. Poisson expectation √4,000 = 63.2 counts.",
+   "Sample standard deviation = √(14,844/7) = 46.0 counts. Poisson standard deviation √4,000 = 63.2 counts.",
    "χ² = Σ(x − mean)²/mean = 14,844/4,000 = 3.71 with 8 − 1 = 7 degrees of freedom.",
    "The value 3.71 lies between 2.17 and 14.07 (probability about 0.81 of a value this large or larger), so the scatter is consistent with counting statistics only. The counter is behaving.",
    "Control limits use the Poisson σ = 63.2 counts: warning at 4,000 ± 126 (3,874 to 4,126) and action at 4,000 ± 190 (3,810 to 4,190)."
   ],
   "ans": "Mean 4,000; observed σ 46.0 against Poisson 63.2; χ² = 3.71 (7 degrees of freedom), inside the band; warning limits 3,874 to 4,126 and action limits 3,810 to 4,190.",
-  "num": [{ "label": "mean", "of": "mean of the eight counts", "v": "4,000", "unit": "" }, { "label": "observed standard deviation", "of": "standard deviation of the eight counts", "v": "46.0", "unit": "" }, { "label": "Poisson expectation", "of": "Poisson standard deviation", "v": "63.2", "unit": "" }, { "label": "χ²", "of": "chi-squared of the eight counts", "v": "3.71", "unit": "" }, { "label": "lower warning limit", "of": "warning limit below the mean", "v": "3,874", "unit": "" }, { "label": "upper warning limit", "of": "warning limit above the mean", "v": "4,126", "unit": "" }, { "label": "lower action limit", "of": "action limit below the mean", "v": "3,810", "unit": "" }, { "label": "upper action limit", "of": "action limit above the mean", "v": "4,190", "unit": "" }],
+  "num": [{ "label": "mean", "of": "mean of the eight counts", "v": "4,000", "unit": "" }, { "label": "observed standard deviation", "of": "standard deviation of the eight counts", "v": "46.0", "unit": "" }, { "label": "Poisson standard deviation", "of": "standard deviation expected from Poisson statistics", "v": "63.2", "unit": "" }, { "label": "χ²", "of": "chi-squared of the eight counts", "v": "3.71", "unit": "" }, { "label": "lower warning limit", "of": "warning limit below the mean", "v": "3,874", "unit": "" }, { "label": "upper warning limit", "of": "warning limit above the mean", "v": "4,126", "unit": "" }, { "label": "lower action limit", "of": "action limit below the mean", "v": "3,810", "unit": "" }, { "label": "upper action limit", "of": "action limit above the mean", "v": "4,190", "unit": "" }],
   "x": "The observed scatter is a little below the Poisson value, which is normal for only eight readings and lies inside the band. A χ² near zero or very much higher would each need explanation."
  },
  {

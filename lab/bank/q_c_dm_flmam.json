@@ -316,7 +316,7 @@
   "points": [
    "Image intensifier: CsI input screen, photocathode, accelerated and focused electrons onto a small output phosphor, gain from acceleration and minification, viewed by a camera.",
    "Flat panel: scintillator (usually CsI) on an amorphous-silicon photodiode and transistor array, read out electronically pixel by pixel.",
-   "The image intensifier has geometric distortion (pincushion, S distortion), vignetting and veiling glare; the flat panel has none of these.",
+   "The image intensifier has geometric distortion (pincushion, S distortion), vignetting and veiling glare; the flat panel has no geometric distortion or vignetting, and little veiling glare.",
    "The flat panel has a wider linear dynamic range and uniform response, but electronic noise limits it at the lowest doses and it has lag or ghosting; the intensifier has limited dynamic range.",
    "Magnification: in an intensifier electron focusing selects a smaller field and raises the entrance rate roughly by the ratio of areas; in a flat panel a smaller area is read out and shown larger (often with less pixel binning than a large field), and dose behaviour follows the manufacturer rule and is measured."
   ],

@@ -67,7 +67,7 @@
    "It dephases fat by its short T2, so it needs a long echo time"
   ],
   "a": 1,
-  "x": "STIR is an inversion recovery sequence whose inversion time is set to the null point of fat: 0.69 × T1, about 173 ms for a T1 of 250 ms at 1.5 T. It does not use the resonance frequency, so it works near metal and off-centre. Any tissue with a similar T1 is nulled too, including tissue enhanced by gadolinium. Saturating fat at its own frequency is the frequency-selective method, which needs an even field. Separating fat by its phase at two echo times is the Dixon method. No clinical method relies on a short T2 of fat: fat stays bright on fast spin-echo images with a long echo time."
+  "x": "STIR is an inversion recovery sequence whose inversion time is set to the null point of fat: 0.69 × T1, about 180 ms for a typical T1 of 260 ms at 1.5 T. It does not use the resonance frequency, so it works near metal and off-centre. Any tissue with a similar T1 is nulled too, including tissue enhanced by gadolinium. Saturating fat at its own frequency is the frequency-selective method, which needs an even field. Separating fat by its phase at two echo times is the Dixon method. No clinical method relies on a short T2 of fat: fat stays bright on fast spin-echo images with a long echo time."
  },
  {
   "id": "dmu-006",
@@ -503,7 +503,7 @@
   "t": "mrsequences",
   "kind": "wp",
   "marks": 8,
-  "q": "Two tissues are compared in a spin-echo sequence. Tissue A (white-matter-like): relative proton density 0.70, T1 = 600 ms, T2 = 80 ms. Tissue B (CSF-like): proton density 1.00, T1 = 4000 ms, T2 = 2000 ms. Use S = PD (1 - exp(-TR/T1)) exp(-TE/T2). Calculate the signals for a T1-weighted setting (TR 500 ms, TE 15 ms) and a T2-weighted setting (TR 4000 ms, TE 100 ms), the ratio between the tissues in each, and describe how each tissue appears.",
+  "q": "Two tissues are compared in a spin-echo sequence. Tissue A (white-matter-like): relative proton density 0.70, T1 = 600 ms, T2 = 80 ms. Tissue B (CSF-like): proton density 1.00, T1 = 4000 ms, T2 = 2000 ms. Use S = PD (1 - exp(-TR/T1)) exp(-TE/T2). Calculate the signals for a T1-weighted setting (TR 500 ms, TE 15 ms) and a T2-weighted setting (TR 4000 ms, TE 100 ms), the signal ratio of the brighter to the darker tissue in each, and describe how each tissue appears.",
   "steps": [
    "Signal equation: S = PD (1 - exp(-TR/T1)) exp(-TE/T2).",
    "T1-weighted, tissue A: 0.70 x (1 - exp(-500/600)) x exp(-15/80) = 0.70 x 0.5654 x 0.8290 = 0.328.",
@@ -514,7 +514,7 @@
    "T2-weighted ratio B/A = 0.601/0.200 = 3.0, so the CSF-like tissue is bright."
   ],
   "ans": "T1-weighted: A = 0.328, B = 0.117 (A is 2.8 times brighter; B appears dark). T2-weighted: A = 0.200, B = 0.601 (B is 3.0 times brighter; B appears bright).",
-  "num": [{"label":"T1-weighted, tissue A","of":"signal of tissue A, T1-weighted setting","v":"0.328","unit":""},{"label":"T1-weighted, tissue B","of":"signal of tissue B, T1-weighted setting","v":"0.117","unit":""},{"label":"T2-weighted, tissue A","of":"signal of tissue A, T2-weighted setting","v":"0.200","unit":""},{"label":"T2-weighted, tissue B","of":"signal of tissue B, T2-weighted setting","v":"0.601","unit":""}],
+  "num": [{"label":"T1-weighted, tissue A","of":"signal of tissue A, T1-weighted setting","v":"0.328","unit":""},{"label":"T1-weighted, tissue B","of":"signal of tissue B, T1-weighted setting","v":"0.117","unit":""},{"label":"T1-weighted, ratio","of":"ratio of brighter to darker tissue, T1-weighted setting","v":"2.8","unit":""},{"label":"T2-weighted, tissue A","of":"signal of tissue A, T2-weighted setting","v":"0.200","unit":""},{"label":"T2-weighted, tissue B","of":"signal of tissue B, T2-weighted setting","v":"0.601","unit":""},{"label":"T2-weighted, ratio","of":"ratio of brighter to darker tissue, T2-weighted setting","v":"3.0","unit":""}],
   "x": "Common mistakes: using seconds and milliseconds together, forgetting the proton-density factor, or expecting the T2-weighted TR of 4000 ms to be fully long compared with the CSF T1 (it is only 1 T1, so B is not fully recovered, which is why TRs are often longer for CSF)."
  },
  {
@@ -589,7 +589,7 @@
   ],
   "ans": "0.5 mT line at about 6.4 m; field about 0.77 mT just outside a wall at 5.5 m; helium gas about 1200 m<sup>3</sup>, 15 times the room volume.",
   "num": [{"label":"","of":"distance to the 0.5 mT line","v":"6.4","unit":"m"},{"label":"","of":"field just outside the corridor wall","v":"0.77","unit":"mT"},{"label":"","of":"volume of helium gas released","v":"1200","unit":"m<sup>3</sup>"},{"label":"","of":"gas volume relative to the room","v":"15","unit":"times"}],
-  "x": "The 1/r<sup>3</sup> law is a far-field approximation; actual contours of shielded magnets are not spherical and the manufacturer plot should be used. Do not apply the law at distances close to the magnet."
+  "x": "The 1/r<sup>3</sup> law is a far-field approximation for a magnet without active shielding. With active shielding the field falls faster and the contours are not spherical, so the manufacturer plot should be used. Do not apply the law at distances close to the magnet."
  },
  {
   "id": "dmu-p06",

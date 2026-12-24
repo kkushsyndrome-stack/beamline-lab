@@ -368,7 +368,7 @@
   "t": "beamshaping",
   "kind": "wp",
   "marks": 8,
-  "q": "In a sliding-window IMRT delivery, a leaf pair makes a gap of 1.0 cm that moves at a constant 2.0 cm/s across a field 15.0 cm wide, from just outside one edge of the field to just outside the other, at a constant 400 MU/min. The dosimetric leaf gap is 0.15 cm, the leaf transmission is 1.6%, and 1 MU gives 1 cGy at the point in an open field. For a point on the axis find: (a) the time it is exposed by the gap; (b) the MU delivered while the gap passes; (c) the total sweep time and the total MU of the delivery; (d) the MU transmitted through the leaves while the point is covered; (e) the transmitted dose as a percentage of the dose from the gap; (f) the error in the dose from the gap, as a percentage of that dose, if one leaf is 1 mm out of position.",
+  "q": "In a sliding-window IMRT delivery, a leaf pair makes a gap of 1.0 cm that moves at a constant 2.0 cm/s across a field 15.0 cm wide, from just outside one edge of the field to just outside the other, at a constant 400 MU/min. The dosimetric leaf gap is 0.15 cm, the leaf transmission is 1.6%, and 1 MU gives 1 cGy at the point in an open field. For a point on the axis find: (a) the time it is exposed by the effective gap (the nominal gap plus the dosimetric leaf gap); (b) the MU delivered while the gap passes; (c) the total sweep time and the total MU of the delivery; (d) the MU transmitted through the leaves while the point is covered; (e) the transmitted dose as a percentage of the dose from the gap; (f) the error in the dose from the gap, as a percentage of that dose, if one leaf is 1 mm out of position.",
   "steps": [
    "The effective gap is 1.0 + 0.15 = 1.15 cm, so the time to pass is 1.15 / 2.0 = 0.575 s.",
    "The rate is 400/60 = 6.67 MU/s, so the gap delivers 3.83 MU to the point.",
@@ -618,7 +618,7 @@
    "Above a pitch of 1 the helical turns no longer overlap. Away from the rotation axis the dose then ripples strongly along the direction of couch travel, because the slice width and the dose rate change with the distance from the source (the thread effect). The ripple is also present below a pitch of 1, but it is small at chosen pitches such as 0.287 and 0.430."
   ],
   "ans": "travel 14.5 cm; 0.717 cm per rotation; 20.2 rotations; 323 s (5.4 min) at 0.45 mm/s; 216 s at pitch 0.430; above 1 the turns do not overlap and the dose away from the axis ripples along the couch travel",
-  "num": [{ "label": "", "of": "total couch travel", "v": "14.5", "unit": "cm" }, { "label": "", "of": "couch travel in one rotation", "v": "0.717", "unit": "cm" }, { "label": "", "of": "number of rotations", "v": "20.2", "unit": "rotations" }, { "label": "", "of": "minimum treatment time at pitch 0.287", "v": "323", "unit": "s" }, { "label": "", "of": "treatment time at pitch 0.430", "v": "216", "unit": "s" }],
+  "num": [{ "label": "", "of": "total couch travel", "v": "14.5", "unit": "cm" }, { "label": "", "of": "couch travel in one rotation", "v": "0.717", "unit": "cm" }, { "label": "", "of": "number of rotations", "v": "20.2", "unit": "rotations" }, { "label": "", "of": "minimum treatment time at pitch 0.287", "v": "323", "unit": "s" }, { "label": "", "of": "couch speed at pitch 0.287", "v": "0.45", "unit": "mm/s" }, { "label": "", "of": "treatment time at pitch 0.430", "v": "216", "unit": "s" }],
   "x": "This time is the geometric minimum. The delivered dose also needs enough beam-on time per projection, and a plan with high modulation may require a slower rotation or a smaller pitch."
  }
 ]

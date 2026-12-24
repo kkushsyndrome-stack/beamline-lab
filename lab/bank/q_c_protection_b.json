@@ -322,7 +322,7 @@
   "t": "shield",
   "kind": "wp",
   "marks": 6,
-  "q": "A 6 MV linac room has a corridor wall beyond its primary barrier. The corridor is an uncontrolled area (design goal P = 0.02 mSv/week) with occupancy T = 1/5. The distance from the target to the point 0.3 m beyond the wall is d = 6.2 m, the workload is W = 450 Gy/week at 1 m and the use factor is U = 0.25. The concrete (2.35 g/cm³) has TVL₁ = 37 cm and TVLe = 33 cm at 6 MV. (a) Find the transmission needed and the thickness of concrete. (b) What thickness would be needed if the whole workload were given at 10 MV, with TVL₁ = 41 cm and TVLe = 37 cm?",
+  "q": "A 6 MV linac room has a corridor wall beyond its primary barrier. The corridor is an uncontrolled area (design goal P = 0.02 mSv/week) with occupancy T = 1/5. The distance from the target to the point 0.3 m beyond the wall is d = 6.2 m, the workload is W = 450 Gy/week at 1 m and the use factor is U = 0.25. The concrete (2.35 g/cm³) has TVL₁ = 37 cm and TVLe = 33 cm at 6 MV. (a) Find the transmission needed, the number of tenth-value layers and the thickness of concrete. (b) What thickness would be needed if the whole workload were given at 10 MV, with TVL₁ = 41 cm and TVLe = 37 cm?",
   "steps": [
    "(a) B = P d² / (W U T) = 2×10⁻⁵ Sv × 6.2² / (450 × 0.25 × 0.2) = 3.42 × 10<sup>-5</sup>.",
    "n = log₁₀(1/B) = 4.47 tenth-value layers.",
@@ -338,7 +338,7 @@
   "t": "shield",
   "kind": "wp",
   "marks": 8,
-  "q": "A secondary barrier of a 6 MV room protects a corridor at 5.5 m from the isocentre (P = 0.02 mSv/week, T = 1/5, U = 1). The workload is W = 450 Gy/week and there is no IMRT factor to apply (C<sub>I</sub> = 1). Patient scatter at 90°: a = 4.3×10⁻⁴ for a 400 cm² field, field area at the patient F = 1600 cm², d<sub>sca</sub> = 1.0 m, d<sub>sec</sub> = 5.5 m, scatter TVL in concrete 171 mm. Leakage: 0.1 % of the on-axis dose rate, d<sub>L</sub> = 5.5 m, leakage TVL in concrete 279 mm. If the two thicknesses differ by less than one TVL of the more penetrating component (leakage), one half-value layer of that component (0.301 TVL) is added to the larger. Find the barrier thickness.",
+  "q": "A secondary barrier of a 6 MV room protects a corridor at 5.5 m from the isocentre (P = 0.02 mSv/week, T = 1/5, U = 1). The workload is W = 450 Gy/week and there is no IMRT factor to apply (C<sub>I</sub> = 1). Patient scatter at 90°: a = 4.3×10⁻⁴ for a 400 cm² field, field area at the patient F = 1600 cm², d<sub>sca</sub> = 1.0 m, d<sub>sec</sub> = 5.5 m, scatter TVL in concrete 171 mm. Leakage: 0.1 % of the on-axis dose rate, d<sub>L</sub> = 5.5 m, leakage TVL in concrete 279 mm. If the two thicknesses differ by less than one TVL of the more penetrating component (leakage), one half-value layer of that component (0.301 TVL) is added to the larger. Find the barrier thickness, and the thicknesses that leakage alone and patient scatter alone would need.",
   "steps": [
    "Scatter: B<sub>ps</sub> = (P / (a W T)) d<sub>sca</sub>² d<sub>sec</sub>² (400/F) = (2×10⁻⁵ / (4.3 × 10<sup>-4</sup> × 450 × 0.2)) × 1.0² × 5.5² × 0.25 = 3.91 × 10<sup>-3</sup>.",
    "n = log₁₀(1/B<sub>ps</sub>) = 2.41; t<sub>ps</sub> = 2.41 × 171 = 412 mm.",
@@ -372,7 +372,7 @@
   "t": "shield",
   "kind": "wp",
   "marks": 8,
-  "q": "An existing 10 MV room has a primary wall of 1.60 m ordinary concrete (2.35 g/cm³; TVL₁ = 41 cm, TVLe = 37 cm). The point beyond it is 6.5 m from the target and is an uncontrolled area (P = 0.02 mSv/week) with T = 0.2. The workload is now W = 600 Gy/week and U = 0.25. (a) Find the transmission of the existing wall and the weekly dose to a person beyond it (with T applied). (b) Does it meet the goal? (c) What thickness is needed, and by how much must the wall be increased?",
+  "q": "An existing 10 MV room has a primary wall of 1.60 m ordinary concrete (2.35 g/cm³; TVL₁ = 41 cm, TVLe = 37 cm). The point beyond it is 6.5 m from the target and is an uncontrolled area (P = 0.02 mSv/week) with T = 0.2. The workload is now W = 600 Gy/week and U = 0.25. (a) Find the transmission of the existing wall and the weekly dose to a person beyond it (with T applied). (b) Does it meet the goal? Give the ratio of the weekly dose to the goal. (c) What thickness is needed, and by how much must the wall be increased?",
   "steps": [
    "(a) Number of TVLs in the wall: n = 1 + (160 − 41)/37 = 4.216. Transmission B = 10<sup>−n</sup> = 6.08 × 10<sup>-5</sup> (the wall already includes TVL₁, so the remaining layers use TVLe).",
    "Weekly dose H = W U T B / d² = 600 × 0.25 × 0.2 × 6.08 × 10<sup>-5</sup> / 6.5² = 4.32 × 10<sup>-5</sup> Gy, i.e. 0.0432 mSv per week.",
@@ -441,7 +441,7 @@
   "t": "roomshielding",
   "kind": "wp",
   "marks": 6,
-  "q": "A 250 kV orthovoltage unit has an output air kerma rate of 0.8 Gy/min at 1 m and runs for 60 minutes of beam time per week. The beam can be directed at a wall 3.5 m from the focus beyond which is an occupied office (T = 1, P = 0.02 mSv/week) with use factor U = 0.25 for that wall. Take Sv/Gy = 1 and, for this beam quality, illustrative lead tenth-value layers of TVL₁ = 3.5 mm and TVLe = 3.0 mm (supplied here; a real design uses a transmission curve for the beam). (a) Find the workload at 1 m. (b) Find the transmission and the lead thickness. (c) By how much would the thickness change if the weekly beam time doubled?",
+  "q": "A 250 kV orthovoltage unit has an output air kerma rate of 0.8 Gy/min at 1 m and runs for 60 minutes of beam time per week. The beam can be directed at a wall 3.5 m from the focus beyond which is an occupied office (T = 1, P = 0.02 mSv/week) with use factor U = 0.25 for that wall. Take Sv/Gy = 1 and, for this beam quality, illustrative lead tenth-value layers of TVL₁ = 3.5 mm and TVLe = 3.0 mm (supplied here; a real design uses a transmission curve for the beam). (a) Find the workload at 1 m. (b) Find the transmission, the number of tenth-value layers and the lead thickness. (c) By how much would the thickness change if the weekly beam time doubled?",
   "steps": [
    "(a) W = 0.8 Gy/min × 60 min = 48 Gy per week at 1 m.",
    "(b) B = P d² / (W U T) = 2×10⁻⁵ × 3.5² / (48 × 0.25 × 1) = 2.04 × 10<sup>-5</sup>.",
@@ -457,7 +457,7 @@
   "t": "roomshielding",
   "kind": "wp",
   "marks": 8,
-  "q": "An HDR room houses an Ir-192 source of 370 GBq at exchange (air-kerma rate constant Γ = 0.111 µGy m² MBq⁻¹ h⁻¹, typical). The source is out for a total of 8 h per week. A corridor wall is 3.0 m from the source position; the corridor is an uncontrolled area (P = 0.02 mSv/week) with T = 1/5 and the use factor is 1. Take 1 mGy as 1 mSv and a single TVL of 15 cm for concrete and 2.0 cm for lead (typical for Ir-192; use the design document for a real room). (a) Find the air-kerma rate at 1 m and the unshielded weekly kerma at the wall. (b) Find the required transmission and the thickness of concrete or of lead. (c) What concrete thickness would be needed if the corridor were occupied full time (T = 1)?",
+  "q": "An HDR room houses an Ir-192 source of 370 GBq at exchange (air-kerma rate constant Γ = 0.111 µGy m² MBq⁻¹ h⁻¹, typical). The source is out for a total of 8 h per week. A corridor wall is 3.0 m from the source position; the corridor is an uncontrolled area (P = 0.02 mSv/week) with T = 1/5 and the use factor is 1. Take 1 mGy as 1 mSv and a single TVL of 15 cm for concrete and 2.0 cm for lead (typical for Ir-192; use the design document for a real room). (a) Find the air-kerma rate at 1 m and the unshielded weekly kerma at the wall. (b) Find the required transmission, the number of tenth-value layers, and the thickness of concrete or of lead. (c) What concrete thickness would be needed if the corridor were occupied full time (T = 1)?",
   "steps": [
    "(a) Air-kerma rate at 1 m = 370 000 MBq × 0.111 µGy m²/MBq/h = 41.07 mGy/h. Over 8 h per week: 328.6 mGy at 1 m.",
    "At 3.0 m: K = 328.6 / 9 = 36.51 mGy per week.",

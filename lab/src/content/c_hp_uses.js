@@ -40,7 +40,7 @@
     blurb: 'Justification and optimisation of medical exposure, diagnostic and interventional dose quantities, nuclear medicine and radionuclide therapy, release of patients, radiotherapy sources and accidents, and the protection of staff, carers and the public.',
     roles: ['hp'], topics: ['hpmedicaluse'], lo: [],
     items: { iaea: ['IAEA:VI.4', 'IAEA:VIII.1', 'IAEA:VIII.2', 'IAEA:VIII.3', 'IAEA:VIII.4'], abhp: ['ABHP:P2S4'], anz: ['ARPAB:5.14'] },
-    pathway: 'The health physics pathway: IAEA TCS-18 Part VI module 4 and all of Part VIII (medical applications), the ABHP Part II medical specialty area, and ARPAB theory topic 5.14 (radiation protection in medicine).',
+    pathway: 'The health physics pathway: IAEA TCS-18 Part VI module 4 and all of Part VIII (medical applications), the ABHP Part II medical specialty area, and the ARPAB theory topic on medical imaging, radiotherapy and radiation protection in medicine.',
     teap: 'Not a TEAP module: the radiation oncology program covers radiotherapy safety under Key Area 2; this module serves the health physics pathway and overlaps TEAP only in the radiotherapy part.',
     abr: 'ABHP Part II specialty section, Medical (one of eight specialty areas, of which four are graded); the radiotherapy content overlaps the ABR radiation safety material.',
     lesson: [
@@ -91,7 +91,7 @@
     blurb: 'Industrial radiography, irradiators, nuclear gauges and well logging, radiotracers, isotope production, consumer products and university laboratories: the sources, the hazards and the controls.',
     roles: ['hp'], topics: ['hpindustrial'], lo: [],
     items: { iaea: ['IAEA:VII.1', 'IAEA:VII.2', 'IAEA:VII.3', 'IAEA:VII.4', 'IAEA:VII.5', 'IAEA:VII.10'], abhp: ['ABHP:P2S6'], anz: ['ARPAB:5.13', 'IAEA2:4'] },
-    pathway: 'The health physics pathway: IAEA TCS-18 Part VII modules 1 to 5 and 10, the ABHP Part II University specialty area, ARPAB theory topic 5.13 (X-rays and radiography) and IAEA TCS-85 topic 4 (sources, facilities and equipment in industrial radiography).',
+    pathway: 'The health physics pathway: IAEA TCS-18 Part VII modules 1 to 5 and 10, the ABHP Part II University specialty area and IAEA TCS-85 topic 4 (sources, facilities and equipment in industrial radiography).',
     teap: 'Not a TEAP module; it serves the health physics pathway and overlaps the radiation oncology program only through sealed-source and shielding principles.',
     abr: 'ABHP Part II specialty section, University (and General); industrial radiography appears under ABHP Domain 4 program types.',
     lesson: [
@@ -137,7 +137,7 @@
     blurb: 'Reactor sources of radiation and occupational exposure, the fuel cycle, accelerator prompt and induced radiation, radioactive waste at facilities, and the health physics programme.',
     roles: ['hp'], topics: ['hpnuclear'], lo: [],
     items: { iaea: ['IAEA:VII.6'], abhp: ['ABHP:P2S1', 'ABHP:P2S5'], anz: ['ARPAB:5.11', 'ARPAB:5.12'] },
-    pathway: 'The health physics pathway: IAEA TCS-18 Part VII module 6 (nuclear installations), the ABHP Part II Accelerators and Research and Power Reactors specialty areas, and ARPAB theory topics 5.11 (nuclear reactor health physics) and 5.12 (radioactive waste).',
+    pathway: 'The health physics pathway: IAEA TCS-18 Part VII module 6 (nuclear installations), the ABHP Part II Accelerators and Research and Power Reactors specialty areas, and the ARPAB theory topics on nuclear reactor health physics and radioactive waste.',
     teap: 'Not a TEAP module; the accelerator part overlaps the radiation oncology material on high-energy linac shielding and activation.',
     abr: 'ABHP Part II specialty section: Accelerators; Fuel Cycle and waste management; Research and Power Reactors. These are three of the eight specialty areas, of which any four are graded.',
     lesson: [

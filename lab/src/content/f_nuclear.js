@@ -265,7 +265,7 @@
   // ================================================================ imagingrisk
   BL.figure({
     lesson: 'imagingrisk', section: 'Radiation exposure of others: close contacts and breastfeeding', after: 3, lab: 'hpfield-point',
-    caption: 'Dose to a person who spends two hours near a patient with 370 MBq of F-18, against the time the visit starts. Point source of 0.143 µSv m² MBq<sup>−1</sup> h<sup>−1</sup>, no absorption in the patient, no excretion. A step back from 0.5 to 1 m helps as much as waiting two half-lives.',
+    caption: 'Dose to a person who spends two hours near a patient with 370 MBq of F-18, against the time the visit starts. Point source with an effective dose constant of 0.143 µSv m² MBq<sup>−1</sup> h<sup>−1</sup>, no absorption in the patient, no excretion. A step back from 0.5 to 1 m helps as much as waiting two half-lives.',
     draw: F => {
       const G = 0.143, l = LN2 / NM().NUC.f18.hl, D = d => F.curve(t => G * 370 / (d * d) * (Math.exp(-l * t) - Math.exp(-l * (t + 2))) / l, 0, 8, 96), a = D(0.5), b = D(1);
       return {
@@ -292,7 +292,7 @@
     lesson: 'dxshielding', section: 'Preshielding and a worked primary-barrier example', after: 2, lab: null,
     caption: 'Transmission of lead for the chest-receptor workload, from the formula of the section before. The receptor counts as 0.85 mm of lead; the wall must supply the rest.',
     draw: F => {
-      const al = 2.264, be = 12.67, g = 0.560, r = be / al, B = x => Math.pow((1 + r) * Math.exp(al * g * x) - r, -1 / g), c = F.curve(x => 100 * B(x), 0, 2.5, 200), need = 100 * 0.02 * 3.2 * 3.2 / (2.3 * 120), x = F.cross(c, need), pre = 0.85;
+      const al = 2.264, be = 13.08, g = 0.560, r = be / al, B = x => Math.pow((1 + r) * Math.exp(al * g * x) - r, -1 / g), c = F.curve(x => 100 * B(x), 0, 2.5, 200), need = 100 * 0.02 * 3.2 * 3.2 / (2.3 * 120), x = F.cross(c, need), pre = 0.85;
       return {
         chart: { x: { label: 'Thickness of lead', unit: 'mm', min: 0, max: 2.5 }, y: { label: 'Transmission (%)', unit: '%', min: 0.01, max: 100, log: true }, series: [{ name: 'lead', pts: c }], zones: [{ x0: 0, x1: pre, label: 'receptor' }, { x0: pre, x1: x, label: 'wall' }], rings: [{ s: 0, x: x, text: 'in all', value: fmt.fix(x, 2) + ' mm' }] },
         words: 'The barrier may let through ' + F.n(need, 3, '%') + ', which takes ' + F.n(x, 2, 'mm') + ' of lead in all, so ' + F.n(x - pre, 2, 'mm') + ' in the wall. The first tenth-value layer is ' + F.n(F.cross(c, 10), 2, 'mm') + ' thick and the third ' + F.n(F.cross(c, 0.1) - F.cross(c, 1), 2, 'mm') + ', because the beam gets harder on its way.',

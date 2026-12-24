@@ -1,11 +1,16 @@
 // Tests for src/mods/accel.js: the pure functions in BL.accel against known answers, then the page (every preset, controls, reduced motion).
-//   node tools/t_accel.mjs          (about 15 s: it includes two short Monte Carlo runs of the engine)
+//   node tools/t_accel.mjs          (under a minute: it includes some short Monte Carlo runs of the engine)
+//   node tools/t_accel.mjs --page [built page [sizes]]     the layout instead, in a real browser (about 6 minutes): the fourteen pages at five
+//       window sizes and two text sizes. No sideways scroll, no choice of the switch of pictures cut or covered, every chart
+//       inside the stage on a phone, no two words of a picture on each other, the choice of a layout only where two pictures fit.
 import { boot } from './dom.mjs';
-import { statSync } from 'node:fs';
-import { src } from './files.mjs';
+import { readFileSync } from 'node:fs';
+import { src, lab } from './files.mjs';
 import { join } from 'node:path';
 
-const app = boot({ mods: ['mods/a_beams.js', 'mods/accel.js'], quiet: true });
+if (process.argv.includes('--page')) { const a = process.argv.slice(process.argv.indexOf('--page') + 1); await layout(a[0] || join(lab, 'beamline-lab.html'), a[1] || ''); process.exit(process.exitCode || 0); }
+
+const app = boot({ mods: ['mods/a_beams.js', 'mods/scenes2.js', 'mods/accel.js', 'mods/accel_w3.js'], quiet: true });
 if (app.errors.length) { console.log(app.errors); process.exit(1); }
 const BL = app.BL, A = BL.accel;
 let fails = 0;
@@ -168,11 +173,141 @@ const mm = window.matchMedia; window.matchMedia = q => ({ matches: /reduced-moti
 app.visit('accel-waveguide'); app.pump(3);
 ok('reduced motion: the page opens paused (button reads Play)', /Play/.test(app.text('#accel-play')), app.text('#accel-play'));
 window.matchMedia = mm;
+// the common frame: the clock rests, the primary says what a press does, the topic row keeps the page, the set-ups, the strip
+const raf = window.requestAnimationFrame, frames = n => { let k = 0; window.requestAnimationFrame = f => { k++; return raf(f); }; app.pump(n); window.requestAnimationFrame = raf; return k; };
+const has = s => { const e = app.document.querySelector(s); return e ? e.textContent : ''; };
+app.visit('accel-waveguide'); app.pump(3);
+const moving = frames(10), word1 = has('#accel-play'); app.click('#accel-play'); app.pump(3);
+const resting = frames(10), word2 = has('#accel-play');
+ok('the clock asks for frames while it plays and for none while it is paused', moving >= 8 && resting === 0, moving + ' and ' + resting + ' in 10 frames');
+ok('the clock\'s key says what a press does: Pause while it moves, Play while it is still', /Pause/.test(word1) && /Play/.test(word2), word1 + ', ' + word2);
+const prim = () => { const w = BL.ui.workbenchNow && BL.ui.workbenchNow(); return w && w.wb.primary() ? w.wb.primary().id : 'none'; };
+const prims = ['pulses', 'waveguide', 'interlocks', 'cyclotron', 'target'].map(p => { app.visit('accel-' + p); app.pump(6); return prim(); });
+ok('only a page with a run has a primary (the phone bar calls it Run): the clock is none', prims.join() === 'none,none,none,none,accel-brem-all', prims.join());
+app.visit('accel-waveguide'); app.pump(3); app.click('#accel-play'); app.pump(3);
+app.click('#accel-play'); app.pump(3);
+if (BL.ui.setMotionPaused) { BL.ui.setMotionPaused(true); app.pump(3); const still = frames(10), w3 = has('#accel-play'); BL.ui.setMotionPaused(false); app.pump(3); ok('no frames while the motion of the whole program is paused, and the button reads Play', still === 0 && /Play/.test(w3), still + ', ' + w3); }
+const page1 = app.document.getElementById('accel-stage') || app.document.querySelector('.wb-stage'), tab = app.document.getElementById('accel-topic-rf');
+const wrote = [], rs = window.history.replaceState; window.history.replaceState = (a, b, u) => { wrote.push(String(u)); };
+if (tab && page1) { app.click('#accel-topic-rf'); app.pump(2); }
+window.history.replaceState = rs;
+ok('the topic row changes the topic and the address, and the page stays (it is not entered again)', !!tab && wrote.some(u => /#accel-rfsources$/.test(u)) && page1.isConnected !== false && page1 === (app.document.getElementById('accel-stage') || app.document.querySelector('.wb-stage')) && /Lowest field power/.test(app.text('.readouts')), wrote.join(' ') || 'no address written');
+const pre = BL.PRESETS.accel || [], grp = [...new Set(pre.map(p => p.group))];
+ok('the thirteen set-ups are in the switcher under the eight topics', pre.length === 13 && grp.length === 8 && !grp.includes(undefined), pre.length + ' in ' + grp.length + ' groups');
+app.visit('accel-bunching'); app.pump(2);
+const lead = app.document.querySelectorAll('.wb-tiles .ui-tile.lead');
+ok('the strip has one lead tile, and a tile keeps its line below', lead.length === 1 && /Captured/.test(lead[0].textContent) && /of the injected phases/.test(lead[0].textContent), lead.length + ' lead');
+// ---------- the page against the model, and what a page leaves behind ----------
+{
+const D = app.document, W = app.window, $ = q => D.querySelector(q), T = q => { const e = $(q); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; };
+const tileOf = name => { for (const t of D.querySelectorAll('#accel .ui-tile')) if (t.textContent.replace(/\s+/g, ' ').includes(name)) { const n = t.querySelector('.ui-tile-num'); return n ? n.textContent.trim() : ''; } return 'no tile ' + name; };
+const visit = (p, vals) => { BL.store.set('accel', vals || {}); app.visit('home'); app.pump(3); app.visit('accel-' + p); app.pump(12); };
+const move = (id, v) => { app.fire('#' + id, 'keydown', { key: 'ArrowRight' }); app.input('#' + id, String(v)); app.pump(6); };
+const chartOf = () => { const w = BL.ui.workbenchNow().wb.traces(); return w.length ? w[w.length - 1].chart.spec : null; };
+const dots = (id, step) => { const c = $('#' + id).getContext('2d'), arc = c.arc, out = []; c.arc = (x, y, r) => out.push([x, y, r]); app.input('#accel-b-z', step); app.pump(8); c.arc = arc; return out; };
+// one value of each page against the model: [page, name of a tile, value]
+const P6 = A.pcOf(6), foil = A.foilProfile({ T: 9, mat1: 'Pb', t1: 0.01, mat2: 'Pb', tc: 0.06, to: 0.01, ac: 3, d12: 10, d2: 100, nx: 60, xmax: 30, src: 0.2 }), syn = A.syncRamp({ Tinj: 7, Tmax: 230, rho: 1.65, C: 24, h: 1 });
+const beamW = A.targetPower(0.1, 6, A.dutyCycle(250, 4.5e-6)), trk = A.track({ T0: 25, Eb: 12, E: 12, bp0: 0.5, Lb: 0.12, L: 0.6, nPart: 96, keep: 240, dz: 0.0005 });
+const afc = A.afcSim({ f0: 2998e6, pull: 0, step: 4, tstep: 20, tw: 60, tmax: 200, dt: 0.5, Q: 6000, afc: true, kp: 0.5, ki: 0.12, range: 2e6 });
+for (const [p, name, want] of [
+  ['pulses', 'Mean RF power', f(A.pulseModel(A.pulseRefParams).meanKW, 2)], ['waveguide', 'standing wave', f(A.lengthFor(6, 70, 2, 'sw'), 2)], ['bunching', 'Mean energy out', f(trk.meanT, 2)],
+  ['loading', 'X-ray mode, 120', f(A.loaded(90, 0.4, 2, 0.12), 2)], ['rfsources', 'Lowest field power', f(100 * Math.min(...afc.map(s => s.power)), 0)], ['bending', 'Momentum', f(P6, 2)],
+  ['target', 'Water flow', f(beamW / (4186 * 5) * 60, 1)], ['foils', 'First foil', f(1000 * foil.th1, 0)], ['monitor', 'Symmetry interlock', 'ok'], ['cyclotron', 'low energy', f(A.cycFreq(1.5, 0) / 1e6, 2)],
+  ['synchrotron', 'Dipole field', f(syn[0].B, 2) + ' → ' + f(syn[syn.length - 1].B, 2)]]) { visit(p); const got = tileOf(name); ok('page value, accel-' + p + ': ' + name, got === want, got + ' (model ' + want + ')'); }
+// a curve is asked at one of its own points
+visit('loading'); { const half = chartOf().series[1].pts[30]; ok('page value, accel-loading: the second load line is at half the RF power', near(half[1], A.loaded(90, 0.4, 1, half[0] / 1000), 1e-9), f(half[1], 3) + ' MeV at ' + half[0] + ' mA'); }
+visit('rfsources', { rf: { ki: 0.3 } }); { const w = A.afcSim({ f0: 2998e6, pull: 0, step: 4, tstep: 20, tw: 60, tmax: 200, dt: 0.5, Q: 6000, afc: true, kp: 0.5, ki: 0.3, range: 2e6 }), g = chartOf().series[1].pts; ok('page value, accel-rfsources: the source follows with the loop gain of the page (0.3)', near(g[80][1], (w[80].fsrc - 2998e6) / 1e3, 1e-9)); }
+visit('rfsources'); { const g = chartOf().series[1].pts; ok('page value, accel-rfsources: and with 0.12 as it opens', near(g[80][1], (afc[80].fsrc - 2998e6) / 1e3, 1e-9)); ok('the mark on the chart is true when a narrow plot keeps its first two words', chartOf().marks[0].label.split(' ').length <= 2, chartOf().marks[0].label); }
+// the picture of phase and energy is the one at the chosen position
+if (A.trackAt) { const s0 = A.trackAt(trk, 0), s1 = A.trackAt(trk, 0.6), n1 = s1.filter(Boolean), cap = s1.filter((e, i) => trk.captured[i]); ok('at 0 cm all electrons have the energy of the gun; at the exit the lost ones are left out and the captured have the mean of the tile', s0.every(e => e && near(e[1], 0.025, 1e-9)) && n1.length < s1.length && near(cap.reduce((a, e) => a + e[1], 0) / cap.length, trk.meanT, 0.02), n1.length + ' of 96 at the exit'); }
+else ok('the electrons at a position can be asked for', false);
+visit('bunching'); app.click('#accel-play'); app.pump(3); { const a = dots('accel-pic-phase', '0'), b = dots('accel-pic-phase', '60'), hs = q => new Set(q.map(d => Math.round(d[1]))).size; ok('the picture of phase and energy at the exit is not the one at 0 cm: fewer electrons, at more than one height', a.length === 96 && b.length > 0 && b.length < 96 && hs(a) === 1 && hs(b) > 2, a.length + ' and ' + b.length + ' dots, ' + hs(a) + ' and ' + hs(b) + ' heights'); }
+// Reset set-up gives the set-up's own values, after a change of topic, a detour or an earlier visit
+const mark = () => { const r = $('#accel-setup-reset'), c = $('.setup-changed'); return (r && !r.hidden ? 'reset' : '-') + (c && !c.hidden ? ' changed' : ''); };
+const reset = () => { $('#accel-setup-reset').click(); app.pump(40); };
+visit('pulses'); app.click('#accel-topic-waveguide'); app.pump(8); const m0 = mark(); move('accel-wg-v', 12); const m1 = mark(); reset();
+ok('Reset set-up is offered for a topic reached by the topic row, and puts its values back', m0 === '-' && m1 === 'reset changed' && near(BL.store.get('accel', {}).waveguide.V, 6, 1e-9) && mark() === '-', [m0, m1, mark(), BL.store.get('accel', {}).waveguide.V].join(', '));
+visit('pulses'); app.click('#accel-topic-waveguide'); app.pump(8); move('accel-wg-v', 12); app.click('#accel-topic-pulses'); app.pump(8); const m2 = mark(); move('accel-prf', 400); reset();
+ok('after a visit to another topic nothing is called changed here, and Reset still works', m2 === '-' && BL.store.get('accel', {}).pulses.prf === 250 && near(BL.store.get('accel', {}).waveguide.V, 12, 1e-9), m2 + ', ' + BL.store.get('accel', {}).pulses.prf + ' Hz, ' + BL.store.get('accel', {}).waveguide.V + ' MeV kept');
+visit('pulses', { pulses: { prf: 280 } }); const m3 = mark(), kept = BL.store.get('accel', {}).pulses.prf; reset();
+ok('a value changed on an earlier visit is kept on opening, called changed, and Reset gives the set-up\'s own', m3 === 'reset changed' && kept === 280 && BL.store.get('accel', {}).pulses.prf === 250, m3 + ', ' + BL.store.get('accel', {}).pulses.prf);
+visit('loading', { waveguide: { V: 12, Ix: 200 } }); reset(); ok('Reset leaves the values of the topic\'s other parts alone', BL.store.get('accel', {}).waveguide.Ix === 120 && BL.store.get('accel', {}).waveguide.V === 12);
+// a run: one at a time, its tile, the last run's name, its look, Stop
+const busy = () => !!$('#accel [aria-busy="true"]'), until = () => { let k = 0; while (busy() && k++ < 4000) app.pump(1); return !busy(); };
+visit('pulses', { target: { n: 1500 } }); app.click('#accel-topic-target'); app.pump(8);
+const key = () => { const s = $('#accel-brem-all svg'); return s ? s.innerHTML || s.childNodes.length : ''; }, rest = key();
+let loads = 0; const bs = A.bremStart; A.bremStart = (...a) => { loads++; return bs(...a); };
+app.click('#accel-brem-mv15'); app.pump(1); const k1 = key(), w1 = T('#accel-brem-all'); app.click('#accel-brem-mv6'); app.pump(1); const ended = until(); app.pump(6); A.bremStart = bs;
+const one = chartOf(), job15 = A.bremStart('mv15', 1500); while (!job15.step(500)); const r15 = A.bremResult(job15), e15 = r15.pts.find(q => q.ang > 6.5);
+ok('a run of 15 MV gives the tile of the engine\'s own result, and a second press while it runs starts nothing', ended && loads === 1 && one.series.length === 1 && tileOf('15 MV') === f(e15.v, 2) + ' ± ' + f(e15.unc, 2), tileOf('15 MV') + ', ' + loads + ' started');
+ok('while it runs the key says Stop with another sign than at rest', w1 === 'Stop' && k1 !== rest && key() === rest);
+const LR = BL.store.get('lastRun', null) || {};
+ok('the last run is stored under the set-up it was made on, reached by the topic row', LR.setup === 'target' && /Bremsstrahlung/.test(LR.title || ''), LR.setup + ', ' + LR.title);
+ok('the end of the run stays in the status line until the next change', /^Finished: 15 MV$/.test(T('#accel-statusline .txt')), T('#accel-statusline .txt'));
+const look = q => q.color + ' ' + (q.dash || []).join('-'), alone = look(one.series[0]); move('accel-t-e', 8);
+ok('then the line is the clock\'s again', !/Finished/.test(T('#accel-statusline .txt')), T('#accel-statusline .txt'));
+app.click('#accel-brem-all'); until(); app.pump(4); const four = chartOf();
+ok('each energy keeps its colour and dash, alone or with others, and a single curve is named', one.legendAlways === true && four.series.length === 4 && look(four.series.find(q => /^15 MV/.test(q.name))) === alone && new Set(four.series.map(look)).size === 4, four.series.map(look).join(', '));
+app.click('#accel-brem-all'); app.pump(1); app.click('#accel-brem-all'); app.pump(4);
+ok('Stop says that the run was stopped and where, once in the words and in the status line', !busy() && /^Stopped at \d+ of 1500 histories of 6 MV; the curves of finished runs are kept\.$/.test(T('#accel .wb-words')) && /^Stopped, earlier results kept$/.test(T('#accel-statusline .txt')), T('#accel .wb-words'));
+// nothing stays behind: no listener, no frame, no run
+{
+  app.visit('home'); app.pump(20); const by = {}, on = D.addEventListener, off = D.removeEventListener; D.addEventListener = function (k) { by[k] = (by[k] || 0) + 1; return on.apply(D, arguments); }; D.removeEventListener = function (k) { by[k] = (by[k] || 0) - 1; return off.apply(D, arguments); };
+  for (const p of presets) { app.visit('accel-' + p); app.pump(4); } app.visit('accel-target'); app.pump(6); app.click('#accel-brem-all'); app.pump(1); const was = busy(); let steps = 0; const run = BL.B.run; BL.B.run = function () { steps++; return run.apply(BL.B, arguments); };
+  app.visit('about'); app.pump(20); const asks = frames(10); BL.B.run = run; D.addEventListener = on; D.removeEventListener = off;
+  ok('a page that is left, also in the middle of a run, leaves no listener, frame or run behind', was && !by['bl:stagebudget'] && steps === 0 && asks === 0, 'bl:stagebudget ' + (by['bl:stagebudget'] || 0) + ', engine steps ' + steps + ', frames ' + asks);
+}
+// Pause motion belongs to the trainee
+visit('waveguide'); BL.ui.setMotionPaused(true); app.pump(3); app.click('#accel-play'); app.pump(3); const stored = BL.store.get('motionPaused', null); BL.ui.setMotionPaused(false); app.pump(3);
+ok('Play leaves Pause motion as the trainee set it', stored === true, String(stored));
+// the exercise and the faults
+if (BL.accelW3.SCEN) ok('the right answer is not always at the same place', new Set(BL.accelW3.SCEN.map(q => q.a)).size === 4 && BL.accelW3.SCEN.every(q => q.o.length === 4 && q.a >= 0 && q.a < 4), BL.accelW3.SCEN.map(q => 'ABCD'[q.a]).join(''));
+visit('interlocks'); const wrong = BL.accelW3.SCEN[0].a === 0 ? 1 : 0; app.click('#accel-ex-' + wrong); app.pump(2);
+ok('after an answer the chosen and the right option are marked', /Your answer$/.test(T('#accel-ex-' + wrong)) && /Correct answer$/.test(T('#accel-ex-' + BL.accelW3.SCEN[0].a)), T('#accel-ex-fb').slice(0, 50));
+visit('monitor'); ok('the option that the tutorial names is there', /Channel 1 reads low/.test(T('#accel-m-fail')), T('#accel-m-fail'));
+}
 // size and wording
-const size = statSync(join(src, 'mods', 'accel.js')).size;
-ok('file size under 160 KB', size < 160 * 1024, f(size / 1024, 1) + ' KB');
-const body = (await import('node:fs')).readFileSync(join(src, 'mods', 'accel.js'), 'utf8');
+const body = readFileSync(join(src, 'mods', 'accel.js'), 'utf8'), words = readFileSync(join(src, 'mods', 'accel_w3.js'), 'utf8');
+// counted with the line ends of a Windows checkout, whatever this copy has
+for (const [n, b] of [['accel.js', body], ['accel_w3.js', words]]) { const size = Buffer.byteLength(b.replace(/\r?\n/g, '\r\n')); ok('file size under 160 KB, ' + n, size < 160 * 1024, f(size / 1024, 1) + ' KB'); }
 ok('no "</script" in the source', !/<\/script/i.test(body));
+const pageCode = body.slice(body.indexOf('BL.accel = A;')) + words;
+ok('the pictures take their colours from the tokens', !/rgba?\(\s*\d|#[0-9a-fA-F]{6}\b/.test(pageCode));
 ok('no forbidden words (A\x49, l\x61nguage model, emoji-like characters)', !/\b(l\x61nguage model|\x61rtificial intelligence|Ch\x61tGPT)\b/i.test(body) && !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(body));
 console.log(fails ? '\n' + fails + ' CHECK(S) FAILED' : '\nall checks passed');
 process.exit(fails ? 1 : 0);
+
+// the layout of the pages in a real browser
+async function layout(file, sizes) {
+  const { launch } = await import('./browser.mjs'), S = await launch({ width: 1440, height: 900 });
+  const routes = ['pulses', 'waveguide', 'bunching', 'loading', 'rfsources', 'bending', 'target', 'foils', 'monitor', 'interlocks', 'systems', 'cyclotron', 'synchrotron', 'more']; let bad = 0, n = 0;
+  // the boxes of the words that a picture writes, while window.__words is a list
+  await S.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (s, x, y) { if (window.__words && /^accel-pic/.test(this.canvas.id)) { const m = this.getTransform(), q = this.measureText(s), k = this.canvas.clientWidth / this.canvas.width, X = [-q.actualBoundingBoxLeft, q.actualBoundingBoxRight].map(d => (m.a * (x + d) + m.e) * k), Y = [-q.actualBoundingBoxAscent, q.actualBoundingBoxDescent].map(d => (m.d * (y + d) + m.f) * k); if (!m.b) window.__words.push({ c: this.canvas.id, s: String(s), x0: X[0], x1: X[1], y0: Y[0], y1: Y[1], H: this.canvas.clientHeight }); } return f.apply(this, arguments); }; })();` });
+  const look = ts => `(async () => {
+    const out = [], raf = k => new Promise(r => { const f = () => (k-- > 0 ? requestAnimationFrame(f) : r()); f(); }), $ = s => document.querySelector(s), box = e => e.getBoundingClientRect();
+    window.scrollTo(0, 0); await raf(3); const de = document.documentElement, side = de.scrollWidth - de.clientWidth; if (side > 0) out.push('the page scrolls sideways by ' + side + ' px');
+    const tb = $('#accel .wb-toolbar'), body = $('#accel .wb-stage-body'), lay = $('#accel-pane-layout'); window.scrollTo(0, Math.max(0, box(tb).top - innerHeight / 3)); await raf(3);
+    if (lay && (lay.getClientRects().length > 0) !== (body.clientWidth >= 680)) out.push('the choice of a layout ' + (body.clientWidth >= 680 ? 'is missing' : 'shows where one picture fits'));
+    const sw = $('#accel-pane-switch'), keys = sw && sw.getClientRects().length ? Array.from(sw.querySelectorAll('button')) : [];
+    for (const b of keys) { const r = box(b), t = box(tb), hit = [r.left + 3, r.right - 3].every(x => { const e = document.elementFromPoint(x, r.top + r.height / 2); return e && (e === b || b.contains(e)); }); if (r.left < t.left - 1 || r.right > t.right + 1 || !hit || b.scrollWidth > b.clientWidth + 1) out.push('the choice ' + b.textContent + ' is cut or covered'); }
+    for (let k = 0; k < Math.max(1, keys.length); k++) {
+      if (keys[k]) { keys[k].click(); await raf(8); }
+      for (const c of body.querySelectorAll('.accel-chart canvas')) if (c.getClientRects().length && box(c).bottom > box(body).bottom + 1) out.push('chart ' + (keys[k] ? keys[k].textContent : '') + ' ends ' + Math.round(box(c).bottom - box(body).bottom) + ' px under the stage');
+      { const b = document.getElementById('accel-play'); if (/Pause/.test(b.textContent)) { b.click(); await raf(4); } }
+      window.__words = []; $('#accel-step').click(); await raf(4); const W = window.__words, seen = new Set(), L = W.filter(a => { const q = a.c + a.s + Math.round(a.x0) + ',' + Math.round(a.y0); return seen.has(q) ? false : seen.add(q); }); window.__words = null;
+      L.forEach((a, i) => { if (a.y0 < -1 || a.y1 > a.H + 1) out.push('"' + a.s + '" leaves its picture'); for (const b of L.slice(i + 1)) if (a.c === b.c && a.s !== b.s) { const x = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), y = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); if (x > 1.5 && y > 1.5) out.push(a.c.slice(10) + ': "' + a.s + '" on "' + b.s + '" ' + Math.round(x) + ' x ' + Math.round(y)); } });
+    }
+    { const y = e => box(e).top + box(e).height / 2, end = $('#accel .wb-toolbar-end'); if (innerWidth === 375 && ${ts} === 100 && end && Math.abs(y(end) - y($('#accel-play'))) > 12) out.push('the keys take two rows'); }
+    return out.concat(['stage ' + Math.round(box(body).height)]);
+  })()`;
+  await S.open(file, 'accel-pulses');
+  for (const [w, hh] of [[1440, 900], [1024, 768], [768, 1024], [375, 812], [320, 640]].filter(q => !sizes || sizes.split(',').includes(q.join('x')))) for (const ts of [100, 150]) {
+    await S.send('Emulation.setDeviceMetricsOverride', { width: w, height: hh, deviceScaleFactor: 1, mobile: w < 768 }); await S.eval(`document.documentElement.setAttribute('data-text', '${ts}')`); await S.wait(300); const tall = [];
+    for (const r of routes) { await S.eval(`location.hash = '#accel-${r}'`); await S.wait(600); let o = await S.eval(look(ts));
+      if (o.length > 1) { const first = o.slice(0, -1).join('; '); await S.wait(1500); o = await S.eval(look(ts)); if (o.length === 1) console.log('     ' + w + ' x ' + hh + ', text ' + ts + ' %, ' + r + ': right at the second look, the page was still settling at the first (' + first + ')'); }
+      tall.push(o.pop().slice(6)); n++; if (o.length) { bad++; console.log('FAIL ' + w + ' x ' + hh + ', text ' + ts + ' %, ' + r + ': ' + o.join('; ')); } }
+    console.log('     ' + w + ' x ' + hh + ', text ' + ts + ' %: stage ' + tall.join(' ') + ' px');
+  }
+  const E = S.errors(); if (E.length) { bad++; console.log('FAIL errors in the page: ' + E.slice(0, 3).join(' | ')); }
+  await S.close(); console.log(bad ? bad + ' of ' + n + ' FAILED' : 'ok: all ' + n + ' pages'); process.exitCode = bad ? 1 : 0;
+}
