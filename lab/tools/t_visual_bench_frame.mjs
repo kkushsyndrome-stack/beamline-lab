@@ -232,7 +232,7 @@ try {
   // No verdict, no stars and one sentence. Reset counts keeps a test going, from its first round. Leaving the page ends its reference run
   {
   const OFF = 'Test called off: press Test the design to test again.';
-  const btn = () => J(S, "(() => { const b = document.getElementById('btn-test'); return { busy: BL.challenge.busy, off: b.disabled, label: b.textContent.trim(), running: !!BL.bench.running, result: BL.challenge.result, levels: JSON.stringify(BL.store.get('levels') || {}) }; })()");
+  const btn = () => J(S, "(() => { const b = document.getElementById('btn-test'); return { busy: BL.challenge.busy, off: b.disabled || b.getAttribute('aria-disabled') === 'true', label: b.textContent.trim(), running: !!BL.bench.running, result: BL.challenge.result, levels: JSON.stringify(BL.store.get('levels') || {}) }; })()");
   const free = b => !b.busy && !b.off && b.label === 'Test the design' && b.result === null;
   const heard = async () => (await J(S, 'window.__said')).filter(t => !/started$/.test(t));
   await go(S, 'challenge'); const lv = (await btn()).levels;

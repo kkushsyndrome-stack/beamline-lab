@@ -163,8 +163,10 @@
   // The first number in a string, with the size of its last quoted digit: "12.4 cm" is 12.4 with unit 0.1; "3.2 × 10<sup>-4</sup>" is 3.2e-4 with unit 1e-5.
   function leadingNumber(str, decimalComma) {
     let s = String(str === undefined || str === null ? '' : str).replace(/^\s*(?:<[^>]+>\s*)*/, '').replace(/[−–]/g, '-').replace(/^[≈~]\s*/, '').replace(/&minus;/g, '-');
+    s = s.replace(/10([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/, (m, p) => '10^' + p.replace('⁻', '-').replace('⁺', '').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)));   // raised digits
+    s = s.replace(/^(\s*[+-]?\s*\d{1,3})((?:[ \u00a0\u2009\u202f]\d{3})+)(?!\d)/, (m, a, z) => a + z.replace(/\D/g, ''));   // a space between thousands
     if (decimalComma) s = s.replace(/^(\s*[+-]?\s*\d+),(\d{1,2})(?!\d)/, '$1.$2');
-    s = s.replace(/\s*[x×*]\s*10\s*<sup>\s*([+-]?\d+)\s*<\/sup>/i, 'e$1').replace(/\s*[x×*]\s*10\s*\^\s*\{?\s*([+-]?\d+)\s*\}?/i, 'e$1');
+    s = s.replace(/\s*[x×*·⋅]\s*10\s*<sup>\s*([+-]?\d+)\s*<\/sup>/i, 'e$1').replace(/\s*[x×*·⋅]\s*10\s*\^\s*\{?\s*([+-]?\d+)\s*\}?/i, 'e$1');
     const m = /^\s*([+-]?)\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:\s*[eE]\s*([+-]?\d+))?/.exec(s);
     if (!m) return null;
     const mant = m[2].replace(/,/g, '');
@@ -173,6 +175,9 @@
     if (!isFinite(value)) return null;
     return { value: value, unit: Math.pow(10, ex - dec) };
   }
+  // The words beside an answer box: "Answer (a): dose rate at 2 m". `of` names the quantity in plain words when an item has several boxes.
+  const entryName = e => { const m = /^(\([a-z0-9]{1,4}\))\s*(.*)$/i.exec(e.label || ''), p = m ? 'Answer ' + m[1] : '', o = e.of || (m ? m[2] : e.label) || ''; return p && o ? p + ': ' + o : o ? o[0].toUpperCase() + o.slice(1) : p || 'Final answer'; };
+  Q.entryName = entryName;
   // Compares what the trainee typed with the quoted answer: right if within 2% or one unit in the last quoted digit, whichever is larger.
   function numericCheck(ans, input) {
     const a = leadingNumber(ans, false);
@@ -494,89 +499,11 @@
   }
   const mission = (fn, id, a, b) => { try { if (BL.missions && BL.missions[fn]) BL.missions[fn](id, a, b); } catch (e) { /* missions are optional */ } };
 
-  // ---------- style ----------
+  // ---------- style (the look is in styles/50-questions.css) ----------
+  // Only the timed rule stays here until the motion file takes it over: the bar of "Next in a moment" in rapid fire.
   BL.addStyle('quiz', `
-    .qz-modes { display: flex; flex-direction: column; }
-    .qz-mode { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px var(--sp-5); align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
-    .qz-mode > .row:last-child { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
-    .qz-hero .qz-mode { border-top: 0; padding: var(--sp-4) 0; } .qz-hero .qz-mode-h h3 { font-size: var(--t-xl); }
-    .qz-hero .qz-mode .btn { min-height: 44px; padding-inline: 28px; }
-    #quiz-search-panel, #quiz-review, #quiz-papers, #quiz-topics-disc { border-top: 1px solid var(--line); padding-top: var(--sp-4); }
-    @media (max-width: 560px) { .qz-mode { grid-template-columns: minmax(0, 1fr); } .qz-mode > .row:last-child { grid-column: 1; grid-row: auto; } }
-    .qz-mode-h { display: flex; align-items: center; gap: 10px; }
-    .qz-mode-h h3 { font-size: var(--t-l); }
-    .qz-mi { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-s); background: var(--tint); color: var(--accent); }
-    .qz-mode p { color: var(--ink-2); font-size: var(--t-m); }
-    .qz-paper { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 10px; }
-    .qz-paper h4 { font-size: var(--t-m); }
-    #quiz-papers .ui-disc { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
-    #quiz-papers .ui-disc:first-of-type { border-top: 0; }
-    .pg sub, .pg sup, .qz-card sub, .qz-card sup, .opt sub, .opt sup, .explain sub, .explain sup, .q-stem sub, .q-stem sup { font-size: max(var(--t-xs), .8em); line-height: 0; }
-    .qz-modes, .qz-mode, .quiz-hit, .qz-chips { min-width: 0; }
-    .qz-chips .chip { white-space: normal; text-align: left; }
-    .qz-mode .btn, .quiz-hit .btn { white-space: normal; height: auto; }
-    .topic-row .btn { white-space: normal; height: auto; text-align: right; justify-content: flex-end; }
-    .topic-row label { min-width: 0; overflow-wrap: anywhere; }
-    .quiz-area { display: flex; align-items: center; gap: 10px; padding: 10px 0 4px; border-top: 1px solid var(--line); }
-    .quiz-area:first-child { border-top: 0; } .quiz-area b { font-family: var(--font-d); font-weight: 600; letter-spacing: .02em; }
-    .topic-row { display: grid; grid-template-columns: minmax(0, 1fr) 70px auto; gap: 8px; align-items: center; padding: 3px 0 3px 26px; }
-    .topic-row .bar { height: 5px; }
-    @media (max-width: 560px) { .topic-row { grid-template-columns: minmax(0, 1fr) auto; } .topic-row .bar { display: none; } }
-    .quiz-nav { display: flex; flex-wrap: wrap; gap: 6px; max-width: 860px; }
-    .quiz-nav .btn { min-width: 40px; padding: 3px 8px; font-family: var(--font-m); }
-    .quiz-nav .btn.has-answer { border-color: var(--accent); background: var(--tint); }
-    .quiz-nav .btn.to-review { border-style: dashed; border-color: var(--warn); }
-    .quiz-nav .btn.primary { background: var(--accent); color: var(--on-accent); }
-    .quiz-clock { font-family: var(--font-m); font-size: calc(22px * var(--ts)); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-    .qz-clock { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink-2); }
-    .qz-clock.low { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); } .qz-clock.low .quiz-clock { color: var(--warn); }
-    .qz-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; max-width: 860px; }
-    .qz-top .grow { flex: 1 1 260px; min-width: 0; }
-    .qz-top h3 { font-size: var(--t-xl); }
-    .qz-prog { display: flex; flex-direction: column; gap: 6px; max-width: 860px; }
-    .qz-card { max-width: 860px; padding: 22px 24px; gap: 16px; }
-    @media (max-width: 560px) { .qz-card { padding: 16px; } }
-    .qz-card .q-stem { font-size: calc(17px * var(--ts)); line-height: 1.6; max-width: none; }
-    .qz-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .qz-card .opt, .card .opts .opt { grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; padding: 12px 14px; font-size: var(--t-m); }
-    .qz-card .opt .key { flex: none; }
-    .opt .qz-ic { margin-left: auto; display: none; align-items: center; } .opt.right .qz-ic, .opt.wrong .qz-ic { display: inline-flex; }
-    .opt.right .qz-ic { color: var(--good); } .opt.wrong .qz-ic { color: var(--bad); }
-    .opt { grid-template-columns: 28px minmax(0, 1fr) auto; }
-    .opt[aria-pressed="true"] { border-color: var(--accent); background: var(--tint); box-shadow: inset 3px 0 0 var(--accent); }
-    .opt:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-    .qz-explain { display: flex; flex-direction: column; gap: 10px; }
-    .qz-hint { color: var(--ink-3); font-size: var(--t-s); }
-    .qz-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; max-width: 860px; }
-    .quiz-hit { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
-    .quiz-mark { border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; background: var(--surface); box-shadow: var(--e1); max-width: 860px; }
-    .quiz-given { white-space: pre-wrap; background: var(--well); border-radius: var(--r-s); padding: 8px 10px; color: var(--ink-2); }
-    .qz-res { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 460px); gap: var(--sp-4); align-items: start; }
-    @media (max-width: 960px) { .qz-res { grid-template-columns: minmax(0, 1fr); } }
-    .qz-score { font-family: var(--font-m); font-weight: 500; font-variant-numeric: tabular-nums; }
-    .qz-wp .step { margin-top: 0; }
-    .qz-num-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px var(--sp-4); }
-    .qz-nv { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 36px; font-size: var(--t-s); }
-    .qz-wp .steps { gap: 10px; }
-    /* the streak in a practice set, rapid fire, and what moved at the end of a set */
-    .qz-streak { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 12px 2px 9px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); color: var(--ink-2); font-family: var(--font-d); font-weight: 600; font-size: calc(13.5px * var(--ts)); letter-spacing: .02em; white-space: nowrap; }
-    .qz-streak b { font-family: var(--font-m); font-weight: 500; font-size: calc(15px * var(--ts)); color: var(--ink); min-width: 1.2em; text-align: center; }
-    .qz-streak .ui-icon { color: var(--ink-3); }
-    .qz-streak.hot { border-color: color-mix(in srgb, var(--star) 60%, transparent); background: color-mix(in srgb, var(--star) 12%, var(--surface)); }
-    .qz-streak.hot .ui-icon { color: var(--star); }
-    .qz-streak .dim { font-family: var(--font-b); font-weight: 400; font-size: calc(12.5px * var(--ts)); letter-spacing: 0; }
-    .qz-auto { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-s); color: var(--ink-3); }
-    .qz-auto-bar { position: relative; display: inline-block; width: 64px; height: 4px; border-radius: 2px; background: var(--well); overflow: hidden; }
     .qz-auto-bar > i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; animation: qz-auto var(--qz-auto, 1.6s) linear forwards; }
     @keyframes qz-auto { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-    .qz-why > summary { cursor: pointer; color: var(--accent); font-size: var(--t-s); }
-    .qz-rapid .qz-card { transition: box-shadow var(--t-mid) var(--ease); }
-    .qz-moved { display: flex; flex-direction: column; gap: 2px; }
-    .qz-mv { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: var(--t-s); }
-    .qz-mv:first-child { border-top: 0; }
-    .qz-mv .qz-mv-n { font-family: var(--font-m); font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
-    .qz-mv .chip { min-width: 64px; justify-content: center; }
-    .qz-mv-h { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); padding-top: 10px; }
   `);
 
   // ---------- saved choices ----------
@@ -600,123 +527,313 @@
   const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   // ---------- views ----------
-  let cleanup = null;
-  const stopAll = () => { if (cleanup) { try { cleanup(); } catch (e) { /* ignore */ } cleanup = null; } Q.active = null; };
+  // Every state of the page (the hub, a question, results, a paper, the record) is built into the view's root (host). Each has one
+  // h1; when a state comes up in place of another the focus goes to that h1 and the state is said once (BL.ui.arrive).
+  let cleanup = null, hostNow = null, entering = false, barOff = null;
+  const dropBar = () => { if (barOff) { const f = barOff; barOff = null; try { f(); } catch (e) { /* the bar has gone with the page */ } } };
+  const stopAll = () => { dropBar(); if (cleanup) { try { cleanup(); } catch (e) { /* ignore */ } cleanup = null; } Q.active = null; };
+  // Work that is under way: a set or a paper that the trainee can come back to. LIVE is on the page now; KEPT was left by a link, the
+  // sidebar or a paper's own Leave, and the hub offers the way back. { title, paper, where(), pause(), resume(host) }. In memory only.
+  let LIVE = null, KEPT = null;
+  const keepLive = () => { const x = LIVE; LIVE = null; if (!x) return null; try { x.pause(); } catch (e) { /* nothing to stop */ } if (KEPT && KEPT.paper && !x.paper) return null; KEPT = x; return x; };
+  const begin = x => { LIVE = x; if (!KEPT || !KEPT.paper || x.paper) KEPT = null; };
+
+  const PAPER_KEPT = 'Your paper is kept, with its clock stopped. Go back to it from Questions.';
+
+  function topicSession(host, key) {
+    const all = index().byTopic.get(key); if (!all) return false;
+    const m = all.filter(q => kindOf(q) === 'mcq'), go = () => session(host, draw(m.length >= 4 ? m : all, 10), { title: topicInfo(key).name, again: go });
+    go(); return true;
+  }
   BL.views.questions = {
     enter(root, arg) {
-      const wrap = h('div', { class: 'wrap pg' });
-      root.appendChild(wrap);
-      const ix = index();
-      if (arg === 'due') { const d = dueItems(); if (d.length) return session(wrap, shuffle(d.slice()).slice(0, 20), { title: 'Due for review', review: true }); BL.toast('Nothing is due for review today.'); return menu(wrap); }
-      if (arg === 'rapid') { const p = ix.mcq.filter(q => !BL.syllabus || !BL.syllabus.topicServes || BL.showAll() || BL.syllabus.topicServes(q.t)); if (p.length) return session(wrap, draw(p, 20), { title: 'Rapid fire', rapid: true }); }
-      if (arg === 'dash') return dashboardView(wrap);
-      if (arg && ix.byTopic.has(arg)) { const all = ix.byTopic.get(arg), m = all.filter(q => kindOf(q) === 'mcq'); return session(wrap, draw(m.length >= 4 ? m : all, 10), { title: topicInfo(arg).name }); }
-      menu(wrap);
+      hostNow = root; entering = true;
+      try {
+        const ix = index();
+        if (arg === 'due') { const d = dueItems(); if (d.length) return session(root, shuffle(d.slice()).slice(0, 20), { title: 'Due for review', review: true }); BL.toast('Nothing is due for review today.'); return menu(root); }
+        if (arg === 'rapid') { const p = ix.mcq.filter(q => !BL.syllabus || !BL.syllabus.topicServes || BL.showAll() || BL.syllabus.topicServes(q.t)); if (p.length) return session(root, draw(p, 20), { title: 'Rapid fire', rapid: true }); }
+        if (arg === 'dash') return dashboardView(root);
+        if (arg && ix.byTopic.has(arg)) { topicSession(root, arg); return; }
+        menu(root);
+        if (arg && arg !== 'rapid' && topicInfo(arg).area === 'other' && BL.unknownArg) BL.unknownArg('questions', arg, 'topic');
+      } finally { entering = false; }
     },
-    leave() { stopAll(); },
+    leave() {
+      const x = keepLive(); stopAll(); hostNow = null;
+      if (x && x.paper) BL.toast(PAPER_KEPT, 5000);
+    },
+  };
+  // open(what): starts one question by its id, or a way of practising ('ten', 'rapid', 'level', 'worked', 'written', 'calc', 'due',
+  // 'wrong', 'flagged'), on the Questions page that is open. One question by id is taken from the whole bank, whatever topics are
+  // ticked, and changes no saved choice. A timed paper on the page is kept, its clock stopped. Returns true when it started. (search.js can call this in place of pressing buttons.)
+  Q.open = function (what) {
+    const host = hostNow; if (!host) return false;
+    const q = index().all.find(x => x.id === what), paper = LIVE && LIVE.paper ? LIVE : null;
+    const go = q ? () => session(host, [q], { title: 'One question' }) : Object.prototype.hasOwnProperty.call(MODES, String(what)) ? MODES[what] : null;
+    if (!go || go(host) === false) return false;
+    if (paper) { try { paper.pause(); } catch (e) { /* nothing to stop */ } KEPT = paper; BL.toast(PAPER_KEPT, 5000); }      // a paper on the page is kept, as it is when the page is left
+    return true;
   };
 
-  const btn = (id, text, cls, fn, icon) => h('button', { class: 'btn' + (cls ? ' ' + cls : ''), type: 'button', id: id, on: { click: fn } }, icon ? BL.ui.icon(icon, { size: 16 }) : null, text);
-  const ic = (n, s) => BL.ui.icon(n, { size: s || 16 });
+  const btn = (id, text, cls, fn, icon) => h('button', { class: 'btn' + (cls ? ' ' + cls : ''), type: 'button', id: id, on: { click: fn } }, icon ? BL.ui.icon(icon, { size: 16 }) : null, h('span', { class: 'btn-label', text: text }));
   const callout2 = (title, html) => BL.ui.callout('note', h('p', { class: 'prose', html: html }), { title: title });
-  // A segmented control with a label; the choice is saved as it is made.
-  function segc(id, items, value, onPick, label) {
-    return BL.ui.seg({ id: id, label: label, items: items.map(x => [x[0], x[1]]), value: value, onChange: v => onPick(v) });
-  }
+  // A segmented control with a label (or only a name for speech); the choice is saved as it is made.
+  const segc = (id, items, value, onPick, label, name) => BL.ui.seg({ id: id, label: label || null, ariaLabel: name || null, items: items.map(x => [x[0], x[1]]), value: value, onChange: v => onPick(v) });
   const PGQ = () => BL.pg;
+  const many = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
 
-  // ---------- the menu ----------
-  function menu(wrap) {
-    stopAll();
-    BL.clear(wrap);
-    wrap.classList.add('pg');
-    const ix = index(), st = BL.quizStats(), r = rec(), now = Date.now(), off = offSet(), opts = optsOf();
-    const withItems = Array.from(ix.byTopic.keys());
+  // the page as a wrap, and the runner's centred column in it
+  const surface = host => { BL.clear(host); const w = h('div', { class: 'wrap quiz-page' }); host.appendChild(w); return w; };
+  const column = host => { const c = h('div', { class: 'quiz', id: 'quiz' }); surface(host).appendChild(c); return c; };
+  function arrive(head, said) {
+    if (entering) return;             // the frame moves the focus and says the page when a page opens
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+    BL.ui.arrive(head, said);
+  }
+  const quizHead = o => h('header', { class: 'quiz-head' },
+    h('div', { class: 'quiz-head-main' }, o.eyebrow ? h('div', { class: 'wb-eyebrow', text: o.eyebrow }) : null, h('h1', { class: 'quiz-title', id: o.id || null, tabindex: '-1', text: o.title }), o.sub ? h('p', { class: 'quiz-sub' + (o.subClass ? ' ' + o.subClass : ''), text: o.sub }) : null),
+    o.end ? h('div', { class: 'quiz-end' }, o.end) : null);
+  // a section of the page with its own h2; note: a line beside it; tools: controls at its end
+  function part(id, title, kids, o) {
+    o = o || {};
+    return h('section', { class: 'quiz-part', id: id, 'aria-labelledby': id + '-h' },
+      h('div', { class: 'quiz-part-h' }, h('h2', { id: id + '-h', text: title }), o.note ? h('span', { class: 'quiz-part-note', text: o.note }) : null, o.tools ? h('div', { class: 'quiz-part-tools' }, o.tools) : null), kids);
+  }
+  // The bar of a question: Check, then Next. On a phone and a small tablet it takes the place of the bottom bar.
+  const BAR_AT = '(max-width: 1023.98px) and (min-height: 480px)';
+  function questionBar(col, kids) {
+    dropBar();
+    const el = h('div', { class: 'quizbar', id: 'quiz-bar', role: 'group', 'aria-label': 'Answer and move on' }, kids);
+    col.appendChild(el);
+    let A = null, mq = null;
+    const sync = () => {
+      const on = !!(mq && mq.matches) && el.isConnected !== false;
+      if (on && !A && BL.ui.actionbar) A = BL.ui.actionbar(el); else if (!on && A) { A.off(); A = null; }
+      el.classList.toggle('is-fixed', !!A);
+    };
+    try { mq = window.matchMedia ? window.matchMedia(BAR_AT) : null; if (mq && mq.addEventListener) mq.addEventListener('change', sync); } catch (e) { mq = null; }
+    sync();
+    barOff = () => { try { if (mq && mq.removeEventListener) mq.removeEventListener('change', sync); } catch (e) { /* ignore */ } if (A) { A.off(); A = null; } };
+    return el;
+  }
+  // The rule over a set: one mark a question. Right is a full bar, partly right is filled to the middle, wrong is a broken bar, the
+  // question on the page is an outline of double weight and the ones to come are a thin outline: told apart without colour.
+  function progressRule(marks, i, n) {
+    const cnt = g => marks.filter(x => x === g).length, words = marks.length + ' of ' + n + ' answered' + (marks.length ? ': ' + cnt(2) + ' right, ' + (cnt(1) ? cnt(1) + ' partly right, ' : '') + cnt(0) + ' not right' : '');
+    return h('div', { class: 'quiz-rule' + (n > 24 ? ' tight' : ''), id: 'quiz-progress-rule', role: 'img', 'aria-label': words }, range(n).map(k => h('i', { 'data-state': k < marks.length ? (marks[k] === 2 ? 'right' : marks[k] === 1 ? 'part' : 'wrong') : k === i ? 'now' : 'todo' })));
+  }
+  Q.runner = { head: quizHead, bar: questionBar, arrive: arrive, button: btn, live: () => { LIVE = null; } };      // the calculation drills (drills.js) are built with the same parts
+  // the syllabus module that teaches a topic
+  const lessonFor = t => (BL.MODULES || []).find(m => m && m.title && (Array.isArray(m.topics) && m.topics.length ? m.topics.map(String) : [String(m.id)]).indexOf(t) >= 0) || null;
+  const AREA_ICON = { physics: 'atom', dosimetry: 'chamber', machines: 'settings', beams: 'beam', planning: 'layers', delivery: 'target', brachy: 'seed', imaging: 'image', kv: 'bolt', particles: 'atom', protection: 'shield', qa: 'clipboard', radbio: 'flask', professional: 'book' };
+  const topicIcon = t => AREA_ICON[topicInfo(t).area] || 'book';
+
+  // ---------- the pool: the topics ticked, inside the chosen pathway ----------
+  function pool() {
+    const ix = index(), off = offSet(), keys = Array.from(ix.byTopic.keys());
     // pathway: topics of modules that do not serve the chosen pathway are left out unless the trainee asks for every topic
     const allRoles = !!BL.store.get('quizAllRoles', false), roleOn = !!(BL.role() && !BL.showAll() && !allRoles && BL.syllabus && BL.syllabus.topicServes);
-    const hid = new Set(roleOn ? withItems.filter(k => !BL.syllabus.topicServes(k)) : []);
-    const gone = k => off.has(k) || hid.has(k);
-    const picked = () => new Set(withItems.filter(k => !gone(k)));
-    const poolOf = kind => (kind ? ix[kind] : ix.all).filter(q => !gone(q.t));
-    const nWp = ix.wp.length, nSa = ix.sa.length;
-    wrap.appendChild(PGQ().head({ eyebrow: 'Questions', title: 'Examination trainer', lead: ix.all.length + ' original questions in ' + withItems.length + ' topics, none from a past paper. Feedback at once, no clock.' }));
-    // the figures and the rule behind them appear with the first attempt: before that they would all be zero
-    const active = !!(st.attempts || st.tried || st.due || st.flagged);
-    wrap.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'qz-t-tried', label: 'Attempted', value: st.tried + ' / ' + st.total }), BL.ui.tile({ id: 'qz-t-right', label: 'Secure', value: st.right + ' / ' + st.total, unit: '' }),
-      BL.ui.tile({ id: 'qz-t-acc', label: 'Accuracy, all attempts', value: st.attempts ? Math.round(100 * st.correct / st.attempts) : '–', unit: st.attempts ? '%' : '', sub: st.attempts ? st.attempts + ' attempts' : '' }),
-      BL.ui.tile({ id: 'qz-t-due', label: 'Due for review today', value: String(st.due), state: st.due ? 'warn' : '', stateLabel: 'Review' }), BL.ui.tile({ id: 'qz-t-flag', label: 'Flagged', value: String(st.flagged) })], { id: 'quiz-tiles' }));
-    wrap.lastChild.hidden = !active;
-    wrap.appendChild(h('p', { class: 'small dim', id: 'quiz-progress-rule', hidden: !active, text: BL.syllabus && BL.syllabus.progressRule ? BL.syllabus.progressRule : '' }));
+    const hid = new Set(roleOn ? keys.filter(k => !BL.syllabus.topicServes(k)) : []), gone = k => off.has(k) || hid.has(k);
+    return { ix: ix, off: off, hid: hid, keys: keys, gone: gone, picked: () => keys.filter(k => !gone(k)), of: kind => (kind ? ix[kind] : ix.all).filter(q => !gone(q.t)) };
+  }
+  const need = (items, what) => { if (!items.length) { BL.toast('No ' + what + ' in the topics ticked.'); return false; } return true; };
+  const wrongItems = () => { const r = rec(); return index().all.filter(q => { const p = perf(q, r); return p && !p.last; }); };
+  const flaggedItems = () => { const r = rec(); return index().all.filter(q => flagged(q, r)); };
+  // the ways to practise; each reads the ticks and the saved choices at the moment it starts, and gives false when it cannot
+  const MODES = {
+    ten: host => { const p = pool().of('mcq'); if (!need(p, 'multiple-choice questions')) return false; session(host, draw(p, 10), { title: 'Quick ten', again: () => MODES.ten(host) }); },
+    rapid: host => { const p = pool().of('mcq'); if (!need(p, 'multiple-choice questions')) return false; session(host, draw(p, 20), { title: 'Rapid fire', rapid: true }); },
+    level: host => { const lv = optsOf().level, p = pool().of('mcq').filter(q => q.lv === lv); if (!need(p, LEVEL[lv].toLowerCase() + ' questions')) return false; session(host, draw(p, 10), { title: LEVEL[lv] + ' questions', again: () => MODES.level(host) }); },
+    worked: host => { const p = pool().of('wp'); if (!need(p, 'worked problems')) return false; session(host, draw(p, 5), { title: 'Worked problems', again: () => MODES.worked(host) }); },
+    written: host => { const p = pool().of('sa'); if (!need(p, 'written questions')) return false; session(host, draw(p, 6), { title: 'Written answers', again: () => MODES.written(host) }); },
+    calc: host => { const t = pool().picked(); stopAll(); LIVE = null; BL.setTitle('Calculation drills'); BL.drillSession(surface(host), t, () => menu(host)); },
+    due: host => { const d = dueItems(); if (!d.length) { BL.toast('Nothing is due for review today.'); return false; } session(host, shuffle(d.slice()).slice(0, 20), { title: 'Due for review', review: true }); },
+    wrong: host => { const w = wrongItems(); if (!w.length) { BL.toast('No mistakes on record.'); return false; } session(host, shuffle(w.slice()).slice(0, 20), { title: 'Review of mistakes' }); },
+    flagged: host => { const f = flaggedItems(); if (!f.length) { BL.toast('Nothing is flagged. Flag an item while you practise.'); return false; } session(host, shuffle(f.slice()).slice(0, 20), { title: 'Flagged items' }); },
+  };
 
-    // search
-    const hits = h('div', { id: 'quiz-hits' });
-    const sbox = h('input', { class: 'input', type: 'search', id: 'quiz-search', placeholder: 'Search the question stems, for example “inverse square”', 'aria-label': 'Search questions' });
+  // ---------- the hub ----------
+  function menu(host) {
+    LIVE = null; stopAll(); hostNow = host;
+    const P = pool(), ix = P.ix, st = BL.quizStats(), opts = optsOf(), due = dueItems();
+    const page = BL.ui.page({ id: 'questions-page', section: 'questions', title: 'Questions', purpose: 'Examination trainer. ' + BL.fmt.int(ix.all.length) + ' original questions in ' + BL.fmt.int(P.keys.length) + ' topics, none from a past paper. Feedback at once, no clock.' });
+    const body = page.body, title = page.root.querySelector('h1');
+    BL.clear(host); host.appendChild(page.root); page.root.classList.add('quiz-hub');
+    if (!entering) BL.setTitle('');
+
+    // work left part way through
+    if (KEPT) {
+      const x = KEPT;
+      body.appendChild(BL.ui.item({ id: 'quiz-resume', density: 'row', level: 2, glyph: 'reset', title: x.title, meta: x.where(),
+        desc: x.paper ? 'Not finished. The clock stopped when you left. It is kept until you start another paper or close the program.' : 'Not finished.',
+        foot: [btn('go-resume', 'Go back to it', 'small primary', () => { KEPT = null; x.resume(host); }), btn('go-resume-drop', 'Drop it', 'small quiet', () => { KEPT = null; menu(host); })] }));
+    }
+    // where to start: the review when something is due, else ten questions; and the numbers beside it once there are some
+    const active = !!(st.attempts || st.tried || st.due || st.flagged), tenText = () => h('span', null, 'Ten multiple-choice questions from ', h('span', { id: 'quiz-ten-from', text: tenFrom(P.keys.filter(k => !P.hid.has(k)), P.off) }), ', leaning towards ones that are due, were wrong or are new. Each answer is explained at once.');
+    const lead = KEPT ? '' : 'primary';       // one main button: with work to go back to, that is the one
+    const dueTopics = Array.from(new Set(due.map(q => topicInfo(q.t).name)));
+    const first = due.length
+      ? BL.ui.item({ id: 'quiz-start', density: 'feature', level: 2, glyph: 'questions', state: { kind: 'due', icon: 'reset', word: 'Due today' }, title: 'Review the ' + (due.length === 1 ? 'question that is' : due.length + ' questions that are') + ' due',
+        desc: (due.length === 1 ? 'It is from ' : 'They are from ') + (dueTopics.length <= 3 ? dueTopics.join(dueTopics.length > 2 ? ', ' : ' and ') : dueTopics.length + ' topics') + '. A question you get right comes back later each time; one you miss is due again at once.',
+        meta: due.length > 20 ? 'Twenty at a time' : null, action: btn('go-due', 'Start the review', lead, () => MODES.due(host), 'play') })
+      : BL.ui.item({ id: 'quiz-start', density: 'feature', level: 2, glyph: 'questions', title: 'Quick ten', desc: tenText(), action: btn('go-ten', 'Start', lead, () => MODES.ten(host), 'play') });
+    const tiles = BL.ui.tiles([BL.ui.tile({ id: 'qz-t-tried', label: 'Attempted', value: st.tried + ' / ' + st.total }), BL.ui.tile({ id: 'qz-t-right', label: 'Secure', value: st.right + ' / ' + st.total, unit: '' }),
+      BL.ui.tile({ id: 'qz-t-acc', label: 'Accuracy, all attempts', value: st.attempts ? Math.round(100 * st.correct / st.attempts) : '–', unit: st.attempts ? '%' : '' }),
+      BL.ui.tile({ id: 'qz-t-due', label: 'Due for review today', value: String(st.due) })], { id: 'quiz-tiles' });
+    tiles.hidden = !active;
+    body.appendChild(h('div', { class: 'quiz-first' + (active ? ' has-nums' : '') }, first, tiles));
+
+    // ways to practise
+    const toPapers = () => { const t = BL.$('quiz-papers-h'); if (!t) return; BL.ui.arrive(t); try { t.scrollIntoView({ block: 'start' }); } catch (e) { /* the focus has brought it into view */ } };
+    const way = (key, id, name, desc, glyph, meta, extra) => BL.ui.item({ id: 'way-' + key, title: name, desc: desc, glyph: glyph, body: extra || null, meta: meta || null, onOpen: () => MODES[key](host), action: { id: id, label: 'Start', icon: 'play', onClick: () => MODES[key](host) } });
+    body.appendChild(part('quiz-ways', 'Ways to practise', h('div', { class: 'items cards' },
+      due.length ? way('ten', 'go-ten', 'Quick ten', tenText(), 'target') : null,
+      way('rapid', 'go-rapid', 'Rapid fire', 'Twenty quick multiple-choice questions and a streak to keep alive. A right answer moves on by itself; a wrong one stops and shows the worked explanation.', 'bolt', null,
+        BL.ui.toggle({ id: 'quiz-auto', label: 'Move on by itself after a right answer', check: true, value: opts.auto !== false, onChange: v => saveOpt('auto', v) })),
+      way('level', 'go-level', 'By level', 'Ten multiple-choice questions at one level: recall, understanding, or reasoning and calculation.', 'layers', null,
+        segc('quiz-level', [[1, 'Recall'], [2, 'Understanding'], [3, 'Reasoning']], opts.level, v => saveOpt('level', v), null, 'Level of the ten questions')),
+      way('worked', 'go-wp', 'Worked problems', 'Exam-type calculations. Work on paper, enter your final number if you like, then reveal the solution a step at a time or all at once, and mark yourself.', 'ruler', 'Five problems'),
+      way('written', 'go-written', 'Written answers', 'Short-answer prompts. Write your answer, then tick the marking points your answer made.', 'book', 'Six prompts'),
+      way('calc', 'go-calc', 'Calculation drills', 'One-line and two-step calculations with fresh numbers each time: decay, attenuation, inverse square, BED, monitor units, barrier thickness, margins, counting statistics. Type the answer; see the working.', 'grid', 'As many as you like'),
+      due.length ? null : BL.ui.item({ id: 'way-papers', title: 'Timed papers', glyph: 'clipboard', desc: 'A written paper, a multiple-choice block or an oral in the style of the examinations, with a clock and no feedback until the end.', onOpen: toPapers, action: { id: 'go-papers', label: 'Choose', icon: 'arrow-right', onClick: toPapers } }))));
+
+    body.appendChild(byTopic(host, P, st));
+    body.appendChild(searchPart(host));
+
+    // review: what is not already offered at the top
+    const wrong = wrongItems(), flags = flaggedItems();
+    body.appendChild(part('quiz-review', 'Review', [
+      h('p', { class: 'quiz-text', text: 'An item you get wrong, or only partly right, is due again at once. Each time you then get it right it comes back later: after 1, 3, 7, 16 and 35 days, and after the fifth it retires. A wrong answer sends it back to the start. The count of items due today is on this page and on the home page.' }),
+      h('div', { class: 'row' },
+        due.length ? null : btn('go-due', 'Due today (0)', '', () => MODES.due(host), 'reset'),
+        btn('go-wrong', 'Mistakes (' + wrong.length + ')', '', () => MODES.wrong(host), 'repeat'),
+        btn('go-flagged', 'Flagged (' + flags.length + ')', '', () => MODES.flagged(host), 'flag'),
+        btn('go-dash', 'Your record', '', () => dashboardView(host), 'chart'),
+        btn('go-export', 'Export the record', '', () => exportView(host), 'download'))]));
+
+    body.appendChild(papersPart(host, P, opts));
+
+    // the missions of this page, what counts as done and the limits come last: a quiet footer, not a stack of notices above the work
+    const strip = BL.ui.missionStrip ? BL.ui.missionStrip('questions') : null; if (strip) body.appendChild(strip);
+    body.appendChild(h('p', { class: 'small muted', id: 'quiz-progress-rule', hidden: !active, text: BL.syllabus && BL.syllabus.progressRule ? BL.syllabus.progressRule : '' }));
+    body.appendChild(h('p', { class: 'small muted', id: 'quiz-limits', text: 'Limits: the papers here are practice in the style of the ACPSEM, ABR and ABHP examinations, built from this program’s own questions. They are not official papers, they do not predict a result, and their length and timing are this program’s own choices. You mark your own written work. ' + ix.mcq.length + ' questions are multiple choice with explanations, ' + ix.sa.length + ' are written answers with marking points and ' + ix.wp.length + ' are worked problems with step-by-step solutions.' }));
+    arrive(title, 'Questions');
+  }
+
+  // where the questions come from, in words: every topic while none is unticked, else how many are ticked
+  const tenFrom = (keys, off) => { const n = keys.filter(k => !off.has(k)).length; return n === keys.length ? 'all topics' : n ? 'the ' + (n === 1 ? 'one topic' : BL.fmt.int(n) + ' topics') + ' you chose' : 'the topics you choose under By topic'; };
+
+  // By topic: the topics as rows, the ones with something due and the weakest first, a box to find one, and the ticks that
+  // the ways to practise and the papers draw from.
+  function byTopic(host, P, st) {
+    const keys = P.keys.filter(k => !P.hid.has(k)), S = k => st.topics[k] || zeroRec(), FEW = 6, acc = s => (s.attempts ? s.correct / s.attempts : 2);
+    const order = keys.slice().sort((a, b) => S(b).due - S(a).due || (S(b).tried > 0) - (S(a).tried > 0) || acc(S(a)) - acc(S(b)) || topicInfo(a).name.localeCompare(topicInfo(b).name));
+    const row = k => {
+      const s = S(k);
+      return BL.ui.item({ id: 'quiz-topic-' + k, density: 'row', glyph: topicIcon(k), title: topicInfo(k).name, href: '#questions-' + k, progress: s.total && s.tried ? s.tried / s.total : null,
+        meta: [many(s.total, 'question'), s.tried ? s.tried + ' answered' : null, s.attempts ? Math.round(100 * s.correct / s.attempts) + '% right' : null],
+        state: s.due ? { kind: 'due', icon: 'reset', word: s.due + ' due' } : s.total && s.right === s.total ? { kind: 'done', icon: 'check', word: 'Secure' } : null });
+    };
+    let all = false, sayT = 0;
+    const list = h('div', { class: 'items rows', id: 'quiz-topic-list' }), none = h('p', { class: 'quiz-text', id: 'quiz-topic-none', hidden: true });
+    const find = h('input', { class: 'input', type: 'search', id: 'quiz-topic-find', placeholder: 'Find a topic', 'aria-label': 'Find a topic' });
+    const more = btn('quiz-topic-more', 'Show all', 'small', () => { all = !all; fill(); BL.ui.announce(all ? 'All ' + keys.length + ' topics shown' : 'The first ' + FEW + ' topics shown'); });
+    more.setAttribute('aria-controls', 'quiz-topic-list');
+    function fill() {
+      const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean), hit = words.length ? order.filter(k => { const t = (topicInfo(k).name + ' ' + areaName(topicInfo(k).area)).toLowerCase(); return words.every(w => t.indexOf(w) >= 0); }) : order;
+      BL.clear(list); for (const k of words.length || all ? hit : hit.slice(0, FEW)) list.appendChild(row(k));
+      none.hidden = hit.length > 0; none.textContent = hit.length ? '' : keys.length ? 'No topic has those words in its name.' : 'The question bank is empty.';
+      more.hidden = words.length > 0 || keys.length <= FEW; more.lastChild.textContent = all ? 'Show fewer' : 'Show all ' + keys.length; more.setAttribute('aria-expanded', String(all));
+      return hit.length;
+    }
+    find.addEventListener('input', () => { const n = fill(); clearTimeout(sayT); sayT = setTimeout(() => { if (find.isConnected !== false && find.value.trim()) announce(many(n, 'topic')); }, 500); });
+    fill();
+    const label = n => 'Choose the topics to draw from (' + n + ' of ' + keys.length + ' ticked)', lab = h('span', { id: 'quiz-topics-count', text: label(keys.filter(k => !P.off.has(k)).length) });
+    return part('quiz-by-topic', 'By topic', [list, none, h('div', { class: 'row' }, more), BL.ui.disclosure(lab, topicPanel(host, P.off, st, keys, P.hid.size, n => { lab.textContent = label(n); const from = BL.$('quiz-ten-from'); if (from) from.textContent = tenFrom(keys, P.off); }), { id: 'quiz-topics-disc' })], { note: String(keys.length), tools: find });
+  }
+
+  // the ticks: one box for an area, one for each of its topics
+  function topicPanel(host, off, st, withItems, nHidden, onCount) {
+    const body = h('div', { class: 'quiz-areas' }), boxes = [], byArea = {};
+    for (const k of withItems) (byArea[topicInfo(k).area] = byArea[topicInfo(k).area] || []).push(k);
+    const manyTopics = withItems.length > 40;
+    const refresh = () => { for (const f of boxes) f(); onCount(withItems.filter(k => !off.has(k)).length); };
+    for (const a of areaList()) {
+      const keys = (byArea[a[0]] || []).sort((x, y) => topicInfo(x).name.localeCompare(topicInfo(y).name));
+      if (!keys.length) continue;
+      const list = h('div', { class: 'quiz-topics', id: 'topics-' + a[0], role: 'group', 'aria-label': a[1] }), rows = [];
+      let nItems = 0, nTried = 0, nDue = 0;
+      for (const k of keys) {
+        const s = st.topics[k];
+        nItems += s.total; nTried += s.tried; nDue += s.due;
+        const t = BL.ui.toggle({ id: 'topic-' + k, label: topicInfo(k).name, check: true, value: !off.has(k), onChange: v => { if (v) off.delete(k); else off.add(k); saveOff(off); refresh(); } });
+        rows.push(() => { t.input.checked = !off.has(k); });
+        list.appendChild(h('div', { class: 'topic-row' }, t, h('span', { class: 'topic-mix', text: [s.mcq ? s.mcq + ' multiple choice' : '', s.sa ? s.sa + ' written' : '', s.wp ? s.wp + ' worked' : ''].filter(Boolean).join(', ') })));
+      }
+      const area = BL.ui.toggle({ id: 'area-' + a[0], label: a[1], check: true, value: true, onChange: v => { for (const k of keys) { if (v) off.delete(k); else off.add(k); } saveOff(off); refresh(); } });
+      const setArea = () => { area.input.checked = keys.every(k => !off.has(k)); area.input.indeterminate = !area.input.checked && keys.some(k => !off.has(k)); };
+      boxes.push(() => { for (const f of rows) f(); setArea(); });
+      setArea();
+      list.hidden = manyTopics;
+      const word = h('span', { text: manyTopics ? 'Show' : 'Hide' }), tog = h('button', { class: 'btn quiet small', type: 'button', id: 'toggle-' + a[0], 'aria-expanded': String(!manyTopics), 'aria-controls': 'topics-' + a[0] }, word, h('span', { class: 'sr', text: ' the topics of ' + a[1] }));
+      tog.addEventListener('click', () => { list.hidden = !list.hidden; word.textContent = list.hidden ? 'Show' : 'Hide'; tog.setAttribute('aria-expanded', String(!list.hidden)); });
+      body.appendChild(h('div', { class: 'quiz-area' }, area, h('span', { class: 'quiz-area-n', text: many(nItems, 'item') + ' · ' + nTried + ' attempted' + (nDue ? ' · ' + nDue + ' due' : '') }), tog));
+      body.appendChild(list);
+    }
+    if (!withItems.length) body.appendChild(h('p', { class: 'quiz-text', text: 'The question bank is empty.' }));
+    const all = btn('quiz-all', 'Tick all', 'small', () => { off.clear(); saveOff(off); refresh(); BL.ui.announce('Every topic ticked'); }), none = btn('quiz-none', 'Untick all', 'small', () => { for (const k of withItems) off.add(k); saveOff(off); refresh(); BL.ui.announce('No topic ticked'); });
+    const roleNote = BL.role() && !BL.showAll() ? h('div', { id: 'quiz-role-note' }, BL.ui.toggle({ id: 'quiz-allroles', check: true, value: !!BL.store.get('quizAllRoles', false), label: nHidden ? 'Show the ' + nHidden + ' topics of other pathways' : 'Showing the topics of every pathway',
+      onChange: v => { BL.store.set('quizAllRoles', v); menu(host); const d = BL.$('quiz-topics-disc'), c = BL.$('quiz-allroles'); if (d) d.open = true; if (c) c.focus(); } })) : null;
+    return h('div', { id: 'quiz-topics', class: 'quiz-topic-panel' }, h('p', { class: 'quiz-text', text: 'The ways to practise and the papers draw from the topics ticked here. The box beside an area ticks all of its topics. Your ticks are saved.' }),
+      h('div', { class: 'row' }, all, none), roleNote, body);
+  }
+
+  // search in the question stems. search.js reads the hits: each .quiz-hit has the stem in a .small and its first button opens it.
+  function searchPart(host) {
+    const hits = h('div', { id: 'quiz-hits', class: 'quiz-hits' });
+    const sbox = h('input', { class: 'input', type: 'search', id: 'quiz-search', placeholder: 'Words in the question', 'aria-label': 'Search the questions' });
+    let sayT = 0;
     const doSearch = () => {
-      BL.clear(hits);
-      const found = search(sbox.value, poolOf());
-      if (!sbox.value.trim()) return;
-      if (!found.length) { hits.appendChild(h('p', { class: 'small muted', text: 'No question stem has all of those words in the topics ticked.' })); return; }
+      BL.clear(hits); clearTimeout(sayT);
+      const text = sbox.value.trim(), found = search(sbox.value, pool().of());
+      if (!text) return;
+      sayT = setTimeout(() => { if (sbox.isConnected !== false) announce(found.length ? many(found.length, 'question') + ' found' : 'No question found'); }, 500);
+      if (!found.length) { hits.appendChild(h('p', { class: 'quiz-text', text: 'No question stem has all of those words in the topics ticked.' })); return; }
       hits.appendChild(h('div', { class: 'row' }, h('span', { class: 'small muted', id: 'quiz-hit-count', text: found.length + ' match' + (found.length === 1 ? '' : 'es') + (found.length > 40 ? ', the first 40 shown' : '') }),
-        btn('search-all', 'Practise these' + (found.length > 20 ? ' (20 of them)' : ''), 'small primary', () => session(wrap, shuffle(found.slice()).slice(0, 20), { title: 'Search: ' + sbox.value.trim() }))));
-      found.slice(0, 40).forEach((q, i) => hits.appendChild(h('div', { class: 'quiz-hit' }, h('div', null, h('div', { class: 'qz-chips' }, h('span', { class: 'chip', text: KIND[kindOf(q)] }), h('span', { class: 'chip', text: topicInfo(q.t).name })),
-        h('div', { class: 'small', text: stripTags(q.q).slice(0, 170) })), btn('search-go-' + i, 'Try', 'small', () => session(wrap, [q], { title: 'Search result' })))));
+        btn('search-all', 'Practise these' + (found.length > 20 ? ' (20 of them)' : ''), 'small', () => session(host, shuffle(found.slice()).slice(0, 20), { title: 'Search: ' + text }))));
+      const list = h('div', { class: 'items rows' }); hits.appendChild(list);
+      found.slice(0, 40).forEach((q, i) => {
+        const go = () => session(host, [q], { title: 'One question' });
+        list.appendChild(BL.ui.item({ id: 'quiz-hit-' + i, class: 'quiz-hit', density: 'row', glyph: topicIcon(q.t), title: topicInfo(q.t).name, onOpen: go, meta: KIND[kindOf(q)] + (kindOf(q) === 'mcq' && LEVEL[q.lv] ? ', ' + LEVEL[q.lv].toLowerCase() : ''),
+          desc: h('span', { class: 'small', text: stripTags(q.q).slice(0, 170) }), action: { id: 'search-go-' + i, label: 'Try', onClick: go } }));
+      });
     };
     sbox.addEventListener('input', doSearch);
+    return part('quiz-search-panel', 'Search the questions', [h('div', { class: 'quiz-find' }, sbox), hits]);
+  }
 
-    const left = wrap, right = h('div', { class: 'qz-topics' });
-    const mode = (title, text, controls, buttons, icon) => h('div', { class: 'qz-mode' }, h('div', { class: 'qz-mode-h' }, h('span', { class: 'qz-mi' }, ic(icon || 'play', 18)), h('h3', { text: title })), h('p', { text: text }), controls, h('div', { class: 'row' }, buttons));
-    const need = (items, what) => { if (!items.length) { BL.toast('No ' + what + ' in the topics ticked.'); return false; } return true; };
-
-    // practice
-    const quick = mode('Quick ten', 'Ten multiple-choice questions from the topics ticked, leaning towards ones that are due, were wrong or are new. Each answer is explained at once.', null,
-        btn('go-ten', 'Start', 'primary', () => { const p = poolOf('mcq'); if (need(p, 'multiple-choice questions')) session(wrap, draw(p, 10), { title: 'Quick ten' }); }, 'play'), 'play');
-    const practice = h('div', { class: 'qz-modes' },
-      mode('Rapid fire', 'Twenty quick multiple-choice questions and a streak to keep alive. A right answer moves on by itself; a wrong one stops and shows the worked explanation.',
-        BL.ui.toggle({ id: 'quiz-auto', label: 'Move on by itself after a right answer', check: true, value: optsOf().auto !== false, onChange: v => saveOpt('auto', v) }),
-        btn('go-rapid', 'Start', '', () => { const p = poolOf('mcq'); if (need(p, 'multiple-choice questions')) session(wrap, draw(p, 20), { title: 'Rapid fire', rapid: true }); }, 'play'), 'bolt'),
-      mode('By level', 'Ten multiple-choice questions at one level: recall, understanding, or reasoning and calculation.',
-        segc('quiz-level', [[1, 'Recall'], [2, 'Understanding'], [3, 'Reasoning']], opts.level, v => saveOpt('level', v)),
-        btn('go-level', 'Start', '', () => { const lv = optsOf().level, p = poolOf('mcq').filter(q => q.lv === lv); if (need(p, LEVEL[lv].toLowerCase() + ' questions')) session(wrap, draw(p, 10), { title: LEVEL[lv] + ' questions' }); }, 'play'), 'layers'),
-      mode('Worked problems', 'Exam-type calculations. Work on paper, enter your final number if you like, then reveal the solution a step at a time or all at once, and mark yourself.', null,
-        btn('go-wp', 'Start (5 problems)', '', () => { const p = poolOf('wp'); if (need(p, 'worked problems')) session(wrap, draw(p, 5), { title: 'Worked problems' }); }, 'play'), 'ruler'),
-      mode('Written answers', 'Short-answer prompts. Write your answer, then tick the marking points your answer made.', null,
-        btn('go-written', 'Start (6 prompts)', '', () => { const p = poolOf('sa'); if (need(p, 'written questions')) session(wrap, draw(p, 6), { title: 'Written answers' }); }, 'play'), 'book'),
-      mode('Calculation drills', 'One-line and two-step calculations with fresh numbers each time: decay, attenuation, inverse square, BED, monitor units, barrier thickness, margins, counting statistics. Type the answer; see the working.', null,
-        btn('go-calc', 'Start', '', () => { const t = Array.from(picked()); BL.drillSession(wrap, t, () => menu(wrap)); }, 'play'), 'grid'));
-    left.appendChild(h('section', { class: 'pg-sec qz-hero', id: 'quiz-start' }, quick));
-    left.appendChild(h('section', { class: 'pg-sec' }, h('div', { class: 'pg-sec-h' }, h('h2', { text: 'Other ways to practise' })), practice));
-    left.appendChild(BL.ui.panel('Search the questions', [sbox, hits], { id: 'quiz-search-panel' }));
-
-    // review
-    const wrong = ix.all.filter(q => { const p = perf(q, r); return p && !p.last; }), flaggedItems = ix.all.filter(q => flagged(q, r)), due = dueItems(now);
-    left.appendChild(BL.ui.panel('Review', [h('p', { class: 'muted', text: 'An item you get wrong, or only partly right, is due again at once. Each time you then get it right it comes back later: after 1, 3, 7, 16 and 35 days, and after the fifth it retires. A wrong answer sends it back to the start. The count of items due today is on this page and on the home page.' }),
-      h('div', { class: 'row' },
-        btn('go-due', 'Due today (' + due.length + ')', due.length ? 'primary' : '', () => { if (!due.length) return BL.toast('Nothing is due for review today.'); session(wrap, shuffle(due.slice()).slice(0, 20), { title: 'Due for review', review: true }); }, 'reset'),
-        btn('go-wrong', 'Mistakes (' + wrong.length + ')', '', () => { if (!wrong.length) return BL.toast('No mistakes on record.'); session(wrap, shuffle(wrong.slice()).slice(0, 20), { title: 'Review of mistakes' }); }),
-        btn('go-flagged', 'Flagged (' + flaggedItems.length + ')', '', () => { if (!flaggedItems.length) return BL.toast('Nothing is flagged. Flag an item while you practise.'); session(wrap, shuffle(flaggedItems.slice()).slice(0, 20), { title: 'Flagged items' }); }),
-        btn('go-dash', 'Dashboard', '', () => dashboardView(wrap), 'chart'),
-        btn('go-export', 'Export the record', '', () => exportView(wrap), 'download'))], { id: 'quiz-review' }));
-
-    // papers: the chosen pathway's own (every pathway's when "show everything" is on or none is chosen)
+  // papers: the chosen pathway's own (every pathway's when "show everything" is on or none is chosen)
+  function papersPart(host, P, opts) {
+    const ix = P.ix, gone = P.gone, poolOf = P.of;
     const pathOnly = !!(BL.role() && !BL.showAll()), showRole = r => !pathOnly || BL.role() === r;
-    const kaPool = ix.all.filter(q => kindOf(q) !== 'mcq' && !gone(q.t) && kaGroup(q) !== null);
+    const kaNow = () => ix.all.filter(q => kindOf(q) !== 'mcq' && !gone(q.t) && kaGroup(q) !== null);
     const paperBox = (title, id, ...kids) => BL.ui.disclosure(title, h('div', { class: 'qz-paper' }, kids), { id: id });
     const timeNow = () => timeOpt();
     const exTime = (std, f) => { const mn = minutesFor(std, f); return { minutes: mn, tx: f, timeText: timeText(f, mn) }; };
     const boxes = [];
     if (showRole('romp')) boxes.push(
       paperBox('ACPSEM-style written paper', 'quiz-paper-1', segc('quiz-marks', [[30, '30'], [60, '60'], [100, '100']], opts.marks, v => saveOpt('marks', v), 'Paper size, in marks (1.5 minutes a mark)'),
-        h('p', { class: 'small muted', text: 'Written questions and worked problems from the Key Areas the ACPSEM written examinations cover (2, 3, 4, 5, 6, 7 and 9), spread across them, with marks. Self-marked against marking points.' }),
+        h('p', { class: 'quiz-text', text: 'Written questions and worked problems from the Key Areas the ACPSEM written examinations cover (2, 3, 4, 5, 6, 7 and 9), spread across them, with marks. Self-marked against marking points.' }),
         h('div', { class: 'row' }, btn('go-paper-acpsem', 'Start the written paper', '', () => {
-          if (!kaPool.length) return BL.toast('No written questions or worked problems in the Key Areas covered, in the topics ticked.');
+          const kaPool = kaNow(); if (!kaPool.length) return BL.toast('No written questions or worked problems in the Key Areas covered, in the topics ticked.');
           const m = optsOf().marks, b = buildPaper(kaPool, { marks: m, group: kaGroup }), t = exTime(m * 1.5, timeNow());
-          writtenExam(wrap, Object.assign({ title: 'ACPSEM-style written paper', items: b.items, group: kaGroup, groupName: g => 'Key Area ' + g + ' ' + (KA_NAME[g] || ''), kind: 'acpsem' }, t));
+          writtenExam(host, Object.assign({ title: 'ACPSEM-style written paper', items: b.items, group: kaGroup, groupName: g => 'Key Area ' + g + ' ' + (KA_NAME[g] || ''), kind: 'acpsem' }, t));
         }, 'play'))),
       paperBox('ABR-style multiple-choice blocks', 'quiz-paper-2', segc('quiz-size', [[20, '20'], [40, '40'], [60, '60']], opts.size, v => saveOpt('size', v), 'Block size, in questions (1.5 minutes each)'),
-        h('p', { class: 'small muted', text: 'ABR Part 1-style and Part 2-style: blocks of multiple-choice questions spread across content areas, no feedback until the end, then a breakdown by content area, topic and level. The content areas are this program’s approximate mapping of its topics onto the ABR content headings.' }),
+        h('p', { class: 'quiz-text', text: 'ABR Part 1-style and Part 2-style: blocks of multiple-choice questions spread across content areas, no feedback until the end, then a breakdown by content area, topic and level. The content areas are this program’s approximate mapping of its topics onto the ABR content headings.' }),
         h('div', { class: 'row' }, btn('go-paper-abr1', 'Part 1-style block', '', () => mcqBlock('abr1'), 'play'), btn('go-paper-abr2', 'Part 2-style block', '', () => mcqBlock('abr2'), 'play'), btn('go-paper', 'Mixed block (all areas)', '', () => mcqBlock('mixed')))),
       paperBox('Oral-style prompts', 'quiz-paper-3', segc('quiz-think', [[30, '30'], [60, '60'], [120, '120']], opts.think, v => saveOpt('think', v), 'Think time before the marking points, in seconds'),
-        h('p', { class: 'small muted', text: 'A written prompt as an examiner would ask it, time to think, then the marking points as a checklist. ACPSEM-style: ten prompts, two each from Key Areas 2, 3, 4 and 5 and two from Key Areas 6, 9 or 7 (CT only), as the ACPSEM handbook describes its oral examination. ABR-style: ten prompts over five categories.' }),
+        h('p', { class: 'quiz-text', text: 'A written prompt as an examiner would ask it, time to think, then the marking points as a checklist. ACPSEM-style: ten prompts, two each from Key Areas 2, 3, 4 and 5 and two from Key Areas 6, 9 or 7 (CT only), as the ACPSEM handbook describes its oral examination. ABR-style: ten prompts over five categories.' }),
         h('div', { class: 'row' }, btn('go-oral-acpsem', 'ACPSEM-style oral', '', () => oralStart('acpsem'), 'play'), btn('go-oral-abr', 'ABR-style oral', '', () => oralStart('abr'), 'play'))));
     // diagnostic imaging and health physics: each paper is built only for an examination the curriculum data describes
     const dDefs = showRole('dimp') ? pathwayPapers('dimp') : [], hDefs = showRole('hp') ? pathwayPapers('hp') : [];
@@ -727,46 +844,46 @@
     if (dDefs.length) {
       const a = dOf(dDefs, 'dimp-a'), p2 = dOf(dDefs, 'dimp-abr2'), dr = dOf(dDefs, 'dimp-dr'), nm = dOf(dDefs, 'dimp-nm'), or = dOf(dDefs, 'dimp-oral');
       if (a || p2) boxes.push(paperBox('Diagnostic imaging multiple-choice blocks', 'quiz-paper-d1', sizeSeg('quiz-size-dimp'),
-        h('p', { class: 'small muted', text: 'Multiple-choice questions spread over the content areas, no feedback until the end, then a breakdown by area, topic and level. The Stage A-style block uses the Key Areas the ACPSEM diagnostic imaging framework lists for its Stage A examination (Key Areas 1 to 3, and the outcomes of Key Area 7 that are not specific to one specialty); the ABR block uses the five Part 2 diagnostic medical physics content headings. Each question’s area comes from the syllabus module it belongs to, through this program’s own mapping of modules onto the curriculum.' }),
+        h('p', { class: 'quiz-text', text: 'Multiple-choice questions spread over the content areas, no feedback until the end, then a breakdown by area, topic and level. The Stage A-style block uses the Key Areas the ACPSEM diagnostic imaging framework lists for its Stage A examination (Key Areas 1 to 3, and the outcomes of Key Area 7 that are not specific to one specialty); the ABR block uses the five Part 2 diagnostic medical physics content headings. Each question’s area comes from the syllabus module it belongs to, through this program’s own mapping of modules onto the curriculum.' }),
         h('div', { class: 'row' }, goBtn(a, 'go-paper-dimp-a', 'Stage A-style block'), goBtn(p2, 'go-paper-dimp-abr2', 'ABR Part 2-style block'))));
       if (dr || nm) boxes.push(paperBox('Diagnostic imaging written paper (Stage C style)', 'quiz-paper-d2', marksSeg('quiz-marks-dimp'),
-        h('p', { class: 'small muted', text: 'Written questions and worked problems from the Key Areas on the framework’s Stage C written list for the specialty you choose: radiography (DR) or nuclear medicine (NM). Outcomes marked for the other specialty are left out. Self-marked against marking points. There is no Stage B paper: the framework does not print the scope of its Stage B written examination.' }),
+        h('p', { class: 'quiz-text', text: 'Written questions and worked problems from the Key Areas on the framework’s Stage C written list for the specialty you choose: radiography (DR) or nuclear medicine (NM). Outcomes marked for the other specialty are left out. Self-marked against marking points. There is no Stage B paper: the framework does not print the scope of its Stage B written examination.' }),
         h('div', { class: 'row' }, goBtn(dr, 'go-paper-dimp-dr', 'Radiography list'), goBtn(nm, 'go-paper-dimp-nm', 'Nuclear medicine list'))));
       if (or) boxes.push(paperBox('Diagnostic imaging oral-style prompts', 'quiz-paper-d3', segc('quiz-think-dimp', [[30, '30'], [60, '60'], [120, '120']], opts.think, v => saveOpt('think', v), 'Think time before the marking points, in seconds'),
-        h('p', { class: 'small muted', text: 'Ten written prompts, two from each of the five oral categories of the ABR diagnostic medical physics guide, with time to think and then the marking points as a checklist.' }),
+        h('p', { class: 'quiz-text', text: 'Ten written prompts, two from each of the five oral categories of the ABR diagnostic medical physics guide, with time to think and then the marking points as a checklist.' }),
         h('div', { class: 'row' }, goBtn(or, 'go-oral-dimp', 'ABR DMP-style oral'))));
     }
     if (hDefs.length) {
       const h1 = dOf(hDefs, 'hp-1'), h2 = dOf(hDefs, 'hp-2'), pc = d => d.groups.map(g => Math.round(100 * (g.w || 0))).join(', ');
       if (h1) boxes.push(paperBox('Health physics multiple-choice block (Part I style)', 'quiz-paper-h1', sizeSeg('quiz-size-hp'),
-        h('p', { class: 'small muted', text: 'Multiple-choice questions over the ' + h1.groups.length + ' domains of practice in the ABHP examination guide, in the proportions the guide prints for its topics (' + pc(h1) + ' per cent). No feedback until the end, then a breakdown by domain, topic and level. Each question’s domain comes from its syllabus module, through this program’s own mapping.' }),
+        h('p', { class: 'quiz-text', text: 'Multiple-choice questions over the ' + h1.groups.length + ' domains of practice in the ABHP examination guide, in the proportions the guide prints for its topics (' + pc(h1) + ' per cent). No feedback until the end, then a breakdown by domain, topic and level. Each question’s domain comes from its syllabus module, through this program’s own mapping.' }),
         h('div', { class: 'row' }, goBtn(h1, 'go-paper-hp-1', 'Part I-style block'))));
       if (h2) boxes.push(paperBox('Health physics written paper (Part II style)', 'quiz-paper-h2', marksSeg('quiz-marks-hp'),
-        h('p', { class: 'small muted', text: 'Written questions and worked problems over the same domains in the same proportions, as the guide says Part II questions are selected. Part II has a core and a specialty section; this program does not model them. Self-marked against marking points.' }),
+        h('p', { class: 'quiz-text', text: 'Written questions and worked problems over the same domains in the same proportions, as the guide says Part II questions are selected. Part II has a core and a specialty section; this program does not model them. Self-marked against marking points.' }),
         h('div', { class: 'row' }, goBtn(h2, 'go-paper-hp-2', 'Part II-style paper'))));
     }
-    const kinds = [showRole('romp') ? 'the ACPSEM and ABR' : null, dDefs.length ? 'the ACPSEM diagnostic imaging and ABR diagnostic medical physics' : null, hDefs.length ? 'the ABHP' : null].filter(Boolean);
-    const papers = BL.ui.panel('Timed papers and orals, in the style of the examinations', [
-      h('p', { class: 'muted', text: 'Timed, with no feedback until the end. Each is practice in the style of an examination described in ' + kinds.join(', ') + ' documents, drawn from this program’s questions and the topics ticked. They are not official papers. Lengths, timings and the spread over content areas are this program’s own choices.' }),
+    // the bodies whose examinations the papers shown here follow
+    const follows = n => (showRole('romp') && n !== 'ABHP') || dDefs.concat(hDefs).some(d => d.title.indexOf(n) >= 0), bodies = ['ACPSEM', 'ABR', 'ABHP'].filter(follows).map(n => 'the ' + n), named = bodies.length > 1 ? bodies.slice(0, -1).join(', ') + ' or ' + bodies[bodies.length - 1] : bodies.join('');
+    return part('quiz-papers', 'Timed papers and orals, in the style of the examinations', [
+      h('p', { class: 'quiz-text', text: 'Timed, with no feedback until the end. Each is practice in the style of an examination of ' + named + ', as its public documents describe it. The questions are this program’s own, from the topics ticked. They are not official papers. Lengths, timings and the spread over content areas are this program’s own choices.' }),
       segc('quiz-timex', TIME_ITEMS, timeNow(), v => saveOpt('time', Number(v)), 'Time allowed (standard is 1.5 minutes a mark or question)'),
-      ...boxes], { id: 'quiz-papers' });
-    left.appendChild(papers);
+      h('div', { class: 'quiz-boxes' }, boxes)]);
 
     function pathStart(def) {
       const o = optsOf(), f = timeNow(), pool = poolOf().filter(q => (def.kind === 'mcq') === (kindOf(q) === 'mcq'));
       if (def.kind === 'mcq') {
         const b = buildPathwayPaper(def, pool, { marks: o.size });
         if (!b.items.length) return BL.toast('No multiple-choice questions in the topics ticked for that block.');
-        return mcqExam(wrap, Object.assign({ title: def.title, items: b.items, group: def.group, groupName: def.groupName, kind: def.id }, exTime(b.items.length * 1.5, f)));
+        return mcqExam(host, Object.assign({ title: def.title, items: b.items, group: def.group, groupName: def.groupName, kind: def.id }, exTime(b.items.length * 1.5, f)));
       }
       if (def.kind === 'written') {
         const b = buildPathwayPaper(def, pool, { marks: o.marks });
         if (!b.items.length) return BL.toast('No written questions or worked problems for that paper in the topics ticked.');
-        return writtenExam(wrap, Object.assign({ title: def.title, items: b.items, group: def.group, groupName: def.groupName, groupLabel: def.groupLabel, kind: def.id }, exTime(o.marks * 1.5, f)));
+        return writtenExam(host, Object.assign({ title: def.title, items: b.items, group: def.group, groupName: def.groupName, groupLabel: def.groupLabel, kind: def.id }, exTime(o.marks * 1.5, f)));
       }
       const b = buildPathwayPaper(def, pool, {});
       if (!b.items.length) return BL.toast('No written questions or worked problems in the topics ticked.');
-      oral(wrap, { short: b.short, title: def.title, items: b.items, think: f === 0 ? null : Math.ceil(o.think * f - 1e-9), group: def.group, groupName: def.groupName, groupLabel: def.groupLabel, kind: def.id, tx: f, timeText: f === 0 ? 'untimed' : f === 1 ? 'standard (' + o.think + ' seconds to think)' : f + ' times the standard think time (' + Math.ceil(o.think * f - 1e-9) + ' seconds)' });
+      oral(host, { short: b.short, title: def.title, items: b.items, think: f === 0 ? null : Math.ceil(o.think * f - 1e-9), group: def.group, groupName: def.groupName, groupLabel: def.groupLabel, kind: def.id, tx: f, timeText: f === 0 ? 'untimed' : f === 1 ? 'standard (' + o.think + ' seconds to think)' : f + ' times the standard think time (' + Math.ceil(o.think * f - 1e-9) + ' seconds)' });
     }
     function mcqBlock(style) {
       const o = optsOf(), mc = poolOf('mcq'), f = timeNow();
@@ -775,7 +892,7 @@
       const b = buildPaper(mc, { marks: o.size, group: grp, markOf: () => 1 });
       if (!b.items.length) return BL.toast('No multiple-choice questions in the topics ticked for that block.');
       const title = style === 'abr1' ? 'ABR Part 1-style block' : style === 'abr2' ? 'ABR Part 2-style block' : 'Mixed block';
-      mcqExam(wrap, Object.assign({ title: title, items: b.items, group: grp, groupName: g => (names ? g + ' ' + (names[g] || '') : areaName(g)), kind: style }, exTime(b.items.length * 1.5, f)));
+      mcqExam(host, Object.assign({ title: title, items: b.items, group: grp, groupName: g => (names ? g + ' ' + (names[g] || '') : areaName(g)), kind: style }, exTime(b.items.length * 1.5, f)));
     }
     function oralStart(style) {
       const pool = ix.all.filter(q => kindOf(q) !== 'mcq' && !gone(q.t)), o = optsOf(), f = timeNow();
@@ -783,115 +900,62 @@
       if (!b.items.length) return BL.toast('No written questions or worked problems in the topics ticked.');
       const grp = style === 'acpsem' ? kaGroup : abrOGroup, nm = style === 'acpsem' ? (g => (g === null ? 'Other' : 'Key Area ' + g + ' ' + (KA_NAME[g] || ''))) : (g => (g ? g + ' ' + (ABRO_NAME[g] || '') : 'Other'));
       const think = f === 0 ? null : Math.ceil(o.think * f - 1e-9);
-      oral(wrap, { title: style === 'acpsem' ? 'ACPSEM-style oral' : 'ABR-style oral', items: b.items, think: think, group: grp, groupName: nm, kind: 'oral-' + style, tx: f, timeText: f === 0 ? 'untimed' : f === 1 ? 'standard (' + o.think + ' seconds to think)' : f + ' times the standard think time (' + think + ' seconds)' });
+      oral(host, { title: style === 'acpsem' ? 'ACPSEM-style oral' : 'ABR-style oral', items: b.items, think: think, group: grp, groupName: nm, kind: 'oral-' + style, tx: f, timeText: f === 0 ? 'untimed' : f === 1 ? 'standard (' + o.think + ' seconds to think)' : f + ' times the standard think time (' + think + ' seconds)' });
     }
-
-    // topics, by area
-    right.appendChild(BL.ui.disclosure('Choose the topics (' + (withItems.length - hid.size - Array.from(off).filter(k => withItems.indexOf(k) >= 0 && !hid.has(k)).length) + ' of ' + (withItems.length - hid.size) + ' ticked)', topicPanel(wrap, off, st, withItems.filter(k => !hid.has(k)), ix, hid.size), { id: 'quiz-topics-disc' }));
-    left.appendChild(right);
-    // the missions of this page and the limits come last: a quiet footer, not a stack of notices above the work
-    const strip = BL.ui.missionStrip ? BL.ui.missionStrip('questions') : null; if (strip) left.appendChild(strip);
-    left.appendChild(h('p', { class: 'small muted', id: 'quiz-limits', text: 'Limits: the papers here are practice in the style of the ACPSEM, ABR and ABHP examinations, built from this program’s own questions. They are not official papers, they do not predict a result, and their length and timing are this program’s own choices. You mark your own written work. ' + ix.mcq.length + ' questions are multiple choice with explanations, ' + nSa + ' are written answers with marking points and ' + nWp + ' are worked problems with step-by-step solutions.' }));
-  }
-
-  function topicPanel(wrap, off, st, withItems, ix, nHidden) {
-    const body = h('div'), boxes = [];
-    const byArea = {};
-    for (const k of withItems) (byArea[topicInfo(k).area] = byArea[topicInfo(k).area] || []).push(k);
-    const manyTopics = withItems.length > 40;
-    const refresh = () => { for (const f of boxes) f(); };
-    for (const a of areaList()) {
-      const keys = (byArea[a[0]] || []).sort((x, y) => topicInfo(x).name.localeCompare(topicInfo(y).name));
-      if (!keys.length) continue;
-      const list = h('div'), acb = h('input', { type: 'checkbox', id: 'area-' + a[0], 'aria-label': 'Select every topic in ' + a[1] });
-      let nItems = 0, nTried = 0, nDue = 0;
-      const rows = [];
-      for (const k of keys) {
-        const s = st.topics[k], info = topicInfo(k), cb = h('input', { type: 'checkbox', id: 'topic-' + k });
-        nItems += s.total; nTried += s.tried; nDue += s.due;
-        cb.checked = !off.has(k);
-        cb.addEventListener('change', () => { if (cb.checked) off.delete(k); else off.add(k); saveOff(off); refresh(); });
-        rows.push(() => { cb.checked = !off.has(k); });
-        const bar = PGQ().bar(s.total ? s.tried / s.total : 0); bar.title = s.tried + ' of ' + s.total + ' tried';
-        const mix = [s.mcq ? s.mcq + ' MCQ' : '', s.sa ? s.sa + ' written' : '', s.wp ? s.wp + ' worked' : ''].filter(Boolean).join(', ');
-        list.appendChild(h('div', { class: 'topic-row' }, h('label', { class: 'check', title: mix }, cb, info.name), bar,
-          h('button', { class: 'btn quiet small', type: 'button', id: 'go-topic-' + k, title: 'Ten questions on this topic. ' + mix, text: (s.tried ? Math.round(100 * s.correct / Math.max(1, s.attempts)) + '% · ' + s.tried + '/' + s.total : s.total + ' items') + (s.due ? ' · ' + s.due + ' due' : ''),
-            on: { click: () => { const all = ix.byTopic.get(k), m = all.filter(q => kindOf(q) === 'mcq'); session(wrap, draw(m.length >= 4 ? m : all, 10), { title: info.name }); } } })));
-      }
-      const setArea = () => { acb.checked = keys.every(k => !off.has(k)); acb.indeterminate = !acb.checked && keys.some(k => !off.has(k)); };
-      boxes.push(() => { for (const f of rows) f(); setArea(); });
-      acb.addEventListener('change', () => { for (const k of keys) { if (acb.checked) off.delete(k); else off.add(k); } saveOff(off); refresh(); });
-      setArea();
-      list.hidden = manyTopics;
-      const tog = h('button', { class: 'btn quiet small', type: 'button', id: 'toggle-' + a[0], text: manyTopics ? 'Show' : 'Hide', 'aria-expanded': String(!manyTopics) });
-      tog.addEventListener('click', () => { list.hidden = !list.hidden; tog.textContent = list.hidden ? 'Show' : 'Hide'; tog.setAttribute('aria-expanded', String(!list.hidden)); });
-      body.appendChild(h('div', { class: 'quiz-area' }, acb, h('b', { text: a[1] }), h('span', { class: 'small dim grow', text: nItems + ' items · ' + nTried + ' attempted' + (nDue ? ' · ' + nDue + ' due' : '') }), tog));
-      body.appendChild(list);
-    }
-    if (!withItems.length) body.appendChild(h('p', { class: 'muted', text: 'The question bank is empty.' }));
-    const all = btn('quiz-all', 'All', 'quiet small', () => { off.clear(); saveOff(off); refresh(); }), none = btn('quiz-none', 'None', 'quiet small', () => { for (const k of withItems) off.add(k); saveOff(off); refresh(); });
-    const roleNote = BL.role() && !BL.showAll() ? h('label', { class: 'check small', id: 'quiz-role-note' }, (() => { const c = h('input', { type: 'checkbox', id: 'quiz-allroles' }); c.checked = !!BL.store.get('quizAllRoles', false); c.addEventListener('change', () => { BL.store.set('quizAllRoles', c.checked); menu(wrap); }); return c; })(),
-      nHidden ? 'Show the ' + nHidden + ' topics of other pathways' : 'Showing the topics of every pathway') : null;
-    return BL.ui.panel('Topics', [roleNote, body, h('p', { class: 'small dim', text: 'Tick the topics the practice modes and papers draw from; “Select” an area with its box. The bar is how much of the topic you have tried; the figure is your accuracy over all attempts, then tried of total items. Click it for ten questions on that topic. Your ticks are saved.' })],
-      { id: 'quiz-topics', actions: [all, none] });
   }
 
   // ---------- one item at a time ----------
   const ABC = 'ABCDEFGH';
-  function renderMcq(q, host, o) {
-    // o: { onAnswer(ok, choice), reveal: show the key at once, chosen, exam: no feedback, order }
-    const order = o.order || shuffle(range(q.o.length));
-    const stem = h('p', { class: 'q-stem', html: q.q }), box = h('div', { class: 'opts' }), exp = h('div', { class: 'explain stack', hidden: true });
-    const btns = [];
-    order.forEach((oi, k) => {
-      const b = h('button', { class: 'opt', type: 'button', id: 'opt-' + k, 'data-i': String(oi) }, h('span', { class: 'key', text: ABC[k] }), h('span', { html: q.o[oi] }), h('span', { class: 'qz-ic', 'aria-hidden': 'true' }));
-      b.addEventListener('click', () => choose(oi));
-      btns.push(b); box.appendChild(b);
-    });
-    function show(choice) {
-      for (const b of btns) {
-        const i = +b.getAttribute('data-i'); b.disabled = true;
-        const slot = b.lastChild;
-        if (i === q.a) { b.classList.add('right'); slot.appendChild(BL.ui.icon('check', { size: 18, stroke: 2.4 })); slot.setAttribute('title', 'Correct answer'); }
-        else if (i === choice) { b.classList.add('wrong'); slot.appendChild(BL.ui.icon('close', { size: 18, stroke: 2.4 })); slot.setAttribute('title', 'Your answer'); }
-        else b.classList.add('faded');
-      }
-      BL.clear(exp);
-      const see = SEE[q.t], good = choice === q.a;
-      const why = h('div', { class: 'qz-explain' }, h('p', { class: 'prose', html: q.x || '' }), see ? h('p', { class: 'small' }, 'See it for yourself in ', h('a', { href: '#' + see[0], text: see[1] }), '.') : null);
-      // rapid fire keeps a right answer short (the reason is one click away); a wrong one always shows the worked explanation
-      exp.appendChild(BL.ui.callout(good ? 'good' : choice === undefined || choice === null ? 'note' : 'warn', o.compact && good ? h('details', { class: 'qz-why', id: 'quiz-why' }, h('summary', { text: 'Why it is right' }), why) : why,
-        { title: good ? 'Correct' : choice === undefined || choice === null ? 'Not answered' : 'Not correct' }));
-      exp.hidden = false;
-    }
-    function mark(oi) { for (const b of btns) { const on = +b.getAttribute('data-i') === oi; b.setAttribute('aria-pressed', String(on)); } }
-    function choose(oi) {
-      if (o.exam) { mark(oi); o.onAnswer(null, oi); return; }
-      show(oi); announce(oi === q.a ? 'Correct' : 'Not quite: the answer is ' + ABC[order.indexOf(q.a)]); o.onAnswer(oi === q.a, oi);
-    }
-    host.appendChild(stem); host.appendChild(box); host.appendChild(exp);
-    if (o.reveal) show(o.chosen);
-    else if (o.exam && o.chosen !== undefined && o.chosen !== null) mark(o.chosen);
-    return { order: order, pick: k => { if (btns[k] && !btns[k].disabled) btns[k].click(); } };
-  }
   const SEE = { photon: ['bench-atten', 'the attenuation bench'], charged: ['bench-edepth', 'the electron depth-dose bench'], quantities: ['bench-kerma', 'kerma and dose on the bench'],
     cavity: ['chamber', 'the chamber lab'], refdos: ['chamber', 'the chamber lab'], linac: ['linac', 'the linac'], xbeam: ['bench-pdd', 'the depth-dose bench'], ebeam: ['bench-edepth', 'the electron bench'],
     proton: ['bench-bragg', 'the Bragg peak bench'], mrl: ['bench-ere', 'the electron return effect'], shield: ['bench-tvl', 'the barrier bench'], mc: ['chamber', 'the Fano test in the chamber lab'] };
+  // where to go for more on a question: its lesson, and its simulator
+  function readMore(q) {
+    const m = lessonFor(q.t), see = SEE[q.t]; if (!m && !see) return null;
+    return h('p', { class: 'quiz-links' }, m ? h('a', { href: '#module-' + m.id }, BL.ui.icon('book', { size: 16 }), h('span', { text: 'Read: ' + m.title })) : null, see ? h('a', { href: '#' + see[0] }, BL.ui.icon('labs', { size: 16 }), h('span', { text: 'See it in ' + see[1] })) : null);
+  }
+  // A multiple-choice question: the stem, and its options as one named radio group (BL.ui.choice).
+  // o: { id: the group's id and the start of its rows' (default "opt": #opt-0 to #opt-3), order: the options' order, chosen: the option picked,
+  //   check: the button Enter goes to, onPick(option, place), compact: a right answer keeps its reason one click away }
+  // Returns { order, group, places, picked(), pick(place), reveal(option) }.
+  function renderMcq(q, host, o) {
+    const order = o.order || shuffle(range(q.o.length)), id = o.id || 'opt', at = oi => (oi === undefined || oi === null ? null : String(order.indexOf(oi)));
+    const stem = h('p', { class: 'q-stem', id: id + '-stem', html: q.q }), exp = h('div', { class: 'quiz-explain', id: id === 'opt' ? 'quiz-explain' : id + '-explain', hidden: true });
+    const ch = BL.ui.choice({ id: id, labelledBy: stem.id, value: at(o.chosen), check: o.check || null, options: order.map((oi, k) => ({ id: String(k), key: ABC[k], body: h('span', { html: q.o[oi] }) })), onPick: v => { if (o.onPick) o.onPick(order[+v], +v); } });
+    Array.from(ch.el.childNodes).forEach((row, k) => row.setAttribute('data-i', String(order[k])));
+    host.appendChild(stem); host.appendChild(ch.el); host.appendChild(exp);
+    function reveal(choice) {
+      const none = choice === undefined || choice === null, good = choice === q.a;
+      ch.mark(at(q.a), at(choice), exp.id);
+      const why = h('div', { class: 'quiz-why' }, h('p', { class: 'prose', html: q.x || '' }), readMore(q));
+      BL.clear(exp);
+      // rapid fire keeps a right answer short (the reason is one click away); a wrong one always shows the worked explanation
+      exp.appendChild(BL.ui.callout(good ? 'good' : none ? 'note' : 'bad', o.compact && good ? BL.ui.disclosure('Why it is right', why, { id: 'quiz-why' }) : why, { title: good ? 'Correct' : none ? 'Not answered' : 'Not correct' }));
+      exp.hidden = false;
+    }
+    return { order: order, group: ch, places: order.length, explain: exp, picked: () => (ch.value === null ? null : order[+ch.value]), pick: k => { if (k < order.length) ch.pick(String(k)); }, reveal: reveal };
+  }
+
+  // a button that waits or has been used is aria-disabled, never disabled: it keeps the focus and can still be reached and read
+  const isOff = b => b.getAttribute('aria-disabled') === 'true', setOff = (b, on) => { if (on) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); };
+  // the ticks of a self-marked answer, each with its whole line as the label
+  const tickLine = (id, html, onChange) => { const cb = h('input', { type: 'checkbox', class: 'ui-check', id: id, on: { change: onChange } }); return { box: cb, el: h('label', { class: 'check quiz-tick' }, cb, h('span', { html: html })) }; };
 
   // A worked problem: stem, optional numeric answers, steps revealed one at a time, then a self-mark.
   // With a `num` list there is one box per final number; "Got it" waits until each is right in this attempt ("Partly" and "Not yet" never wait).
   // Without one, an answer that begins with a number gets the one optional box, as before.
-  function renderWP(q, host, done) {
+  // offer(label, fn): the step that is wanted now, for the bar of a phone.
+  function renderWP(q, host, done, offer) {
     const ents = numEntries(q), single = !ents && !!leadingNumber(q.ans, false), steps = q.steps, right = ents ? ents.map(() => false) : [];
-    let shown = 0, gotBtn = null;
+    let shown = 0, gotBtn = null, marked = false;
     const locked = () => right.some(x => !x);
-    const lock = () => { if (gotBtn) { gotBtn.disabled = locked(); const hint = BL.$('wp-lock-hint'); if (hint) hint.hidden = !locked(); } };
+    const lock = () => { if (gotBtn) { setOff(gotBtn, marked || locked()); const hint = BL.$('wp-lock-hint'); if (hint) hint.hidden = !locked(); } };
     host.appendChild(h('p', { class: 'q-stem', html: q.q }));
     host.appendChild(h('textarea', { class: 'input', id: 'wp-work', rows: '5', placeholder: 'Work it out on paper, or here if you like. Nothing you type leaves this page.', 'aria-label': 'Your working' }));
     if (single) {
-      const numBox = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'wp-answer', autocomplete: 'off', style: 'max-width:200px', 'aria-label': 'Your final numerical answer' }), verdict = h('div', { id: 'wp-verdict', role: 'status' });
+      const numBox = h('input', { class: 'input num quiz-num', type: 'text', inputmode: 'decimal', id: 'wp-answer', autocomplete: 'off', 'aria-label': 'Your final numerical answer' }), verdict = h('div', { id: 'wp-verdict', role: 'status', class: 'quiz-verdict' });
       numBox.addEventListener('input', () => numFlag(numBox, verdict, false));
-      host.appendChild(h('div', { class: 'row' }, h('div', { class: 'field' }, h('label', { for: 'wp-answer', text: 'Final answer, number only (optional)' }), numBox), btn('wp-check', 'Check my number', 'small', () => {
+      host.appendChild(h('div', { class: 'quiz-num-row' }, h('div', { class: 'field' }, h('label', { for: 'wp-answer', text: 'Final answer, number only (optional)' }), numBox), btn('wp-check', 'Check my number', '', () => {
         const c = numericCheck(q.ans, numBox.value);
         BL.clear(verdict);
         if (!c || !c.valid) { numFlag(numBox, verdict, true); verdict.appendChild(h('span', null, numMsg())); return; }
@@ -903,12 +967,12 @@
     } else if (ents && ents.length) {
       const boxes = [], verdicts = [];
       ents.forEach((e, k) => {
-        const box = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'wp-num-' + k, autocomplete: 'off', style: 'max-width:200px', 'aria-label': (e.label ? 'Answer ' + e.label : 'Final answer') + (e.unit ? ', in ' + stripTags(e.unit) : '') }), vd = h('div', { id: 'wp-verdict-' + k, role: 'status', class: 'qz-nv' });
+        const box = h('input', { class: 'input num quiz-num', type: 'text', inputmode: 'decimal', id: 'wp-num-' + k, autocomplete: 'off', 'aria-label': entryName(e) + (e.unit ? ', in ' + stripTags(e.unit) : '') }), vd = h('div', { id: 'wp-verdict-' + k, role: 'status', class: 'quiz-verdict' });
         box.addEventListener('input', () => { right[k] = false; numFlag(box, vd, false); BL.clear(vd); lock(); });
         boxes.push(box); verdicts.push(vd);
-        host.appendChild(h('div', { class: 'qz-num-row' }, h('div', { class: 'field' }, h('label', { for: 'wp-num-' + k, text: e.label ? 'Answer ' + e.label : 'Final answer' }), h('div', { class: 'input-unit', style: 'max-width:300px' }, box, e.unit ? h('span', { html: e.unit }) : null)), vd));
+        host.appendChild(h('div', { class: 'quiz-num-row' }, h('div', { class: 'field' }, h('label', { for: 'wp-num-' + k, text: entryName(e) }), h('div', { class: 'input-unit' }, box, e.unit ? h('span', { html: e.unit }) : null)), vd));
       });
-      host.appendChild(h('div', { class: 'row' }, btn('wp-check', ents.length > 1 ? 'Check my numbers' : 'Check my number', 'small', () => {
+      host.appendChild(h('div', { class: 'row' }, btn('wp-check', ents.length > 1 ? 'Check my numbers' : 'Check my number', '', () => {
         ents.forEach((e, k) => {
           const c = entryCheck(e, boxes[k].value), vd = verdicts[k];
           BL.clear(vd);
@@ -919,58 +983,73 @@
         lock();
       }), h('span', { class: 'small muted', text: 'Each number is accepted within 2% or the last quoted digit, in the units shown.' })));
     }
-    const list = h('div', { class: 'steps', id: 'wp-steps' }), after = h('div', { class: 'stack', hidden: true });
+    const stepWord = () => 'Show step ' + (shown + 1) + ' of ' + steps.length, stepOn = () => { reveal(shown + 1); if (shown < steps.length) try { list.lastChild.scrollIntoView({ block: 'center' }); } catch (e) { /* the page can still be scrolled */ } };
+    const list = h('div', { class: 'steps', id: 'wp-steps' }), after = h('div', { class: 'quiz-after', hidden: true });
     host.appendChild(list);
-    const nextBtn = btn('wp-next', 'Show step 1 of ' + steps.length, 'small', () => reveal(shown + 1)), allBtn = btn('wp-all', 'Show the whole solution', 'small', () => reveal(steps.length));
+    const nextBtn = btn('wp-next', stepWord(), '', () => reveal(shown + 1)), allBtn = btn('wp-all', 'Show the whole solution', '', () => reveal(steps.length));
     host.appendChild(h('div', { class: 'row' }, nextBtn, allBtn));
     host.appendChild(after);
+    offer(stepWord(), stepOn);
     function reveal(upTo) {
-      while (shown < upTo && shown < steps.length) { shown++; list.appendChild(h('div', { class: 'step done' }, h('h4', { text: 'Step ' + shown }), h('div', { class: 'prose', html: steps[shown - 1] }))); }
+      while (shown < upTo && shown < steps.length) { shown++; list.appendChild(h('div', { class: 'step done' }, h('h2', { class: 'step-h', text: 'Step ' + shown }), h('div', { class: 'prose', html: steps[shown - 1] }))); }
       if (shown >= steps.length) {
         nextBtn.hidden = true; allBtn.hidden = true;
         after.appendChild(callout2('Answer', q.ans));
-        if (q.x) after.appendChild(h('div', { class: 'explain' }, h('div', { class: 'legend', text: 'Notes and common mistakes' }), h('p', { class: 'prose', html: q.x })));
-        after.appendChild(h('div', { class: 'legend', text: 'How did it go? Be honest: this is how the item is scheduled for review.' }));
+        if (q.x) after.appendChild(callout2('Notes and common mistakes', q.x));
+        const more = readMore(q); if (more) after.appendChild(more);
+        const how = h('h2', { class: 'quiz-h', id: 'wp-how', tabindex: '-1', text: 'How did it go?' });
+        after.appendChild(how); after.appendChild(h('p', { class: 'quiz-text', text: 'Be honest: this is how the item is scheduled for review.' }));
         const marks = [];
-        const mk = (id, text, g, cls) => { const b = btn(id, text, cls, () => { if (b.disabled) return; for (const x of marks) x.disabled = true; done(g); }); marks.push(b); return b; };
+        const mk = (id, text, g, cls) => { const b = btn(id, text, cls, () => { if (marked) return; if (isOff(b)) { const hint = BL.$('wp-lock-hint'); if (hint) BL.ui.announce(hint.textContent); return; } marked = true; for (const x of marks) setOff(x, true); done(g); }); marks.push(b); return b; };
         mk('wp-got', 'Got it', 2, 'primary'); mk('wp-part', 'Partly', 1); mk('wp-not', 'Not yet', 0);
         gotBtn = marks[0];
         after.appendChild(h('div', { class: 'row' }, marks));
-        if (right.length) after.appendChild(h('p', { class: 'small muted', id: 'wp-lock-hint', text: 'Check your numbers above, and get each one right, to use “Got it”. “Partly” and “Not yet” are always open.' }));
+        if (right.length) { gotBtn.setAttribute('aria-describedby', 'wp-lock-hint'); after.appendChild(h('p', { class: 'small muted', id: 'wp-lock-hint', text: 'Check your numbers above, and get each one right, to use “Got it”. “Partly” and “Not yet” are always open.' })); }
         lock();
         after.hidden = false;
-        announce('The whole solution is shown');
-      } else nextBtn.textContent = 'Show step ' + (shown + 1) + ' of ' + steps.length;
+        const toMarks = said => { BL.ui.arrive(how, said); try { gotBtn.parentNode.scrollIntoView({ block: 'center' }); } catch (e) { /* the page can still be scrolled */ } };
+        offer('Mark it', () => toMarks('How did it go?'));
+        toMarks('The whole solution is shown. How did it go?');     // the two buttons have gone: the focus goes on to the self-mark
+      } else { offer(stepWord(), stepOn); nextBtn.lastChild.textContent = stepWord(); announce('Step ' + shown + ' of ' + steps.length + ' shown'); }
     }
   }
   // A written question, marked by the candidate against the marking points.
-  function renderSA(q, host, done) {
+  function renderSA(q, host, done, offer) {
+    const m = marksOf(q), boxes = [];
     host.appendChild(h('p', { class: 'q-stem', html: q.q }));
-    const ta = h('textarea', { class: 'input', id: 'written-answer', rows: '8', placeholder: 'Write your answer as you would in the examination, about ' + (marksOf(q) * 20) + ' words. Nothing you type leaves this page.', 'aria-label': 'Your answer' });
+    const ta = h('textarea', { class: 'input', id: 'written-answer', rows: '8', placeholder: 'Write your answer as you would in the examination, about ' + (m * 20) + ' words. Nothing you type leaves this page.', 'aria-label': 'Your answer' });
     host.appendChild(ta);
-    const after = h('div', { class: 'stack', hidden: true }), m = marksOf(q);
-    const show = btn('written-mark', 'Show the marking points', 'primary', () => { after.hidden = false; show.hidden = true; ta.readOnly = true; announce('The marking points are shown'); });
-    host.appendChild(h('div', null, show));
-    const boxes = [], total = h('b', { class: 'num', id: 'written-total', text: '0 / ' + m });
-    const score = () => Math.min(m, boxes.filter(b => b.checked).length);
-    after.appendChild(h('div', { class: 'legend', text: 'Tick each point your answer made' }));
-    q.points.forEach((p, k) => { const cb = h('input', { type: 'checkbox', id: 'pt-' + k }); cb.addEventListener('change', () => { total.textContent = score() + ' / ' + m; }); boxes.push(cb); after.appendChild(h('label', { class: 'check', style: 'align-items:flex-start' }, cb, h('span', { html: p }))); });
-    after.appendChild(h('div', { class: 'row' }, h('span', { class: 'legend', text: 'Your mark' }), total));
+    const after = h('div', { class: 'quiz-after', hidden: true }), tick = h('h2', { class: 'quiz-h', tabindex: '-1', text: 'Tick each point your answer made' });
+    const open = () => { after.hidden = false; show.hidden = true; ta.readOnly = true; offer('Record my mark', keep); BL.ui.arrive(tick, 'The marking points are shown'); };
+    const keep = () => { if (isOff(rb)) return; setOff(rb, true); const s = score(); done(gradeOfFraction(s / m), { score: s }); };
+    const show = btn('written-mark', 'Show the marking points', 'primary', open);
+    offer('Show the marking points', open);
+    host.appendChild(h('div', { class: 'row' }, show));
+    const total = h('b', { class: 'num', id: 'written-total', text: '0 / ' + m }), score = () => Math.min(m, boxes.filter(b => b.checked).length);
+    after.appendChild(tick);
+    q.points.forEach((p, k) => { const t = tickLine('pt-' + k, p, () => { total.textContent = score() + ' / ' + m; }); boxes.push(t.box); after.appendChild(t.el); });
+    after.appendChild(h('div', { class: 'quiz-total' }, h('span', { text: 'Your mark' }), total));
     if (q.x) after.appendChild(callout2('A model answer', q.x));
-    const rb = btn('written-done', 'Record my mark', 'primary', () => { rb.disabled = true; const s = score(); done(gradeOfFraction(s / m), { score: s }); });
+    const more = readMore(q); if (more) after.appendChild(more);
+    const rb = btn('written-done', 'Record my mark', 'primary', keep);
     after.appendChild(h('div', { class: 'row' }, rb));
     host.appendChild(after);
   }
   // A finished item shown for review: no interaction. chosen: the option the trainee picked (multiple choice), if known.
+  let reviewN = 0;
   function reviewCard(q, chosen) {
-    const c = h('div', { class: 'card pad stack' }), k = kindOf(q);
-    if (k === 'mcq') { renderMcq(q, c, { reveal: true, chosen: chosen === undefined ? null : chosen, order: range(q.o.length), onAnswer() {} }); return c; }
-    c.appendChild(h('div', { class: 'row' }, h('span', { class: 'chip', text: KIND[k] + ' · ' + marksOf(q) + ' marks' }), h('span', { class: 'chip', text: topicInfo(q.t).name })));
+    const c = h('div', { class: 'quiz-review-body' }), k = kindOf(q);
+    if (k === 'mcq') { renderMcq(q, c, { id: 'rv' + (++reviewN), chosen: chosen === undefined ? null : chosen, order: range(q.o.length) }).reveal(chosen); return c; }
     c.appendChild(h('p', { class: 'q-stem', html: q.q }));
     if (k === 'sa') { c.appendChild(h('ul', null, q.points.map(p => h('li', { html: p })))); if (q.x) c.appendChild(callout2('A model answer', q.x)); }
     else { c.appendChild(h('ol', null, q.steps.map(p => h('li', { html: p })))); c.appendChild(callout2('Answer', q.ans)); if (q.x) c.appendChild(h('p', { class: 'small muted', html: q.x })); }
+    const more = readMore(q); if (more) c.appendChild(more);
     return c;
   }
+  // The questions of a finished set or paper as rows that open onto the question: rows = [{ q, choice, n, state: 'right' | 'part' | 'wrong', word }]
+  const STATE_ICON = { right: 'check', part: 'next', wrong: 'close' };
+  const reviewRows = rows => h('div', { class: 'quiz-items' }, rows.map(r => BL.ui.disclosure(h('span', { class: 'quiz-item' }, h('span', { class: 'quiz-item-n', text: String(r.n) }), h('span', { class: 'quiz-item-t' }, h('span', { class: 'quiz-item-q', html: r.q.q }), h('span', { class: 'quiz-item-m', text: topicInfo(r.q.t).name + (kindOf(r.q) === 'mcq' && LEVEL[r.q.lv] ? ' · ' + LEVEL[r.q.lv] : ' · ' + KIND[kindOf(r.q)]) })),
+    h('span', { class: 'quiz-item-s ' + r.state }, BL.ui.icon(STATE_ICON[r.state], { size: 16, stroke: 2.2 }), h('span', { text: r.word }))), reviewCard(r.q, r.choice), { id: 'quiz-item-' + r.n, class: 'quiz-item-d' })));
 
   // ---------- a practice set with feedback ----------
   // What a set may move: accuracy by topic, the review schedule, module progress. Taken before the set and compared after it.
@@ -1016,248 +1095,305 @@
     // the topics that moved most first; at most eight (the rest are in the table by topic)
     const size = t => (t.a === null ? (t.b === null ? -1 : 0.5) : t.b === null ? -1 : Math.abs(t.b - t.a));
     const tops = mv.topics.slice().sort((x, y) => size(y) - size(x)), shown = tops.slice(0, 8);
-    const rows = [h('div', { class: 'qz-mv-h', text: 'Accuracy by topic, all attempts' + (tops.length > 8 ? ' (the eight that moved most)' : '') })];
+    const rows = [h('h3', { class: 'qz-mv-h', text: 'Accuracy by topic, all attempts' + (tops.length > 8 ? ' (the eight that moved most)' : '') })];
     for (const t of shown) rows.push(h('div', { class: 'qz-mv', 'data-topic': t.key }, h('span', { text: t.name }), h('span', { class: 'qz-mv-n', text: pct(t.a) + ' → ' + pct(t.b) }), delta(t.a, t.b)));
     if (mv.mods.length) {
-      rows.push(h('div', { class: 'qz-mv-h', text: 'Syllabus progress' }));
+      rows.push(h('h3', { class: 'qz-mv-h', text: 'Syllabus progress' }));
       for (const m of mv.mods) rows.push(h('div', { class: 'qz-mv' }, h('a', { href: '#module-' + m.id, text: m.name }), h('span', { class: 'qz-mv-n', text: pct(m.a) + ' → ' + pct(m.b) }), delta(m.a, m.b)));
     }
     const sched = [mv.up ? mv.up + ' moved up the review schedule' : '', mv.retired ? mv.retired + ' retired from it' : '', mv.again ? mv.again + ' come back at once' : ''].filter(Boolean);
-    rows.push(h('div', { class: 'qz-mv-h', text: 'Review' }));
+    rows.push(h('h3', { class: 'qz-mv-h', text: 'Review' }));
     rows.push(h('div', { class: 'qz-mv' }, h('span', { text: sched.length ? sched.join('; ') + '.' : 'Nothing moved in the review schedule.' }), h('span', { class: 'qz-mv-n', text: 'due today ' + mv.dueA + ' → ' + mv.dueB }), mv.dueB < mv.dueA ? BL.ui.badge('Fewer due', 'good') : h('span')));
-    if (bestRun > 0) rows.push(h('div', { class: 'qz-mv-h', text: 'Streak' }), h('div', { class: 'qz-mv' }, h('span', { text: 'Longest run of right answers in this set' }), h('span', { class: 'qz-mv-n', text: bestRun + ' in a row' }), bestRun >= 10 ? BL.ui.badge('Ten in a row', 'good') : h('span')));
-    return BL.ui.panel('What moved', h('div', { class: 'qz-moved', id: 'quiz-moved' }, rows), { id: 'quiz-moved-panel' });
+    if (bestRun > 0) rows.push(h('h3', { class: 'qz-mv-h', text: 'Streak' }), h('div', { class: 'qz-mv' }, h('span', { text: 'Longest run of right answers in this set' }), h('span', { class: 'qz-mv-n', text: bestRun + ' in a row' }), bestRun >= 10 ? BL.ui.badge('Ten in a row', 'good') : h('span')));
+    return part('quiz-moved-panel', 'What moved', h('div', { class: 'qz-moved', id: 'quiz-moved' }, rows));
   }
-  function session(wrap, items, o) {
+  // o: { title, rapid, review, again: starts another set of the same kind, back }
+  function session(host, items, o) {
     o = o || {};
     if (!items.length) { BL.toast('No questions to show.'); return; }
     stopAll(); Q.lastItems = items;
-    const back = o.back || (() => menu(wrap));
-    let i = 0, answered = false, cur = null, run = 0, bestRun = 0, autoT = 0;
-    const results = [], snap = snapshot(items), rapid = !!o.rapid, auto = rapid && optsOf().auto !== false;
-    const head = h('div', { class: 'qz-prog' }), body = h('div', { class: 'card qz-card stack' }), foot = h('div', { class: 'qz-foot' });
-    BL.clear(wrap); wrap.classList.toggle('qz-rapid', rapid); wrap.appendChild(head); wrap.appendChild(body); wrap.appendChild(foot);
-    const stopAuto = () => { if (autoT) { clearTimeout(autoT); autoT = 0; const a = BL.$('quiz-auto-note'); if (a) a.remove(); } };
-    const key = ev => {
-      if (ev.target && /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return;
-      const k = String(ev.key || '').toLowerCase(), n = '12345678'.indexOf(k) >= 0 ? '12345678'.indexOf(k) : 'abcdefgh'.indexOf(k);
-      if (n >= 0 && n < 8 && cur && !answered) { cur.pick(n); ev.preventDefault(); } else if ((k === 'enter' || k === 'arrowright') && answered) { next(); ev.preventDefault(); } else if (autoT) stopAuto();
-    };
-    document.addEventListener('keydown', key);
-    cleanup = () => { stopAuto(); document.removeEventListener('keydown', key); };
-    const streakChip = () => h('span', { class: 'qz-streak' + (run >= 5 ? ' hot' : ''), id: 'quiz-streak', title: 'Right answers in a row; your longest in this set is ' + bestRun }, BL.ui.icon('bolt', { size: 15 }), 'Streak', h('b', { text: String(run) }), bestRun > run ? h('span', { class: 'dim', text: 'best ' + bestRun }) : null);
+    const n = items.length, results = [], snap = snapshot(items), rapid = !!o.rapid, auto = rapid && optsOf().auto !== false, name = o.title || 'Questions';
+    let H = host, i = 0, answered = false, run = 0, bestRun = 0, autoT = 0, foot = null, nextBtn = null, rule = null;
+    const back = () => { LIVE = null; if (o.back) o.back(); else menu(H); };
+    const stopAuto = () => { if (autoT) { clearTimeout(autoT); autoT = 0; const a = BL.$('quiz-auto-note'); if (a) { const had = a.contains(document.activeElement), nx = BL.$('quiz-next'); a.remove(); if (had && nx) nx.focus({ preventScroll: true }); } } };
+    const mount = () => { cleanup = stopAuto; BL.setTitle(name); };
+    const me = { title: name, paper: false, where: () => 'Question ' + Math.min(n, i + 1 + (answered ? 1 : 0)) + ' of ' + n, pause: stopAuto, resume(x) { H = x; stopAll(); begin(me); mount(); if (answered) step(); else show(); } };
+    begin(me); mount();
+    const streakChip = () => h('span', { class: 'quiz-streak' + (run >= 5 ? ' hot' : ''), id: 'quiz-streak', hidden: !rapid && bestRun < 2, title: 'Right answers in a row; your longest in this set is ' + bestRun }, BL.ui.icon('bolt', { size: 16 }), h('span', { class: 'quiz-streak-w', text: 'Streak ' }), h('b', { text: String(run) }), bestRun > run ? h('span', { class: 'dim', text: ' best ' + bestRun }) : null);
     function show() {
-      const q = items[i], k = kindOf(q), r = rec();
-      answered = false; cur = null; stopAuto();
-      BL.clear(head); BL.clear(body); BL.clear(foot);
-      head.appendChild(h('div', { class: 'qz-top' }, h('div', { class: 'grow' }, h('div', { class: 'wb-eyebrow legend', text: o.title || 'Questions' }), h('h3', { id: 'quiz-count', text: 'Question ' + (i + 1) + ' of ' + items.length + (k === 'mcq' ? '' : ' · ' + marksOf(q) + ' marks') })),
-        streakChip(), btn('quiz-quit', 'Leave', 'quiet small', back, 'close')));
-      const pb = BL.pg.bar(i / items.length); pb.setAttribute('role', 'progressbar'); pb.setAttribute('aria-label', 'Questions answered'); pb.setAttribute('aria-valuenow', String(i)); pb.setAttribute('aria-valuemin', '0'); pb.setAttribute('aria-valuemax', String(items.length));
-      head.appendChild(pb);
-      const nextBtn = btn('quiz-next', i === items.length - 1 ? 'Finish' : 'Next', 'primary', next, 'arrow-right');
-      nextBtn.disabled = true;
+      const q = items[i], k = kindOf(q), r = rec(), at = 'Question ' + (i + 1) + ' of ' + n;
+      let cur = null;
+      answered = false; stopAuto();
+      const col = column(H), head = quizHead({ eyebrow: name, id: 'quiz-count', title: at + (k === 'mcq' ? '' : ' · ' + marksOf(q) + ' marks'), end: [streakChip(), btn('quiz-quit', 'Leave', 'quiet', back)] });
+      rule = progressRule(results.map(x => x.grade), i, n);
+      const body = h('div', { class: 'quiz-body' }), hint = h('p', { class: 'quiz-hint', id: 'quiz-hint' });
+      col.appendChild(head); col.appendChild(rule);
+      col.appendChild(h('div', { class: 'quiz-tags' }, h('span', { class: 'quiz-tag', text: KIND[k] }), k === 'mcq' && LEVEL[q.lv] ? h('span', { class: 'quiz-tag', text: LEVEL[q.lv] }) : null, h('span', { class: 'quiz-topic', text: topicInfo(q.t).name })));
+      col.appendChild(body);
+      const word = i === n - 1 ? 'Finish' : k === 'mcq' ? 'Next question' : 'Next';
+      const wait = k === 'mcq' ? 'Choose an answer first' : k === 'wp' ? 'Show the solution and mark yourself first' : 'Show the marking points and record your mark first';
+      nextBtn = btn('quiz-next', word, 'primary', () => { if (!answered) { BL.ui.announce(wait); return; } next(); });
+      nextBtn.appendChild(BL.ui.icon('arrow-right', { size: 16 }));
+      if (k !== 'mcq') nextBtn.setAttribute('aria-disabled', 'true');
+      const check = k === 'mcq' ? btn('quiz-check', 'Check', 'primary', () => { if (cur.picked() === null) { BL.ui.announce(wait); return; } answer(); }) : null;
+      // on a phone the bar holds the step that is wanted now (show a step, mark it) until the item is marked; then Next
+      let actFn = null; const actBtn = k === 'mcq' ? null : btn('quiz-act', '', 'primary', () => { if (actFn) actFn(); });
+      const offer = (label, fn) => { actFn = fn; actBtn.lastChild.textContent = label; };
       let choice;
       const done = (grade, extra) => {
-        if (answered) return; answered = true; record(q, grade, extra); results.push({ q: q, grade: grade, choice: choice }); nextBtn.disabled = false; nextBtn.focus();
+        if (answered) return; answered = true; record(q, grade, extra); results.push({ q: q, grade: grade, choice: choice });
         run = grade === 2 ? run + 1 : 0; bestRun = Math.max(bestRun, run);
         const chip = BL.$('quiz-streak'); if (chip) { chip.replaceWith(streakChip()); if (run && run % 5 === 0) BL.ui.celebrate(BL.$('quiz-streak'), 'small'); }
+        const fresh = progressRule(results.map(x => x.grade), -1, n); rule.replaceWith(fresh); rule = fresh;
         if (run > 0 || grade < 2) mission('progress', 'questions-tenrow', Math.min(1, run / 10), run + ' in a row');
         if (run >= 10) mission('complete', 'questions-tenrow', { stars: run >= 20 ? 3 : run >= 15 ? 2 : 1, value: run, note: 'Right in a row' });
-        if (auto && grade === 2 && i < items.length) {
-          const ms = 1600, note = h('span', { class: 'qz-auto', id: 'quiz-auto-note' }, h('span', { class: 'qz-auto-bar', 'aria-hidden': 'true' }, h('i')), h('span', { text: 'Next in a moment' }), h('button', { type: 'button', class: 'btn small quiet', id: 'quiz-stay', text: 'Stay', on: { click: stopAuto } }));
+        nextBtn.hidden = false; nextBtn.removeAttribute('aria-disabled'); if (check) check.hidden = true; if (actBtn) actBtn.hidden = true;
+        hint.textContent = '';
+        if (cur) nextBtn.setAttribute('aria-describedby', cur.explain.id);
+        nextBtn.focus({ preventScroll: true });
+        // what the answer brought is in view: the explanation, and the button under it when the bar is part of the page
+        try { const see = foot.classList.contains('is-fixed') ? (cur ? cur.explain : null) : foot; if (see && see.scrollIntoView) see.scrollIntoView({ block: 'nearest' }); } catch (e) { /* the page can still be scrolled */ }
+        if (auto && grade === 2) {
+          const ms = 1600, note = h('span', { class: 'qz-auto', id: 'quiz-auto-note' }, h('span', { class: 'qz-auto-bar', 'aria-hidden': 'true' }, h('i')), h('span', { text: 'Next in a moment' }), btn('quiz-stay', 'Stay', 'small quiet', () => { stopAuto(); nextBtn.focus({ preventScroll: true }); }));
           note.firstChild.firstChild.style.setProperty('--qz-auto', ms + 'ms');
           foot.insertBefore(note, nextBtn);
           autoT = setTimeout(() => { autoT = 0; next(); }, ms);
         }
       };
-      body.appendChild(h('div', { class: 'qz-chips' }, h('span', { class: 'chip', text: KIND[k] }), h('span', { class: 'chip', text: topicInfo(q.t).name }), k === 'mcq' && LEVEL[q.lv] ? h('span', { class: 'chip', text: LEVEL[q.lv] }) : null));
-      if (k === 'mcq') cur = renderMcq(q, body, { compact: rapid, onAnswer(ok, c) { choice = c; done(ok ? 2 : 0); } });
-      else if (k === 'wp') renderWP(q, body, done); else renderSA(q, body, done);
-      body.addEventListener('click', ev => { if (autoT && ev.target && ev.target.closest && ev.target.closest('summary, a, textarea')) stopAuto(); });
-      const fb = h('input', { type: 'checkbox', id: 'quiz-flag' }); fb.checked = flagged(q, r); fb.addEventListener('change', () => { stopAuto(); flag(q.id, fb.checked); });
-      foot.appendChild(h('label', { class: 'check small muted' }, fb, 'Flag to come back to'));
-      foot.appendChild(h('span', { class: 'grow qz-hint', style: 'flex:1', text: k === 'mcq' ? 'Keys: A to D or 1 to 4 to answer, Enter for the next question.' : '' }));
-      foot.appendChild(nextBtn);
-      window.scrollTo(0, 0);
+      function answer() {
+        choice = cur.picked(); if (answered || choice === null) return;
+        const ok = choice === q.a; cur.reveal(choice);
+        announce(ok ? 'Correct' : 'Not correct. The answer is ' + ABC[cur.order.indexOf(q.a)]);
+        done(ok ? 2 : 0);
+      }
+      if (k === 'mcq') {
+        cur = renderMcq(q, body, { compact: rapid, check: check, onPick() { check.removeAttribute('aria-disabled'); if (!rapid) hint.textContent = 'Press Check when you are sure.'; } });
+        // rapid fire: a click on an option, or its letter, answers at once; the arrow keys only choose, and Check answers
+        if (rapid) cur.group.el.addEventListener('click', ev => { if (!answered && ev.target && (!ev.target.closest || ev.target.closest('.opt'))) answer(); });
+      } else if (k === 'wp') renderWP(q, body, done, offer); else renderSA(q, body, done, offer);
+      const letters = cur ? 'A to ' + ABC[cur.places - 1] + ' or 1 to ' + cur.places : '', keysOn = !!(BL.ui.keys && BL.ui.keys.single && BL.ui.keys.single());
+      if (cur) hint.textContent = rapid ? 'Click an answer to give it.' + (keysOn ? ' Keys: ' + letters + '.' : '') : 'Choose an answer, then check it.' + (keysOn ? ' Keys: ' + letters + ', then Enter.' : '');
+      // the letter and digit keys belong to the question: they act only with the focus inside it, and not when single keys are turned off
+      col.addEventListener('keydown', ev => {
+        if (autoT && !((ev.target === nextBtn || ev.target.id === 'quiz-stay') && (ev.key === 'Enter' || ev.key === ' ')) && ev.key !== 'Tab' && ev.key !== 'Shift') stopAuto();
+        if (!cur || answered || ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || !(BL.ui.keys && BL.ui.keys.single && BL.ui.keys.single())) return;
+        if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName || '')) return;
+        const c = String(ev.key || '').toLowerCase(); if (c.length !== 1) return;
+        const p = '12345678'.indexOf(c) >= 0 ? '12345678'.indexOf(c) : 'abcdefgh'.indexOf(c);
+        if (p < 0 || p >= cur.places) return;
+        ev.preventDefault(); cur.pick(p);
+        if (rapid) answer(); else { const row = BL.$('opt-' + p); if (row) row.focus(); }
+      });
+      col.addEventListener('click', ev => { if (autoT && ev.target && ev.target.closest && ev.target.closest('summary, a, textarea')) stopAuto(); });
+      const fb = h('input', { type: 'checkbox', class: 'ui-check', id: 'quiz-flag', on: { change: () => { stopAuto(); flag(q.id, fb.checked); } } }); fb.checked = flagged(q, r);
+      const flagEl = h('label', { class: 'check quiz-flag' }, fb, h('span', { text: 'Flag to come back to' }));
+      if (check) { nextBtn.hidden = true; check.setAttribute('aria-disabled', 'true'); }
+      col.appendChild(h('div', { class: 'quiz-foot' }, flagEl, hint));
+      foot = questionBar(col, [check, actBtn, nextBtn]);
+      arrive(head.querySelector('h1'), at);
     }
-    function next() { if (!answered) return; stopAuto(); i++; if (i >= items.length) summary(wrap, results, o.title, back, { snap: snap, bestRun: bestRun, rapid: rapid, review: !!o.review, items: items }); else show(); }
+    function step() { i++; if (i >= n) { LIVE = null; summary(H, results, name, back, { snap: snap, bestRun: bestRun, rapid: rapid, review: !!o.review, items: items, again: o.again }); } else show(); }
+    function next() { if (!answered) return; stopAuto(); step(); }
     show();
   }
-  function summary(wrap, results, title, back, x) {
-    stopAll();
-    BL.clear(wrap); wrap.classList.remove('qz-rapid');
-    x = x || {};
-    const ok = results.filter(r => r.grade === 2).length, part = results.filter(r => r.grade === 1).length, by = {};
+  function summary(host, results, title, back, x) {
+    stopAll(); x = x || {};
+    const n = results.length, ok = results.filter(r => r.grade === 2).length, some = results.filter(r => r.grade === 1).length, by = {};
     for (const r of results) { const b = by[r.q.t] || (by[r.q.t] = [0, 0]); b[1]++; if (r.grade === 2) b[0]++; }
     // missions that a finished set can complete
-    if (x.rapid && results.length >= 5 && results.length >= Math.min(20, (x.items || results).length)) mission('complete', 'questions-rapid', { stars: ok >= 18 ? 3 : ok >= 15 ? 2 : 1, value: ok, unit: 'of ' + results.length, note: 'Right' });
-    if (x.review && results.length && !dueItems().length) mission('complete', 'questions-review', { stars: 3, value: results.length, note: 'Reviewed' });
-    const head = h('header', { class: 'pg-head' }, h('div', { class: 'pg-head-main' }, h('div', { class: 'wb-eyebrow legend', text: title || 'Questions' }), h('h2', { class: 'pg-title', id: 'quiz-score', text: ok + ' of ' + results.length + ' right' + (part ? ' (' + part + ' partly)' : '') }),
-      x.bestRun ? h('p', { class: 'pg-sub', id: 'quiz-best-run', text: 'Longest run: ' + x.bestRun + ' in a row.' }) : null));
-    wrap.appendChild(head);
-    wrap.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'qz-s-right', label: 'Right', value: ok, state: ok === results.length ? 'good' : '' }), BL.ui.tile({ id: 'qz-s-part', label: 'Partly right', value: part }), BL.ui.tile({ id: 'qz-s-wrong', label: 'Not yet', value: results.length - ok - part }),
-      BL.ui.tile({ id: 'qz-s-pct', label: 'Score', value: results.length ? Math.round(100 * ok / results.length) : 0, unit: '%' })]));
-    if (results.length && ok === results.length) BL.ui.celebrate(head, 'big', { origin: BL.$('quiz-score') || head });
-    const topicRows = Object.keys(by).map(t => ({ label: topicInfo(t).name, value: by[t][1] ? by[t][0] / by[t][1] : 0, text: by[t][0] + ' / ' + by[t][1] }));
-    const tb = BL.ui.table({ id: 'quiz-by-topic', columns: [{ key: 't', label: 'Topic' }, { key: 'n', label: 'Right', num: true }], rows: Object.keys(by).map(t => [topicInfo(t).name, by[t][0] + ' / ' + by[t][1]]) });
-    const missed = results.filter(r => r.grade < 2);
-    let moved = null; try { if (x.snap) moved = movedPanel(movedSince(x.snap, x.items || results.map(r => r.q)), x.bestRun || 0); } catch (e) { console.error(e); }
-    wrap.appendChild(h('div', { class: 'qz-res' },
-      h('div', { class: 'stack' }, missed.length ? h('div', { class: 'wb-eyebrow legend', text: 'The ones to look at again (they will come back in the review schedule)' }) : BL.ui.callout('good', 'Nothing to review: every answer was right.'), missed.slice(0, 30).map(r => reviewCard(r.q, r.choice))),
-      h('div', { class: 'stack' }, moved, BL.ui.panel('By topic', [PGQ().bars(topicRows, { label: 'Right answers by topic' }), tb], { id: 'quiz-topic-panel' }),
-        h('div', { class: 'row' }, btn('quiz-again', 'Back to the question menu', 'primary', back || (() => menu(wrap))), x.rapid ? btn('quiz-rapid-again', 'Another round', '', () => BL.go('questions-rapid'), 'repeat') : null))));
-    window.scrollTo(0, 0);
+    if (x.rapid && n >= 5 && n >= Math.min(20, (x.items || results).length)) mission('complete', 'questions-rapid', { stars: ok >= 18 ? 3 : ok >= 15 ? 2 : 1, value: ok, unit: 'of ' + n, note: 'Right' });
+    if (x.review && n && !dueItems().length) mission('complete', 'questions-review', { stars: 3, value: n, note: 'Reviewed' });
+    const missed = results.filter(r => r.grade < 2), said = ok + ' of ' + n + ' right' + (some ? ' (' + some + ' partly)' : '');
+    let mv = null; try { if (x.snap) mv = movedSince(x.snap, x.items || results.map(r => r.q)); } catch (e) { console.error(e); }
+    BL.setTitle(title + ', results');
+    const col = column(host), head = quizHead({ eyebrow: title, id: 'quiz-score', title: said, end: [btn('quiz-again', 'Back to Questions', 'quiet', back || (() => menu(host)))] });
+    col.appendChild(head); col.appendChild(progressRule(results.map(r => r.grade), -1, n));
+    const line = missed.length ? (missed.length === 1 ? 'One to look at again. It comes' : missed.length + ' to look at again. They come') + ' back in your review.' : 'Nothing to review: every answer was right.';
+    const redo = missed.length ? btn('quiz-review-missed', missed.length === 1 ? 'Try the one you missed again' : 'Try the ' + missed.length + ' you missed again', 'primary', () => session(host, shuffle(missed.map(r => r.q)), { title: 'The ones you missed' }), 'repeat') : null;
+    const more = x.rapid ? btn('quiz-rapid-again', 'Another round', missed.length ? '' : 'primary', () => MODES.rapid(host), 'play') : x.again ? btn('quiz-more', 'Another set', missed.length ? '' : 'primary', () => x.again(), 'play') : null;
+    col.appendChild(h('div', { class: 'quiz-scorebox' }, h('div', { class: 'quiz-pct', id: 'qz-s-score', 'aria-hidden': 'true' }, h('b', { text: String(ok) }), h('span', { text: '/' + n })),
+      h('div', { class: 'quiz-scoretext' }, h('p', { text: line }), x.bestRun ? h('p', { class: 'quiz-sub', id: 'quiz-best-run', text: 'Longest run: ' + x.bestRun + ' in a row.' }) : null, redo || more ? h('div', { class: 'row' }, redo, more) : null)));
+    if (n && ok === n) BL.ui.celebrate(head, 'big', { origin: head });
+    const topicRows = Object.keys(by).map(t => ({ label: topicInfo(t).name, value: by[t][1] ? by[t][0] / by[t][1] : 0, text: by[t][0] + ' of ' + by[t][1] }));
+    col.appendChild(part('quiz-topic-panel', 'By topic', PGQ().bars(topicRows, { label: 'Right answers by topic', id: 'quiz-results-by-topic' }), { note: 'Right, of those asked' }));
+    if (n) col.appendChild(part('quiz-each', n === 1 ? 'The question' : 'The ' + n + ' questions', reviewRows(results.map((r, j) => ({ q: r.q, choice: r.choice, n: j + 1, state: r.grade === 2 ? 'right' : r.grade === 1 ? 'part' : 'wrong', word: r.grade === 2 ? 'Right' : r.grade === 1 ? 'Partly' : 'Missed' })))));
+    if (mv) col.appendChild(movedPanel(mv, x.bestRun || 0));
+    arrive(head.querySelector('h1'), said);
   }
 
   // ---------- timers ----------
   // total: seconds to count down from, or null for an untimed paper, which counts up (onTick gets the time taken) and never ends by itself.
+  // stop() and go() hold it and let it run on; the time while it is held does not count.
   function startClock(total, onTick, onEnd) {
-    let left = total === null ? Infinity : total, used = 0;
-    const t = setInterval(() => {
+    let left = total === null ? Infinity : total, used = 0, t = 0, over = false;
+    const tick = () => {
       used += Q.tickStep;
       if (total === null) { onTick(used); return; }
-      left -= Q.tickStep; onTick(Math.max(0, left)); if (left <= 0) { clearInterval(t); onEnd(); }
-    }, Q.tickMs);
-    return { stop: () => clearInterval(t), left: () => left, used: () => used };
+      left -= Q.tickStep; onTick(Math.max(0, left)); if (left <= 0) { clearInterval(t); t = 0; over = true; onEnd(); }
+    };
+    const go = () => { if (!t && !over) t = setInterval(tick, Q.tickMs); };
+    go();
+    return { stop: () => { clearInterval(t); t = 0; }, go: go, left: () => left, used: () => used };
   }
   const taken = (clk, total) => (total === null ? clk.used() : total - Math.max(0, clk.left()));
+  // The clock of a paper: a word and the time. It says itself twice: at five minutes and at one minute left.
+  function paperClock(total) {
+    const time = h('b', { class: 'quiz-clock', id: 'paper-clock', text: mmss(total === null ? 0 : total) }), el = h('div', { class: 'qz-clock', role: 'timer', 'aria-live': 'off' }, h('span', { text: total === null ? 'Time taken' : 'Time left' }), time), said = {};
+    return { el: el, tick(s) {
+      time.textContent = mmss(s); if (total === null) return;
+      el.classList.toggle('low', s <= 60);
+      for (const m of [5, 1]) if (s <= m * 60 && total > m * 60 && !said[m]) { said[m] = true; if (s > 0) BL.ui.announce(m === 1 ? 'One minute left' : 'Five minutes left'); }
+    } };
+  }
   // tx: the time choice used (a paper at standard time leaves it out, so older and standard records look the same)
   function recordPaper(kind, title, score, max, secs, tx) {
     const r = rec(), p = { t: Date.now(), kind: kind, title: title, score: score, max: max, secs: secs };
     if (tx !== undefined && tx !== 1) p.tx = tx;
     r.papers.push(p); if (r.papers.length > 40) r.papers = r.papers.slice(-40); save(r);
   }
+  // A paper's own Leave: the paper is kept with its clock stopped, and the hub offers the way back.
+  const leavePaper = host => { const x = keepLive(); menu(host); if (x) BL.ui.announce('Paper kept, clock stopped. The way back is at the top of this page.'); };
+
   // The results page of a timed paper or oral: rows = [{ q, got, max }].
-  // The results page of a timed paper or oral: rows = [{ q, got, max }].
-  function examSummary(wrap, info) {
-    stopAll(); BL.clear(wrap);
-    const score = info.rows.reduce((a, x) => a + x.got, 0), max = info.rows.reduce((a, x) => a + x.max, 0), pc = max ? Math.round(100 * score / max) : 0;
+  function examSummary(host, info) {
+    stopAll(); LIVE = null;
+    const score = info.rows.reduce((a, x) => a + x.got, 0), max = info.rows.reduce((a, x) => a + x.max, 0), pc = max ? Math.round(100 * score / max) : 0, said = score + ' of ' + max + (info.unit || ' marks') + ' (' + pc + '%)';
     if (info.rows.length) mission('complete', 'questions-paper', { stars: pc >= 70 ? 3 : pc >= 50 ? 2 : 1, value: pc, unit: '%', note: info.title });
-    wrap.appendChild(h('header', { class: 'pg-head' }, h('div', { class: 'pg-head-main' }, h('div', { class: 'wb-eyebrow legend', text: info.title }), h('h2', { class: 'pg-title', id: 'exam-score', text: score + ' of ' + max + (info.unit || ' marks') + ' (' + pc + '%)' }),
-      h('p', { class: 'pg-sub', text: 'Practice in the style of the examination, not an official paper' + (info.secs ? '; time used ' + mmss(info.secs) : '') + '. ' + (info.timeText ? 'Time: ' + info.timeText + '. ' : '')
-        + (info.nums ? 'Numbers right: ' + info.nums.reduce((a, x) => a + x.k, 0) + ' of ' + info.nums.reduce((a, x) => a + x.n, 0) + ' (the marks are your own). ' : '') + 'A percentage here does not predict a result.' }))));
-    wrap.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'qz-e-score', label: 'Score', value: score + ' / ' + max }), BL.ui.tile({ id: 'qz-e-pct', label: 'Percentage', value: pc, unit: '%' }),
+    BL.setTitle(info.title + ', results');
+    const w = surface(host); w.classList.add('quiz-wide');
+    const head = quizHead({ eyebrow: info.title, id: 'exam-score', title: said, subClass: 'pg-sub', sub: 'Practice in the style of the examination, not an official paper' + (info.secs ? '; time used ' + mmss(info.secs) : '') + '. ' + (info.timeText ? 'Time: ' + info.timeText + '. ' : '')
+      + (info.nums ? 'Numbers right: ' + info.nums.reduce((a, x) => a + x.k, 0) + ' of ' + info.nums.reduce((a, x) => a + x.n, 0) + ' (the marks are your own). ' : '') + 'A percentage here does not predict a result.',
+      end: [btn('go-dash', 'Your record', '', () => dashboardView(host), 'chart'), btn('quiz-again', 'Back to Questions', '', () => menu(host))] });
+    w.appendChild(head);
+    w.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'qz-e-score', label: 'Score', value: score + ' / ' + max }), BL.ui.tile({ id: 'qz-e-pct', label: 'Percentage', value: pc, unit: '%' }),
       BL.ui.tile({ id: 'qz-e-items', label: info.unit && /question/.test(info.unit) ? 'Questions' : 'Items', value: info.rows.length }), info.secs ? BL.ui.tile({ id: 'qz-e-time', label: 'Time used', value: mmss(info.secs), unit: 'min' }) : null].filter(Boolean)));
     const tab = (name, keyOf, labelOf, id) => {
       const by = new Map();
       for (const x of info.rows) { const k = keyOf(x.q); const b = by.get(k) || { got: 0, max: 0, n: 0 }; b.got += x.got; b.max += x.max; b.n++; by.set(k, b); }
-      const list = Array.from(by.entries()).sort((x, y) => (x[1].max ? x[1].got / x[1].max : 0) - (y[1].max ? y[1].got / y[1].max : 0));
-      const rows = list.map(([k, b]) => [labelOf(k), b.got + ' / ' + b.max, (b.max ? Math.round(100 * b.got / b.max) : 0) + '%']);
-      const bars = list.map(([k, b]) => ({ label: labelOf(k), value: b.max ? b.got / b.max : 0, text: (b.max ? Math.round(100 * b.got / b.max) : 0) + '%', sub: b.got + ' of ' + b.max })),
-        t = BL.ui.table({ id: id, columns: [{ key: 'a', label: name.replace(/^By /, '') }, { key: 'b', label: 'Marks', num: true }, { key: 'c', label: 'Share', num: true }], rows: rows });
-      return BL.ui.panel(name, [PGQ().bars(bars, { label: name }), t], { id: id + '-panel' });
+      const share = b => (b.max ? b.got / b.max : 0), list = Array.from(by.entries()).sort((x, y) => share(x[1]) - share(y[1]));
+      const bars = list.map(([k, b]) => ({ label: labelOf(k), value: share(b), text: Math.round(100 * share(b)) + '%', sub: b.got + ' of ' + b.max })),
+        t = BL.ui.table({ id: id, columns: [{ key: 'a', label: name.replace(/^By /, '') }, { key: 'b', label: 'Marks', num: true }, { key: 'c', label: 'Share', num: true }], rows: list.map(([k, b]) => [labelOf(k), b.got + ' / ' + b.max, Math.round(100 * share(b)) + '%']) });
+      return part(id + '-panel', name, [PGQ().bars(bars, { label: name }), BL.ui.disclosure('As a table', t)]);
     };
     const side = [];
     if (info.group) side.push(tab(info.groupLabel || 'By content area', q => { const g = info.group(q); return g === null || g === undefined ? 'other' : g; }, g => (g === 'other' ? 'Other' : info.groupName(g)), 'exam-by-group'));
     side.push(tab('By topic', q => q.t, k => topicInfo(k).name, 'exam-by-topic'));
     if (info.levels) side.push(tab('By level', q => q.lv, k => LEVEL[k] || 'Unknown', 'exam-by-level'));
-    if (info.nums) side.push(BL.ui.panel('Numbers right', BL.ui.table({ id: 'exam-numbers', columns: [{ key: 'q', label: 'Question' }, { key: 'n', label: 'Numbers right', num: true }], rows: info.nums.map(x => ['Question ' + (x.j + 1), x.k + ' of ' + x.n]) }), { id: 'exam-numbers-panel' }));
-    const missed = info.rows.filter(x => x.got < x.max).slice(0, 40);
-    wrap.appendChild(h('div', { class: 'qz-res' }, h('div', { class: 'stack' }, h('div', { class: 'wb-eyebrow legend', text: missed.length ? 'Where marks were lost' : 'Full marks' }), missed.map(x => reviewCard(x.q, x.choice))),
-      h('div', { class: 'stack' }, side, h('div', { class: 'row' }, btn('quiz-again', 'Back to the question menu', 'primary', () => menu(wrap)), btn('go-dash', 'Dashboard', '', () => dashboardView(wrap), 'chart')))));
-    window.scrollTo(0, 0);
+    if (info.nums) side.push(part('exam-numbers-panel', 'Numbers right', BL.ui.table({ id: 'exam-numbers', columns: [{ key: 'q', label: 'Question' }, { key: 'n', label: 'Numbers right', num: true }], rows: info.nums.map(x => ['Question ' + (x.j + 1), x.k + ' of ' + x.n]) })));
+    const missed = info.rows.map((x, j) => Object.assign({ n: j + 1 }, x)).filter(x => x.got < x.max);
+    w.appendChild(h('div', { class: 'quiz-two' }, part('exam-missed', missed.length ? 'Where marks were lost' : 'Full marks', missed.length ? reviewRows(missed.slice(0, 40).map(x => ({ q: x.q, choice: x.choice, n: x.n, state: x.got > 0 ? 'part' : 'wrong', word: info.levels ? 'Missed' : x.got + ' of ' + x.max }))) : h('p', { class: 'quiz-text', text: 'Every mark was earned.' }), { note: missed.length > 40 ? 'The first 40 of ' + missed.length : null }),
+      h('div', { class: 'quiz-side' }, side)));
+    arrive(head.querySelector('h1'), said);
+  }
+
+  // The numbers of a paper's questions: the one on the page is current; each says whether it is answered and marked for review.
+  function paperNav(qs, now, has, rev, go) {
+    return h('nav', { class: 'quiz-nav', 'aria-label': 'Questions in this paper' }, qs.map((q, j) => {
+      const on = j === now, a = has(j), r = rev(j);
+      return h('button', { class: 'quiz-nav-b' + (a ? ' has-answer' : '') + (r ? ' to-review' : ''), type: 'button', id: 'nav-' + j, 'aria-current': on ? 'true' : null, 'aria-label': 'Question ' + (j + 1) + (a ? ', answered' : ', not answered') + (r ? ', marked for review' : ''), on: { click: () => go(j) } }, String(j + 1), r ? BL.ui.icon('flag', { size: 12 }) : null);
+    }));
   }
 
   // ---------- a timed block of multiple-choice questions ----------
-  function mcqExam(wrap, cfg) {
+  function mcqExam(host, cfg) {
     stopAll(); Q.lastItems = cfg.items;
     const qs = cfg.items, n = qs.length, ans = new Array(n).fill(undefined), orders = qs.map(q => shuffle(range(q.o.length))), review = new Array(n).fill(false);
     const total = cfg.minutes === null || cfg.minutes === undefined ? null : cfg.minutes * 60;     // null: untimed
-    let i = 0, finished = false, clk = null;
-    const head = h('div', { class: 'qz-top' }), body = h('div', { class: 'card qz-card stack' }), nav = h('div', { class: 'quiz-nav', role: 'group', 'aria-label': 'Questions in this paper' }), foot = h('div', { class: 'qz-foot' });
-    BL.clear(wrap); wrap.appendChild(head); wrap.appendChild(body); wrap.appendChild(foot); wrap.appendChild(nav);
-    const clock = h('b', { class: 'quiz-clock', id: 'paper-clock', text: mmss(total === null ? 0 : total) }), lowSet = left => { if (total !== null && clock.parentNode && clock.parentNode.classList) clock.parentNode.classList.toggle('low', left <= 60); };
-    const onTick = left => { clock.textContent = mmss(left); lowSet(left); };
-    clk = startClock(total, onTick, () => hand(true));
-    cleanup = () => clk.stop();
-    Q.active = { kind: cfg.kind, hand: () => hand(true), answers: ans };
-    function drawNav() {
-      BL.clear(nav);
-      qs.forEach((q, j) => nav.appendChild(h('button', { class: 'btn small' + (j === i ? ' primary' : '') + (ans[j] !== undefined ? ' has-answer' : '') + (review[j] ? ' to-review' : ''), type: 'button', id: 'nav-' + j, text: String(j + 1) + (ans[j] === undefined ? '' : ' ·') + (review[j] ? ' ?' : ''), on: { click: () => { i = j; drawQ(); } } })));
-    }
+    let H = host, i = 0, finished = false, sure = false;
+    const face = paperClock(total), clk = startClock(total, face.tick, () => hand(true));
+    const mount = () => { cleanup = clk.stop; Q.active = { kind: cfg.kind, hand: () => hand(true), answers: ans }; BL.setTitle(cfg.title); };
+    const me = { title: cfg.title, paper: true, where: () => 'Question ' + (i + 1) + ' of ' + n + ' · ' + ans.filter(a => a !== undefined).length + ' answered · ' + (total === null ? mmss(clk.used()) + ' taken' : mmss(clk.left()) + ' left'), pause: clk.stop, resume(x) { H = x; stopAll(); begin(me); mount(); clk.go(); drawQ(); } };
+    begin(me); mount();
     function drawQ() {
-      BL.clear(head); BL.clear(body); BL.clear(foot);
-      head.appendChild(h('div', { class: 'grow' }, h('div', { class: 'wb-eyebrow legend', text: cfg.title }), h('h3', { text: 'Question ' + (i + 1) + ' of ' + n }), h('div', { class: 'small dim', text: cfg.groupName(cfg.group(qs[i])) })));
-      head.appendChild(h('div', { class: 'qz-clock', role: 'timer', 'aria-live': 'off' }, h('span', { class: 'small', text: total === null ? 'Time taken' : 'Time left' }), clock)); lowSet(clk ? clk.left() : 999);
-      renderMcq(qs[i], body, { exam: true, order: orders[i], chosen: ans[i], onAnswer(ok, choice) { ans[i] = choice; drawNav(); } });
-      const rv = h('input', { type: 'checkbox', id: 'paper-review' }); rv.checked = review[i]; rv.addEventListener('change', () => { review[i] = rv.checked; drawNav(); });
-      foot.appendChild(btn('paper-prev', 'Previous', '', () => { i--; drawQ(); })); foot.lastChild.disabled = i === 0;
-      foot.appendChild(btn('paper-next', 'Next', '', () => { i++; drawQ(); })); foot.lastChild.disabled = i === n - 1;
-      foot.appendChild(h('label', { class: 'check small muted' }, rv, 'Mark for review'));
-      foot.appendChild(h('span', { class: 'grow' }));
-      foot.appendChild(btn('paper-hand', 'Hand in', 'primary', () => { const blank = ans.filter(a => a === undefined).length; if (blank && !foot.getAttribute('data-sure')) { foot.setAttribute('data-sure', '1'); BL.toast(blank + ' unanswered. Press Hand in again to finish anyway.'); return; } hand(false); }));
-      drawNav(); window.scrollTo(0, 0);
+      sure = false;
+      const at = 'Question ' + (i + 1) + ' of ' + n, col = column(H), head = quizHead({ eyebrow: cfg.title, id: 'quiz-count', title: at, sub: cfg.groupName(cfg.group(qs[i])), end: [face.el, btn('quiz-quit', 'Leave', 'quiet', () => leavePaper(H))] });
+      const body = h('div', { class: 'quiz-body' }), note = h('p', { class: 'quiz-hint', id: 'paper-note' });
+      let nav = null;
+      const drawNav = () => { const x = paperNav(qs, i, j => ans[j] !== undefined, j => review[j], j => { i = j; drawQ(); }); if (nav) nav.replaceWith(x); nav = x; return x; };
+      const nextBtn = btn('paper-next', 'Next', 'primary', () => { i++; drawQ(); }), handBtn = btn('paper-hand', 'Hand in', i === n - 1 ? 'primary' : '', () => {
+        const blank = ans.filter(a => a === undefined).length;
+        if (blank && !sure) { sure = true; note.textContent = many(blank, 'question') + ' not answered. Press Hand in again to finish anyway.'; BL.ui.announce(note.textContent); return; }
+        hand(false);
+      });
+      const cur = renderMcq(qs[i], body, { order: orders[i], chosen: ans[i], check: i === n - 1 ? handBtn : nextBtn, onPick(oi) { ans[i] = oi; sure = false; note.textContent = ''; drawNav(); } });
+      col.addEventListener('keydown', ev => {
+        if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || !(BL.ui.keys && BL.ui.keys.single && BL.ui.keys.single()) || (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName || ''))) return;
+        const c = String(ev.key || '').toLowerCase(); if (c.length !== 1) return;
+        const p = '12345678'.indexOf(c) >= 0 ? '12345678'.indexOf(c) : 'abcdefgh'.indexOf(c); if (p < 0 || p >= cur.places) return;
+        ev.preventDefault(); cur.pick(p); const row = BL.$('opt-' + p); if (row) row.focus();
+      });
+      const rv = h('input', { type: 'checkbox', class: 'ui-check', id: 'paper-review', on: { change: () => { review[i] = rv.checked; drawNav(); } } }); rv.checked = review[i];
+      const prevBtn = btn('paper-prev', 'Previous', '', () => { i--; drawQ(); });
+      prevBtn.disabled = i === 0; nextBtn.disabled = i === n - 1; if (i === n - 1) nextBtn.classList.remove('primary');
+      col.appendChild(head); col.appendChild(body);
+      col.appendChild(h('div', { class: 'quiz-foot' }, h('label', { class: 'check quiz-flag' }, rv, h('span', { text: 'Mark for review' })), note));
+      questionBar(col, [prevBtn, nextBtn, handBtn]);
+      col.appendChild(drawNav());
+      arrive(head.querySelector('h1'), at);
     }
     function hand(timeUp) {
       if (finished) return; finished = true; clk.stop();
       const rows = qs.map((q, j) => { const ok = ans[j] === q.a; if (ans[j] !== undefined) record(q, ok ? 2 : 0); return { q: q, got: ok ? 1 : 0, max: 1, choice: ans[j] }; });
       const secs = taken(clk, total), sc = rows.reduce((a, x) => a + x.got, 0);
       recordPaper(cfg.kind, cfg.title, sc, n, secs, cfg.tx);
-      examSummary(wrap, { title: cfg.title + (timeUp ? ' (time up)' : ''), rows: rows, secs: secs, unit: ' questions', group: cfg.group, groupName: cfg.groupName, levels: true, timeText: cfg.timeText });
+      examSummary(H, { title: cfg.title + (timeUp ? ' (time up)' : ''), rows: rows, secs: secs, unit: ' questions', group: cfg.group, groupName: cfg.groupName, levels: true, timeText: cfg.timeText });
     }
     drawQ();
   }
 
   // ---------- a timed written paper, self-marked ----------
-  function writtenExam(wrap, cfg) {
+  function writtenExam(host, cfg) {
     stopAll(); Q.lastItems = cfg.items;
-    const qs = cfg.items, n = qs.length, total = cfg.minutes === null || cfg.minutes === undefined ? null : cfg.minutes * 60, texts = qs.map(() => ({ text: '', num: '', nums: [] }));
-    if (!n) { BL.toast('Nothing to put in a paper.'); return menu(wrap); }
-    let i = 0, finished = false, clk = null;
-    const head = h('div', { class: 'qz-top' }), body = h('div', { class: 'card qz-card stack' }), nav = h('div', { class: 'quiz-nav', role: 'group', 'aria-label': 'Questions in this paper' }), foot = h('div', { class: 'qz-foot' });
-    BL.clear(wrap); wrap.appendChild(head); wrap.appendChild(body); wrap.appendChild(foot); wrap.appendChild(nav);
-    const clock = h('b', { class: 'quiz-clock', id: 'paper-clock', text: mmss(total === null ? 0 : total) }), lowSet = left => { if (total !== null && clock.parentNode && clock.parentNode.classList) clock.parentNode.classList.toggle('low', left <= 60); };
-    clk = startClock(total, left => { clock.textContent = mmss(left); lowSet(left); }, () => hand(true));
-    cleanup = () => clk.stop();
-    Q.active = { kind: cfg.kind, hand: () => hand(true), texts: texts };
-    const sumMarks = qs.reduce((a, q) => a + marksOf(q), 0);
-    function drawNav() {
-      BL.clear(nav);
-      qs.forEach((q, j) => nav.appendChild(h('button', { class: 'btn small' + (j === i ? ' primary' : '') + (texts[j].text || texts[j].num || texts[j].nums.some(Boolean) ? ' has-answer' : ''), type: 'button', id: 'nav-' + j, text: String(j + 1), on: { click: () => { i = j; drawQ(); } } })));
-    }
+    const qs = cfg.items, n = qs.length, total = cfg.minutes === null || cfg.minutes === undefined ? null : cfg.minutes * 60, texts = qs.map(() => ({ text: '', num: '', nums: [] })), ticks = qs.map(() => ({}));
+    if (!n) { BL.toast('Nothing to put in a paper.'); return menu(host); }
+    let H = host, i = 0, marking = null;
+    const face = paperClock(total), clk = startClock(total, face.tick, () => hand(true)), sumMarks = qs.reduce((a, q) => a + marksOf(q), 0);
+    const mount = () => { cleanup = clk.stop; Q.active = { kind: cfg.kind, hand: () => hand(true), texts: texts }; BL.setTitle(cfg.title); };
+    const me = { title: cfg.title, paper: true, where: () => (marking ? 'Handed in, ready for you to mark' : 'Question ' + (i + 1) + ' of ' + n + ' · ' + (total === null ? mmss(clk.used()) + ' taken' : mmss(clk.left()) + ' left')), pause: clk.stop, resume(x) { H = x; stopAll(); begin(me); mount(); if (marking) markPhase(); else { clk.go(); drawQ(); } } };
+    begin(me); mount();
+    const has = j => !!(texts[j].text || texts[j].num || texts[j].nums.some(Boolean));
     function drawQ() {
-      const q = qs[i], k = kindOf(q);
-      BL.clear(head); BL.clear(body); BL.clear(foot);
-      head.appendChild(h('div', { class: 'grow' }, h('div', { class: 'wb-eyebrow legend', text: cfg.title + ' · ' + sumMarks + ' marks' }), h('h3', { text: 'Question ' + (i + 1) + ' of ' + n + ' · ' + marksOf(q) + ' marks' }), h('div', { class: 'small dim', text: cfg.groupName(cfg.group(q)) })));
-      head.appendChild(h('div', { class: 'qz-clock', role: 'timer', 'aria-live': 'off' }, h('span', { class: 'small', text: total === null ? 'Time taken' : 'Time left' }), clock)); lowSet(clk ? clk.left() : 999);
+      const q = qs[i], k = kindOf(q), at = 'Question ' + (i + 1) + ' of ' + n, col = column(H);
+      const head = quizHead({ eyebrow: cfg.title + ' · ' + sumMarks + ' marks', id: 'quiz-count', title: at + ' · ' + marksOf(q) + ' marks', sub: cfg.groupName(cfg.group(q)), end: [face.el, btn('quiz-quit', 'Leave', 'quiet', () => leavePaper(H))] }), body = h('div', { class: 'quiz-body' });
+      let nav = null;
+      const drawNav = () => { const x = paperNav(qs, i, has, () => false, j => { i = j; drawQ(); }); if (nav) nav.replaceWith(x); nav = x; return x; };
       body.appendChild(h('p', { class: 'q-stem', html: q.q }));
       const ta = h('textarea', { class: 'input', id: 'exam-text', rows: k === 'wp' ? '10' : '9', 'aria-label': 'Your answer', placeholder: k === 'wp' ? 'Show your working. Nothing you type leaves this page.' : 'Write your answer. About ' + (marksOf(q) * 20) + ' words. Nothing you type leaves this page.' });
-      ta.value = texts[i].text; ta.addEventListener('input', () => { texts[i].text = ta.value; drawNav(); });
+      ta.value = texts[i].text; ta.addEventListener('input', () => { const was = has(i); texts[i].text = ta.value; if (was !== has(i)) drawNav(); });
       body.appendChild(ta);
       const ents = k === 'wp' ? numEntries(q) : null;
       // a number that cannot be read is reported beside its box when the box is left; whether it is right is shown only after the paper
       const numBox = (id, label, aria, value, set, unit) => {
-        const nb = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: id, autocomplete: 'off', style: 'max-width:200px', 'aria-label': aria }), msg = h('div', { id: id + '-msg', role: 'status', class: 'qz-nv' });
+        const nb = h('input', { class: 'input num quiz-num', type: 'text', inputmode: 'decimal', id: id, autocomplete: 'off', 'aria-label': aria }), msg = h('div', { id: id + '-msg', role: 'status', class: 'quiz-verdict' });
         nb.value = value; nb.addEventListener('input', () => { set(nb.value); numFlag(nb, msg, false); BL.clear(msg); drawNav(); });
         nb.addEventListener('change', () => { BL.clear(msg); if (nb.value.trim() && !leadingNumber(nb.value, true)) { numFlag(nb, msg, true); msg.appendChild(h('span', null, numMsg())); } else numFlag(nb, msg, false); });
-        return h('div', { class: 'qz-num-row' }, h('div', { class: 'field' }, h('label', { for: id, text: label }), unit ? h('div', { class: 'input-unit', style: 'max-width:300px' }, nb, h('span', { html: unit })) : nb), msg);
+        return h('div', { class: 'quiz-num-row' }, h('div', { class: 'field' }, h('label', { for: id, text: label }), unit ? h('div', { class: 'input-unit' }, nb, h('span', { html: unit })) : nb), msg);
       };
-      if (ents && ents.length) ents.forEach((e, kk) => body.appendChild(numBox('exam-num-' + kk, e.label ? 'Answer ' + e.label : 'Final answer', (e.label ? 'Answer ' + e.label : 'Final answer') + (e.unit ? ', in ' + stripTags(e.unit) : ''), texts[i].nums[kk] || '', v => { texts[i].nums[kk] = v; }, e.unit)));
+      if (ents && ents.length) ents.forEach((e, kk) => body.appendChild(numBox('exam-num-' + kk, entryName(e), entryName(e) + (e.unit ? ', in ' + stripTags(e.unit) : ''), texts[i].nums[kk] || '', v => { texts[i].nums[kk] = v; }, e.unit)));
       else if (k === 'wp' && !ents && leadingNumber(q.ans, false)) body.appendChild(numBox('exam-num', 'Final answer, number only (optional)', 'Final numerical answer', texts[i].num, v => { texts[i].num = v; }));
-      foot.appendChild(btn('paper-prev', 'Previous', '', () => { i--; drawQ(); })); foot.lastChild.disabled = i === 0;
-      foot.appendChild(btn('paper-next', 'Next', '', () => { i++; drawQ(); })); foot.lastChild.disabled = i === n - 1;
-      foot.appendChild(h('span', { class: 'grow' }));
-      foot.appendChild(btn('paper-hand', 'Hand in and mark', 'primary', () => hand(false)));
-      drawNav(); window.scrollTo(0, 0);
+      const prevBtn = btn('paper-prev', 'Previous', '', () => { i--; drawQ(); }), nextBtn = btn('paper-next', 'Next', i === n - 1 ? '' : 'primary', () => { i++; drawQ(); });
+      prevBtn.disabled = i === 0; nextBtn.disabled = i === n - 1;
+      col.appendChild(head); col.appendChild(body);
+      questionBar(col, [prevBtn, nextBtn, btn('paper-hand', 'Hand in and mark', i === n - 1 ? 'primary' : '', () => hand(false))]);
+      col.appendChild(drawNav());
+      arrive(head.querySelector('h1'), at);
     }
     function hand(timeUp) {
-      if (finished) return; finished = true; clk.stop();
-      const secs = taken(clk, total);
-      markPhase(timeUp, secs);
+      if (marking) return; clk.stop();
+      marking = { timeUp: timeUp, secs: taken(clk, total) };
+      markPhase();
     }
     // After the paper: the marking points and steps as checklists. The candidate marks; the total is added up here.
-    function markPhase(timeUp, secs) {
-      BL.clear(wrap);
-      const marks = qs.map(() => 0), totalEl = h('b', { class: 'num', id: 'exam-total', text: '0 / ' + sumMarks }), cards = [], numRes = [];
+    function markPhase() {
+      const marks = qs.map(() => 0), totalEl = h('b', { class: 'num', id: 'exam-total', text: '0 / ' + sumMarks }), numRes = [], col = column(H);
       const upd = () => { totalEl.textContent = marks.reduce((a, b) => a + b, 0) + ' / ' + sumMarks; };
-      wrap.appendChild(h('div', null, h('div', { class: 'wb-eyebrow legend', text: cfg.title + (timeUp ? ' (time up)' : '') }), h('h2', { class: 'pg-title', text: 'Mark your own paper' }),
-        h('p', { class: 'pg-lead', text: 'Tick each marking point your answer earned; do not give yourself a point for something you only half said. For a worked problem, tick the steps your working reached; the marks are shared across the steps. In the style of a written examination, not an official paper.' })));
+      const head = quizHead({ eyebrow: cfg.title + (marking.timeUp ? ' (time up)' : ''), title: 'Mark your own paper', sub: 'Tick each marking point your answer earned; do not give yourself a point for something you only half said. For a worked problem, tick the steps your working reached; the marks are shared across the steps. In the style of a written examination, not an official paper.', end: [btn('quiz-quit', 'Leave', 'quiet', () => leavePaper(H))] });
+      col.appendChild(head);
       qs.forEach((q, j) => {
-        const k = kindOf(q), m = marksOf(q), boxes = [], mk = h('b', { class: 'num', text: '0 / ' + m });
-        const list = k === 'sa' ? q.points : q.steps;
+        const k = kindOf(q), m = marksOf(q), boxes = [], mk = h('b', { class: 'num', text: '0 / ' + m }), list = k === 'sa' ? q.points : q.steps;
         const calc = () => { const t = boxes.filter(b => b.checked).length; marks[j] = k === 'sa' ? Math.min(m, t) : Math.round(m * t / list.length); mk.textContent = marks[j] + ' / ' + m; upd(); };
-        const card = h('div', { class: 'quiz-mark stack' }, h('div', { class: 'row' }, h('span', { class: 'chip', text: 'Question ' + (j + 1) }), h('span', { class: 'chip', text: m + ' marks' }), h('span', { class: 'chip', text: topicInfo(q.t).name })),
-          h('p', { class: 'q-stem', html: q.q }), h('div', { class: 'legend', text: 'What you wrote' }), h('div', { class: 'quiz-given', text: texts[j].text.trim() || '(nothing written)' }));
+        const card = h('section', { class: 'quiz-mark', 'aria-labelledby': 'mk-h-' + j }, h('div', { class: 'quiz-part-h' }, h('h2', { id: 'mk-h-' + j, text: 'Question ' + (j + 1) }), h('span', { class: 'quiz-part-note', text: m + ' marks · ' + topicInfo(q.t).name })),
+          h('p', { class: 'q-stem', html: q.q }), h('h3', { class: 'quiz-h', text: 'What you wrote' }), h('div', { class: 'quiz-given', text: texts[j].text.trim() || '(nothing written)' }));
         if (k === 'wp') {
           const ents = numEntries(q);
           if (ents && ents.length) {
@@ -1277,83 +1413,86 @@
           }
           card.appendChild(callout2('Answer', q.ans));
         }
-        card.appendChild(h('div', { class: 'legend', text: k === 'sa' ? 'Marking points: tick those you made' : 'Steps of the solution: tick those your working reached' }));
-        list.forEach((p, s) => { const cb = h('input', { type: 'checkbox', id: 'mk-' + j + '-' + s }); cb.addEventListener('change', calc); boxes.push(cb); card.appendChild(h('label', { class: 'check', style: 'align-items:flex-start' }, cb, h('span', { html: p }))); });
-        if (q.x) card.appendChild(h('div', { class: 'explain' }, h('p', { class: 'prose', html: q.x })));
-        card.appendChild(h('div', { class: 'row' }, h('span', { class: 'legend', text: 'Your mark' }), mk));
-        cards.push(card); wrap.appendChild(card);
+        card.appendChild(h('h3', { class: 'quiz-h', text: k === 'sa' ? 'Marking points: tick those you made' : 'Steps of the solution: tick those your working reached' }));
+        list.forEach((p, s) => { const t = tickLine('mk-' + j + '-' + s, p, () => { ticks[j][s] = t.box.checked; calc(); }); t.box.checked = !!ticks[j][s]; boxes.push(t.box); card.appendChild(t.el); });
+        if (q.x) card.appendChild(callout2('Notes', q.x));
+        card.appendChild(h('div', { class: 'quiz-total' }, h('span', { text: 'Your mark' }), mk));
+        if (boxes.some(b => b.checked)) calc();
+        col.appendChild(card);
       });
-      wrap.appendChild(h('div', { class: 'row card pad', style: 'position:sticky;bottom:12px;max-width:860px' }, h('span', { class: 'legend', text: 'Total' }), totalEl, h('span', { class: 'grow' }), btn('exam-finish', 'Finish and record', 'primary', () => {
+      questionBar(col, [h('span', { class: 'quiz-total' }, h('span', { text: 'Total' }), totalEl), btn('exam-finish', 'Finish and record', 'primary', () => {
         // the score stays the candidate's own; what goes into the question record is capped at "partly" when a number was not right
         const rows = qs.map((q, j) => { const m = marksOf(q), nr = numRes.find(x => x.j === j); let g = gradeOfFraction(marks[j] / m); if (nr && nr.k < nr.n) g = Math.min(g, 1); record(q, g, { score: marks[j] }); return { q: q, got: marks[j], max: m }; });
-        recordPaper(cfg.kind, cfg.title, rows.reduce((a, x) => a + x.got, 0), sumMarks, secs, cfg.tx);
-        examSummary(wrap, { title: cfg.title, rows: rows, secs: secs, group: cfg.group, groupName: cfg.groupName, groupLabel: cfg.groupLabel || 'By Key Area', timeText: cfg.timeText, nums: numRes.length ? numRes : null });
-      })));
-      window.scrollTo(0, 0);
+        recordPaper(cfg.kind, cfg.title, rows.reduce((a, x) => a + x.got, 0), sumMarks, marking.secs, cfg.tx);
+        examSummary(H, { title: cfg.title, rows: rows, secs: marking.secs, group: cfg.group, groupName: cfg.groupName, groupLabel: cfg.groupLabel || 'By Key Area', timeText: cfg.timeText, nums: numRes.length ? numRes : null });
+      })]).classList.add('is-sticky');
+      arrive(head.querySelector('h1'), marking.timeUp ? 'Time is up. Mark your own paper' : 'Mark your own paper');
     }
     drawQ();
   }
 
   // ---------- oral-style prompts ----------
-  function oral(wrap, cfg) {
+  function oral(host, cfg) {
     stopAll(); Q.lastItems = cfg.items;
-    const qs = cfg.items, n = qs.length, rows = [], t0 = Date.now(), shortBy = cfg.short > 0 ? cfg.short : 0, think = cfg.think === null || cfg.think === undefined ? null : cfg.think;       // think: seconds, or null when untimed
-    let i = 0, clk = null;
-    const head = h('div', { class: 'qz-top' }), body = h('div', { class: 'card qz-card stack' });
-    BL.clear(wrap); wrap.appendChild(head); wrap.appendChild(body);
-    cleanup = () => { if (clk) clk.stop(); };
-    Q.active = { kind: cfg.kind };
+    const qs = cfg.items, n = qs.length, rows = [], shortBy = cfg.short > 0 ? cfg.short : 0, think = cfg.think === null || cfg.think === undefined ? null : cfg.think;       // think: seconds, or null when untimed
+    let H = host, i = 0, clk = null, t0 = Date.now(), away = 0;
+    const mount = () => { cleanup = () => { if (clk) clk.stop(); }; Q.active = { kind: cfg.kind }; BL.setTitle(cfg.title); };
+    const me = { title: cfg.title, paper: true, where: () => 'Prompt ' + (i + 1) + ' of ' + n, pause() { if (clk) clk.stop(); away = Date.now(); }, resume(x) { H = x; stopAll(); if (away) t0 += Date.now() - away; begin(me); mount(); drawQ(); } };
+    begin(me); mount();
     function drawQ() {
-      const q = qs[i], k = kindOf(q), m = marksOf(q), list = k === 'sa' ? q.points : q.steps;
+      const q = qs[i], k = kindOf(q), m = marksOf(q), list = k === 'sa' ? q.points : q.steps, at = 'Prompt ' + (i + 1) + ' of ' + n;
       if (clk) clk.stop();
-      BL.clear(head); BL.clear(body);
-      head.appendChild(h('div', { class: 'grow' }, h('div', { class: 'wb-eyebrow legend', text: cfg.title }), h('h3', { id: 'quiz-count', text: 'Prompt ' + (i + 1) + ' of ' + n }), h('div', { class: 'small dim', text: cfg.groupName(cfg.group(q)) })));
-      head.appendChild(btn('quiz-quit', 'Leave', 'quiet small', () => menu(wrap), 'close'));
-      if (shortBy) body.appendChild(h('p', { class: 'small muted', id: 'oral-short', text: 'This oral is short: the topics ticked have no more prompts in its categories, so it has ' + n + ' prompts, ' + shortBy + ' fewer than the full ten.' }));
-      body.appendChild(h('div', { class: 'legend', text: 'The examiner asks' }));
+      const col = column(H), body = h('div', { class: 'quiz-body' }), head = quizHead({ eyebrow: cfg.title, id: 'quiz-count', title: at, sub: cfg.groupName(cfg.group(q)), end: [btn('quiz-quit', 'Leave', 'quiet', () => leavePaper(H))] });
+      col.appendChild(head); col.appendChild(body);
+      if (shortBy) body.appendChild(h('p', { class: 'quiz-text', id: 'oral-short', text: 'This oral is short: the topics ticked have no more prompts in its categories, so it has ' + n + ' prompts, ' + shortBy + ' fewer than the full ten.' }));
+      body.appendChild(h('div', { class: 'wb-eyebrow', text: 'The examiner asks' }));
       body.appendChild(h('p', { class: 'q-stem', html: q.q }));
-      const thinkEl = h('b', { class: 'quiz-clock', id: 'oral-clock', text: mmss(think === null ? 0 : think) }), msg = h('span', { class: 'small muted', id: 'oral-msg', text: think === null ? 'Think, then answer aloud in full sentences, as you would to an examiner. There is no time limit; time so far:' : 'Think, then answer aloud in full sentences, as you would to an examiner. Time to think:' });
-      body.appendChild(h('div', { class: 'row' }, msg, thinkEl));
-      const after = h('div', { class: 'stack', hidden: true }), boxes = [], got = h('b', { class: 'num', id: 'oral-total', text: '0 / ' + list.length });
-      const reveal = btn('oral-show', 'Show the marking points', 'primary', () => { clk.stop(); after.hidden = false; reveal.hidden = true; msg.textContent = 'Think time ended.'; });
-      clk = startClock(think, left => { thinkEl.textContent = mmss(left); if (think !== null && left <= 0) msg.textContent = 'Time to answer aloud. When you have, show the marking points.'; }, () => {});
-      body.appendChild(h('div', { class: 'row' }, reveal));
-      after.appendChild(h('div', { class: 'legend', text: k === 'sa' ? 'Marking points: tick those your answer made' : 'Steps an examiner would expect: tick those you covered' }));
-      list.forEach((p, s) => { const cb = h('input', { type: 'checkbox', id: 'pt-' + s }); cb.addEventListener('change', () => { got.textContent = boxes.filter(b => b.checked).length + ' / ' + list.length; }); boxes.push(cb); after.appendChild(h('label', { class: 'check', style: 'align-items:flex-start' }, cb, h('span', { html: p }))); });
-      after.appendChild(h('div', { class: 'row' }, h('span', { class: 'legend', text: 'Points made' }), got));
-      if (k === 'wp') after.appendChild(callout2('Answer', q.ans));
-      if (q.x) after.appendChild(callout2(k === 'sa' ? 'A model answer' : 'Notes', q.x));
-      after.appendChild(h('div', { class: 'row' }, btn('oral-next', i === n - 1 ? 'Finish' : 'Next prompt', 'primary', () => {
+      const thinkEl = h('b', { class: 'quiz-clock', id: 'oral-clock', text: mmss(think === null ? 0 : think) }), msg = h('span', { id: 'oral-msg', text: think === null ? 'Think, then answer aloud in full sentences, as you would to an examiner. There is no time limit; time so far:' : 'Think, then answer aloud in full sentences, as you would to an examiner. Time to think:' });
+      body.appendChild(h('div', { class: 'quiz-think' }, msg, thinkEl));
+      const after = h('div', { class: 'quiz-after', hidden: true }), boxes = [], got = h('b', { class: 'num', id: 'oral-total', text: '0 / ' + list.length }), tick = h('h2', { class: 'quiz-h', tabindex: '-1', text: k === 'sa' ? 'Marking points: tick those your answer made' : 'Steps an examiner would expect: tick those you covered' });
+      const nextBtn = btn('oral-next', i === n - 1 ? 'Finish' : 'Next prompt', 'primary', () => {
         const t = boxes.filter(b => b.checked).length, f = list.length ? t / list.length : 0;
         // no number is typed in an oral, so an item with a number list cannot be recorded as secure from it
         const ne = k === 'wp' ? numEntries(q) : null;
         record(q, ne && ne.length ? Math.min(gradeOfFraction(f), 1) : gradeOfFraction(f), { score: Math.min(m, Math.round(f * m)) });
         rows.push({ q: q, got: t, max: list.length });
         i++;
-        if (i >= n) { const secs = Math.round((Date.now() - t0) / 1000); recordPaper(cfg.kind, cfg.title, rows.reduce((a, x) => a + x.got, 0), rows.reduce((a, x) => a + x.max, 0), secs, cfg.tx); examSummary(wrap, { title: cfg.title, rows: rows, unit: ' points', secs: secs, group: cfg.group, groupName: cfg.groupName, groupLabel: 'By area', timeText: cfg.timeText }); } else drawQ();
-      })));
+        if (i >= n) { const secs = Math.round((Date.now() - t0) / 1000); recordPaper(cfg.kind, cfg.title, rows.reduce((a, x) => a + x.got, 0), rows.reduce((a, x) => a + x.max, 0), secs, cfg.tx); examSummary(H, { title: cfg.title, rows: rows, unit: ' points', secs: secs, group: cfg.group, groupName: cfg.groupName, groupLabel: 'By area', timeText: cfg.timeText }); } else drawQ();
+      });
+      const reveal = btn('oral-show', 'Show the marking points', 'primary', () => { clk.stop(); after.hidden = false; reveal.hidden = true; nextBtn.hidden = false; msg.textContent = 'Think time ended.'; BL.ui.arrive(tick, 'The marking points are shown'); });
+      nextBtn.hidden = true;
+      clk = startClock(think, left => { thinkEl.textContent = mmss(left); if (think !== null && left <= 0) { msg.textContent = 'Time to answer aloud. When you have, show the marking points.'; announce('Time to answer aloud'); } }, () => {});
+      after.appendChild(tick);
+      list.forEach((p, s) => { const t = tickLine('pt-' + s, p, () => { got.textContent = boxes.filter(b => b.checked).length + ' / ' + list.length; }); boxes.push(t.box); after.appendChild(t.el); });
+      after.appendChild(h('div', { class: 'quiz-total' }, h('span', { text: 'Points made' }), got));
+      if (k === 'wp') after.appendChild(callout2('Answer', q.ans));
+      if (q.x) after.appendChild(callout2(k === 'sa' ? 'A model answer' : 'Notes', q.x));
       body.appendChild(after);
-      window.scrollTo(0, 0);
+      questionBar(col, [reveal, nextBtn]);
+      arrive(head.querySelector('h1'), at);
     }
     drawQ();
   }
 
-  // ---------- dashboard and export ----------
-  function dashboardView(wrap) {
-    stopAll(); BL.clear(wrap);
-    wrap.classList.add('pg');
-    const d = dashboard(), r = rec(), st = d.totals;
-    const pct = (v, n) => (n ? Math.round(100 * v / n) + '%' : '–');
-    wrap.appendChild(PGQ().head({ eyebrow: 'Questions', title: 'Your record', lead: 'Accuracy counts every attempt, with a partly right worked problem or written answer counting a half. Weakest topics come first: the ranking leans towards the middle when there are few attempts, so one lucky answer does not hide a weak topic.' }));
-    wrap.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'qz-d-tried', label: 'Attempted', value: st.tried + ' / ' + st.total, sub: pct(st.tried, st.total) + ' of the bank' }),
+  // ---------- your record and its export ----------
+  const recordPage = (host, id, title, purpose, back) => {
+    LIVE = null; stopAll();
+    const p = BL.ui.page({ id: id, title: title, eyebrow: 'Questions', purpose: purpose, glyph: 'questions', actions: [back] });
+    BL.clear(host); host.appendChild(p.root); p.root.classList.add('quiz-wide'); BL.setTitle(title);
+    return p;
+  };
+  function dashboardView(host) {
+    const d = dashboard(), r = rec(), st = d.totals, pct = (v, n) => (n ? Math.round(100 * v / n) + '%' : '–');
+    const p = recordPage(host, 'quiz-record', 'Your record', 'Accuracy counts every attempt, with a partly right worked problem or written answer counting a half. Weakest topics come first: the ranking leans towards the middle when there are few attempts, so one lucky answer does not hide a weak topic.', btn('quiz-again', 'Back to Questions', '', () => menu(host))), w = p.body;
+    w.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'qz-d-tried', label: 'Attempted', value: st.tried + ' / ' + st.total, sub: pct(st.tried, st.total) + ' of the bank' }),
       BL.ui.tile({ id: 'qz-d-acc', label: 'Accuracy, all attempts', value: st.attempts ? Math.round(100 * st.correct / st.attempts) : '–', unit: st.attempts ? '%' : '', sub: st.attempts + ' attempts' }),
-      BL.ui.tile({ id: 'qz-d-due', label: 'Due for review today', value: String(st.due), state: st.due ? 'warn' : '', stateLabel: 'Review' }), BL.ui.tile({ id: 'qz-d-papers', label: 'Timed papers and orals', value: String(r.papers.length) })]));
-    wrap.appendChild(h('p', { class: 'small dim', id: 'quiz-dash-rule', text: BL.syllabus && BL.syllabus.progressRule ? BL.syllabus.progressRule : '' }));
+      BL.ui.tile({ id: 'qz-d-due', label: 'Due for review today', value: String(st.due) }), BL.ui.tile({ id: 'qz-d-papers', label: 'Timed papers and orals', value: String(r.papers.length) })]));
+    w.appendChild(h('p', { class: 'small dim', id: 'quiz-dash-rule', text: BL.syllabus && BL.syllabus.progressRule ? BL.syllabus.progressRule : '' }));
     const started = d.topics.filter(x => x.attempts > 0).sort((a, b) => a.smooth - b.smooth), notStarted = d.topics.filter(x => !x.attempts);
-    const practise = x => btn('dash-go-' + x.key, 'Practise', 'quiet small', () => { const ix = index(), all = ix.byTopic.get(x.key), m = all.filter(q => kindOf(q) === 'mcq'); session(wrap, draw(m.length >= 4 ? m : all, 10), { title: x.name }); });
+    const practise = x => { const b = btn('dash-go-' + x.key, 'Practise', 'quiet small', () => topicSession(host, x.key)); b.appendChild(h('span', { class: 'sr', text: ' ' + x.name })); return b; };
     const weak = d.weakest.slice(0, 6);
-    const topicTable = BL.ui.table({ id: 'quiz-dash-topics', sortable: true, empty: 'No topics have questions yet.', columns: [{ key: 'name', label: 'Topic', wide: true }, { key: 'tried', label: 'Attempted', num: true, value: x => x._tried }, { key: 'acc', label: 'Accuracy', num: true, value: x => (x._acc === null ? -1 : x._acc) }, { key: 'due', label: 'Due', num: true, value: x => x._due }, { key: 'go', label: 'Practise', sort: false }],
-      rows: started.concat(notStarted).map(x => ({ name: x.name, tried: x.tried + ' / ' + x.total, acc: x.attempts ? Math.round(100 * x.acc) + '%' : 'not started', due: String(x.due), go: practise(x), _tried: x.total ? x.tried / x.total : 0, _acc: x.attempts ? x.acc : null, _due: x.due })) });
+    const topicTable = (id, list) => BL.ui.table({ id: id, sortable: true, empty: 'No topic started yet.', columns: [{ key: 'name', label: 'Topic', wide: true }, { key: 'tried', label: 'Attempted', num: true, value: x => x._tried }, { key: 'acc', label: 'Accuracy', num: true, value: x => (x._acc === null ? -1 : x._acc) }, { key: 'due', label: 'Due', num: true, value: x => x._due }, { key: 'go', label: 'Practise', sort: false }],
+      rows: list.map(x => ({ name: x.name, tried: x.tried + ' / ' + x.total, acc: x.attempts ? Math.round(100 * x.acc) + '%' : 'not started', due: String(x.due), go: practise(x), _tried: x.total ? x.tried / x.total : 0, _acc: x.attempts ? x.acc : null, _due: x.due })) });
     const areaBars = d.areas.map(a => ({ label: a.name, value: a.attempts ? a.correct / a.attempts : 0, light: !a.attempts, text: pct(a.correct, a.attempts), sub: a.tried + ' of ' + a.total + ' tried' + (a.due ? ' · ' + a.due + ' due' : '') }));
     const areaTable = BL.ui.table({ id: 'quiz-dash-areas', sortable: true, columns: [{ key: 'name', label: 'Area', wide: true }, { key: 'tried', label: 'Attempted', num: true, value: x => x._t }, { key: 'cov', label: 'Coverage', num: true, value: x => x._c }, { key: 'acc', label: 'Accuracy', num: true, value: x => x._a }, { key: 'due', label: 'Due', num: true, value: x => x._d }],
       rows: d.areas.map(a => ({ name: a.name, tried: a.tried + ' / ' + a.total, cov: pct(a.tried, a.total), acc: pct(a.correct, a.attempts), due: String(a.due), _t: a.tried, _c: a.total ? a.tried / a.total : 0, _a: a.attempts ? a.correct / a.attempts : -1, _d: a.due })) });
@@ -1362,25 +1501,27 @@
     const recent = r.papers.slice(-10);
     const paperTable = recent.length ? BL.ui.table({ id: 'quiz-dash-papers', columns: [{ key: 'd', label: 'Date' }, { key: 't', label: 'Paper', wide: true }, { key: 's', label: 'Score', num: true }], rows: recent.slice().reverse().map(p => [new Date(p.t).toLocaleDateString('en-AU'), p.title, p.score + ' / ' + p.max + ' (' + pct(p.score, p.max) + ')']) }) : null;
     const trendBox = recent.length >= 2 ? h('div', { id: 'quiz-trend' }) : null;
-    const left = h('div', { class: 'stack' }, BL.ui.panel('Weakest topics', weak.length ? [PGQ().bars(weak.map(x => ({ label: x.name, value: x.acc, text: Math.round(100 * x.acc) + '%', sub: x.attempts + ' attempts' })), { label: 'Weakest topics' }), h('p', { class: 'small dim', text: 'Use Practise in the table below.' })] : [h('p', { class: 'muted', text: 'Answer some questions and the topics that need work will appear here.' })], { id: 'quiz-weakest' }),
-      BL.ui.panel('By topic, weakest first', topicTable, { id: 'quiz-topic-table-panel' }));
-    const right = h('div', { class: 'stack' }, BL.ui.panel('By area', [areaBars.length ? PGQ().bars(areaBars, { label: 'Accuracy by area' }) : null, areaTable], { id: 'quiz-area-panel' }),
-      BL.ui.panel('Multiple choice by level', [PGQ().bars(levelBars, { label: 'Accuracy by level' }), levelTable]),
-      recent.length ? BL.ui.panel('Recent papers and orals', [trendBox, paperTable]) : null,
-      h('div', { class: 'row' }, btn('quiz-again', 'Back to the question menu', 'primary', () => menu(wrap)), btn('go-export', 'Export the record', '', () => exportView(wrap), 'download')));
-    wrap.appendChild(h('div', { class: 'split even' }, left, right));
+    w.appendChild(h('div', { class: 'quiz-two' },
+      h('div', { class: 'quiz-side' }, part('quiz-weakest', 'Weakest topics', weak.length ? [PGQ().bars(weak.map(x => ({ label: x.name, value: x.acc, text: Math.round(100 * x.acc) + '%', sub: x.attempts + ' attempts' })), { label: 'Weakest topics' }), h('p', { class: 'quiz-text', text: 'Practise a topic from the table below.' })] : h('p', { class: 'quiz-text', text: 'Answer some questions and the topics that need work will appear here.' })),
+        part('quiz-topic-table-panel', 'By topic, weakest first', [topicTable('quiz-dash-topics', started), notStarted.length ? BL.ui.disclosure('Topics not started (' + notStarted.length + ')', topicTable('quiz-dash-topics-new', notStarted), { id: 'quiz-dash-new' }) : null])),
+      h('div', { class: 'quiz-side' }, part('quiz-area-panel', 'By area', [areaBars.length ? PGQ().bars(areaBars, { label: 'Accuracy by area' }) : null, BL.ui.disclosure('As a table', areaTable)]),
+        part('quiz-level-panel', 'Multiple choice by level', [PGQ().bars(levelBars, { label: 'Accuracy by level' }), BL.ui.disclosure('As a table', levelTable)]),
+        recent.length ? part('quiz-paper-panel', 'Recent papers and orals', [trendBox, paperTable]) : null,
+        h('div', { class: 'row' }, btn('go-export', 'Export the record', '', () => exportView(host), 'download')))));
     if (trendBox) {
       const chart = new BL.Chart(trendBox, { aspect: 0.4, maxH: 240, minH: 150 });
       chart.set({ x: { label: 'paper, oldest first', name: 'paper', min: 1, max: Math.max(2, recent.length) }, y: { label: 'Score (%)', unit: '%', min: 0, max: 100 }, series: [{ name: 'Score', color: '--s1', markers: true, pts: recent.map((p, i) => [i + 1, p.max ? 100 * p.score / p.max : 0]) }], label: 'Score of each recent paper or oral, as a percentage' });
       cleanup = () => chart.destroy();
     }
+    arrive(p.root.querySelector('h1'), 'Your record');
   }
-  function exportView(wrap) {
-    stopAll(); BL.clear(wrap);
-    const text = exportText(), ta = h('textarea', { class: 'input', id: 'quiz-export-text', rows: '24', readOnly: true, 'aria-label': 'Your record as text', style: 'font-family:var(--font-m);font-size:calc(12.5px * var(--ts))' });
+  function exportView(host) {
+    const text = exportText(), ta = h('textarea', { class: 'input quiz-export', id: 'quiz-export-text', rows: '24', readOnly: true, 'aria-label': 'Your record as text' });
     ta.value = text;
-    wrap.appendChild(PGQ().head({ eyebrow: 'Questions', title: 'Export your record', lead: 'Plain text, kept on this page only. Copy it into a log book or an email to your supervisor.' }));
-    wrap.appendChild(BL.ui.panel('Record', [ta, h('div', { class: 'row' }, btn('quiz-copy', 'Copy to the clipboard', 'primary', () => BL.copy(text, 'Record copied'), 'copy'),
-      btn('quiz-save', 'Save as a text file', '', () => { BL.save('beamline-lab-question-record.txt', text, 'text/plain').then(ok => { if (ok) BL.toast('Record saved'); }); }, 'download'), btn('quiz-again', 'Back to the question menu', '', () => menu(wrap)))], { id: 'quiz-export-panel' }));
+    const p = recordPage(host, 'quiz-export', 'Export your record', 'Plain text, kept on this page only. Copy it into a log book or an email to your supervisor.', btn('quiz-again', 'Back to Questions', '', () => menu(host)));
+    p.body.appendChild(h('div', { class: 'row' }, btn('quiz-copy', 'Copy to the clipboard', 'primary', () => BL.copy(text, 'Record copied'), 'copy'),
+      btn('quiz-save', 'Save as a text file', '', () => { BL.save('beamline-lab-question-record.txt', text, 'text/plain').then(ok => { if (ok) BL.toast('Record saved'); }); }, 'download')));
+    p.body.appendChild(ta);
+    arrive(p.root.querySelector('h1'), 'Export your record');
   }
 })();

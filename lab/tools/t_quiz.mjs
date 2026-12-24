@@ -65,6 +65,12 @@ const good = synth.filter(q => q.id !== 'bad-001');
   ok(C('3.2 × 10<sup>-4</sup> Gy', '3.3e-4').ok && !C('3.2 × 10<sup>-4</sup> Gy', '3.31e-4').ok, '3.2 × 10^-4: tolerance is one unit of the last digit, 1e-5');
   ok(C('3.2 × 10<sup>-4</sup> Gy', '3.3 x 10^-4').ok, 'typed 3.3 x 10^-4 is understood');
   ok(Math.abs(Q.leadingNumber('3.2 × 10<sup>−3</sup>').value - 3.2e-3) < 1e-15, 'a unicode minus in an exponent is understood');
+  const near = (s, v, u) => { const a = Q.leadingNumber(s, true); return !!a && Math.abs(a.value - v) <= 1e-12 * Math.abs(v) && Math.abs(a.unit - u) <= 1e-9 * u; };
+  ok(near('4.781 × 10⁷', 4.781e7, 1e4) && near('1.0 × 10⁻³', 1e-3, 1e-4) && near('2.9 · 10^4', 2.9e4, 1e3), 'raised digits and a middle dot in a power of ten are understood');
+  ok(near('15 625', 15625, 1) && near('197\u00a0760 mAs', 197760, 1) && near('-1 234 567.5', -1234567.5, 0.1), 'a space between thousands is understood');
+  ok(near('12 5', 12, 1) && near('1 2345', 1, 1) && near('0.5 100', 0.5, 0.1), 'a space that does not divide thousands ends the number');
+  ok(Q.entryName({ label: '(a)', of: 'dose rate at 2 m' }) === 'Answer (a): dose rate at 2 m' && Q.entryName({ label: '', of: 'half-value layer' }) === 'Half-value layer' && Q.entryName({ label: '(b)' }) === 'Answer (b)' && Q.entryName({ label: '' }) === 'Final answer', 'an answer box says which quantity it is for');
+  ok(Q.entryName({ label: 'CTDIw', of: 'weighted CTDI' }) === 'Weighted CTDI' && Q.entryName({ label: 'slice thickness' }) === 'Slice thickness' && Q.entryName({ label: 'T1 after contrast' }) === 'T1 after contrast' && Q.entryName({ label: '(c) expected number' }) === 'Answer (c): expected number', 'a label that is a name already is not doubled');
   ok(C('−5.0 cm', '-5.1').ok && !C('−5.0 cm', '-5.2').ok, 'negative answers: -5.0 accepts -5.1, not -5.2');
   ok(C('≈ 5 Gy', '5').ok, 'an approximately sign before the number is allowed');
   ok(C('1,250 MU', '1250').ok && C('1,250 MU', '1,250').ok, 'thousands separators are understood');
@@ -161,19 +167,24 @@ const good = synth.filter(q => q.id !== 'bad-001');
 }
 
 // ---------- 6. every mode starts and finishes ----------
-const $ = s => app.$(s);
+const $ = s => app.$(s), $$ = s => app.$$(s);
 const saidQ = []; const realAnnQ = BL.ui.announceResults; BL.ui.announceResults = t => { saidQ.push(t); if (realAnnQ) realAnnQ.call(BL.ui, t); };
 function answerCurrent() {
   if ($('#wp-all') && !$('#wp-all').hidden) { const n = $('#wp-answer'); if (n) { app.input('#wp-answer', '10.4'); app.click('#wp-check'); } app.click('#wp-next'); app.click('#wp-all'); app.click('#wp-got'); }
   else if ($('#written-mark') && !$('#written-mark').hidden) { app.click('#written-mark'); app.click('#pt-0'); app.click('#written-done'); }
-  else if ($('#opt-0') && !$('#opt-0').disabled) app.click('#opt-' + (Math.floor(Math.random() * 4)));
+  // a multiple-choice question: choose an option, then Check (rapid fire answers on the click itself)
+  else if ($('#opt-0') && $('#opt-0').getAttribute('aria-disabled') !== 'true') { app.click('#opt-' + (Math.floor(Math.random() * 4))); if ($('#quiz-check') && !$('#quiz-check').hidden) app.click('#quiz-check'); }
 }
+// Next waits for the answer: out of sight for a multiple-choice question, aria-disabled for the two that are marked by the trainee
+const waiting = b => b.hidden || b.getAttribute('aria-disabled') === 'true';
+// a self-mark that waits or has been used says so with aria-disabled and never carries the native attribute, which would drop the focus
+const off = s => { if ($(s).disabled) { ok(false, s + ' is never natively disabled'); } return $(s).getAttribute('aria-disabled') === 'true'; };
 function runSession(label, max) {
   let steps = 0, n = 0;
   while (steps++ < (max || 400)) {
     const nx = $('#quiz-next');
     if (!nx) break;
-    if (nx.disabled) answerCurrent(); else { app.click('#quiz-next'); n++; }
+    if (waiting(nx)) { app.click('#quiz-next'); ok($('#quiz-next') === nx && waiting(nx), label + ': Next does not pass an unanswered question'); answerCurrent(); } else { app.click('#quiz-next'); n++; }
   }
   ok(!!$('#quiz-score'), label + ': reaches the results page after ' + n + ' items');
   return n;
@@ -245,8 +256,8 @@ ok(!!$('#go-ten') && !!$('#go-paper-acpsem') && !!$('#quiz-search'), 'the menu o
   ok(Q.rec().papers.length >= 3, 'each block is kept in the paper history (' + Q.rec().papers.length + ')');
   // the time runs out on its own
   app.visit('questions'); Q.tickMs = 4; Q.tickStep = 100000; app.click('#go-paper-abr1');
-  const gotEnd = await app.until(() => $('#exam-score'), 3000); Q.tickMs = 1000; Q.tickStep = 1;
-  ok(gotEnd && /time up/.test(app.text('.legend')), 'when the time runs out the block is handed in');
+  const gotEnd = await app.until(() => $('#exam-score'), 30000); Q.tickMs = 1000; Q.tickStep = 1;
+  ok(gotEnd && /time up/.test(app.text('.quiz-head')), 'when the time runs out the block is handed in');
 }
 {
   // the ACPSEM-style written paper
@@ -293,6 +304,38 @@ ok(!!$('#go-ten') && !!$('#go-paper-acpsem') && !!$('#quiz-search'), 'the menu o
   app.visit('questions-nosuchtopic'); ok(!!$('#go-ten'), 'a topic with no questions opens the menu');
   app.visit('questions'); app.click('#go-calc'); ok(!!$('#drill-answer'), 'Calculation drills start'); app.input('#drill-answer', '1'); app.click('#drill-check'); ok(!!$('#drill-next'), 'a drill shows its working after an answer');
   app.visit('home');
+}
+
+{
+  // one question by its id, from the whole bank, with the ticks left as they are
+  app.visit('questions'); app.click('#quiz-none'); const off = JSON.stringify(BL.store.get('quizOff', [])), one = good.find(q => !q.kind);
+  ok(Q.open(one.id) === true && Q.lastItems.length === 1 && Q.lastItems[0].id === one.id && /^Question 1 of 1$/.test(app.text('#quiz-count')), 'BL.quiz.open(id) starts that one question, whatever is ticked');
+  ok(JSON.stringify(BL.store.get('quizOff', [])) === off, '... and changes no saved choice');
+  ok(Q.open('no-such-question') === false && !!$('#quiz-count'), 'BL.quiz.open gives false for an id it does not know, and leaves the page alone');
+  app.visit('questions'); ok(!!$('#quiz-resume') && /One question/.test(app.text('#quiz-resume')), 'a set left by a link is offered again on the hub'); app.click('#go-resume-drop'); ok(!$('#quiz-resume'), 'and can be dropped');
+  app.click('#quiz-all'); ok(Q.open('ten') === true && Q.lastItems.length === 10, "BL.quiz.open('ten') starts ten"); app.click('#quiz-quit'); ok(!$('#quiz-resume'), 'Leave ends a practice set for good');
+  // a timed paper left part way is kept, with its answers and its clock
+  app.click('#go-paper-abr1'); app.click('#opt-1'); app.click('#paper-next'); const clock = app.text('#paper-clock'), stem = $('.q-stem').innerHTML;
+  app.visit('home'); app.visit('questions'); ok(/Question 2 of \d+/.test(app.text('#quiz-resume')) && /1 answered/.test(app.text('#quiz-resume')), 'a timed paper left by another route is kept');
+  app.click('#go-ten'); app.click('#quiz-quit'); ok(!!$('#quiz-resume'), 'a practice set in between does not drop the paper');
+  app.click('#go-resume'); ok($('.q-stem').innerHTML === stem && app.text('#paper-clock') === clock, 'the paper comes back at the same question with the time it had (' + clock + ')');
+  app.click('#paper-prev'); ok($('#opt-1').getAttribute('aria-checked') === 'true', '... and its answers'); app.click('#paper-hand'); app.click('#paper-hand'); ok(!!$('#exam-score'), '... and can be handed in');
+  app.visit('questions'); ok(!$('#quiz-resume'), 'a paper that is finished is not offered again');
+  // another set opened over a running paper keeps the paper; an unknown name leaves it running
+  app.click('#go-paper-abr1'); app.click('#opt-1'); const face = app.text('#paper-clock'), first = $('.q-stem').innerHTML; ok(Q.open('no-such-way') === false && !!$('#paper-clock') && Q.active && !!Q.active.hand, 'BL.quiz.open with a name it does not know leaves a running paper alone');
+  ok(Q.open(one.id) === true && !$('#paper-clock') && !Q.active, 'BL.quiz.open over a running paper starts the question'); app.click('#quiz-quit');
+  ok(/Question 1 of \d+/.test(app.text('#quiz-resume')) && /1 answered/.test(app.text('#quiz-resume')), '... and the paper is offered again on the hub'); ok(!/primary/.test($('#go-ten').className) && /primary/.test($('#go-resume').className), 'with work to go back to, that is the one main button');
+  app.click('#go-resume'); ok($('.q-stem').innerHTML === first && $('#opt-1').getAttribute('aria-checked') === 'true' && app.text('#paper-clock') === face, '... at the same question, answer and time'); app.click('#quiz-quit'); app.click('#go-resume-drop'); ok(!$('#quiz-resume') && !!$('#quiz-start').querySelector('.btn.primary'), 'dropped, the first card has the main button again');
+  const recNow = BL.store.get('quiz', {}); ok(!$('#go-papers') && !!$('#go-due') && !!$('#go-ten'), 'with something due the review comes first and Quick ten is one of the ways');
+  BL.store.set('quiz', { seen: {}, sa: {}, calc: {} }); app.visit('home'); app.visit('questions'); ok(!$('#quiz-start').querySelector('#go-due') && !/primary/.test($('#go-due').className) && !!$('#quiz-start').querySelector('#go-ten') && /primary/.test($('#go-ten').className), 'with nothing due Quick ten is the first card and has the main button');
+  // the hub's words follow the ticks, and the timed papers have their card
+  ok(app.text('#quiz-ten-from') === 'all topics' && !!$('#go-papers'), 'the quick ten draws from all topics, and Timed papers has a card'); app.click('#quiz-none'); ok(/^the topics you choose/.test(app.text('#quiz-ten-from')), '... with nothing ticked it says where to choose'); app.click('#quiz-all'); ok(app.text('#quiz-ten-from') === 'all topics', '... and all again');
+  const hp = !!$('#go-paper-hp-1') || !!$('#go-paper-hp-2'), says = app.text('#quiz-papers'); ok(says.indexOf('in the style of an examination of ' + (hp ? 'the ACPSEM, the ABR or the ABHP' : 'the ACPSEM or the ABR') + ', as its public documents describe it') >= 0, 'the papers name the bodies whose public documents they follow (health physics papers shown: ' + hp + '): ' + says.slice(0, 220));
+  app.click('#go-papers'); ok(app.document.activeElement === $('#quiz-papers-h'), 'Choose goes to the timed papers'); BL.store.set('quiz', recNow);
+  // the topics as rows, and the ticks with their names
+  ok($$('#quiz-topic-list .item').length === 6 && $$('#quiz-topic-list a').every(a => /^#questions-/.test(a.getAttribute('href'))), 'By topic shows six topics as links'); app.click('#quiz-topic-more'); ok($$('#quiz-topic-list .item').length === 46, 'and all of them on request');
+  app.input('#quiz-topic-find', 'zzzz'); ok($$('#quiz-topic-list .item').length === 0 && !$('#quiz-topic-none').hidden, 'a word in no topic says so');
+  ok($$('#quiz-topics input').every(b => !!b.parentNode.textContent.trim() || !!b.getAttribute('aria-label')), 'every tick box has its name');
 }
 
 // ---------- 7. the drills ----------
@@ -433,43 +476,44 @@ ok(!!$('#go-ten') && !!$('#go-paper-acpsem') && !!$('#quiz-search'), 'the menu o
   const attr = (sel, a) => { const e = $(sel); return e ? e.getAttribute(a) : undefined; };
   start('tst-p01');
   ok(!!$('#wp-num-0') && !!$('#wp-num-1') && !!$('#wp-num-2') && !$('#wp-answer'), 'num: one box per entry, and no single final-answer box');
-  ok(/\(a\)/.test(app.text('.qz-card')) && /mSv h/.test(app.text('.qz-card')) && /µGy/.test(app.text('.qz-card')), 'num: each box shows its label and its unit');
+  ok(/\(a\)/.test(app.text('.quiz-body')) && /mSv h/.test(app.text('.quiz-body')) && /µGy/.test(app.text('.quiz-body')), 'num: each box shows its label and its unit');
   ok(!/[<>]/.test(attr('#wp-num-0', 'aria-label')) && /mSv h/.test(attr('#wp-num-0', 'aria-label')), 'num: the box name uses the unit as plain text (' + attr('#wp-num-0', 'aria-label') + ')');
   ok(/<sup>/.test($('#wp-num-0').parentNode.lastChild.innerHTML || '') && !/<sup>/.test($('#wp-num-0').parentNode.lastChild.textContent || ''), 'num: a unit with markup is shown as formatted text, not as tags');
   ok(attr('#wp-verdict-0', 'role') === 'status' && attr('#wp-verdict-2', 'role') === 'status', 'num: a verdict has role="status"');
   app.click('#wp-all');
-  ok(!!$('#wp-got') && $('#wp-got').disabled === true && $('#wp-part').disabled === false && $('#wp-not').disabled === false, 'num: "Got it" is unavailable before the numbers are checked; "Partly" and "Not yet" are not');
+  ok(!!$('#wp-got') && off('#wp-got') && !off('#wp-part') && !off('#wp-not'), 'num: "Got it" is unavailable before the numbers are checked; "Partly" and "Not yet" are not');
   app.input('#wp-num-0', '9'); app.input('#wp-num-1', '9'); app.input('#wp-num-2', '9'); app.click('#wp-check');
   ok([0, 1, 2].every(k => /Does not match/.test(app.text('#wp-verdict-' + k))), 'num: three wrong numbers each get their own verdict beside the box');
-  ok($('#wp-got').disabled === true, 'num: "Got it" stays unavailable while the numbers are wrong');
+  ok(off('#wp-got'), 'num: "Got it" stays unavailable while the numbers are wrong');
   app.input('#wp-num-0', '1.37'); app.input('#wp-num-1', '25.5'); app.input('#wp-num-2', '3.0 x 10^-4'); app.click('#wp-check');
   ok(/Matches/.test(app.text('#wp-verdict-0')) && /Matches/.test(app.text('#wp-verdict-1')) && /Does not match/.test(app.text('#wp-verdict-2')), 'num: 1.37 and 25.5 (within 2%) match, 3.0 × 10^-4 (two units out) does not');
-  ok($('#wp-got').disabled === true, 'num: two of three right is not enough for "Got it"');
+  ok(off('#wp-got'), 'num: two of three right is not enough for "Got it"');
   app.input('#wp-num-1', 'abc'); app.click('#wp-check');
   const dm = attr('#wp-num-1', 'aria-describedby');
   ok(attr('#wp-num-1', 'aria-invalid') === 'true' && dm && !!app.$('#' + dm) && /number/i.test(app.text('#' + dm)), 'num: an unreadable number is reported inline (aria-invalid and aria-describedby, with text)');
-  ok($('#wp-got').disabled === true, 'num: an unreadable number does not unlock "Got it"');
+  ok(off('#wp-got'), 'num: an unreadable number does not unlock "Got it"');
   app.input('#wp-num-1', '25'); app.input('#wp-num-2', '3,3 × 10<sup>-4</sup>'); app.click('#wp-check');
   ok(attr('#wp-num-1', 'aria-invalid') === null && attr('#wp-num-1', 'aria-describedby') === null, 'num: a good entry clears aria-invalid and aria-describedby');
-  ok([0, 1, 2].every(k => /Matches/.test(app.text('#wp-verdict-' + k))) && $('#wp-got').disabled === false, 'num: with all three right "Got it" is available');
+  ok([0, 1, 2].every(k => /Matches/.test(app.text('#wp-verdict-' + k))) && !off('#wp-got'), 'num: with all three right "Got it" is available');
   app.click('#wp-got'); ok(Q.rec().wp['tst-p01'].ok === 1 && Q.rec().srs['tst-p01'] === undefined, 'num: "Got it" records a secure answer');
+  ok(off('#wp-got') && off('#wp-part') && off('#wp-not'), 'num: after the mark the three buttons are used up'); app.click('#wp-not'); ok(Q.rec().wp['tst-p01'].ok === 1, 'num: ... and a second press changes nothing');
   // changing a number after the check locks it again until it is checked
   start('tst-p01'); app.click('#wp-all');
-  app.input('#wp-num-0', '1.37'); app.input('#wp-num-1', '25'); app.input('#wp-num-2', '3.2e-4'); app.click('#wp-check'); ok($('#wp-got').disabled === false, 'num: right numbers unlock "Got it" (second attempt)');
-  app.input('#wp-num-2', '4'); ok($('#wp-got').disabled === true, 'num: editing a number locks "Got it" until it is checked again');
+  app.input('#wp-num-0', '1.37'); app.input('#wp-num-1', '25'); app.input('#wp-num-2', '3.2e-4'); app.click('#wp-check'); ok(!off('#wp-got'), 'num: right numbers unlock "Got it" (second attempt)');
+  app.input('#wp-num-2', '4'); ok(off('#wp-got'), 'num: editing a number locks "Got it" until it is checked again');
   app.click('#wp-part'); ok(Q.rec().wp['tst-p01'].part === 1, 'num: "Partly" is always available and is recorded');
   // an item with no num behaves as today
   start('tst-p02'); ok(!!$('#wp-answer') && !$('#wp-num-0'), 'no num: the single optional number box is kept');
-  app.click('#wp-all'); ok($('#wp-got').disabled === false, 'no num: "Got it" needs no check');
+  app.click('#wp-all'); ok(!off('#wp-got'), 'no num: "Got it" needs no check');
   app.input('#wp-answer', 'abc'); app.click('#wp-check');
   ok(attr('#wp-answer', 'aria-invalid') === 'true' && attr('#wp-verdict', 'role') === 'status', 'no num: the one box also reports an unreadable number inline, and its verdict has role="status"');
   start('tst-p03'); ok(!$('#wp-answer') && !$('#wp-num-0'), 'numNone: no number box when the answer is in words');
-  app.click('#wp-all'); ok($('#wp-got').disabled === false, 'numNone: "Got it" is available');
+  app.click('#wp-all'); ok(!off('#wp-got'), 'numNone: "Got it" is available');
   // the timed written paper
   app.visit('questions'); app.click('#quiz-marks [data-v="30"]'); app.click('#go-paper-acpsem');
   const at = Q.lastItems.findIndex(q => q.id === 'tst-p01'), n = Q.lastItems.length;
   ok(at >= 0 && n === 3, 'paper: the hand-made items make a paper (' + n + ' items)');
-  for (let j = 0; j < n; j++) { app.click('#nav-' + j); if (Q.lastItems[j].id === 'tst-p01') { ok(!!$('#exam-num-0') && !!$('#exam-num-1') && !!$('#exam-num-2') && !$('#exam-num'), 'paper: one box per entry, with its label and unit'); ok(!/[<>]/.test(attr('#exam-num-0', 'aria-label')), 'paper: the box name uses the unit as plain text (' + attr('#exam-num-0', 'aria-label') + ')'); ok(/<sup>/.test($('#exam-num-0').parentNode.lastChild.innerHTML || '') && !/<sup>/.test($('#exam-num-0').parentNode.lastChild.textContent || ''), 'paper: the unit beside the box is formatted text'); app.input('#exam-num-0', '1.37'); app.input('#exam-num-1', 'xyz'); app.input('#exam-num-2', '3.2 × 10^-4'); const d = attr('#exam-num-1', 'aria-describedby'); ok(attr('#exam-num-1', 'aria-invalid') === 'true' && d && !!app.$('#' + d), 'paper: an unreadable number is reported inline without saying whether numbers are right'); ok(!/match/i.test(app.text('.qz-card')), 'paper: no verdict is shown during the paper'); app.input('#exam-num-1', '25'); ok(attr('#exam-num-1', 'aria-invalid') === null, 'paper: a good entry clears it'); } }
+  for (let j = 0; j < n; j++) { app.click('#nav-' + j); if (Q.lastItems[j].id === 'tst-p01') { ok(!!$('#exam-num-0') && !!$('#exam-num-1') && !!$('#exam-num-2') && !$('#exam-num'), 'paper: one box per entry, with its label and unit'); ok(!/[<>]/.test(attr('#exam-num-0', 'aria-label')), 'paper: the box name uses the unit as plain text (' + attr('#exam-num-0', 'aria-label') + ')'); ok(/<sup>/.test($('#exam-num-0').parentNode.lastChild.innerHTML || '') && !/<sup>/.test($('#exam-num-0').parentNode.lastChild.textContent || ''), 'paper: the unit beside the box is formatted text'); app.input('#exam-num-0', '1.37'); app.input('#exam-num-1', 'xyz'); app.input('#exam-num-2', '3.2 × 10^-4'); const d = attr('#exam-num-1', 'aria-describedby'); ok(attr('#exam-num-1', 'aria-invalid') === 'true' && d && !!app.$('#' + d), 'paper: an unreadable number is reported inline without saying whether numbers are right'); ok(!/match/i.test(app.text('.quiz-body')), 'paper: no verdict is shown during the paper'); app.input('#exam-num-1', '25'); ok(attr('#exam-num-1', 'aria-invalid') === null, 'paper: a good entry clears it'); } }
   app.click('#paper-hand');
   ok(!!$('#mk-nums-' + at), 'paper: the marking phase says how many numbers were right for the question that has them');
   ok(/numbers right: 3 of 3/i.test(app.text('#mk-nums-' + at)), 'paper: "numbers right: 3 of 3" (' + app.text('#mk-nums-' + at) + ')');

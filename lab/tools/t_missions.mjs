@@ -215,8 +215,11 @@ ok($('#toasts').childNodes.length === nt + 1 && /Mission complete/.test($('#toas
   ok(!!$('#missions-hub') && /Missions/.test(app.text('#missions-title')) && !!$('#mh-t-done') && !!$('#mh-t-stars') && !!$('#mh-t-streak'), 'the hub opens with its numbers');
   const rows = $$('.mh-area-h');
   ok(rows.length >= 2 && !!$('#mh-g-learning') && !!$('#mh-g-beamlab'), 'one row per area: learning, then the simulator areas', rows.map(r => r.id).join(','));
-  ok(rows.filter(r => r.getAttribute('aria-expanded') === 'true').length === 1, 'one area is open at first');
   ok(!!$('#mh-suggested') && !!$('#mh-suggest'), 'with no mission under way, one is suggested');
+  const openAreas = () => $$('.mh-area-h').filter(r => r.getAttribute('aria-expanded') === 'true').length;
+  ok(openAreas() === 0 && $$('.ms-card').length === 0, 'the areas are closed while a mission is suggested above them, so it is not shown twice', openAreas());
+  M.start('mtest-one', { go: false }); app.visit('missions'); ok(!$('#mh-suggested') && openAreas() === 1, 'with a mission under way none is suggested, and one area is open at first', openAreas());
+  M.stop(); BL.store.set('missions', {}); app.visit('missions');
   const bl = $('#mh-g-beamlab');
   if (bl.getAttribute('aria-expanded') !== 'true') app.click(bl);
   ok(bl.getAttribute('aria-expanded') === 'true' && $$('#mh-g-beamlab-body .ms-card').length > 0 && BL.store.get('missionsHub').open.beamlab === true, 'an area opens onto its missions, and the choice is kept');

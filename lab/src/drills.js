@@ -299,51 +299,50 @@
   const DNAMES = { brachysources: 'Brachytherapy sources', brachyplanning: 'Brachytherapy planning', ldrbrachy: 'Low-dose-rate brachytherapy', fractionation: 'Clinical radiobiology', cellradbio: 'Cellular radiobiology',
     roomshielding: 'Room shielding', ctsim: 'CT simulation', positioning: 'Positioning and margins', statistics: 'Statistics and counting' };
   const nameOf = k => { const q = BL.quiz && BL.quiz.topicInfo ? BL.quiz.topicInfo(k) : null; return q && q.area !== 'other' ? q.name : (DNAMES[k] || (q ? q.name : k)); };
+  // The drills of one sitting, built into wrap with the question runner's own parts (BL.quiz.runner): a column with the count as its
+  // h1, the question, one box for the number, and a bar with Check and then Another. Enter in the box checks, and then goes on.
   BL.drillSession = function (wrap, topics, back) {
     let pool = D.filter(d => topics.indexOf(d.t) >= 0);
     if (!pool.length) { pool = D.slice(); BL.toast('No calculation drills for the topics ticked: showing drills from every topic.'); }
     let done = 0, right = 0, last = null;
-    const head = h('div', { class: 'row' }), body = h('div', { class: 'card pad stack', style: 'max-width:900px' });
-    if (BL.quiz) BL.quiz.active = null;
-    BL.clear(wrap); wrap.appendChild(head); wrap.appendChild(body);
+    const Qz = BL.quiz, R = Qz.runner;
+    Qz.active = null;
     function next() {
       let d; do { d = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && d === last);
       last = d;
-      const p = d.gen(), tol = p.tol || 0.015;
-      BL.clear(head); BL.clear(body);
-      head.appendChild(h('div', { class: 'grow' }, h('div', { class: 'legend', text: 'Calculations · ' + nameOf(d.t) }), h('h3', { id: 'drill-count', text: done ? right + ' of ' + done + ' right so far' : 'Work it out, then type the answer' })));
-      head.appendChild(h('button', { class: 'btn quiet small', type: 'button', id: 'drill-quit', text: 'Leave', on: { click: back } }));
-      body.appendChild(h('p', { class: 'q-stem', html: p.q }));
-      const inp = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'drill-answer', autocomplete: 'off', style: 'max-width:200px', 'aria-label': 'Your answer' });
-      const bad = h('div', { id: 'drill-num-msg', role: 'status', class: 'small' }), Qz = BL.quiz || {};
-      inp.addEventListener('input', () => { BL.clear(bad); if (Qz.numFlag) Qz.numFlag(inp, bad, false); });
-      const out = h('div', { class: 'explain stack', hidden: true });
-      const check = h('button', { class: 'btn primary', type: 'button', id: 'drill-check', text: 'Check', on: { click: submit } });
-      body.appendChild(h('div', { class: 'row' }, h('div', { class: 'input-unit', style: 'max-width:300px' }, inp, p.unit ? h('span', { text: p.unit }) : null), check));
-      body.appendChild(bad);
+      const p = d.gen(), tol = p.tol || 0.015, at = 'Calculation ' + (done + 1);
+      const col = h('div', { class: 'quiz', id: 'quiz' }), body = h('div', { class: 'quiz-body' });
+      const head = R.head({ eyebrow: 'Calculation drills', id: 'drill-count', title: at, sub: nameOf(d.t) + (done ? ' · ' + right + ' of ' + done + ' right so far' : ' · Work it out, then type the answer'), end: [R.button('drill-quit', 'Leave', 'quiet', back)] });
+      BL.clear(wrap); wrap.appendChild(col); col.appendChild(head); col.appendChild(body);
+      body.appendChild(h('p', { class: 'q-stem', id: 'drill-stem', html: p.q }));
+      const inp = h('input', { class: 'input num quiz-num', type: 'text', inputmode: 'decimal', id: 'drill-answer', autocomplete: 'off', 'aria-label': 'Your answer' + (p.unit ? ', in ' + p.unit : '') });
+      const bad = h('div', { id: 'drill-num-msg', role: 'status', class: 'quiz-verdict' });
+      inp.addEventListener('input', () => { BL.clear(bad); Qz.numFlag(inp, bad, false); });
+      const out = h('div', { class: 'quiz-explain', id: 'drill-explain', hidden: true }), check = R.button('drill-check', 'Check', 'primary', submit);
+      body.appendChild(h('div', { class: 'quiz-num-row' }, h('div', { class: 'field' }, h('label', { for: 'drill-answer', text: 'Your answer' }), h('div', { class: 'input-unit' }, inp, p.unit ? h('span', { text: p.unit }) : null)), bad));
       body.appendChild(out);
       body.appendChild(h('p', { class: 'small dim', text: 'Limits. The numbers are chosen for practice. A factor that looks like measured data (a dose-rate constant, a tenth-value layer, a scatter fraction) is a typical value and is given in the question; real work uses the values for your own machine, source and protocol.' }));
+      const bar = R.bar(col, [check]);
       inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); if (out.hidden) submit(); else next(); } });
-      setTimeout(() => inp.focus(), 0);
+      R.arrive(head.querySelector('h1'), at + '. ' + nameOf(d.t));
       function submit() {
         // the same reader as the worked problems: a decimal comma, a typographic minus and "3.2 × 10^-5" are understood
-        const rd = Qz.leadingNumber ? Qz.leadingNumber(inp.value, true) : null, v = rd ? rd.value : NaN;
+        const rd = Qz.leadingNumber(inp.value, true), v = rd ? rd.value : NaN;
         BL.clear(bad);
-        if (!isFinite(v)) { if (Qz.numFlag) Qz.numFlag(inp, bad, true); if (Qz.numMsg) bad.appendChild(h('span', null, Qz.numMsg())); else bad.textContent = 'Type a number.'; return; }
-        if (Qz.numFlag) Qz.numFlag(inp, bad, false);
+        if (!isFinite(v)) { Qz.numFlag(inp, bad, true); bad.appendChild(h('span', null, Qz.numMsg())); inp.focus(); return; }
+        Qz.numFlag(inp, bad, false);
         const ok = Math.abs(v - p.ans) <= Math.max(Math.abs(p.ans) * tol, 1e-9);
         done++; if (ok) right++;
         const r = BL.store.get('quiz', null) || { seen: {}, sa: {}, calc: {} };
         r.calc = r.calc || {}; const c = r.calc[d.id] || { n: 0, ok: 0 }; c.n++; if (ok) c.ok++; c.t = Date.now(); r.calc[d.id] = c; BL.store.set('quiz', r);
         inp.readOnly = true; check.hidden = true; out.hidden = false;
-        out.appendChild(h('div', { class: 'row' }, h('span', { class: 'chip ' + (ok ? 'good' : 'bad'), text: ok ? 'Correct' : 'Not within ' + (tol * 100).toFixed(1) + '%' }), h('span', { class: 'small muted', text: 'You typed ' + inp.value + (p.unit ? ' ' + p.unit : '') })));
-        out.appendChild(h('p', { class: 'prose', html: p.x }));
-        const nb = h('button', { class: 'btn primary', type: 'button', id: 'drill-next', text: 'Another', on: { click: next } });
-        out.appendChild(h('div', { class: 'row' }, h('span', { class: 'grow small dim', text: 'Enter for another.' }), nb));
-        nb.focus();
-        try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(ok ? 'Correct' : 'Not within ' + (tol * 100).toFixed(1) + ' percent of the answer'); } catch (e) { /* the page still shows the result */ }
+        out.appendChild(BL.ui.callout(ok ? 'good' : 'bad', [h('p', { class: 'small', text: 'Your answer: ' + inp.value + (p.unit ? ' ' + p.unit : '') }), h('p', { class: 'prose', html: p.x })], { title: ok ? 'Correct' : 'Not within ' + (tol * 100).toFixed(1) + '%' }));
+        const nb = R.button('drill-next', 'Another', 'primary', next, 'arrow-right'); nb.setAttribute('aria-describedby', 'drill-explain');
+        bar.appendChild(nb);
+        nb.focus({ preventScroll: true });
+        try { const see = bar.classList.contains('is-fixed') ? out : bar; if (see.scrollIntoView) see.scrollIntoView({ block: 'nearest' }); } catch (e) { /* the page can still be scrolled */ }
+        BL.ui.announceResults(ok ? 'Correct' : 'Not within ' + (tol * 100).toFixed(1) + ' percent of the answer');
       }
-      window.scrollTo(0, 0);
     }
     next();
   };
