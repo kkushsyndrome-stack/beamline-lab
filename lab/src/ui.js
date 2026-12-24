@@ -1228,7 +1228,7 @@
   // --wb-head-h. Then the guide strip's slot, then the body: the stage column first in the page (toolbar, run line, stage body,
   // status line; the read-out strip; the result in words; the line under the stage; the prediction slot), the dock (shown at
   // its left from the expanded tier) and the analysis. --stage-h caps every picture in the stage body (65-workbench.css).
-  const WBK = { applied: new Set(), changed: new Map(), force: null, keysOff: null, said: { t: '', at: 0 }, snaps: new Map(), pressed: new Set(), noReset: new Set(), restore: null };
+  const WBK = { applied: new Set(), changed: new Map(), open: new Map(), kept: new Map(), force: null, keysOff: null, said: { t: '', at: 0 }, snaps: new Map(), pressed: new Set(), noReset: new Set(), restore: null };
   // a Reset set-up waiting for its page to open again (Reset opens the route anew, under a new entry when the address did not name
   // the set-up): the workbench that mounts next with the same section and set-up takes the record over and sets its kit controls
   // back (I.restoreTo); a Reset that no page answers within 4 s is dropped
@@ -1532,8 +1532,15 @@
       const F = WBK.force, here = !!F && F.here && BL.navSeq === F.seq, forced = !!F && F.sec === sec && (here || BL.navSeq === F.seq + 1);
       WBK.force = null;
       const again = !forced && entryNo() !== '' && WBK.applied.has(key);
-      const go = forced || (!back && !again);
+      const go = forced || (!back && !again), one = entryNo() + '|' + sec, last = WBK.open.get(one);
       I.setups.push({ arg: arg, applied: go });
+      // a page may open one set-up after another in place, under one history entry (the experiments of the detector lab). The mark belongs to
+      // the set-up that was changed: it is put by while another one is open, and is back when the page shows that set-up again as it was left
+      if (last && last.seq === BL.navSeq && last.key !== key) {
+        const by = WBK.changed.get(one); if (by) WBK.kept.set(last.key, by); else WBK.kept.delete(last.key);
+        WBK.changed.delete(one); if (!go && WBK.kept.has(key)) WBK.changed.set(one, WBK.kept.get(key));
+      }
+      WBK.open.set(one, { key: key, seq: BL.navSeq });
       if (go) { WBK.applied.add(key); WBK.applying = true; try { if (typeof apply === 'function') apply(arg); } finally { WBK.applying = false; } WBK.changed.delete(entryNo() + '|' + sec); }
       I.lastApply = { arg: arg, apply: apply };
       if (forced && here && WBK.restore && WBK.restore.sec === sec) { const r = WBK.restore; WBK.restore = null; if (I.restoreTo) I.restoreTo(snapKey(), r.rec.set); }

@@ -323,6 +323,9 @@ for (const id of ids) {
   // Back keeps the trainee's values; a set-up opened again is the set-up
   T.state().beams[0].width = 7; T.touch(); app.visit('home'); const nk = BL.navKind; BL.navKind = () => 'back'; app.visit('tps-lung'); ok(T.state().beams[0].width === 7, 'Back keeps the values that were changed'); BL.navKind = nk;
   app.visit('home'); app.visit('tps-lung'); ok(T.state().beams[0].width === 4, 'opening the set-up again brings its own values');
+  // only the last plan is kept: where another set-up was opened since, Back shows the plan of the set-up that the address names
+  app.visit('home'); app.visit('tps-opposed'); const pair = T.state().beams.length; app.visit('tps-lung'); const lung = T.state().beams.length; app.visit('home'); BL.navKind = () => 'back'; app.visit('tps-opposed'); BL.navKind = nk;
+  ok(pair === 2 && lung === 1 && T.state().beams.length === 2 && T.state().preset === 'opposed', 'Back to a set-up shows its own plan, not that of the set-up opened after it (' + [pair, lung, T.state().beams.length, T.state().preset].join(', ') + ')');
   BL.ui.announce = ann; app.visit('home');
 }
 console.log((fails ? 'T_TPS FAILED: ' + fails + ' of ' + checks : 'T_TPS passed: ' + checks + ' checks'));
