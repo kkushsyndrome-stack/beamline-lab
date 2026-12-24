@@ -68,7 +68,7 @@
     });
 
   // ================================================================ charged particles and neutrons
-  fig('particleint', 'Stopping power, critical energy and radiation yield', 4, 'data',
+  fig('particleint', 'Stopping power, critical energy and radiation yield', 5, 'data',
     'Mass stopping power of water and of lead for electrons, in its two parts. In water nearly all the energy goes into collisions. In lead the radiative part catches up inside the therapy range.',
     F => {
       const es = logs(1, 20, 140), part = (key, title) => {

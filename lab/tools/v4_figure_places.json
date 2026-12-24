@@ -70,7 +70,7 @@
  "xraygen / Focal spot, line-focus principle and heel effect / 1": "The heel effect: photons made deeper in the targ",
  "radiography / Anti-scatter grids / 1": "Worked number: SPR = 4, Tp = 0.6, Ts = 0.1. Tran",
  "radiography / Geometry, magnification and unsharpness / 1": "The tube has a finite focal spot of size f. With",
- "dxdetectors / Direct conversion, CCD and CMOS receptors / 1": "a-Se has an atomic number of 34, so its absorpti",
+ "dxdetectors / Direct conversion, CCD and CMOS receptors / 1": "a-Se has an atomic number of 34 and its K edge i",
  "dxdetectors / DQE, NPS and the dose argument / 1": "Worked number: with q = 75 000 photons/mm2, MTF ",
  "dxdetectors / Sampling, aliasing and the digital MTF / 1": "A digital receptor samples the image at a pitch ",
  "fluoroscopy / Acquisition modes, image processing and digital subtraction angiography / 1": "Digital subtraction angiography takes a mask ima",
