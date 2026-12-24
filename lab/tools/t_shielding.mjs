@@ -212,7 +212,32 @@ const spec = () => globalThis.__curve;
   app.input('#shield-pred-primary-input', '150'); app.click('#shield-pred-primary-lock'); app.pump(2);
   is('locked in, the thickness is shown', /needs 172\.5 cm/.test(west()) && /172\.5/.test(txt('.wb-words')) && $('#shield-pred-primary-skip').hidden && !$('#shield-lam').hidden);
   nav('shielding-example'); app.click('#shield-tab-primary'); app.pump(2); app.click('#shield-pred-primary-skip'); app.pump(2); is('the thickness can be had without a prediction', /needs 172\.5 cm/.test(west()) && spec().label === 'Thickness the west wall needs');
+  // a wall that needs the same as the one asked for would give the answer away: on the plain page west and east are alike
+  nav('shielding-hdr'); BL.store.set('shielding', null); BL.store.set('shielding-own', null); nav('shielding');
+  const alike = ['W', 'E'].map(i => (/needs ([\d.]+) cm/.exec(txt('#shield-t-' + i)) || [])[1]);
+  app.click('#shield-tab-primary'); app.pump(2);
+  is('the plain page: west and east need the same, and neither number is on the page before the prediction', alike[0] === '169.3' && alike[1] === '169.3' && !/169\.3/.test(page()) && spec().label === 'Thickness the roof needs' && spec().series.length > 0);
+  app.input('#shield-cv-wall', 'E'); app.pump(2); is('...nor when the east wall is picked, and the page says why', !/169\.3/.test(page()) && !spec().series.length && /^The east wall needs about the same as the west wall/.test(txt('.wb-words')));
+  app.input('#shield-pred-primary-input', '160'); app.click('#shield-pred-primary-lock'); app.pump(2); is('...and both are there after it', /needs 169\.3 cm/.test(west()) && /needs 169\.3 cm/.test(txt('#shield-t-E')));
   BL.Chart.prototype.set = set; }
+
+// --- the mission: the stars are for the first value, given before the thickness was on a page
+{ const M = 'shielding-predict-primary', guess = v => { app.input('#shield-pred-primary-input', String(v)); }, check = () => { app.click('#shield-pred-primary-check'); app.pump(1); };
+  const stars = (go) => { BL.missions.stop(); BL.missions.reset(M); app.BL.navKind = () => 'push'; BL.missions.start(M, { go: false }); app.visit('shielding-' + BL.missions.get(M).preset); app.BL.navKind = kindNow; app.pump(3); app.fire('#view', 'keydown');
+    const open = tab() === 'Primary' && !/172\.5/.test(txt('#view')); if (open) go(); const r = BL.missions.state(M).result, n = r ? r.stars : 0; BL.missions.stop(); return open ? n : 'the answer is on the first page'; };
+  const got = { good: stars(() => { guess(170); check(); }), near: stars(() => { guess(140); app.click('#shield-pred-primary-lock'); check(); }), far: stars(() => { guess(60); check(); }),
+    changed: stars(() => { guess(1); app.click('#shield-pred-primary-lock'); app.click('#shield-pred-primary-lock'); guess(172.5); check(); }), again: stars(() => { guess(60); check(); app.click('#shield-pred-primary-again'); guess(172.5); check(); }),
+    asked: stars(() => { app.click('#shield-pred-primary-skip'); guess(172.5); check(); }), plan: stars(() => { app.click('#shield-tab-plan'); app.pump(2); app.click('#shield-tab-primary'); app.pump(2); guess(172.5); check(); }) };
+  is('the mission gives three, two and one star for the first value ' + JSON.stringify(got), got.good === 3 && got.near === 2 && got.far === 1);
+  is('...and one star for a number copied from the page: changed, predicted again, asked for, read on the plan', [got.changed, got.again, got.asked, got.plan].every(n => n === 1)); }
+
+// --- Reset set-up: what the page tells the frame about its own boxes
+{ let P = null; const wbWas = BL.ui.workbench; BL.ui.workbench = function (o) { P = o.presets; return wbWas.apply(this, arguments); };
+  nav('shielding-example'); BL.ui.workbench = wbWas; const now = () => (P && P.state ? P.state() : NaN), was = now();
+  is('the set-ups say that they put the page\'s own boxes back', !!P && P.restores === true && typeof was === 'string');
+  app.click('#shield-tab-survey'); app.pump(2); app.click('#shield-sv-measure'); app.pump(1); app.click('#shield-tab-plan'); app.pump(2); is('another page or a reading is no change of the set-up', now() === was);
+  app.input('#shield-N_x', '0.9'); app.pump(1); const typed = now(); app.input('#shield-N_x', '0.3'); app.pump(1); is('a number typed in the design table is one, and typed back it is none', typed !== was && now() === was); }
+nav('shielding-hdr'); is('the iridium-192 room: the constant in microgray, the week in milligray', /µGy m²/.test($('#shield-h_gam').closest('.field, label, div').parentNode.textContent) && $('#shield-h_gam').value === '111' && /34[12]/.test(txt('#shield-hdr-w')) && /mGy m²/.test(txt('#shield-hdr-w')));
 nav('shielding-compare'); app.input('#shield-mc_n', '20000'); app.click('#shield-mc-run'); app.pump(1);
 await app.until(() => txt('#shield-mc-run') === 'Run', 60000); app.pump(2);
 { const w = S.mcTransmission('steel', 'mv6', 10, 20000, 5);

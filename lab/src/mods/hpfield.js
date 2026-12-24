@@ -876,7 +876,7 @@
   // ============================================================================================================
   function pageResponse(ctx) {
     const pg = shell(ctx, {
-      title: 'Survey instruments: response, dead time and saturation',
+      title: 'Survey instruments: energy and rate response',
       purpose: 'Choose a survey instrument and see how its reading follows photon energy, dose rate and time, and where it goes wrong.',
       limits: 'The responses are computed from simple wall, sleeve and crystal models using the NIST tables, normalised to 662 keV, and describe the type of instrument, not a product. Dead time, sensitivity and recombination figures are typical values you can change.',
       about: [P('Photon response is the reading per unit air kerma, relative to the reading at 662 keV (Cs-137), where a survey meter is usually calibrated. A thin wall lets low-energy photons in but hands the gas fewer electrons than a thick one; a steel wall converts low-energy photons far more efficiently than air does, which is why a bare Geiger-Muller tube over-reads by an order of magnitude near 50 keV. A sleeve of metal with an open fraction trims that peak.'),
@@ -1359,7 +1359,7 @@
   // ============================================================================================================
   function pageLimits(ctx) {
     const pg = shell(ctx, {
-      title: 'Counting statistics: decision threshold and detection limit',
+      title: 'Decision threshold and detection limit',
       purpose: 'Count a sample against a background and decide, with stated error rates, whether activity is present and how little you could have seen.',
       limits: 'Counts are Poisson. The curves use the normal approximation, which is poor below about 10 background counts (the limits are still the usual Currie expressions). The decision depends on the error rates α and β you choose; there is no single correct pair.',
       about: [P('Let N_s be the gross count in time t_s and N_b the background count in t_b, with r = t_s / t_b. The net count is N = N_s − r N_b. When no activity is present its mean is zero and its variance is σ₀² = B (1 + r), with B the expected background in t_s.'),
@@ -1531,7 +1531,7 @@
   }
   function pageSpectrum(ctx) {
     const pg = shell(ctx, {
-      title: 'Gamma spectrum: peaks, continuum and nuclide identification',
+      title: 'Gamma spectrum: peaks and nuclide identification',
       purpose: 'Choose a detector and a mix of sources, acquire a simulated spectrum, find the peaks and identify the nuclides from their energies.',
       limits: 'The spectrum is a model: photopeak, Klein-Nishina Compton continuum shaped by re-absorption, escape peaks, a backscatter peak and a natural background of typical lines, with Poisson noise. It is not a Monte Carlo of a real detector, and ignores summing, X-ray escape, dead time and the shape of the real peak tails.',
       about: [P('A photon that interacts in a detector can leave all its energy (the full-energy peak), part of it (the Compton continuum, with an edge at E × 2E / (E + 255 keV) ... the maximum electron energy), or after pair production give peaks 511 and 1022 keV below the line when annihilation photons escape. A germanium detector\'s resolution is limited by charge statistics and noise (FWHM about 2 keV at 1.33 MeV); a dense scintillator\'s is 7 to 10% at 662 keV, so nearby lines merge.'),
@@ -1737,7 +1737,7 @@
 
   function pageSources(ctx) {
     const pg = shell(ctx, {
-      title: 'External dose from point, line, disc and volume sources',
+      title: 'External dose from point and extended sources',
       purpose: 'See how the dose rate falls with distance from sources of different shapes, and where the inverse-square law for a point is a good approximation.',
       limits: 'Air-kerma rates from the line energies and the NIST energy-absorption coefficients of air. Line and disc sources are bare (no self-absorption); the sphere is uniform water with exponential self-attenuation and no buildup, so it under-reads a little. Air attenuation and scatter are ignored.',
       about: [P('For a point source of activity A the air kerma rate at distance d is Γ A / d², with Γ = Σ y E (μ_en/ρ)_air / 4π summed over the photon lines. A uniform line source of length L, seen on its perpendicular bisector at distance d, gives Γ A / (L d) × 2 arctan(L / 2d); a uniform disc of radius R seen on its axis gives Γ A / R² × ln(1 + R² / d²). Both reduce to the point result at large d.'),
@@ -1785,7 +1785,7 @@
 
   function pageShield(ctx) {
     const pg = shell(ctx, {
-      title: 'Shielding a source: narrow-beam attenuation and Monte Carlo buildup',
+      title: 'Shielding a source: attenuation and buildup',
       purpose: 'Compare the narrow-beam attenuation exp(−μx), which assumes scattered photons are removed, with the dose a broad beam really gives behind a slab, computed by this program\'s Monte Carlo.',
       limits: 'A broad parallel beam on an infinite slab (mirror edges), with the dose scored as energy in a 2 cm layer of water behind it. Buildup = Monte Carlo / narrow-beam. Photons only (coherent scattering has approximate angles and fluorescence is not modelled), with the engine\'s NIST tables; statistics shown as ±1σ. A point source behind a finite shield has slightly different buildup.',
       about: [P('The narrow-beam transmission of a line of energy E through a slab of thickness x is exp(−μ(E) x), with μ from the NIST tables: only photons that have not interacted reach the detector. A real, broad beam also delivers photons that scattered in the slab. The dose buildup factor B is the real dose divided by the narrow-beam dose. Using exp(−μx) alone under-designs a shield, by a factor that grows with thickness in low-Z materials.'),

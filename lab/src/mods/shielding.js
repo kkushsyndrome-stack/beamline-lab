@@ -534,7 +534,8 @@
   let SEL = null;                                  // the wall picked on the plan
   const NOTVL = 'No tenth-value layer is tabulated for this material and energy: open Tenth-value layer overrides in the set-up panel and enter your own.';
   const whyNot = b => (!tvls().pri ? NOTVL : (b && b.missing) || 'Fill in its limit, occupancy and distance.');
-  const wallSay = b => (!b ? '' : b.name + ', ' + (b.prim ? 'primary' : 'secondary') + ': ' + (b.des ? 'needs ' + fix(b.tReq * 100, 1) + ' cm, built ' + fix(b.built * 100, 0) + ' cm of ' + MATNAME() + '. Dose at the point ' + sig(b.doseBuilt, 2) + ' of ' + sig(b.P, 2) + ' mSv a week: ' + (b.ok ? 'meets the limit.' : 'exceeds the limit.') : 'no design yet. ' + whyNot(b)));
+  const told = b => { if (b && b.prim && b.des) CV.told[b.id] = b.tReq * 100; return b; };      // its thickness stands on the page now: no prediction any more
+  const wallSay = b => (!told(b) ? '' : b.name + ', ' + (b.prim ? 'primary' : 'secondary') + ': ' + (b.des ? 'needs ' + fix(b.tReq * 100, 1) + ' cm, built ' + fix(b.built * 100, 0) + ' cm of ' + MATNAME() + '. Dose at the point ' + sig(b.doseBuilt, 2) + ' of ' + sig(b.P, 2) + ' mSv a week: ' + (b.ok ? 'meets the limit.' : 'exceeds the limit.') : 'no design yet. ' + whyNot(b)));
   // the frame of the drawing in metres and its scale: 900 units across, north up. reach: a ring of this radius has to fit in as well
   function planGeo(D, reach) {
     const dW = num(st.dW), dE = num(st.dE), dN = num(st.dN), dS = num(st.dS);
@@ -710,7 +711,7 @@
     const over = D.bars.filter(b => b.des && !b.ok).length;
     wb.status(PLANSAY, { chip: over ? { text: over + (over === 1 ? ' wall exceeds its limit' : ' walls exceed their limit'), kind: 'bad' } : noDesign(D) || { text: 'every limit is met', kind: 'good' } });
   }
-  const wallTile = b => ({ id: 'shield-t-' + b.id, label: b.name, value: fix(b.built * 100, 0), unit: 'cm ' + MATNAME(), sub: 'needs ' + fix(b.tReq * 100, 1) + ' cm; ' + sig(b.doseBuilt, 2) + ' of ' + sig(b.P, 2) + ' mSv/wk', state: b.ok ? 'good' : 'bad', stateLabel: b.ok ? 'meets limit' : 'exceeds limit' });
+  const wallTile = b => ({ id: 'shield-t-' + told(b).id, label: b.name, value: fix(b.built * 100, 0), unit: 'cm ' + MATNAME(), sub: 'needs ' + fix(b.tReq * 100, 1) + ' cm; ' + sig(b.doseBuilt, 2) + ' of ' + sig(b.P, 2) + ' mSv/wk', state: b.ok ? 'good' : 'bad', stateLabel: b.ok ? 'meets limit' : 'exceeds limit' });
   const loadTiles = D => [['shield-t-w', 'W at the isocentre', D.wl.Wiso], ['shield-t-w1', 'W at 1 m', D.wl.W1], ['shield-t-wl', 'Leakage workload at 1 m', D.wl.WL1]].map(t => ({ id: t[0], label: t[1], value: sig(t[2], 4), unit: 'Gy/week' }));
   const designWords = D => {
     if (SEL) return wallSay(D.bars.find(b => b.id === SEL));
@@ -722,7 +723,7 @@
   // short names keep the ten page tabs on one row at 1280 px
   const TABS = [['plan', 'Plan'], ['primary', 'Primary'], ['secondary', 'Secondary'], ['maze', 'Maze and door'], ['checks', 'Dose rates'], ['survey', 'Survey'], ['mysurvey', 'My survey'], ['compare', 'Monte Carlo'], ['rooms', 'Other rooms'], ['report', 'Report']];
   // one line under the tabs: where to start on each page
-  const TRY = { plan: 'Untick the east wall as a primary barrier in the table: it becomes a secondary one and asks for a scatter fraction.', primary: 'Predict the thickness of the wall that shows no number yet, then check it against the calculation.',
+  const TRY = { plan: 'Untick the east wall as a primary barrier in the table: it becomes a secondary one and asks for a scatter fraction.', primary: 'Predict the thickness the card asks for, then check it against the calculation.',
     secondary: 'Compare the leakage and the patient-scatter thickness: the thicker one sets the barrier unless they are close.', maze: 'Enter the reflection coefficients from your report and watch the four photon components add at the door.',
     checks: 'Change the beam-on rate and read the instantaneous dose rate behind each barrier.', survey: 'Walk the meter along a wall and press Measure: find the hidden gap without pressing Reveal.',
     mysurvey: 'Load your own survey readings, or use the sample, and see which points exceed 1.5 times the design.', compare: 'Run the Monte Carlo and compare its tenth-value layer with the table.',
@@ -737,7 +738,7 @@
     prog(id, f, note) { try { if (BL.missions && BL.missions.progress) BL.missions.progress(id, f, note); } catch (e) { /* ignore */ } },
     step(id, i) { try { if (BL.missions && BL.missions.step) BL.missions.step(id, i); } catch (e) { /* ignore */ } },
     // a prediction card: the trainee types a number, presses the button and sees the live value; after(v, actual) records it.
-    // open(asked), if given: the page may show the value now, because it was locked in, checked or asked for (asked: by the second button)
+    // open(asked, v), if given: the page may show the value now, because v was locked in or checked, or because it was asked for (asked: by the second button)
     predict(o, actual, after, open) {
       if (!BL.ui || !BL.ui.predict) return null;
       let p = null;
@@ -753,7 +754,7 @@
       } });
       if (!open) return h('div', { class: 'stack', id: o.id + '-card' }, p.el, btn);
       let shut = true;
-      const show = asked => { if (!shut) return; shut = false; if (document.activeElement === skip) { try { btn.focus({ preventScroll: true }); } catch (e) { /* the focus is a nicety */ } } skip.hidden = true; open(asked); };
+      const show = asked => { if (!shut) return; shut = false; if (document.activeElement === skip) { try { btn.focus({ preventScroll: true }); } catch (e) { /* the focus is a nicety */ } } skip.hidden = true; open(asked, asked ? NaN : p.value()); };
       const skip = BL.ui.button({ id: o.id + '-skip', label: 'Show it without a prediction', kind: 'quiet', size: 'small', onClick: () => show(true) });
       const box = h('div', { class: 'stack', id: o.id + '-card' }, p.el, h('div', { class: 'row' }, btn, skip)), look = () => { if (p.el.getAttribute('data-state') !== 'open') show(false); };
       for (const t of ['click', 'keydown']) box.addEventListener(t, look);
@@ -762,12 +763,12 @@
     miss(v, a) { return Math.abs(v - a) / Math.max(Math.abs(a), 1e-9); },   // relative miss of a prediction: 0 is exact
   };
   const MISSIONS = [
-    { id: 'shielding-predict-primary', section: 'shielding', title: 'Predict the primary wall', level: 1, preset: 'example',
-      goal: 'On the Primary page of the worked 6 MV bunker, predict how thick the first primary barrier must be, then check it against the calculation.',
-      steps: ['Open the Primary page', 'Type your thickness', 'Check it and read the tenth-value layers'],
+    { id: 'shielding-predict-primary', section: 'shielding', title: 'Predict the primary wall', level: 1, preset: 'primary',
+      goal: 'On the Primary page of the worked 6 MV bunker, predict how thick the first primary barrier must be, then check it against the calculation. Only your first value counts for the second and third star, and only if the thickness was not on show before.',
+      steps: ['Type your thickness', 'Check it and read the tenth-value layers'],
       hint: 'B = P d² / (W U T); count the tenth-value layers n = -log10 B, then thickness = first TVL + (n - 1) equilibrium TVLs.',
       learn: 'A primary barrier needs a few tenth-value layers: the first layer is thicker than the rest because the spectrum hardens, so the thickness grows by the equilibrium value for each extra factor of ten.',
-      stars: ['Prediction checked', 'Within 25 %', 'Within 10 %'] },
+      stars: ['Prediction checked', 'First value within 25 %', 'First value within 10 %'] },
     { id: 'shielding-build-wall', section: 'shielding', title: 'Build a wall that just meets the limit', level: 2, preset: 'example',
       goal: 'On the Plan page of the worked example, type a built thickness for one barrier that meets its weekly limit with no more than 15 cm to spare.',
       steps: ['Read the thickness the barrier needs', 'Type a built thickness', 'Meet the limit with as little excess as you can'],
@@ -861,10 +862,19 @@
   };
 
   // ---------- the thickness curve of one barrier, from the design functions: against the workload or the permitted dose ----------
-  // seen: the thickness of the first primary barrier may be shown (it was predicted, or asked for); until then it is left out
-  const CV = { x: 'W', primary: '', secondary: '', guess: NaN, seen: false };
+  // seen: the thickness of the first primary barrier may be shown (it was predicted, or asked for); until then it is left out.
+  // told: the thickness in cm of each primary wall that stood on a page. stars: what the first prediction is worth
+  const CV = { x: 'W', primary: '', secondary: '', guess: NaN, seen: false, stars: 1, told: {} }, NEAR = 0.1;
   const firstPrimary = D => D.bars.find(b => b.prim && b.des);
-  const veiled = (D, b) => { const f = !CV.seen && BL.ui && BL.ui.predict ? firstPrimary(D) : null; return !!(f && b && b.id === f.id); };
+  // a primary wall within the tolerance of the prediction gives the answer away (west and east are often alike): it waits as well
+  const veiled = (D, b) => { const f = !CV.seen && BL.ui && BL.ui.predict ? firstPrimary(D) : null; return !!(f && b && b.prim && b.des && (b.id === f.id || W3.miss(b.tReq, f.tReq) <= NEAR)); };
+  const waits = (D, b) => { const f = firstPrimary(D); return b.id === f.id ? 'The ' + b.name.toLowerCase() + ' waits for your prediction.' : 'The ' + b.name.toLowerCase() + ' needs about the same as the ' + f.name.toLowerCase() + ', so it waits for your prediction too.'; };
+  // the first value locked in or checked sets the stars; after that, and when the thickness was already on a page, the number can be copied
+  function judge(v) {
+    if (CV.seen) return;
+    const b = firstPrimary(design()), a = b ? b.tReq * 100 : NaN, m = W3.miss(v, a), known = Object.values(CV.told).some(t => W3.miss(t, a) <= NEAR);
+    CV.seen = true; CV.stars = known || !isFinite(m) ? 1 : 1 + (m <= 0.25 ? 1 : 0) + (m <= 0.1 ? 1 : 0);
+  }
   function thicknessCurve(b, by) {
     const cur = by === 'P' ? b.P : b.o.W, lo = cur / 30, N = 160, out = { cur: cur, all: [], leak: [], scat: [] };
     for (let i = 0; i <= N; i++) {
@@ -888,17 +898,17 @@
     const tiles = stripSet(wb);
     refreshers.push(() => {
       const D = design(), b = D.bars.find(z => z.id === CV[kind]), P = CV.x === 'P', veil = prim && veiled(D, b), dead = !b || !b.des || veil;
-      tiles(D.bars.filter(z => z.prim === prim && z.des).sort((p, q) => (q.id === CV[kind]) - (p.id === CV[kind])).map(z => (prim && veiled(D, z) ? { id: 'shield-t-' + z.id, label: z.name, value: '–', sub: 'predict it first' } : wallTile(z))));
+      tiles(D.bars.filter(z => z.prim === prim && z.des).sort((p, q) => (q.id === CV[kind]) - (p.id === CV[kind])).map(z => (prim && veiled(D, z) ? { id: 'shield-t-' + z.id, label: z.name, value: '–', sub: z.id === firstPrimary(D).id ? 'predict it first' : 'after your prediction' } : wallTile(z))));
       if (ui[CV[kind] + '_t']) ui[CV[kind] + '_t'].placeholder = dead ? '' : fix(b.built, 2);
       const q = dead ? null : thicknessCurve(b, CV.x), built = dead ? 0 : b.built * 100;
       c.chart.set({ x: { label: P ? 'Permitted dose P' : 'Workload at 1 m', unit: P ? 'mSv/week' : 'Gy/week', log: true, min: q ? q.all[0][0] : 0.001, max: q ? q.all[q.all.length - 1][0] : 1 }, y: { label: 'Thickness', unit: 'cm', min: 0, max: q ? undefined : 200 },
         series: !q ? [] : (prim ? [{ name: 'Thickness needed', pts: q.all }] : [{ name: 'Thickness needed', pts: q.all }, { name: 'Leakage alone', pts: q.leak, dash: [7, 4] }, { name: 'Patient scatter alone', pts: q.scat, dash: [2, 4] }])
           .concat([{ name: 'Built, ' + fix(built, 0) + ' cm', pts: [[q.all[0][0], built], [q.all[q.all.length - 1][0], built]], dash: [12, 4, 2, 4] }, { name: 'This design', pts: [[q.cur, b.tReq * 100]], width: 0, markers: 'circle' }]),
-        marks: q ? [{ x: q.cur, label: 'this design' }] : [], legendAlways: true, label: b ? 'Thickness the ' + b.name.toLowerCase() + ' needs' : 'Thickness needed', empty: veil ? 'Predict the thickness first: the card stands under the results.' : first.length ? whyNot(b) : prim ? 'Tick a barrier as primary on the plan page.' : 'No secondary barrier in this design.' });
+        marks: q ? [{ x: q.cur, label: 'this design' }] : [], legendAlways: true, label: b ? 'Thickness the ' + b.name.toLowerCase() + ' needs' : 'Thickness needed', empty: veil ? waits(D, b) + ' The card stands under the results.' : first.length ? whyNot(b) : prim ? 'Tick a barrier as primary on the plan page.' : 'No secondary barrier in this design.' });
       const lead = mine().find(z => z.des);
       if (q && prim && isFinite(CV.guess) && lead && lead.id === b.id) U().predictMark(c.chart, { x: q.cur, y: CV.guess });
-      wb.status(veil ? 'The thickness of this barrier is shown after your prediction.' : dead ? 'No design yet for this barrier.' : (P ? 'The permitted dose' : 'The workload') + ' runs from a thirtieth to thirty times the value of this design; everything else stays as typed.', dead ? null : { chip: b.ok ? { text: 'meets its limit', kind: 'good' } : { text: 'exceeds its limit', kind: 'bad' } });
-      words(wb, veil ? 'The ' + b.name.toLowerCase() + ' waits for your prediction.' : b ? wallSay(b) : '');
+      wb.status(veil ? 'The thickness is shown after your prediction.' : dead ? 'No design yet for this barrier.' : (P ? 'The permitted dose' : 'The workload') + ' runs from a thirtieth to thirty times the value of this design; everything else stays as typed.', dead ? null : { chip: b.ok ? { text: 'meets its limit', kind: 'good' } : { text: 'exceeds its limit', kind: 'bad' } });
+      words(wb, veil ? waits(D, b) : b ? wallSay(b) : '');
     });
     return id => { CV[kind] = id; if (wallSel.set) wallSel.set(id, false); ownIn(); };
   }
@@ -907,8 +917,8 @@
     const draw = curvePage(wb, 'primary'), lead = firstPrimary(design());
     const card = W3.predict({ id: 'shield-pred-primary', prompt: 'How thick (cm) must the ' + (lead ? lead.name.toLowerCase() : 'first primary barrier') + ' be, for the material and beam in the set-up panel?', unit: 'cm', relative: true, tolerance: 0.1, format: v => fix(v, 0) },
       () => { const b = firstPrimary(design()); return b ? b.tReq * 100 : NaN; },
-      (v, a) => { const m = W3.miss(v, a); CV.guess = v; CV.seen = true; update(); W3.step('shielding-predict-primary', 1); W3.done('shielding-predict-primary', { stars: 1 + (m <= 0.25 ? 1 : 0) + (m <= 0.1 ? 1 : 0), value: a, unit: 'cm' }); },
-      asked => { const b = firstPrimary(design()); CV.seen = true; if (b) { draw(b.id); if (asked) U().announce(wallSay(b)); } update(); });
+      (v, a) => { judge(v); CV.guess = v; update(); for (const i of [0, 1]) W3.step('shielding-predict-primary', i); W3.done('shielding-predict-primary', { stars: CV.stars, value: a, unit: 'cm' }); },
+      (asked, v) => { const b = firstPrimary(design()); judge(asked ? NaN : v); if (b) { draw(b.id); if (asked) U().announce(wallSay(b)); } update(); });
     if (card && CV.seen && card.querySelector('#shield-pred-primary-skip')) card.querySelector('#shield-pred-primary-skip').hidden = true;
     if (card) wb.predictSlot(card);
     const table = tbl('shield-prim-table', 'Primary barriers of this design', ['Barrier', '#d|m', '#W|Gy/wk', '#U', '#T', '#P|mSv/wk', '#B', '#n|TVLs', '#Thickness|cm', '#Width|m'], [], { empty: 'Tick a barrier as primary on the plan page.' });
@@ -1305,7 +1315,7 @@
   const KEPT = {}, OWN = 'shielding-own';
   const keepCopy = () => { if (!held) return; const t = JSON.stringify(st); if (st.from) KEPT[st.from] = t; else { try { BL.store.set(OWN, JSON.parse(t)); } catch (e) { /* no storage */ } } };
   const copyOf = id => { try { return id ? JSON.parse(KEPT[id] || 'null') : JSON.parse(JSON.stringify(BL.store.get(OWN, null))); } catch (e) { return null; } };
-  const fresh = () => { if (!Array.isArray(st.sv_log)) st.sv_log = []; SEL = null; CV.guess = NaN; CV.seen = false; mcState = null; save(); };
+  const fresh = () => { if (!Array.isArray(st.sv_log)) st.sv_log = []; SEL = null; CV.guess = NaN; CV.seen = false; CV.told = {}; mcState = null; save(); };
   function apply(id) {
     keepCopy();
     setDefaults(); Object.assign(st, JSON.parse(JSON.stringify(PRESET[id])), { from: id });

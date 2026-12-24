@@ -301,7 +301,7 @@ app.visit('hpfield-task');
 {
   const PAGES = [['survey', 'response', 'gm-bare'], ['survey', 'cal', 'calibration'], ['survey', 'walk', 'walkaround'], ['survey', 'own', 'mysurvey'], ['contam', 'probe', 'beta-probe'], ['contam', 'wipe', 'wipe'], ['counting', 'limits', 'currie'], ['counting', 'times', 'times'],
     ['counting', 'spectrum', 'spectrum'], ['counting', 'eff', 'efficiency'], ['counting', 'own', 'mycounts'], ['dose', 'sources', 'extended'], ['dose', 'shield', 'slab'], ['dose', 'beta', 'betashield'], ['dose', 'task', 'task'], ['air', 'air', 'radon']];
-  const all = (sel, el) => [...(el || app.document).querySelectorAll(sel)], bad = { head: [], stage: [], lead: [], filled: [], dock: [], sets: [] };
+  const all = (sel, el) => [...(el || app.document).querySelectorAll(sel)], bad = { head: [], stage: [], lead: [], filled: [], dock: [], sets: [], title: [] };
   for (const [tab, mode, id] of PAGES) {
     app.visit('hpfield-' + id); app.pump(3);
     const root = app.$('#hpf-wb'), head = all('.wb-head', root)[0], st = all('.wb-stage-body', root)[0];
@@ -309,6 +309,8 @@ app.visit('hpfield-task');
       && (mode === 'air' ? !app.$('#hpf-mode') : all('.wb-head #hpf-mode', root).length === 1 && app.$('#hpf-mode-' + mode).getAttribute('aria-pressed') === 'true'))) bad.head.push(id);
     const plots = all('.hpf-chart', st);
     if (!(all('.wb-stage.screen', root).length === 1 && all('.wb-pane', st).length >= 1 && (plots.length || all('canvas', st).length) && plots.every(c => c.classList.contains('on-screen')) && all('.wb-panels .on-screen', root).length === 0)) bad.stage.push(id);
+    // the title of the stage names the picture where the pane has no title of its own: it has to fit in the toolbar beside the tools, also with wide text spacing
+    const name = app.$('#hpf-wb-stage').getAttribute('aria-label') || ''; if (!name || name.length > 50) bad.title.push(id + ' (' + name.length + ')');
     if (all('.wb-tiles > .ui-tile.lead', root).length !== 1) bad.lead.push(id);
     if (all('.btn.primary', root).filter(b => !b.closest('.ui-predict') && !b.closest('.mission-dock') && !b.closest('[hidden]')).length > 1) bad.filled.push(id);
     if (all('.wb-rail input, .wb-rail select', root).some(c => !c.id)) bad.dock.push(id);
@@ -319,6 +321,7 @@ app.visit('hpfield-task');
   ok(!bad.lead.length, 'all 16 pages: one leading read-out' + (bad.lead.length ? ' (not ' + bad.lead.join(', ') + ')' : ''));
   ok(!bad.filled.length, 'all 16 pages: at most one filled button' + (bad.filled.length ? ' (not ' + bad.filled.join(', ') + ')' : ''));
   ok(!bad.dock.length, 'all 16 pages: every control of the dock has an id of its own' + (bad.dock.length ? ' (not ' + bad.dock.join(', ') + ')' : ''));
+  ok(!bad.title.length, 'all 16 pages: the stage has a title of 50 characters at the most' + (bad.title.length ? ' (not ' + bad.title.join(', ') + ')' : ''));
   ok(!bad.sets.length, 'all 16 pages: the switcher holds all ' + Object.keys(P.PRE).length + ' set-ups' + (bad.sets.length ? ' (not ' + bad.sets.join(', ') + ')' : ''));
   // Back shows a page as it was left; picking a set-up starts it afresh
   const kind = BL.navKind, back = () => { BL.navKind = () => 'back'; }, fwd = () => { BL.navKind = kind; };
