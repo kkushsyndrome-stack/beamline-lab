@@ -115,7 +115,7 @@
   "id": "qaa-009",
   "t": "linacacceptance",
   "lv": 3,
-  "q": "In a 10 × 10 cm<sup>2</sup> field at SSD 100 cm the percentage depth dose is 65.0% at 10 cm and 36.4% at 20 cm. Using TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595, what is TPR<sub>20,10</sub>?",
+  "q": "In a 10 × 10 cm<sup>2</sup> field at SSD 100 cm the percentage depth dose is 65.0% at 10 cm and 36.4% at 20 cm. The beam has a flattening filter. Using TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595, what is TPR<sub>20,10</sub>?",
   "o": [
    "0.560",
    "0.650",
@@ -593,7 +593,7 @@
   "t": "linacacceptance",
   "kind": "wp",
   "marks": 7,
-  "q": "Acceptance data for a 6 MV beam, 10 × 10 cm² at SSD 100 cm, give PDD(10 cm) = 67.1% and PDD(20 cm) = 38.9%. The vendor's reference value for the beam is TPR20,10 = 0.680 with a contract tolerance of ±1.0%. (a) Calculate PDD20,10 and TPR20,10 using TPR20,10 = 1.2661 PDD20,10 − 0.0595. (b) State whether the beam meets the contract. (c) For a Farmer-type chamber whose k_Q varies from 0.995 at TPR20,10 = 0.65 to 0.993 at 0.68 (linear interpolation, the NE 2571 row of the 2000 edition of TRS-398), find k_Q.",
+  "q": "Acceptance data for a 6 MV beam with a flattening filter, 10 × 10 cm² at SSD 100 cm, give PDD(10 cm) = 67.1% and PDD(20 cm) = 38.9%. The vendor's reference value for the beam is TPR20,10 = 0.680 with a contract tolerance of ±1.0%. (a) Calculate PDD20,10 and TPR20,10 using TPR20,10 = 1.2661 PDD20,10 − 0.0595. (b) State whether the beam meets the contract. (c) For a Farmer-type chamber whose k_Q varies from 0.995 at TPR20,10 = 0.65 to 0.993 at 0.68 (linear interpolation, the NE 2571 row of the 2000 edition of TRS-398), find k_Q.",
   "steps": [
    "PDD20,10 = 38.9/67.1 = 0.5797",
    "TPR20,10 = 1.2661 × 0.5797 − 0.0595 = 0.7340 − 0.0595 = 0.6745",
