@@ -31,59 +31,56 @@
     elashmawy2025: { kind: 'paper', free: true, cite: 'Elashmawy M M (2025). Shielding design calculations for a radiotherapy vault of a 6 and 10-megavoltage medical linear accelerator operating with or without a flattening filter. Advances in Radiotherapy and Nuclear Medicine 3(2), 39–51. doi:10.36922/ARNM025070007.', checked: true },
     vu2007: { kind: 'report', free: true, cite: 'Vu H T (2007). Overview, basis and revision of NCRP Report 151. AAPM Midwest Chapter fall meeting, 3 November 2007 (slides).', checked: true },
     biggs2014: { kind: 'report', free: true, cite: 'Biggs P J (2014). Basic principles of radiation therapy shielding design (slides). AAPM Physics Review, 19 July 2014.', checked: true },
+    martin2008: { kind: 'report', free: true, cite: 'Martin M C (2008). Shielding design methods for radiation oncology departments (slides). ACMP 25th annual meeting, Seattle, 4 May 2008.', checked: true },
     ipem75: { kind: 'report', cite: 'Institute of Physics and Engineering in Medicine (2000). The design of radiotherapy treatment room facilities. IPEM Report 75. (Seen here only as quoted by Elashmawy 2025.)', checked: false },
   });
   const SRC = {
     pod: 'Podgorsak (ed.) 2005, IAEA handbook, sect. 16.17 to 16.19',
-    mcd: 'McDermott et al. 2022, Table 1 (NCRP 151 / IPEM 75 column), as read in the notes folder (reference_checks.md, D)',
-    vu: 'Vu 2007, slide 18 (single tenth-value layers, 2350 kg/m³ concrete), as read in the notes folder (reference_checks.md, D)',
-    ela: 'Elashmawy 2025, quoting IAEA SRS-47 (the report itself was not opened for this page)',
-    leakN: 'NCRP 151 (leakage at 90 degrees), as reproduced in Biggs 2014, AAPM Physics Review slides, "Tenth value layers" ("Data from NCRP #151"; that slide gives no density: the concrete density, 2350 kg/m³, is on Vu 2007, slide 18); NCRP 151 itself was not opened for this page',
-    leakSingle: 'Elashmawy 2025, quoting IAEA SRS-47; the same single values (279 and 305 mm) are printed in Vu 2007, slide 18',
-    mc: 'this program\'s Monte Carlo (tools/truth_tvl.out; broad beam, steel at 7.8 g/cm³ in the engine)',
+    srs: 'IAEA Safety Reports Series No. 47 (2006), Table 4 (one layer for each energy, for large attenuation)',
+    ncrpP: 'NCRP 151, Table B.2, as reproduced in Martin 2008, page 59',
+    leakN: 'NCRP 151, Table B.7 (leakage at 90 degrees), as reproduced in Martin 2008, page 74, and in Biggs 2014, slide "Tenth value layers"; concrete of 2350 kg/m³; NCRP 151 itself was not opened for this page',
+    for24: '; its 25 MV row is used for 24 MV',
+    scat: 'IAEA Safety Reports Series No. 47 (2006), Table 11 (first layer for a scattering angle of 30 degrees)',
   };
 
-  // ---------- data: tenth-value layers in cm, and what was read ----------
-  // Primary-beam tenth-value layers, [first, equilibrium], ordinary concrete.
-  const CONC_NCRP = { '4': [35, 30], '6': [37, 33], '10': [41, 37], '15': [44, 41], '18': [45, 43] };
-  const CONC_IAEA = { 'co60': [21.8, 21.8], '4': [29.0, 29.0], '6': [34.3, 34.3], '10': [38.9, 38.9], '15': [43.2, 43.2], '18': [44.5, 44.5], '20': [45.7, 45.7], '24': [47.0, 47.0] };
-  // Leakage tenth-value layers in concrete at 90 degrees, [first, equilibrium] in cm: NCRP 151, as reproduced in Biggs 2014 (AAPM
-  // Physics Review slides, slide "Tenth value layers", footnote "Data from NCRP #151"; page 9 of
-  // https://www.aapm.org/meetings/2014AM/ReviewCourses/documents/T08BiggsslidesShielding_2014.pdf), read on the page image on
-  // 7 Dec 2026. A second public document, a 2007 vault shielding report citing NCRP 151 Tables B.2 and B.7, prints the same 6 and
-  // 18 MV pairs (34/29 and 36/34). NCRP 151 itself was not read. No pair was read for Co-60 or 24 MV: under the NCRP set those
-  // energies keep the conservative fallback (the equilibrium primary value) and the page says the pair was not read.
-  const CONC_LEAK_NCRP = { '4': [33, 28], '6': [34, 29], '10': [35, 31], '15': [36, 33], '18': [36, 34], '20': [36, 34] };
-  // Single leakage values (the IAEA-type set) and patient-scatter values in concrete, as quoted from SRS-47 by Elashmawy 2025. The two
-  // leakage values are also printed in Vu 2007, slide 18 (279 and 305 mm), read on the page image on 7 Dec 2026.
-  const CONC_LEAK = { '6': 27.9, '10': 30.5 }, CONC_SCAT = { '6': 26.1, '10': 27.5 };
+  // ---------- data: tenth-value layers in cm ----------
+  // Set 'iaea': IAEA Safety Reports Series No. 47 (2006), Table 4, page 45, read on the page image on 24 Dec 2026: one layer for each energy,
+  // "approximate values based on large attenuation"; leakage at 90 degrees in concrete, "secondary beam" in steel and lead. Densities 2.35,
+  // 7.8 and 11.36 g/cm3. The order is that of ENERGIES.
+  const SRS_E = ['co60', '4', '6', '10', '15', '18', '20', '24'], SRS = {
+    concrete: { pri: [21.8, 29.0, 34.3, 38.9, 43.2, 44.5, 45.7, 47.0], leak: [21.8, 25.4, 27.9, 30.5, 33.0, 33.0, 34.3, 35.6] },
+    steel: { pri: [7.1, 9.1, 9.8, 10.5, 10.8, 11.1, 11.1, 10.7], leak: [6.9, 7.9, 8.0, 8.5, 8.7, 8.7, 8.8, 8.9] },
+    lead: { pri: [4.1, 5.3, 5.5, 5.6, 5.7, 5.6, 5.5, 5.2], leak: [4.0, 4.7, 4.5, 4.6, 4.7, 4.7, 4.9, 5.1] },
+  };
+  // Set 'ncrp': NCRP 151, [first, equilibrium], as reproduced in Martin 2008: primary (Table B.2) on page 59, leakage in concrete (Table B.7) on
+  // page 74. Biggs 2014, slide "Tenth value layers", prints the same values up to 20 MV. NCRP 151 itself was
+  // not read. The rows end at 25 MV; that row is used for 24 MV. There is no Co-60 in it, and no leakage layer for steel or lead (Martin 2008,
+  // page 74): there the value of the other set is taken, and the source says so.
+  const NCRP = {
+    concrete: { '4': [35, 30], '6': [37, 33], '10': [41, 37], '15': [44, 41], '18': [45, 43], '20': [46, 44], '24': [49, 46] },
+    steel: { '4': [9.9, 9.9], '6': [10, 10], '10': [11, 11], '15': [11, 11], '18': [11, 11], '20': [11, 11], '24': [11, 11] },
+    lead: { '4': [5.7, 5.7], '6': [5.7, 5.7], '10': [5.7, 5.7], '15': [5.7, 5.7], '18': [5.7, 5.7], '20': [5.7, 5.7], '24': [5.7, 5.7] },
+  };
+  const NCRP_LEAK = { '4': [33, 28], '6': [34, 29], '10': [35, 31], '15': [36, 33], '18': [36, 34], '20': [36, 34], '24': [37, 35] };
+  // Patient scatter at 30 degrees in concrete: SRS-47, Table 11, page 49 (first layers). Larger angles need less, 15 degrees needs more.
+  const CONC_SCAT = { co60: 21.3, '4': 24.8, '6': 26.1, '10': 27.5, '15': 28.5, '18': 28.8, '20': 29.0, '24': 29.3 };
   // Scatter fractions at about 28 to 29 degrees for a 40 x 40 cm field, same source (used in the worked example only).
   const A_ELA = { '6': 2.77e-3, '10': 3.18e-3 };
   const ENERGIES = [['co60', 'Co-60'], ['4', '4 MV'], ['6', '6 MV'], ['10', '10 MV'], ['15', '15 MV'], ['18', '18 MV'], ['20', '20 MV'], ['24', '24 MV']];
   const MATS = [['concrete', 'Ordinary concrete (2.35 g/cm³)'], ['steel', 'Steel'], ['lead', 'Lead'], ['user', 'Other (enter the values)']];
+  // Each returns { t1, te, src } in cm, or null for a material that has no table. With no set named, the set is 'iaea'.
+  const srsRow = (mat, energy, part) => { const i = SRS_E.indexOf(energy); return SRS[mat] && i >= 0 ? SRS[mat][part][i] : 0; };
   function tvlTable(mat, energy, set) {
-    // returns { t1, te, src } in cm or null
-    if (mat === 'concrete') {
-      if (set === 'ncrp' && CONC_NCRP[energy]) return { t1: CONC_NCRP[energy][0], te: CONC_NCRP[energy][1], src: SRC.mcd };
-      if (CONC_IAEA[energy]) return { t1: CONC_IAEA[energy][0], te: CONC_IAEA[energy][1], src: SRC.vu + (energy === '6' || energy === '10' ? '; the 6 and 10 MV values agree with ' + SRC.ela : '') };
-      return null;
-    }
-    if (mat === 'steel') {
-      if (energy === '6') return { t1: 9.9, te: 9.7, src: SRC.mc };
-      if (energy === '18') return { t1: 11.4, te: 10.7, src: SRC.mc + ' (from the 10, 20 and 30 cm points)' };
-      if (energy === '10') return { t1: 10.5, te: 10.5, src: SRC.ela + ' (given there for iron)' };
-    }
-    return null;
+    const two = set === 'ncrp' && NCRP[mat] && NCRP[mat][energy], one = srsRow(mat, energy, 'pri');
+    if (two) return { t1: two[0], te: two[1], src: SRC.ncrpP + (energy === '24' ? SRC.for24 : '') };
+    return one ? { t1: one, te: one, src: SRC.srs + (set === 'ncrp' ? '; NCRP 151 has no Co-60 row' : '') } : null;
   }
-  // The leakage pair follows the concrete data set: the NCRP 151 pair under 'ncrp', the single values under 'iaea'.
-  const NO_NCRP_LEAK = '; the NCRP 151 leakage pair for this energy was not read';
   function leakTable(mat, energy, set) {
-    if (mat !== 'concrete') return null;
-    if (set === 'ncrp' && CONC_LEAK_NCRP[energy]) return { t1: CONC_LEAK_NCRP[energy][0], te: CONC_LEAK_NCRP[energy][1], src: SRC.leakN, ncrp: true };
-    if (CONC_LEAK[energy]) return { t1: CONC_LEAK[energy], te: CONC_LEAK[energy], src: SRC.leakSingle + (set === 'ncrp' ? NO_NCRP_LEAK : '') };
-    return null;
+    const two = set === 'ncrp' && mat === 'concrete' && NCRP_LEAK[energy], one = srsRow(mat, energy, 'leak');
+    if (two) return { t1: two[0], te: two[1], src: SRC.leakN + (energy === '24' ? SRC.for24 : '') };
+    return one ? { t1: one, te: one, src: SRC.srs + (mat === 'concrete' ? ', leakage at 90 degrees' : ', secondary beam') + (set !== 'ncrp' ? '' : energy === 'co60' ? '; NCRP 151 has no Co-60 row' : '; NCRP 151 has no leakage layer for ' + mat) } : null;
   }
-  function scatTable(mat, energy) { return mat === 'concrete' && CONC_SCAT[energy] ? { t1: CONC_SCAT[energy], te: CONC_SCAT[energy], src: SRC.ela } : null; }
+  function scatTable(mat, energy) { return mat === 'concrete' && CONC_SCAT[energy] ? { t1: CONC_SCAT[energy], te: CONC_SCAT[energy], src: SRC.scat } : null; }
 
   // ---------- pure functions ----------
   const S = {};
@@ -243,7 +240,7 @@
     return Object.assign({ integ: integ, Kpat: Kpat, K1: K1 }, g);
   };
   BL.shielding = S;
-  S.tables = { tvl: tvlTable, leak: leakTable, scat: scatTable };   // the tabulated tenth-value layers with their sources (tests read them)
+  S.tables = { tvl: tvlTable, leak: leakTable, scat: scatTable, energies: ENERGIES.map(e => e[0]), materials: ['concrete', 'steel', 'lead'] };   // the tabulated tenth-value layers with their sources (tests read them)
 
   // ---------- the state ----------
   const IDS = ['W', 'E', 'N', 'S', 'C'];
@@ -330,8 +327,8 @@
     else if (isFinite(oe) && oe > 0 && pri) pri = { t1: pri.t1, te: oe, src: pri.src + ' (equilibrium value entered by the user)', user: true };
     const lk = pick(null, st.tvk, leakTable(mat, e, st.set)), sc = pick(null, st.tvs, scatTable(mat, e));
     let leak = lk, scat = sc, note = '';
-    if (!leak && pri) { leak = { t1: pri.te, te: pri.te, src: 'the equilibrium primary value, used because no leakage value was read for this material and energy (conservative: leakage is softer than the primary beam)' + (mat === 'concrete' && st.set === 'ncrp' ? NO_NCRP_LEAK : ''), fallback: true }; note = 'leakage'; }
-    if (!scat && pri) { scat = { t1: pri.te, te: pri.te, src: 'the equilibrium primary value, used because no patient-scatter value was read for this material and energy (conservative)', fallback: true }; note += (note ? ' and ' : '') + 'scatter'; }
+    if (!leak && pri) { leak = { t1: pri.te, te: pri.te, src: 'the equilibrium primary value, because no leakage layer is tabulated for this material (conservative: leakage is softer than the primary beam)', fallback: true }; note = 'leakage'; }
+    if (!scat && pri) { scat = { t1: pri.te, te: pri.te, src: 'the equilibrium primary value, used because the tables here have a patient-scatter layer for concrete only (conservative)', fallback: true }; note += (note ? ' and ' : '') + 'scatter'; }
     return { pri: pri, leak: leak, scat: scat };
   }
   function geometry(id) {
@@ -398,7 +395,7 @@
     const D = design(), L = [], wl = D.wl, tv = D.tv, nm = ENERGIES.find(e => e[0] === st.energy);
     const ln = s => L.push(s || '');
     ln('SHIELDING DESIGN REPORT (teaching tool, not a substitute for the regulator\'s approved design)');
-    ln('Beam: ' + (nm ? nm[1] : st.energy) + ', material: ' + (MATS.find(m => m[0] === st.mat) || [0, st.mat])[1] + '.  Data set for concrete: ' + (st.set === 'ncrp' ? 'NCRP 151 pair (first and equilibrium)' : 'IAEA-type single values') + '.');
+    ln('Beam: ' + (nm ? nm[1] : st.energy) + ', material: ' + (MATS.find(m => m[0] === st.mat) || [0, st.mat])[1] + '.  Data set: ' + (st.set === 'ncrp' ? 'NCRP 151 pair (first and equilibrium)' : 'IAEA SRS-47 single values') + '.');
     ln('');
     ln('WORKLOAD');
     ln('W(clinical) = patients/day x dose/patient x days/week = ' + st.pts + ' x ' + st.dpp + ' Gy x ' + st.days + ' = ' + sig(wl.Wc, 4) + ' Gy/week at the isocentre.');
@@ -830,10 +827,10 @@
       else tvbox.appendChild(h('p', { class: 'small', text: 'In use: primary ' + pairText(tv.pri) + '; leakage ' + pairText(tv.leak) + '; scatter ' + sig(tv.scat.t1) + ' cm.' }));
       if (tv.pri) from.appendChild(h('p', { class: 'small', text: 'Primary TVL1 ' + sig(tv.pri.t1) + ' cm, TVLe ' + sig(tv.pri.te) + ' cm. Source: ' + tv.pri.src + '.' }));
       if (tv.leak && tv.pri) from.appendChild(dim('Leakage TVL ' + pairText(tv.leak) + ': ' + tv.leak.src + '. Scatter TVL ' + sig(tv.scat.t1) + ' cm: ' + tv.scat.src + '.', 'shield-leaktvl'));
-      if (st.mat !== 'concrete') from.appendChild(dim('Steel and lead values: where a value is shown it is from this program\'s Monte Carlo or the paper named above. For lead, no tenth-value layer was read, so enter your own from the report you are working to.'));
+      if (st.mat !== 'concrete') from.appendChild(dim('Steel and lead: one layer for each energy in the IAEA table, equal first and equilibrium layers in the NCRP 151 table. Your own alloy and density may differ.'));
     });
     return group('Beam and material', [
-      pickList('energy', 'Beam energy', ENERGIES), pickList('mat', 'Barrier material', MATS), pickList('set', 'Concrete data set', [['ncrp', 'First and equilibrium (NCRP 151 pair)'], ['iaea', 'Single values (IAEA-type)']]),
+      pickList('energy', 'Beam energy', ENERGIES), pickList('mat', 'Barrier material', MATS), pickList('set', 'Data set', [['ncrp', 'First and equilibrium (NCRP 151 pair)'], ['iaea', 'Single values (IAEA SRS-47)']]),
       U().disclosure('Tenth-value layer overrides (cm)', grid(inp('tv1', 'Primary TVL1', 'cm', { ph: 'table' }), inp('tve', 'Primary TVLe', 'cm', { ph: 'table' }), inp('tvk', 'Leakage TVL', 'cm', { ph: 'table' }), inp('tvs', 'Scatter TVL', 'cm', { ph: 'table' })), { id: 'shield-over' }),
       tvbox, U().disclosure('Where these layers come from', from, { id: 'shield-tvsrc' })], 'shield-g-beam', open);
   }
@@ -857,7 +854,7 @@
     const cells = {}, box = (id, k, label, unit) => inp(id + '_' + k, NAMES[id] + ', ' + label, unit, { bare: true });
     for (const id of IDS) cells[id] = { key: id, name: NAMES[id], prim: tick(id + '_prim', NAMES[id] + ', primary barrier'), P: box(id, 'P', 'design limit P', 'mSv/wk'), T: box(id, 'T', 'occupancy T', ''), x: box(id, 'x', 'point beyond the outer face', 'm'), a: box(id, 'a', 'scatter fraction a', ''), t: box(id, 't', 'built thickness', 'm') };
     const table = U().table({ id: 'shield-table', caption: 'Barriers and points of interest', rows: [], columns: [{ key: 'name', label: 'Barrier', rowHeader: true }, { key: 'prim', label: 'Primary' }, { key: 'P', label: 'Limit P' }, { key: 'T', label: 'Occupancy T' }, { key: 'x', label: 'Point beyond the wall' }, { key: 'a', label: 'Scatter fraction a' }, { key: 'req', label: 'Required', num: true }, { key: 't', label: 'Built' }, { key: 'res', label: 'Result' }] });
-    panel(wb, 'Barriers and points of interest: the design report table', [table, U().disclosure('The scatter fraction a, and a blank built thickness', dim('Scatter fraction a: ratio of scattered to incident dose at 1 m from the patient, for the scatter angle and the field area. It depends on angle and energy and no angle table was read for this page: the example uses the value read for about 28 to 29 degrees at 6 MV (Elashmawy 2025, quoting SRS-47) for every secondary point. Enter the value for your own angle from the report. Leave the built thickness blank to build exactly the required thickness rounded up to 5 cm.'), { id: 'shield-about-a' }), limitsLine()], { span: 'all', id: 'shield-barriers' });
+    panel(wb, 'Barriers and points of interest: the design report table', [table, U().disclosure('The scatter fraction a, and a blank built thickness', dim('Scatter fraction a: ratio of scattered to incident dose at 1 m from the patient, for the scatter angle and the field area. It depends on angle and energy: the example uses one value, that for 30 degrees at 6 MV in IAEA SRS-47, Table 5, for every secondary point. Enter the value for your own angle from the report. Leave the built thickness blank to build exactly the required thickness rounded up to 5 cm.'), { id: 'shield-about-a' }), limitsLine()], { span: 'all', id: 'shield-barriers' });
     const tiles = stripSet(wb);
     refreshers.push(() => {
       const D = design();
@@ -936,12 +933,12 @@
     // a laminate: the concrete typed stays while the design changes; until something is typed it follows the design
     let touched = false;
     const say = h('p', { class: 'small' }), res = h('div', { class: 'ui-tiles' }), lamT = tileSet(els => { BL.clear(res); els.forEach(e => res.appendChild(e)); });
-    const c = U().number({ id: 'shield-lam-c', label: 'Concrete in place', unit: 'cm', value: NaN, empty: true }), te = U().number({ id: 'shield-lam-te', label: 'Second material TVLe', unit: 'cm', value: 9.7, step: 0.1, empty: true });
+    const c = U().number({ id: 'shield-lam-c', label: 'Concrete in place', unit: 'cm', value: NaN, empty: true }), te = U().number({ id: 'shield-lam-te', label: 'Second material TVLe', unit: 'cm', value: 9.8, step: 0.1, empty: true });
     const lam = panel(wb, 'Laminated barrier: steel in place of part of the concrete', [say, grid(c, te), res], { id: 'shield-lam' });
     const lamGo = () => {
       const D = design(), a = firstPrimary(D); lam.hidden = !a || veiled(D, a); if (lam.hidden) return;      // its first number is the design less 40 cm
       if (!touched) c.set(num(fix(a.tReq * 100 - 40, 0)), false);
-      say.textContent = 'When space is short a slab of a denser material replaces some concrete. With ' + a.name.toLowerCase() + ' required n = ' + sig(a.des.n, 3) + ' tenth-value layers, enter how much concrete there is and the equilibrium tenth-value layer of the second material (steel at 6 MV from this program: 9.7 cm; at 10 MV from the paper: 10.5 cm).';
+      say.textContent = 'When space is short a slab of a denser material replaces some concrete. With ' + a.name.toLowerCase() + ' required n = ' + sig(a.des.n, 3) + ' tenth-value layers, enter how much concrete there is and the equilibrium tenth-value layer of the second material (steel: 9.8 cm at 6 MV and 10.5 cm at 10 MV in IAEA SRS-47, 10 and 11 cm in NCRP 151).';
       const r = S.laminate(a.des.n, { t1: D.tv.pri.t1, te: D.tv.pri.te, t: num(c.input.value) }, { te: num(te.input.value) });
       lamT([{ id: 'shield-lam-a', label: 'Concrete delivers', value: sig(r.nFirst, 3), unit: 'TVLs' }, { id: 'shield-lam-b', label: 'Still needed', value: sig(r.left, 3), unit: 'TVLs' }, { id: 'shield-lam-t', label: 'Second material', value: fix(r.t, 1), unit: 'cm' }]);
     };
@@ -957,14 +954,15 @@
   BUILD.secondary = function (wb) {
     curvePage(wb, 'secondary');
     const table = tbl('shield-sec-table', 'Secondary barriers of this design', ['Barrier', '#d|m', '#B, leakage', '#n, leakage', '#Leakage|cm', '#B, scatter', '#n, scatter', '#Scatter|cm', '#HVL added|cm', '#Required|cm'], [], { empty: 'Every barrier is ticked as primary on the plan page.' });
-    const back = U().callout('warn', small('No leakage or scatter tenth-value layer was read for this material and energy, so the equilibrium primary value is used. That is conservative. Enter the values from your report under Tenth-value layer overrides in the set-up panel.'));
+    const which = h('span'), back = U().callout('warn', h('p', { class: 'small' }, which, ', so the equilibrium primary value is used. That is conservative. Enter the values from your report under Tenth-value layer overrides in the set-up panel.'));
     panel(wb, 'Secondary barriers of this design', [table, back], { span: 'all', id: 'shield-sec' });
     panel(wb, 'How the thickness is found', [h('p', { class: 'prose', html: 'A wall that the beam never points at still receives <b>head leakage</b> and <b>patient scatter</b>. Leakage is taken as 0.1% of the primary dose at 1 m (IAEA handbook sect. 16.18.4) and is present for every beam-on minute, so its workload is W<sub>L</sub> with the modulation factor, and U = 1. Each component is designed to the full limit, then the <b>two-source rule</b> applies: if the two thicknesses differ by less than one tenth-value layer, add one half-value layer to the thicker (sect. 16.18.5). Leakage: B = P d² / (10<sup>−3</sup> W<sub>L</sub> T). Scatter: B = P d<sub>sca</sub>² d<sub>sec</sub>² F<sub>0</sub> / (a F W U T), with F<sub>0</sub> = 400 cm² (sect. 16.18.3).' })], { id: 'shield-sec-how' });
     panel(wb, 'What this page leaves out', [U().callout('note', small('<b>Limits.</b> For leakage the distance is taken from the isocentre, as in the handbook example; the head is really about one SAD away, so a point near the head is under-estimated by this simplification at short range. The use factor of the scatter component is 1, which is the conservative choice. Scatter fractions are not tabulated here (see the plan page).'))], { id: 'shield-sec-limits' });
     refreshers.push(() => {
       const D = design();
       table.setRows(D.bars.filter(b => !b.prim).map(b => (b.des ? [b.name, sig(b.des.d, 3), trans(b.des.BL), sig(b.des.nl, 3), fix(b.des.tl * 100, 1), trans(b.des.BS), sig(b.des.ns, 3), fix(b.des.ts * 100, 1), b.des.added > 0 ? '+' + fix(b.des.added * 100, 1) : 'none', fix(b.tReq * 100, 1)] : [b.name, '–', '–', '–', '–', '–', '–', '–', '–', b.missing || 'incomplete'])));
-      back.hidden = !(D.tv.leak && D.tv.leak.fallback);
+      const lk = !!(D.tv.leak && D.tv.leak.fallback), sc = !!(D.tv.scat && D.tv.scat.fallback);
+      which.textContent = 'No ' + (lk && sc ? 'leakage or patient-scatter' : lk ? 'leakage' : 'patient-scatter') + ' tenth-value layer is tabulated for this material'; back.hidden = !lk && !sc;
     });
   };
 
@@ -984,7 +982,7 @@
     panel(wb, 'What the components are', [h('p', { class: 'prose', html: 'Radiation reaches the maze door only after it has scattered or leaked. This page adds four photon components at the door, each an inverse-square chain with a reflection or scatter coefficient. The coefficients <b>are not supplied</b>: enter the values from the report you are working to. The numbers shown in the example are teaching values chosen to show the size of each component, not data from a document.' })], { id: 'shield-maze-how' });
     const order = h('p', { class: 'small' });
     panel(wb, 'The door: the order of its layers', [order], { id: 'shield-door' });
-    panel(wb, 'Neutrons and capture gamma rays (beams above 10 MV)', [small('Neutron fluence at the inner maze point, the fall along the maze and the capture-gamma yield depend on the beam and the room, and the methods are given in IAEA SRS-47 and NCRP 151. Those reports were not opened for this page, so no value is supplied: enter the neutron dose equivalent at the inner maze point per gray of photon dose at the isocentre, the tenth-distance of the maze, and the capture-gamma dose as a fraction of the neutron dose. The set-up “Neutrons at the maze door, 18 MV” fills teaching values only. Leave H0 at 0 for a beam of 10 MV or less.')], { id: 'shield-neutron' });
+    panel(wb, 'Neutrons and capture gamma rays (beams above 10 MV)', [small('Neutron fluence at the inner maze point, the fall along the maze and the capture-gamma yield depend on the beam and the room, and the methods are given in IAEA SRS-47 and NCRP 151. No value is supplied here: enter the neutron dose equivalent at the inner maze point per gray of photon dose at the isocentre, the tenth-distance of the maze, and the capture-gamma dose as a fraction of the neutron dose. The set-up “Neutrons at the maze door, 18 MV” fills teaching values only. Leave H0 at 0 for a beam of 10 MV or less.')], { id: 'shield-neutron' });
     const tiles = stripSet(wb);
     refreshers.push(() => {
       const M = mazeCalc(), d = M.door, P = num(st.m_PD) / (num(st.m_TD) || 1);
@@ -1086,7 +1084,7 @@
   BUILD.compare = function (wb) {
     const specs = Object.keys(BL.SPECTRA || {}).filter(k => /^mv\d+$/.test(k) || k === 'co60').map(k => [k, (BL.SPECTRA[k].name || k)]);
     const energyOf = { mv6: '6', mv10: '10', mv15: '15', mv18: '18', co60: 'co60' };
-    dock(wb, group('Slab and beam', [pickList('mc_mat', 'Material', [['steel', 'Steel (iron in the engine)'], ['concrete', 'Concrete (2.3 g/cm³ in the engine)'], ['lead', 'Lead']]), pickList('mc_spec', 'Generic beam', specs), grid(inp('mc_t', 'Thickness', 'cm'), inp('mc_n', 'Histories', '')), pickList('set', 'Concrete data set', [['ncrp', 'First and equilibrium (NCRP 151 pair)'], ['iaea', 'Single values (IAEA-type)']])], 'shield-g-slab', true));
+    dock(wb, group('Slab and beam', [pickList('mc_mat', 'Material', [['steel', 'Steel (iron in the engine)'], ['concrete', 'Concrete (2.3 g/cm³ in the engine)'], ['lead', 'Lead']]), pickList('mc_spec', 'Generic beam', specs), grid(inp('mc_t', 'Thickness', 'cm'), inp('mc_n', 'Histories', '')), pickList('set', 'Data set', [['ncrp', 'First and equilibrium (NCRP 151 pair)'], ['iaea', 'Single values (IAEA SRS-47)']])], 'shield-g-slab', true));
     const c = chartIn('shield-mc-chart');
     wb.panes([{ id: 'curve', title: 'Transmission of the slab', el: c.el }]);
     wb.trace({ chart: c.chart });
@@ -1159,7 +1157,7 @@
   const imagingNow = () => S.imagingRoom({ patients: num(st.im_n), Kp: num(st.im_Kp), tr: num(st.im_tr), Ks: num(st.im_Ks), dP: num(st.im_dP), dS: num(st.im_dS), U: num(st.im_U), P: num(st.im_P), T: num(st.im_T), tvl: num(st.im_tvl) });
   // each worksheet: its boxes, its words, and calc() -> { tiles, rings, say, empty }
   const SHEET = {
-    hdr: { title: 'HDR brachytherapy room (iridium-192): every wall is a primary barrier', text: 'The source can be anywhere in the room, so U = 1 for every wall and the patient\'s attenuation is ignored. The workload is the source activity times the air-kerma-rate constant times the beam-on time. The defaults are those of the IAEA handbook worked example (sect. 16.19): 370 GBq, 10 patients a day, 5 days a week, 10 minutes each, and 111 µGy m²/(GBq h) for iridium-192, together about 340 mGy m² a week. Enter the tenth-value layer of your wall material for iridium-192 from your report: none was read for this page.',
+    hdr: { title: 'HDR brachytherapy room (iridium-192): every wall is a primary barrier', text: 'The source can be anywhere in the room, so U = 1 for every wall and the patient\'s attenuation is ignored. The workload is the source activity times the air-kerma-rate constant times the beam-on time. The defaults are those of the IAEA handbook worked example (sect. 16.19): 370 GBq, 10 patients a day, 5 days a week, 10 minutes each, and 111 µGy m²/(GBq h) for iridium-192, together about 340 mGy m² a week. Enter the tenth-value layer of your wall material for iridium-192 from your report. For orientation, broad-beam layers in published Monte Carlo data (Papagiannis et al. 2008): 18.0 cm of concrete for the first and 13.9 cm for the later ones; 1.1 cm and 1.9 cm of lead. The single layer asked for here is used for every factor of ten, the first included, so take the thickness from a curve where you can: the Safety page of the brachytherapy bench does.',
       kids: () => [grid(inp('h_act', 'Source activity', 'GBq'), inp('h_gam', 'Air-kerma-rate constant', 'µGy m²/(GBq h)'), inp('h_pts', 'Patients per day', ''), inp('h_days', 'Days per week', ''), inp('h_min', 'Source out per patient', 'min')), grid(inp('h_d', 'Distance from source to point', 'm'), inp('h_P', 'Design limit P', 'mSv/wk'), inp('h_T', 'Occupancy T', ''), inp('h_tvl', 'Tenth-value layer', 'cm'))],
       calc() {
         const H = S.hdr({ activity: num(st.h_act), gamma: num(st.h_gam), pts: num(st.h_pts), days: num(st.h_days), minutes: num(st.h_min), d: num(st.h_d), P: num(st.h_P), T: num(st.h_T), tvl: num(st.h_tvl) });
@@ -1369,7 +1367,7 @@
       WB = U().workbench({ id: 'shield', eyebrow: 'Radiation protection', title: 'Shielding design', stageTitle: 'Plan view',
         purpose: 'Design the barriers, maze and door of a linac bunker the way a physicist does, work through the imaging and nuclear medicine rooms, check the result against dose rates, compare your own survey readings with the design, and test the tenth-value layers against this program\'s own Monte Carlo.',
         presets: SETUPS,
-        limits: 'A teaching calculator that follows the method in the IAEA handbook (Podgorsak 2005, chapter 16) and the structure of IAEA SRS-47 and NCRP 151. Those two reports were not opened for this page (NCRP 151 values are as reproduced in the documents named), so tenth-value layers, scatter fractions and reflection coefficients come from the sources named beside each number, or are values you enter. Limits and occupancy are set by your regulator. Not for use in a real design.',
+        limits: 'A teaching calculator that follows the method in the IAEA handbook (Podgorsak 2005, chapter 16) and the structure of IAEA SRS-47 and NCRP 151. Tenth-value layers are those of SRS-47 and, as reproduced in the documents named, of NCRP 151, which was not opened for this page. Scatter fractions and reflection coefficients come from the sources named beside each number, or are values you enter. Limits and occupancy are set by your regulator. Not for use in a real design.',
         about: [h('p', { text: 'Barriers are designed to the weekly limit P with the workload, use and occupancy you enter, then checked as instantaneous dose rates. The plan is drawn to scale from the distances you type. The imaging and nuclear medicine worksheets do the arithmetic only: the air kerma per patient and the tenth-value layer come from the method you follow, or are clearly marked teaching values. Survey readings you load are compared with the design in the same units, and stay in this browser.' })] });
       BL.calmL2.setup(WB, { fold: true });      // not its announce: that puts "Result: ..." over the page's own sentence
       r.appendChild(WB.root);

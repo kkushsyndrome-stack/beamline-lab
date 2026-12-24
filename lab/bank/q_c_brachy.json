@@ -799,7 +799,7 @@
   ],
   "ans": "(a) 2.50 h/week; (b) B = 0.00803, 31.4 cm of concrete (say 32 cm); (c) 0.116 mSv/week (5.8 mSv/year), so at least 12 cm more concrete.",
   "num": [{"label":"(a)","of":"weekly workload in hours","v":"2.50","unit":"h/week"},{"label":"(b)","of":"required transmission of the wall","v":"0.00803","unit":""},{"label":"(b)","of":"required concrete thickness","v":"31.4","unit":"cm"},{"label":"(c)","of":"weekly dose with the existing wall","v":"0.116","unit":"mSv/week"},{"label":"(c)","of":"annual dose with the existing wall","v":"5.8","unit":"mSv/year"},{"label":"(c)","of":"extra concrete, rounded up to whole centimetres","v":"12","unit":"cm"}],
-  "x": "The occupancy factor multiplies the unshielded dose in the calculation of the dose received and divides the constraint when finding B; applying it in the wrong place is the usual error."
+  "x": "The occupancy factor multiplies the unshielded dose in the calculation of the dose received and divides the constraint when finding B; applying it in the wrong place is the usual error. The single TVL of 15 cm holds for large attenuation, and the first layer is thicker (about 18 cm). A published broad-beam transmission curve for Ir-192 gives 33 cm in (b), and 0.072 and 0.18 mSv per week for the 20 cm wall in (c), so at least 14 cm more: with a thin wall the single TVL errs on the unsafe side."
  },
  {
   "id": "bra-p06",

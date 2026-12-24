@@ -446,7 +446,7 @@
       const a = map(c.eq), b = map(c.op), pic = (t, m) => ({ w: nx, h: 2 * qy, data: m.o, lo: 0, hi: 300, map: 'dose', title: t, note: '0 to 300% of the prescription', marks: m.marks });
       return {
         pictures: [pic('Equal times', a), pic('Optimised times', b)],
-        words: 'With equal times the 100% line draws in towards the end; with optimised times it keeps its distance up to the last position. The part of the volume inside the 100% line that gets over 200% is ' + F.n(a.core, 0, '%') + ' in the first plan and ' + F.n(b.core, 0, '%') + ' in the second.',
+        words: 'With equal times the 100% line draws in towards the end; with optimised times it stays close to 1 cm up to the last position. The part of the volume inside the 100% line that gets over 200% is ' + F.n(a.core, 0, '%') + ' in the first plan and ' + F.n(b.core, 0, '%') + ' in the second.',
       };
     },
   });

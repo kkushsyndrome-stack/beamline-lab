@@ -220,11 +220,30 @@
     }
     return x;
   }
+  // Neighbouring dwells: pairs [i, j] of one catheter that lie next to each other.
+  function neighbours(dwells) {
+    const gap = (a, b) => (a.ch === b.ch ? Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) : Infinity), P = [];
+    const near = dwells.map((d, i) => dwells.reduce((m, e, j) => (j === i ? m : Math.min(m, gap(d, e))), Infinity));
+    for (let i = 0; i < dwells.length; i++) for (let j = i + 1; j < dwells.length; j++) { const g = gap(dwells[i], dwells[j]); if (isFinite(g) && g < 1.2 * Math.min(near[i], near[j])) P.push([i, j]); }
+    return P;
+  }
   // Dwell times (s) that best reproduce the doses wanted at points. points: [{ x, y, z, dose (cGy), w (weight, optional) }].
-  function optimise(src, dwells, SK, points) {
-    const pts = points.map(p => [p.x, p.y, p.z || 0]), M = doseMatrix(src, dwells, SK, pts);
-    const A = M.map((row, i) => { const w = Math.sqrt(points[i].w === undefined ? 1 : points[i].w); return row.map(v => v * w / Math.max(points[i].dose, 1e-9)); });
-    const b = points.map((p, i) => Math.sqrt(p.w === undefined ? 1 : p.w));          // relative deviations are what is minimised
+  // What is made small: the mean squared relative deviation of the dose, plus SMOOTH times the sum of the squared differences between the times
+  // of neighbours, in units of the equal time that gives the points their dose on average. The sum of squares is the one of Van der Laarse and
+  // Prins (1994); Balvert et al. (2016), Eq. 3, set an upper limit to it, here it is a penalty with a weight chosen for this program. Being a
+  // sum, it holds a short train no harder than a long one. Without it a fit leaves most dwells of a catheter at zero.
+  // smooth (optional) replaces the weight; 0 is the bare fit.
+  const SMOOTH = 0.004;
+  function optimise(src, dwells, SK, points, smooth) {
+    const pts = points.map(p => [p.x, p.y, p.z || 0]), M = doseMatrix(src, dwells, SK, pts), s = smooth === undefined ? SMOOTH : smooth;
+    const wt = points.map(p => (p.w === undefined ? 1 : p.w)), W = wt.reduce((a, v) => a + v, 0);
+    const A = M.map((row, i) => { const w = Math.sqrt(wt[i] / W); return row.map(v => v * w / Math.max(points[i].dose, 1e-9)); });
+    const b = wt.map(w => Math.sqrt(w / W));                                          // relative deviations are what is minimised
+    const pairs = s > 0 ? neighbours(dwells) : [];
+    if (pairs.length) {
+      const perSecond = A.reduce((a, row, i) => a + b[i] * row.reduce((q, v) => q + v, 0), 0), k = Math.sqrt(s) * perSecond;
+      for (const [i, j] of pairs) { const row = new Array(dwells.length).fill(0); row[i] = k; row[j] = -k; A.push(row); b.push(0); }
+    }
     return nnls(A, b);
   }
   // A simple geometric weighting: a dwell whose neighbours are close already gets dose from them, so it gets less time.
@@ -351,7 +370,7 @@
 
   BL.brachy = { LINES: LINES, SRC: SRC, SRC_ORDER: SRC_ORDER, meanE: meanE, decayFactor: decayFactor, decay: decay, timeScale: timeScale, activityToSK: activityToSK, skToActivity: skToActivity,
     GP: GP, GL: GL, beta: beta, gFit1: gFit1, gFit2: gFit2, interp: interp, interpLog: interpLog, fModel: fModel, makeSource: makeSource, dwellGeom: dwellGeom,
-    superpose: superpose, doseMatrix: doseMatrix, nnls: nnls, solve: solve, optimise: optimise, geometricWeights: geometricWeights, contour: contour,
+    superpose: superpose, doseMatrix: doseMatrix, nnls: nnls, solve: solve, optimise: optimise, SMOOTH: SMOOTH, geometricWeights: geometricWeights, contour: contour,
     permanentDose: permanentDose, permanentDoseAt: permanentDoseAt, bedPermanent: bedPermanent, bedAcute: bedAcute, kTP: kTP, sweetResponse: sweetResponse,
     invertLine: invertLine, lineForward: lineForward, abelRow: abelRow, R_NODES: R_NODES, lineJob: lineJob, gFromChunks: gFromChunks, mcRadial: mcRadial, G_RADII: G_RADII, hvlLead: hvlLead };
 
@@ -842,7 +861,7 @@
     const tbls = h('div', { class: 'stack' }), notes = h('p', { class: 'small muted' }); let res = null;
     function draw() {
       res = planCompute(st); const m = res.m, T = res.T;
-      if (st.kind === 'cylinder' && m.coverage >= 0.85) W3.done('brachy-cylinder-cover', { stars: 1 + (m.d90 >= 0.95 ? 1 : 0) + (m.v150 <= 0.15 ? 1 : 0), value: 100 * m.coverage, unit: '% covered' });
+      if (st.kind === 'cylinder' && st.rc === 1.5 && st.len === 6 && m.coverage >= 0.75) W3.done('brachy-cylinder-cover', { stars: 1 + (m.d90 >= 0.85 ? 1 : 0) + (m.v150 <= 0.15 ? 1 : 0), value: 100 * m.coverage, unit: '% covered' });
       cur.res = res; cur.p = st; inspectDwell(true); const vv = res.T.view; stg.setWorld({ x0: vv[0], x1: vv[1], y0: vv[2], y1: vv[3] });
       cv.setAttribute('aria-label', nameOfPlan() + '. Plus and minus zoom, 0 fits the picture.'); stg.say();
       at.read([
@@ -904,7 +923,7 @@
       h('ul', { class: 'prose small' },
         h('li', { html: '<b>Equal</b>: every dwell has the same time; the times are scaled so that the mean dose at the prescription points is the prescription. Ends of a line of dwells are underdosed because they have neighbours on one side only.' }),
         h('li', { html: '<b>Geometric</b>: the weight of a dwell is 1 ÷ (1 + sum of 1/r² to the other dwells), so dwells that already get dose from close neighbours are given less time. This is a simple form of the idea behind commercial geometric optimisation; real algorithms differ.' }),
-        h('li', { html: '<b>Least-squares fit</b>: non-negative least squares (Lawson and Hanson) finds the times that make the dose at the listed dose points closest to their goals, in a relative sense. The dose points are written by this program for each applicator (the diamonds and the periphery of the target); they are not a clinical constraint set.' }),
+        h('li', { html: '<b>Least-squares fit</b>: non-negative least squares (Lawson and Hanson) finds the times that make the dose at the listed dose points closest to their goals, in a relative sense. A second term keeps neighbouring times of one catheter together: the sum of the squared differences between neighbours, in units of the equal time that gives the same mean dose, counts with a weight of ' + SMOOTH + '. Without it the fit puts nearly all the time in a few dwells and leaves the others at zero. The term has a price: the target coverage is up to about 11 percentage points lower than without it, and with a short active length the dose at the Rx points rises above the prescription (by 12% for 3 cm diameter and 3 cm length), because the dome pulls all the times up. Planning systems have such a restriction too; its form and weight differ. The dose points are written by this program for each applicator (the diamonds and the periphery of the target); they are not a clinical constraint set.' }),
         h('li', { html: '<b>By hand</b>: edit the weights; the plan is rescaled so that the mean dose at the Rx points equals the prescription.' }))]);
     at.limits('This is a teaching plane, not a planning system: no patient anatomy, no organs at risk, no applicator attenuation, TG-43 in unbounded water, and the anisotropy of the source is the illustrative F. Area on one plane is not volume: a real dose-volume histogram is three-dimensional. The prescription values are examples, not recommendations.');
     draw();
@@ -1219,8 +1238,25 @@
   // =====================================================================================================
   // 11. Safety
   // =====================================================================================================
-  // Narrow-beam thickness (cm) that reduces air kerma from a set of photon lines to a fraction B.
+  // Broad-beam transmission of air kerma through concrete and lead: B(x) = [(1 + b/a) exp(a g x) - b/a]^(-1/g), x in mm (the form of Archer
+  // et al. 1983). a, b (1/mm) and g are the published fits to the Monte Carlo data of Papagiannis et al. (2008), read in the authors' tables
+  // (www.uv.es/fballest/RadProt, Concrete.xls and Lead.xls). Point source, 2 pi towards the barrier, down to B of about 1e-4.
+  const BROAD = {
+    ir192: { concrete: [0.01660, -0.009368, 1.159], lead: [0.1194, 0.1552, 0.4943] },
+    cs137: { concrete: [0.01433, -0.007381, 0.8375], lead: [0.1126, -0.02455, 0.6767] },
+    co60: { concrete: [0.01095, -0.005377, 0.8254], lead: [0.05810, -0.01814, 0.9608] },
+  };
+  // Broad-beam thickness (cm) that reduces the air kerma of a source (its photon lines, or its id) to a fraction B. NaN: no data for this pair.
   function shieldThickness(lines, matKey, B) {
+    if (B >= 1) return 0;
+    const id = typeof lines === 'string' ? lines : Object.keys(LINES).find(k => LINES[k] === lines), q = BROAD[id] && BROAD[id][matKey];
+    if (!q) return NaN;
+    const r = q[1] / q[0]; return Math.log((Math.pow(B, -q[2]) + r) / (1 + r)) / (q[0] * q[2]) / 10;
+  }
+  // The layer (cm) that the curve comes to at large attenuation: every further factor of ten.
+  const lateLayer = (id, matKey) => Math.LN10 / BROAD[id][matKey][0] / 10;
+  // The same for a narrow beam: only photons that have not interacted count. Too thin for a wall; the page shows it for comparison only.
+  function narrowThickness(lines, matKey, B) {
     if (B >= 1) return 0;
     const m = BL.B.MATS[BL.ID[matKey]], air = BL.B.MATS[BL.ID.air], items = lines.map(l => ({ mu: m.muRho(l[0]) * m.rho, w: l[1] * l[0] * air.muEn(l[0]) })), W = items.reduce((s, a) => s + a.w, 0);
     const T = x => items.reduce((s, a) => s + a.w * Math.exp(-a.mu * x), 0) / W;
@@ -1232,7 +1268,7 @@
     for (let i = 0; i < n; i++) { const x = (i + 0.5) * dx, r = Math.hypot(x, away), th = Math.atan2(away, x) / D2R; s += src.rate(SK, r, th) * dx / v / 3600; }
     return 2 * s;
   }
-  BL.brachy.shieldThickness = shieldThickness; BL.brachy.transitDose = transitDose;
+  BL.brachy.shieldThickness = shieldThickness; BL.brachy.narrowThickness = narrowThickness; BL.brachy.lateLayer = lateLayer; BL.brachy.transitDose = transitDose;
   const STUCK = [
     { q: 'The treatment time has ended but the console still shows the source out, and the room monitor alarm is sounding. What do you do first?', o: [
       ['Press the retract and emergency-stop controls at the console and read the room monitor and the console again.', 10, 6, 'good', 'The right first step: it costs seconds, at the console, behind the door. Here the source does not return.'],
@@ -1258,7 +1294,7 @@
       const Kun = kerma(st.d), B = Math.min(1, st.limit / Kun), x = wall(st.d), x10 = shieldThickness(lines, st.mat, 0.1), x100 = shieldThickness(lines, st.mat, 0.01);
       if (st.mat === 'lead' && st.wk >= 60 && st.occ >= 0.5 && x <= 2.5) W3.done('brachy-bunker', { stars: 1 + (x <= 2.0 ? 1 : 0) + (x <= 1.7 ? 1 : 0), value: x, unit: 'cm of lead' });
       at.read([
-        { id: 'br-s-x', label: 'Barrier thickness', value: fix(x, 1), unit: 'cm', sub: 'of ' + st.mat + ', narrow beam' },
+        { id: 'br-s-x', label: 'Barrier thickness', value: fix(x, 1), unit: 'cm', sub: 'of ' + st.mat + ', broad beam' },
         { id: 'br-s-kun', label: 'Kerma, no barrier', value: fix(Kun, 1), unit: 'µGy', sub: 'in air, a week, at ' + fix(st.d, 0) + ' cm' },
         { id: 'br-s-b', label: 'Transmission', value: sig(B, 3), sub: 'needed for ' + sig(st.limit, 3) + ' µGy a week' },
         { id: 'br-s-tvl', label: 'Tenth-value layer', value: fix(x10, 2), unit: 'cm', sub: 'first; hundredth: ' + fix(x100, 2) + ' cm' },
@@ -1327,12 +1363,12 @@
       para('A 10-curie-class iridium-192 source does not return after treatment. Each choice has a cost in seconds and a distance from the source; the exercise adds up the dose to the patient (at 1 cm from the source, which stays where it is) and to you (air kerma at your distance, S_K ÷ d², no shielding). Your department\'s written emergency procedure is what applies in real life: this exercise is about the reasoning (time, distance, shielding), not a procedure.'),
       ex]);
     at.panel('How the room shielding is estimated', [
-      para('Air kerma at the occupied point without a barrier = S_K × time ÷ distance², times occupancy. The barrier must reduce it to the weekly limit. Thickness comes from the attenuation of the iridium-192 photon lines in the barrier material, narrow beam, weighted by their contribution to air kerma, using the NIST attenuation data inside this program.'),
-      h('p', { class: 'small muted', text: 'The default limit of 20 µGy per week is a typical figure for the public (about 1 mSv per year over 50 weeks); the limit and the occupancy come from your regulator and your design. Broad-beam scatter and the lower energy of the scattered photons make a real barrier somewhat different (tabulated broad-beam tenth-value layers, for example those in IAEA Safety Reports Series No. 47, should be used for design; that report was not read here).' })]);
+      para('Air kerma at the occupied point without a barrier = S_K × time ÷ distance², times occupancy. The barrier must reduce it to the weekly limit. Thickness comes from a published broad-beam transmission curve for iridium-192 in the barrier material (Papagiannis et al. 2008, Monte Carlo): it counts the photons scattered in the barrier as well as those that pass untouched. The first tenth-value layer is ' + fix(shieldThickness(lines, 'concrete', 0.1), 1) + ' cm of concrete or ' + fix(shieldThickness(lines, 'lead', 0.1), 1) + ' cm of lead. A narrow-beam calculation would give ' + fix(narrowThickness(lines, 'concrete', 0.1), 1) + ' and ' + fix(narrowThickness(lines, 'lead', 0.1), 1) + ' cm: a wall built to it would be too thin.'),
+      h('p', { class: 'small muted', text: 'The default limit of 20 µGy per week is a typical figure for the public (about 1 mSv per year over 50 weeks); the limit and the occupancy come from your regulator and your design. In concrete the first tenth-value layer is thicker than the later ones, because scatter builds up; in lead it is thinner, because the softer lines go first. Tables with a single layer (about 15 cm of concrete) give the one for large attenuation, which is close to the later layers here (' + fix(lateLayer('ir192', 'concrete'), 1) + ' cm). Used for the first layer as well, it makes walls of up to about three layers too thin. The curve was calculated for transmissions down to about 0.0001; the density of the concrete is in the paper, which was not opened here. Use the data your design document names.' })]);
     at.panel('How the transit dose is found', [
       para('While the source travels along the catheter to and from its dwell position it irradiates the tissue it passes. For one dwell the transit dose is small; for a plan with many dwells and short times, or a point near the path far from the dwells, it adds up. The calculation integrates the TG-43 dose rate along a straight path, out and back, for a point at the dwell position\'s perpendicular distance from the catheter.'),
       h('p', { class: 'small muted', text: 'Iridium-192 with the published radial dose function and no anisotropy. The real transit dose also depends on the dwell sequence, where the source parks between dwells and the speed profile of the drive.' })]);
-    at.limits('A teaching estimate. Transit dose uses an idealised path. The exercise is not a procedure. The barrier calculation is narrow-beam with a typical weekly limit, ignores scatter and the room geometry, and is not for design.');
+    at.limits('A teaching estimate. Transit dose uses an idealised path. The exercise is not a procedure. The barrier calculation uses one published broad-beam curve and a typical weekly limit, takes the distance as entered, ignores scatter from the room and the maze, and is not for design.');
     draw(); drawExercise();
     wb.panes([{ id: 'wall', title: 'Barrier', el: cB.el, min: 340 }, { id: 'transit', title: 'Transit dose', el: cT.el, min: 340 }]);
     wb.trace({ chart: cB.chart });
@@ -1534,11 +1570,11 @@
       learn: 'Strength falls as 2 to the power of minus time over half-life, so every dwell time grows by the inverse of the fraction left. An iridium-192 source is exchanged about every three months for this reason.',
       stars: ['Prediction checked', 'Within 10 %', 'Within 3 %'] },
     { id: 'brachy-cylinder-cover', section: 'brachy', title: 'Cover the vaginal cylinder', level: 2, preset: 'cylinder', roles: ['romp'],
-      goal: 'On the Planning page, with the cylinder applicator, choose the dwell-time method that covers at least 85 % of the target area with the prescription isodose.',
-      steps: ['Predict the coverage with the current method', 'Try the other dwell-time methods', 'Reach 85 % coverage'],
+      goal: 'On the Planning page, with the cylinder of 3 cm diameter and 6 cm active length, choose the dwell-time method that covers at least 75 % of the target area with the prescription isodose.',
+      steps: ['Predict the coverage with the current method', 'Try the other dwell-time methods', 'Reach 75 % coverage'],
       hint: 'Equal and geometric times leave the ends of a line of dwells underdosed; a fit to the dose points weighs them up.',
       learn: 'A dwell at the end of a line has neighbours on one side only, so equal times underdose the ends. Optimisation lengthens the end dwells, which covers the target at the price of hotter spots.',
-      stars: ['Coverage at least 85 %', 'D90 at least 95 % of the prescription', 'Area at 150 % or more under 15 %'] },
+      stars: ['Coverage at least 75 %', 'D90 at least 85 % of the prescription', 'Area at 150 % or more under 15 %'] },
     { id: 'brachy-bunker', section: 'brachy', title: 'Size a barrier for the afterloader room', level: 2, preset: 'safety', roles: ['romp', 'hp'],
       goal: 'On the Safety page, choose lead and set the room so that the barrier needed is no more than 2.5 cm, with at least 60 minutes of source-on time a week and an occupancy of at least 0.5.',
       steps: ['Predict the thickness for the settings shown', 'Switch the material to lead', 'Move the distance until the barrier is 2.5 cm or less'],
@@ -1574,6 +1610,8 @@
     try { BL.store.set(SKEY, sv); } catch (e) { /* storage may be unavailable */ }
   });
   BL.addRefs({
+    bt_papa: { cite: 'Papagiannis P, Baltas D, Granero D, Pérez-Calatayud J, Gimeno J, Ballester F, Venselaar JLM (2008). Radiation transmission data for radionuclides and materials relevant to brachytherapy facility shielding. Medical Physics 35, 4898-4906. (Read here: the authors\' data tables, www.uv.es/fballest/RadProt.)', kind: 'data', free: true, checked: true },
+    bt_balvert: { cite: 'Balvert M, Gorissen BL, den Hertog D, Hoffmann AL (2016). Dwell time modulation restrictions do not necessarily improve treatment plan quality for prostate HDR brachytherapy. arXiv:1602.07174.', kind: 'paper', free: true, checked: true },
     bt_tg43: { cite: 'Nath R, Anderson LL, Luxton G, Weaver KA, Williamson JF, Meigooni AS (1995). Dosimetry of interstitial brachytherapy sources: recommendations of the AAPM Radiation Therapy Committee Task Group No. 43. Medical Physics 22, 209-234.', kind: 'report', free: false, checked: true },
     bt_tg43u1: { cite: 'Rivard MJ, Coursey BM, DeWerd LA, Hanson WF, Huq MS, Ibbott GS, Mitch MG, Nath R, Williamson JF (2004). Update of AAPM Task Group No. 43 Report: a revised AAPM protocol for brachytherapy dose calculations. Medical Physics 31, 633-674.', kind: 'report', free: false, checked: true },
     bt_hebd: { cite: 'Perez-Calatayud J, Ballester F, Das RK, DeWerd LA, Ibbott GS, Meigooni AS, Ouhib Z, Rivard MJ, Sloboda RS, Williamson JF (2012). Dose calculation for photon-emitting brachytherapy sources with average energy higher than 50 keV: report of the AAPM and ESTRO. Medical Physics 39, 2904-2929.', kind: 'report', free: false, checked: true },
