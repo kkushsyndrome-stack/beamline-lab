@@ -902,8 +902,6 @@
     // the first view at 1440 px: four read-outs in the first row, wide enough for a one-line name and value, and the dock at the
     // width the kit gives the tier below, so the stage keeps half of the view beside ten part tabs
     '#view[data-tier="wide"] #mrphys-lab{--dock-w:264px}#mrphys-lab .wb-topics{margin-top:calc(var(--sp-2) - 2px)}' +
-    // a tab row wider than the page leaves room for its arrows, so they stand beside the tabs and not on them
-    '#mrphys-lab .wb-topics.is-cut .tabs{margin-right:var(--hit)}#mrphys-lab .wb-topics.is-cut-start .tabs{margin-left:var(--hit)}' +
     '#view:is([data-tier="wide"],[data-tier="expanded"]) #mrphys-lab .wb-tiles>.ui-tile:not(.lead){flex-basis:200px}#mrphys-lab .wb-tiles>.ui-tile{padding-bottom:var(--sp-2)}' +
     '#mrphys-lab .wb-tiles .ui-tile-label{flex-wrap:nowrap}' +
     // one picture at a time on a phone: its box keeps 240 px, and its title and read-out stand outside that height

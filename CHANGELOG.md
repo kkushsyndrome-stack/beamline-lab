@@ -41,7 +41,10 @@ Numbers and facts that were corrected
 - Monte Carlo bench: a charged particle on a cell edge in a magnetic field took a straight step while its direction still turned. It now turns the same way from either side. A grazing crossing could leave an exit angle wrong by hundredths of a radian; it is mended (BM-MAG-001: 2.888 cm against 2.892 cm).
 - Lead tutorial and first assignment: behind 1 cm of lead the bench reads 30.6% of a 662 keV beam, not the 28.4 to 28.6% they expected. Coherent scattering explains it.
 - Units: in capitals the micro sign became an M. Names are set as written now. A chart axis keeps its unit.
-- Nuclear medicine: a true coincidence is drawn through its annihilation point, not the ring centre.
+- Nuclear medicine: a true coincidence is drawn through its annihilation point, not the ring centre. Collimators, dead time, the scatter fraction and the noise-equivalent count rate follow the sources named on the page, so several values of the gamma camera lab and its practicals differ from 3.0.2.
+- Shielding, barriers for iridium-192, caesium-137 and cobalt-60: they use the transmission of a broad beam, with a thicker first layer, checked against the tables of IAEA Safety Reports Series No. 47. A thin wall came out too thin before. Leakage and scatter at 15 to 24 MV use the layers of the published tables, not those of the primary beam.
+- Brachytherapy: the fitted dwell times of a cylinder are smoothed as the text says, and the coverage rule holds at every setting. Before, single dwells could stand out as spikes.
+- Dose assessment: iodine has a thyroid now (the simple ICRP model), iridium-192 a published air-kerma-rate constant, and shields the published build-up factors of the ANS-6.4.3 data.
 - Uncertainty and statistics: the Bland-Altman points were never drawn. A type B input with few degrees of freedom follows the t distribution. An empty entry gives a dash. A decimal comma is read whole.
 - Monitor units: the line under the beam list showed the TPR20,10 of the beam before.
 - Rows count from 1 everywhere. Sliders, own-data planes and the practical counted from 0, so a row number noted from a slider is one higher now.

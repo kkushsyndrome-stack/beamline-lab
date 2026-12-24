@@ -320,8 +320,6 @@
     '.btn.accel-opt { flex-wrap:wrap; } .accel-opt .btn-label { flex:1 1 14em; }',
     // under the width of two pictures only one fits, so the choice of a layout has nothing to do
     '#accel-pane-layout[hidden] { display:none; }',
-    // the arrows of the topic row stand beside the tabs, not over them
-    '#accel-topics.is-cut .tabs { margin-right:var(--hit); } #accel-topics.is-cut-start .tabs { margin-left:var(--hit); }',
     // on a wide window the stage takes the free line under the first row of read-outs
     '@media (min-width:1024px) { #accel:not(.lab-focused) .wb-stage-body.has-panes { height:calc(var(--stage-h) + var(--sp-2)); } }',
     '#accel-pane-switch { flex-wrap:nowrap; max-width:none; }',
