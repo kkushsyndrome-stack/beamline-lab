@@ -398,10 +398,9 @@ opens the dock over it as a solid panel of 320 px. Escape leaves.
 
 **First view.** `tools/t_v4_fold.mjs` holds two rules for each simulator. At 1440 x 900, after the main action, the
 toolbar, the whole stage and the first row of read-outs are in the window, and the stage covers at least half of the
-view below the top bar. At 375 x 812 the toolbar, 240 px of picture and the lead read-out are in view together. Not
-every section meets both today: 29 known failures in 6 sections (Accelerator physics 1, Monte Carlo bench 14, Detector
-lab 4, Linac 2, MR physics 2 and Machine QA 6) are listed with a reason in `tools/v4_fold_known/`, and the list may
-only shrink.
+view below the top bar. At 375 x 812 the toolbar, 240 px of picture and the lead read-out are in view together. Ten
+set-ups have no picture and are listed with a reason in `tools/v4_fold_known/`: the tables and cases of the Detector lab
+(4) and the worksheets and checks of Machine QA (6). The list may only shrink.
 
 ### (b) Reading: lessons and tutorials
 

@@ -136,6 +136,8 @@ handing the removal to `ui.onLeave(off)`: timers, animation frames, workers, sim
 `ui.onTier`.
 
 - `ui.onLeave(fn)` runs `fn` once when the page is left, and returns a function that cancels it.
+- `ui.joinUnits(text)` (also `BL.noBreak`) puts a no-break space between a number and its unit. The kit does it for its own
+  words; use it for a sentence you draw or set yourself. `app.text()` of the stand-in page reads it as a plain space.
 - `ui.onSize(el, fn)` calls `fn` when `el` changes size, until the page is left. It returns the observer, whose
   `disconnect()` ends it at once, or null where the browser has no observer. Use it in place of `new ResizeObserver`.
 

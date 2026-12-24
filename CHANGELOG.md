@@ -18,7 +18,9 @@ Lessons and figures
 - A lesson has an outline, its terms, what to try and its questions, and keeps your place. Every lab head has a Learn button. The Library's third tab, Figures, is a wall of every figure by area; a press opens the lesson at that figure.
 
 The workbench
-- Most simulators stand on one frame: the picture first, the controls beside it, the read-outs under it, a set-up switcher (`[` and `]`) in the head. A few pages still differ: the Detector lab's tables and cases and Machine QA's worksheets and checks draw nothing on the stage, some pages of the Monte Carlo bench, Linac and Accelerator physics show a short picture, and MR physics has its own frame.
+- Every simulator stands on one frame: the picture first, the controls beside it, the read-outs under it, a set-up switcher (`[` and `]`) in the head (the Monte Carlo bench has its list of experiments instead). Only the Detector lab's tables and cases and Machine QA's worksheets and checks have no picture.
+- The Monte Carlo bench, the linac and the nine parts of MR physics are drawn anew for this frame. The linac shows the machine and its head side by side, with the ten stages from the pulse to the isocentre under them.
+- Where a window is too narrow for every tool, the rest goes into More. On a phone the pictures of a page are chosen from one switch or list, the controls open as a sheet, and the main key of the page stands in the bar at the foot.
 - Reset set-up puts the controls back. MR and PET offers none. Survey and field lab keeps your readings and runs. A "changed" mark shows from your first change and goes when nothing differs from the set-up.
 - The tests of Machine QA, the 31 experiments of the Detector lab and the four of the Chamber lab are set-ups with their own addresses.
 - `Ctrl+Enter` runs. Trace (`t`) reads a chart under a crosshair. Full window (`f`) fills the window with the stage. In the Water tank, Run scan becomes Stop while it runs.
@@ -34,6 +36,7 @@ Numbers and facts that were corrected
 - Shielding, iridium-192 room: the worksheet used 111 mGy m2/(GBq h) for the air-kerma-rate constant. The handbook prints microgray, so the room was 1000 times too strict. The example now needs 3.0 tenth-value layers, not 6.0.
 - Steel tenth-value layer (Validation centre): the comparison now uses steel of 7.8 g/cm3 read as air kerma. It gives 9.64 cm at 6 MV against 9.8 (-1.6%) and 10.97 cm at 18 MV against 11.1 (-1.2%).
 - X-ray lab, CT dose profile: the share that a 100 mm pencil chamber collects counted the scatter many times over. It is now 64% at the centre and 78% at the edge of the body phantom, and 83% and 88% in the head phantom. For the reference scan the centre reads 8.0 mGy, not 9.2, and the edge 18.5, not 17.8. CTDIvol is unchanged.
+- X-ray lab, size-specific dose of a head: it was worked out with the factors for the 32 cm phantom. It uses those for the 16 cm phantom now.
 - X-ray lab, lead apron: it was computed for the direct beam. For scattered radiation 0.25 mm of lead lets 10% through at 80 kV, not 17%, and 0.5 mm lets 1.8%, not 4.6%. The protection practical gives 1.5 µGy/h, not 3.4.
 - Monte Carlo bench: a charged particle on a cell edge in a magnetic field took a straight step while its direction still turned. It now turns the same way from either side. A grazing crossing could leave an exit angle wrong by hundredths of a radian; it is mended (BM-MAG-001: 2.888 cm against 2.892 cm).
 - Lead tutorial and first assignment: behind 1 cm of lead the bench reads 30.6% of a 662 keV beam, not the 28.4 to 28.6% they expected. Coherent scattering explains it.

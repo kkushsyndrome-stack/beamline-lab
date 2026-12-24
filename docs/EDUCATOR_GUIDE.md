@@ -93,7 +93,7 @@ figure of the lesson that comes next. Search (`Ctrl+K` or `/`) finds a
 lab, a set-up, a lesson or a question from one box, and All labs lists every section by area. A set-up opens a simulator
 at an exact starting point, so a link or an instruction such as "open the water tank and use the set-up called 6 MV
 depth dose, 10 × 10" leads every trainee to the same place. Each test of Machine QA, each experiment of the Detector lab
-and of the Chamber lab has its own address, so a link opens exactly that test. Most simulators open on their picture;
+and of the Chamber lab has its own address, so a link opens exactly that test. The simulators open on their picture; only
 the tables and cases of the Detector lab and the worksheets of Machine QA do not. A "changed" mark shows when a trainee
 has moved a control away from the set-up, and "Reset set-up" brings it back (not on MR and PET, which record no control). Some
 set-ups ask the trainee to predict a result before the run, which suits a discussion. In Shielding design the thickness stays
