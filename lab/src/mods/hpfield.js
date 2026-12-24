@@ -721,7 +721,7 @@
   const lastSet = (k, v) => { LAST.delete(k); LAST.set(k, v); while (LAST.size > 200) LAST.delete(LAST.keys().next().value); };
   const entryNo = () => { try { const s = history.state; return s && typeof s === 'object' && s.bl !== undefined && s.bl !== null ? String(s.bl) : ''; } catch (e) { return ''; } };
 
-  // ---------- wave 3: missions and predictions ----------
+  // ---------- missions and predictions ----------
   // Every call is guarded: the mission framework and BL.ui.predict may be missing (the Node harness, an older build).
   const W3 = {
     reg: false, pred: {},

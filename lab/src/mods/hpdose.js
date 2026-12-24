@@ -381,7 +381,7 @@
   const U = () => BL.ui;
   const REVEAL = ids => { if (BL.calmL2 && BL.calmL2.reveal) setTimeout(() => BL.calmL2.reveal(ids, { scroll: false }), 0); };   // opens the group round a control the trainee has just called for; the page never moves
   const clone = o => JSON.parse(JSON.stringify(o));
-  // ---------- wave 3: missions and predictions ----------
+  // ---------- missions and predictions ----------
   // Every call is guarded: the mission framework and BL.ui.predict may be missing (the Node harness, an older build).
   const W3 = {
     reg: false, pred: {},
