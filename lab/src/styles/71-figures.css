@@ -23,6 +23,7 @@
 /* pictures side by side: one to four, two in a row on a phone */
 .lf-pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(46%, 150px), 1fr)); gap: var(--sp-3); }
 .lf-pics[data-n="1"] { grid-template-columns: minmax(0, 340px); justify-content: center; }
+@media (max-width: 559.98px) { .lf-plate.lf-pics[data-n="3"] > :last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - var(--sp-3) / 2); } }
 .lf-pic { min-width: 0; }
 .lf-pic canvas { display: block; width: 100%; border-radius: var(--r-xs); background: var(--screen); }
 .lf-pic-t { font: var(--w-head) var(--t-s)/var(--lh-head) var(--font-d); color: var(--screen-ink); margin-bottom: var(--sp-1); }
@@ -33,6 +34,23 @@
 .lf-cover > .lf-chart { width: 100%; align-self: start; }
 .lf-cover > .lf-pics { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-content: center; max-width: 100%; }
 .lf-cover > .lf-svg, .lf-cover > .lf-svg svg { width: 100%; height: 100%; min-height: 0; }
+
+/* every figure, as a wall of lit plates (Library, Figures): each opens its lesson where the figure stands */
+.lf-gal-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3); }
+.lf-gal-bar .field { flex: 0 1 320px; min-width: 200px; }
+.lf-gal-n { flex: 1 1 240px; margin: 0; padding-bottom: var(--sp-2); font-size: var(--t-s); line-height: var(--lh); color: var(--ink-3); max-width: none; }
+.lf-gal-g > h2 { margin: var(--sp-5) 0 var(--sp-3); font-size: var(--t-l); }
+.lf-gal-g > h2 .num { font-size: var(--t-s); color: var(--ink-3); margin-left: var(--sp-1); }
+.lf-wall { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 264px), 1fr)); gap: var(--sp-4) var(--sp-3); }
+.lf-wall > li { display: grid; }
+.lf-tile { display: grid; grid-template-rows: auto auto 1fr; min-width: 0; color: var(--ink); text-decoration: none; background: var(--surface); border-radius: var(--r); box-shadow: var(--e0); }
+.lf-tile-p { position: relative; aspect-ratio: 16 / 11; overflow: hidden; background: var(--screen); border-radius: var(--r) var(--r) 0 0; box-shadow: var(--bezel); }
+.lf-tile-p:empty { background-image: linear-gradient(var(--screen-grid) 1px, transparent 1px), linear-gradient(90deg, var(--screen-grid) 1px, transparent 1px); background-size: var(--sp-5) var(--sp-5); }
+.lf-tile-t { padding: var(--sp-3) var(--sp-3) 0; font: var(--w-head) var(--t-m)/var(--lh-head) var(--font-d); }
+.lf-tile-s { padding: var(--sp-1) var(--sp-3) var(--sp-3); font-size: var(--t-s); line-height: var(--lh); color: var(--ink-3); }
+.lf-tile:hover { box-shadow: var(--e1); }
+.lf-tile:hover .lf-tile-t { text-decoration: underline; text-underline-offset: 3px; }
+.lf-gal-none { padding: var(--sp-5) 0; }
 
 /* a drawing: strokes k (ink), kd (dim), ka (accent), k1 to k4 (the series colours), with "dash" for a dashed line; fills body, steel,
    water, beam, dark, f1 to f4 and fa; text plain, dim, b (heading face) and num (figures) */

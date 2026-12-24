@@ -103,9 +103,11 @@
 
   // ---------------------------------------------------------------- the lettering of a chart
   // A name on each line, the points picked out, the parts of the x range and the levels: drawn by the chart when everything else is
-  // drawn (option `letter`). A name goes where it covers no curve and no other name.
-  function lettering(spec) {
+  // drawn (option `letter`). A name goes where it covers no curve and no other name. small: a plate elsewhere, without the figure's words:
+  // there a name that finds no free place is left out. miss: the names of the lines that got none, for the legend to show.
+  function lettering(spec, small, miss) {
     return (c, P) => {
+      if (miss) miss.length = 0;
       const boxes = [], dots = [], right = P.L + P.pw, foot = P.T + P.ph, k = P.k;
       const xAt = px => { const f = (px - P.L) / P.pw; return P.lx ? P.x0 * Math.pow(P.x1 / P.x0, f) : P.x0 + f * (P.x1 - P.x0); };
       const line = s => s.type !== 'bars' && s.pts && s.pts.length > 1, inside = y => y >= P.T - 1 && y <= foot + 1;
@@ -139,6 +141,7 @@
         if (!q.label) continue;
         c.font = P.fz(12) + P.fb; const w = c.measureText(q.label).width, hh = 16 * k;
         const b = best([[right - w - 6, y - hh - 1], [right - w - 6, y + 2], [P.L + 6, y - hh - 1], [P.L + 6, y + 2]].map((p, i) => ({ x: p[0], y: p[1], w: w, h: hh, n: cost(p[0], p[1], w, hh) + i * 0.2 })));
+        if (b.n >= 400 && small) continue;
         c.fillStyle = P.dim; c.textAlign = 'left'; c.fillText(q.label, b.x, b.y + hh / 2); boxes.push(b);
       }
       // the points picked out: a dashed line, a ring on the curve and the value beside it
@@ -169,8 +172,16 @@
             list.push({ x: bx, y: by, w: w, h: hh, n: cost(bx, by, w, hh) + i * 0.6 + (up ? 0 : 0.3) });
           }
         });
-        if (!list.length) continue;
-        const b = best(list); plate(b, P.colOf(s)); c.fillStyle = P.ink; c.textAlign = 'center'; c.fillText(s.name, b.x + w / 2, b.y + hh / 2 + 0.5); boxes.push(b);
+        // a line that runs only between two of those places, or on one side: looked at within its own range
+        if (!list.length) {
+          const xs = s.pts.map(p => p[0]).filter(x => isFinite(x)), a = Math.max(P.x0, Math.min.apply(null, xs)), z = Math.min(P.x1, Math.max.apply(null, xs));
+          for (const f of [0.5, 0.3, 0.7, 0.1, 0.9]) { const x = a + f * (z - a), y = yAt(s, x); if (isFinite(y) && inside(y)) for (const up of [true, false]) { const bx = Math.max(P.L + 4, Math.min(right - w - 3, P.sx(x) - w / 2)), by = up ? y - hh - 6 : y + 6; list.push({ x: bx, y: by, w: w, h: hh, n: cost(bx, by, w, hh) }); } }
+        }
+        if (!list.length) { if (miss) miss.push(s.name); continue; }
+        let b = best(list);
+        if (b.n >= 400) b = best(list.map(q => { const x = Math.max(P.L + 4, Math.min(right - q.w - 3, q.x)); return { x: x, y: q.y, w: q.w, h: q.h, n: cost(x, q.y, q.w, q.h) }; }));
+        if (b.n >= 400 && small) continue;
+        plate(b, P.colOf(s)); c.fillStyle = P.ink; c.textAlign = 'center'; c.fillText(s.name, b.x + w / 2, b.y + hh / 2 + 0.5); boxes.push(b);
       }
       c.restore();
     };
@@ -179,14 +190,25 @@
   // ---------------------------------------------------------------- the three kinds of picture
   function chartPlate(spec, label, aspect, title, fill) {
     const el = h('div', { class: 'lf-chart' }), box = title ? h('div', { class: 'lf-pic' }, h('div', { class: 'lf-pic-t', html: title }), el) : el, tagged = spec.tags !== false && spec.series.every(s => !s.name || (s.type !== 'bars' && s.pts && s.pts.length > 1));
-    if (tagged) el.classList.add('is-tagged');
-    return { el: box, mount: () => { el.blFigure = new BL.Chart(el, { plate: true, titles: true, letter: lettering(tagged ? spec : Object.assign({}, spec, { tags: false })), label: label, fill: !!fill, aspect: aspect || 0.42, minH: 210, maxH: 320 }); el.blFigure.set(Object.assign({}, spec, { x: Object.assign({ ticks: 7 }, spec.x) })); } };
+    const miss = el.blUnnamed = []; if (tagged) el.classList.add('is-tagged');
+    return { el: box, mount: () => {
+      const ch = el.blFigure = new BL.Chart(el, { plate: true, titles: true, letter: lettering(tagged ? spec : Object.assign({}, spec, { tags: false }), !!fill, miss), label: label, fill: !!fill, aspect: aspect || 0.42, minH: 210, maxH: 320 });
+      ch.set(Object.assign({}, spec, { x: Object.assign({ ticks: 7 }, spec.x) }));
+      if (miss.length && !fill) { el.classList.remove('is-tagged'); ch.dirty = true; ch.draw(); }      // a line without room for its name: the legend names them all
+    }, end: () => { if (el.blFigure) el.blFigure.destroy(); } };
   }
+  // follow(el, paint, forget) -> stop(): painted again when its box changes its size, and when the theme or the text size does
+  function follow(el, paint, forget) {
+    const ro = BL.ui.onSize(el, paint), off = BL.onTheme(() => { forget(); paint(); });
+    const stop = () => { if (ro) ro.disconnect(); off(); gone(); }, gone = BL.ui.onLeave(off);
+    return stop;
+  }
+
   // a picture is painted at the size it is shown, with its marks over it: { ring: [x, y, r] }, { box: [x, y, w, h] } or
   // { line: [x1, y1, x2, y2] } in picture elements, each with a text if it needs one
   function picture(p) {
     const can = h('canvas', { role: 'img', 'aria-label': plain(p.title) + (p.note ? '. ' + plain(p.note) : ''), style: 'aspect-ratio:' + p.w + '/' + p.h * (p.tall || 1) }), lo = p.lo, span = (p.hi - p.lo) || 1;
-    let last = '';
+    let last = '', stop = null;
     const paint = () => {
       const w = Math.round(can.clientWidth || 200), hh = Math.round(w * p.h * (p.tall || 1) / p.w), dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1)), k = BL.ui.px(1), key = w + ':' + dpr + ':' + k; if (key === last) return; last = key;
       const raw = document.createElement('canvas'); raw.width = p.w; raw.height = p.h; can.width = Math.round(w * dpr); can.height = Math.round(hh * dpr);
@@ -212,20 +234,22 @@
         c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(m.text, tx, ty); c.fillStyle = ink; c.fillText(m.text, tx, ty);
       }
     };
-    return { el: h('div', { class: 'lf-pic' }, h('div', { class: 'lf-pic-t', html: p.title || '' }), can, p.note ? h('div', { class: 'lf-pic-n', html: p.note }) : null), mount: () => { paint(); BL.ui.onSize(can, paint); } };
+    return { el: h('div', { class: 'lf-pic' }, h('div', { class: 'lf-pic-t', html: p.title || '' }), can, p.note ? h('div', { class: 'lf-pic-n', html: p.note }) : null), mount: () => { paint(); stop = follow(can, paint, () => { last = ''; }); }, end: () => { if (stop) stop(); } };
   }
   function drawing(fn, label) {
-    const el = h('div', { class: 'lf-svg', role: 'img', 'aria-label': label }); let last = '';
+    const el = h('div', { class: 'lf-svg', role: 'img', 'aria-label': label }); let last = '', stop = null;
     const paint = () => {
       const w = Math.max(240, Math.round(el.clientWidth || 640)), k = BL.ui.px(1), key = w + ':' + k; if (key === last) return; last = key;
       const d = fn(w, k); el.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + r1(d.h) + '" width="' + w + '" height="' + r1(d.h) + '" aria-hidden="true" focusable="false">' + d.body + '</svg>';
     };
-    return { el: el, mount: () => { paint(); BL.ui.onSize(el, paint); } };
+    return { el: el, mount: () => { paint(); stop = follow(el, paint, () => { last = ''; }); }, end: () => { if (stop) stop(); } };
   }
 
   const nameOf = route => { const m = /^([a-z0-9]+)/i.exec(String(route || '')), s = m && BL.sections(undefined, true).find(x => x.id === m[1]); return s ? s.title : ''; };
+  // what a figure shows, computed once: a lesson opened again, its cover and the wall of figures take the same
+  const MADE = new WeakMap(), dataOf = f => { let d = MADE.get(f); if (!d) MADE.set(f, d = f.draw(F)); return d; };
   function build(f, n, o) {
-    const d = f.draw(F), first = plain((/^[\s\S]*?[.](?=\s|$)/.exec(String(f.caption)) || [f.caption])[0]).replace(/\.$/, ''), label = d.label || first, parts = [];
+    const d = dataOf(f), first = plain((/^[\s\S]*?[.](?=\s|$)/.exec(String(f.caption)) || [f.caption])[0]).replace(/\.$/, ''), label = d.label || first, parts = [];
     let plate;
     if (d.chart) { const list = Array.isArray(d.chart) ? d.chart : [d.chart]; list.forEach((s, i) => parts.push(chartPlate(s, list.length > 1 && s.label ? s.label : label + (list.length > 1 ? ', ' + (i + 1) + ' of ' + list.length : ''), d.aspect || (list.length > 1 ? 0.72 : 0), list.length > 1 ? s.label : ''))); plate = h('div', { class: 'lf-plate' + (list.length > 1 ? ' is-pair' : '') }, parts.map(p => p.el)); }
     else if (d.pictures) { d.pictures.forEach(p => parts.push(picture(p))); plate = h('div', { class: 'lf-plate lf-pics', 'data-n': d.pictures.length }, parts.map(p => p.el)); }
@@ -264,24 +288,81 @@
     return n;
   }
 
-  // cover(id) -> null, or { el, title, mount }: a lesson's first figure without its caption and words, for a window elsewhere (Home).
-  // It fills the box it is put into. mount() computes it, so a page can stand before its figure does; it throws when it cannot be made.
-  function cover(id) {
-    const m = (BL.MODULES || []).find(x => x && String(x.id) === String(id)), heads = (m && Array.isArray(m.lesson) ? m.lesson : []).map(s => plain(Array.isArray(s) ? s[0] : s && s.title));
-    const place = f => { const i = heads.indexOf(plain(f.section)); return (i < 0 ? 999 : i) * 1000 + (f.after === undefined ? 1 : f.after); };
-    const f = ALL.filter(x => x.lesson === String(id)).sort((a, b) => place(a) - place(b))[0]; if (!f) return null;
-    const el = h('div', { class: 'lf-cover' });
-    return { el: el, title: plain(f.section), mount: () => {
-      const d = f.draw(F), label = d.label || plain(f.section);
-      if (d.chart) { const p = chartPlate(Array.isArray(d.chart) ? d.chart[0] : d.chart, label, 0, '', true); p.el.classList.add('lw-chart'); el.appendChild(p.el); p.mount(); return; }
-      if (!d.pictures) { const p = drawing(d.svg, label); el.appendChild(p.el); p.mount(); return; }
+  // the figures of a lesson in the order in which they stand in it, and the number of the section of each
+  const headsOf = m => (m && Array.isArray(m.lesson) ? m.lesson : []).map(s => plain(Array.isArray(s) ? s[0] : s && s.title));
+  function inOrder(m) {
+    const heads = headsOf(m), place = f => { const i = heads.indexOf(plain(f.section)); return (i < 0 ? 999 : i) * 1000 + (f.after === undefined ? 1 : f.after); };
+    return m ? ALL.filter(x => x.lesson === String(m.id)).sort((a, b) => place(a) - place(b)) : [];
+  }
+  // plateOf(f) -> { el, title, mount, end }: one figure without its caption and words, for a window elsewhere. It fills the box it is put
+  // into. mount() computes it, so a page can stand before its figure does, and throws when it cannot be made; of a figure of two charts it
+  // shows the first and returns that one's name. end() lets it go.
+  function plateOf(f) {
+    const el = h('div', { class: 'lf-cover' }), ends = [];
+    return { el: el, title: plain(f.section), end: () => ends.forEach(e => e()), mount: () => {
+      const d = dataOf(f), label = d.label || plain(f.section);
+      const set = p => { p.mount(); ends.push(p.end); };
+      if (d.chart) { const two = Array.isArray(d.chart), one = two ? d.chart[0] : d.chart, own = two && one.label ? plain(one.label) : '', p = chartPlate(one, own ? own + '. ' + label : label, 0, '', true); p.el.classList.add('lw-chart'); el.appendChild(p.el); set(p); return own; }
+      if (!d.pictures) { const p = drawing(d.svg, label); el.appendChild(p.el); set(p); return ''; }
       // pictures: one row, as wide as the height of the box allows
       const n = d.pictures.length, tall = Math.max.apply(null, d.pictures.map(p => p.h * (p.tall || 1) / p.w)), parts = d.pictures.map(p => picture(Object.assign({}, p, { note: '' }))), row = h('div', { class: 'lf-pics', 'data-n': n }, parts.map(p => p.el));
       const fit = () => { const W = el.clientWidth, H = el.clientHeight, gap = 12, head = 24 * BL.ui.px(1); if (W && H) row.style.width = Math.round(Math.min(W, Math.max(80, (H - head) / tall) * n + gap * (n - 1))) + 'px'; };
-      el.appendChild(row); fit(); parts.forEach(p => p.mount()); BL.ui.onSize(el, fit);
+      el.appendChild(row); fit(); ends.push(follow(el, fit, () => {})); parts.forEach(set); return '';
     } };
+  }
+  // cover(id) -> the plate of a lesson's first figure (Home), or null
+  function cover(id) { const f = inOrder((BL.MODULES || []).find(x => x && String(x.id) === String(id)))[0]; return f ? plateOf(f) : null; }
+
+  // gallery(root) -> stop(): every figure of the lessons as a lit plate, by area, in the order of the syllabus; a plate opens its lesson at
+  // the section where it stands. A plate is made when it comes near the window and given back when it is far away, one after the other
+  // while the browser is idle, so the page scrolls freely while the models compute.
+  function gallery(root) {
+    const ui = BL.ui, known = (BL.AREAS || []).map(a => a[0]), groups = [];
+    for (const a of (BL.AREAS || []).concat([['', 'Other lessons']])) {
+      const rows = (BL.MODULES || []).filter(m => (a[0] ? m.area === a[0] : known.indexOf(m.area) < 0)).flatMap(m => inOrder(m).map((f, k) => ({ f: f, m: m, id: 'fig-' + m.id + '-' + (k + 1), sec: headsOf(m).indexOf(plain(f.section)), words: plain([m.title, f.section, f.caption, a[1]].join(' ')).toLowerCase() })));
+      if (rows.length) groups.push({ id: a[0] || 'other', title: a[1], rows: rows });
+    }
+    const all = groups.reduce((n, g) => n + g.rows.length, 0), lessons = new Set(groups.flatMap(g => g.rows.map(r => r.m.id))).size;
+    const line = []; let timer = 0, over = false, tiles = [];
+    const idle = typeof window.requestIdleCallback === 'function' ? f => window.requestIdleCallback(f, { timeout: 400 }) : f => setTimeout(f, 20), callOff = typeof window.cancelIdleCallback === 'function' && typeof window.requestIdleCallback === 'function' ? t => window.cancelIdleCallback(t) : t => clearTimeout(t);
+    const go = () => { if (!timer && line.length && !over) timer = idle(step); };
+    const fill = t => { const c = plateOf(t.r.f); t.plate.appendChild(c.el); try { c.mount(); t.live = c; } catch (e) { console.error('Figure of ' + t.r.m.id + ', ' + c.title + ': ' + (e && e.message ? e.message : e)); BL.clear(t.plate); } };
+    // the plate nearest to the middle of the window comes first
+    function step() {
+      timer = 0; const mid = window.innerHeight / 2; let t = null, d = Infinity;
+      for (let i = line.length - 1; i >= 0; i--) { const x = line[i]; if (!x.near || x.live || !x.plate.isConnected) { line.splice(i, 1); continue; } const b = x.el.getBoundingClientRect(), e = Math.abs((b.top + b.bottom) / 2 - mid) + b.left / 1e4; if (e <= d) { d = e; t = x; } }
+      if (t) { line.splice(line.indexOf(t), 1); fill(t); }
+      go();
+    }
+    const empty = t => { if (t.live) { t.live.end(); t.live = null; BL.clear(t.plate); } };
+    const eye = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => { for (const e of es) { const t = e.target.blTile; t.near = e.isIntersecting; if (!t.near) empty(t); else if (!t.live && line.indexOf(t) < 0) line.push(t); } go(); }, { rootMargin: '500px 0px' }) : null;
+    const tile = r => {
+      const title = plain(r.f.section), plate = h('span', { class: 'lf-tile-p', 'aria-hidden': 'true' });
+      const el = h('a', { class: 'lf-tile', href: '#module-' + r.m.id, on: { click: ev => { if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || !BL.search || !BL.search.openAt) return; ev.preventDefault(); BL.search.openAt('module-' + r.m.id, { sec: r.sec, id: r.id, head: title }); } } },
+        plate, h('span', { class: 'lf-tile-t', text: title }), h('span', { class: 'lf-tile-s', text: r.m.title }));
+      const t = el.blTile = { el: el, plate: plate, r: r, live: null, near: !eye }; tiles.push(t); if (eye) eye.observe(el); else line.push(t);
+      return el;
+    };
+    const q = h('input', { class: 'input', id: 'fig-search', type: 'search', placeholder: 'Spectrum, survival, shielding', autocomplete: 'off', on: { input: () => draw() } });
+    const area = ui.select({ id: 'fig-area', label: 'Area', items: [['', 'All areas']].concat(groups.map(g => [g.id, g.title])), value: '', onChange: () => draw() });
+    const count = h('p', { class: 'lf-gal-n', id: 'fig-count', 'aria-live': 'polite' }), body = h('div', { class: 'lf-gal' });
+    function draw() {
+      tiles.forEach(empty); tiles = []; line.length = 0; if (eye) eye.disconnect(); BL.clear(body);
+      const ws = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean), at = area.value; let n = 0;
+      for (const g of groups) {
+        const rows = at && at !== g.id ? [] : g.rows.filter(r => ws.every(w => r.words.indexOf(w) >= 0)); if (!rows.length) continue;
+        n += rows.length;
+        body.appendChild(h('section', { class: 'lf-gal-g', 'aria-labelledby': 'fig-g-' + g.id }, h('h2', { id: 'fig-g-' + g.id }, g.title, ' ', h('span', { class: 'num', text: String(rows.length) })), h('ul', { class: 'lf-wall' }, rows.map(r => h('li', null, tile(r))))));
+      }
+      count.textContent = n === all ? all + ' figures in ' + lessons + ' lessons, computed by the program as you look at them.' : n + ' of ' + all + ' figures';
+      if (!n) body.appendChild(h('div', { class: 'lf-gal-none' }, h('p', { text: 'No figure has these words in its title or caption.' }), ui.button({ id: 'fig-all', label: 'Show all figures', kind: 'quiet', onClick: () => { q.value = ''; if (area.set) area.set(''); draw(); q.focus(); } })));
+      go();
+    }
+    root.appendChild(h('div', { class: 'lf-gal-bar' }, BL.field('Find a figure', q, 'fig-search'), area, count)); root.appendChild(body); draw();
+    const stop = () => { if (over) return; over = true; callOff(timer); if (eye) eye.disconnect(); tiles.forEach(empty); off(); }, off = ui.onLeave(stop);
+    return stop;
   }
 
   BL.figure = f => { ALL.push(f); };
-  BL.figures = { all: () => ALL.slice(), of: id => ALL.filter(f => f.lesson === String(id)), put: put, cover: cover, tools: F, plain: plain };
+  BL.figures = { all: () => ALL.slice(), of: id => ALL.filter(f => f.lesson === String(id)), put: put, cover: cover, gallery: gallery, tools: F, plain: plain };
 })();

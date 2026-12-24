@@ -58,7 +58,7 @@
     mu: 'monitor units mu calculation output factor tpr sad ssd',
     chamber: 'ionisation chamber ion recombination polarity saturation farmer',
     imaging: 'mri pet magnetic resonance positron emission',
-    library: 'references reading list papers reports books citations',
+    library: 'references reading list papers reports books citations figures pictures plots gallery',
     small: 'small field output factor stereotactic detector volume averaging',
     detectors: 'diode film tld osld scintillator ion chamber response',
     kv: 'orthovoltage superficial kilovoltage hvl x-ray therapy',
@@ -428,6 +428,9 @@
     info() { const ix = load(); return { source: ix.source, words: ix.words.length, lessonTexts: ix.nL, tutorials: ix.nT, questions: ix.nQ }; },
     exportIndex() { return serialise(makeIndex()); },     // build.mjs: the index as one JSON text
     KINDS: KINDS.map(k => ({ kind: k[0], label: k[1], one: k[2], icon: k[3] })),
+    // a lesson opened at a place of it from elsewhere (a figure of the Library): { sec: number of the section, id: of a part in it, head: its
+    // name }. The place is brought into view and takes the focus, without the mark of a search
+    openAt(route, o) { BL.search.target = { route: route, sec: o.sec, id: o.id || '', words: [], head: o.head || '', quiet: true }; const at = BL.navSeq; BL.go(route); followTarget(at); },
     pending: '',
   };
 
@@ -551,8 +554,13 @@
   }
   function markPassage(el, t) {
     for (const old of Array.from(document.querySelectorAll('.search-hit'))) old.classList.remove('search-hit');
-    el.classList.add('search-hit');
     const head = el.querySelector('h3, h2'), name = (head && head.textContent) || t.head || 'this passage';
+    if (t.quiet) {
+      const at = (t.id && document.getElementById(t.id)) || el;
+      try { at.setAttribute('tabindex', '-1'); at.scrollIntoView({ block: at !== el && at.offsetHeight < window.innerHeight * 0.7 ? 'center' : 'start' }); at.focus({ preventScroll: true }); ui.announce(name); } catch (e) { /* the lesson is open */ }
+      return;
+    }
+    el.classList.add('search-hit');
     if (!el.querySelector('.search-hit-tag')) el.insertBefore(h('p', { class: 'search-hit-tag', text: 'Found by your search' }), el.firstChild);
     wrapWords(el, t.words || []);
     try { el.setAttribute('tabindex', '-1'); el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); } catch (e) { /* the mark is still there */ }

@@ -954,7 +954,7 @@
       h('dd', null, h('span', { class: 'num', text: r.value }), r.unit ? h('span', { class: 'unit', text: r.unit }) : null)))));
     if (o.cover) { plot.classList.add('has-fig'); plot.appendChild(o.cover.el); }
     else if (!o.run) { const g = glyph(o.glyph, 148); if (g) plot.appendChild(g); }
-    fig.blRun = o.run || null; fig.blCover = o.cover || null; fig.blGlyph = o.glyph || 'library';
+    fig.blRun = o.run || null; fig.blCover = o.cover || null; fig.blAlt = o.alt || null; fig.blGlyph = o.glyph || 'library';
     return fig;
   }
   // the lesson's figure, computed a moment after the page stands (it may take some tens of milliseconds); -> a function that calls it off
@@ -964,7 +964,9 @@
       if (!fig.isConnected) return;
       const first = drawnFig !== c.title; drawnFig = c.title;
       if (first) plot.setAttribute('data-draw', 'start');
-      try { c.mount(); } catch (e) { console.error(e); BL.clear(plot); plot.classList.remove('has-fig'); plot.removeAttribute('data-draw'); const g = glyph(fig.blGlyph, 148); if (g) plot.appendChild(g); return; }
+      const says = (cap, sub) => { const b = fig.querySelector('#home-lw-cap b'), s = fig.querySelector('#home-lw-sub'); if (b && cap) b.textContent = cap; if (s && sub) s.textContent = sub; };
+      try { const part = c.mount(); if (part) says('', c.title + ': ' + part); }      // of two charts the window shows one: it says which
+      catch (e) { console.error(e); BL.clear(plot); plot.classList.remove('has-fig'); plot.removeAttribute('data-draw'); const g = glyph(fig.blGlyph, 148); if (g) plot.appendChild(g); if (fig.blAlt) says(fig.blAlt.cap, fig.blAlt.sub); return; }
       if (first) requestAnimationFrame(() => requestAnimationFrame(() => plot.setAttribute('data-draw', 'done')));
     }, 30);
     return () => clearTimeout(t);
@@ -1188,7 +1190,7 @@
         // before a lesson: a figure of it; a lesson without one shows the lab that comes after it
         const read = !run && now && now.id === 'read' && now.module ? now.module : null, cov = read && BL.figures && BL.figures.cover ? BL.figures.cover(read.id) : null, lab = read && plan[1] && plan[1].mission && BL.meta ? BL.meta(plan[1].mission.section) : null;
         fig = run ? litWindow({ run: run, cap: 'Your last run', sub: [run.title, dayWord(run.when)].filter(Boolean).join(' · '), href: '#' + run.id + (run.setup ? '-' + run.setup : ''), hrefText: 'Open this set-up' })
-          : cov ? litWindow({ cover: cov, cap: 'From this lesson', sub: cov.title })
+          : cov ? litWindow({ cover: cov, cap: 'From this lesson', sub: cov.title, alt: { cap: 'Next: a lesson', sub: now.title } })
           : lab ? litWindow({ cap: 'Then: ' + lab.title, sub: plan[1].title, glyph: plan[1].mission.section, href: '#' + plan[1].mission.section, hrefText: 'Open the lab' })
           : litWindow({ cap: now ? 'Next: ' + (BL.meta && now.mission && BL.meta(now.mission.section) ? BL.meta(now.mission.section).title : now.id === 'read' ? 'a lesson' : now.id === 'plan' ? 'your study plan' : 'questions') : 'Nothing is waiting', sub: now ? now.title : '', glyph: stepGlyph(now) });
         // Continue never names the hero's own step in other words: when the trail already holds that lesson it goes where the shell's
