@@ -19,7 +19,7 @@
     { title: 'Photons', blurb: 'No charge and no range. They only thin out.' },
     { title: 'X-ray beams', blurb: 'Turn an electron beam into a beam you can use.' },
     { title: 'Magnets', blurb: 'Anything with charge can be steered.' },
-    { title: 'Protons', blurb: 'Heavy and straight, with most of the energy at the very end.' },
+    { title: 'Protons', blurb: 'Heavy and straight, with the highest dose at the very end.' },
     { title: 'Detectors and antimatter', blurb: 'Catch everything, then make something new.' },
   ];
 

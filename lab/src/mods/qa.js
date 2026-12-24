@@ -1202,7 +1202,7 @@
     mppg8b: 'Krauss R F, Balik S, Cirino E T, et al. (2023). AAPM Medical Physics Practice Guideline 8.b: linear accelerator performance tests. Journal of Applied Clinical Medical Physics 24(11), e14160. Tables 4 to 8 read on 1 December 2026.',
   };
   qa.addTol([
-    { id: 'iso-radius', group: 'Isocentre', test: 'Radiation isocentre with gantry, collimator and couch rotation', v: 1, unit: 'mm', text: '1 mm radius', src: 'mppg8b', note: 'Tests M11 and MLC4: 2 mm diameter (annual). For stereotactic work the guideline refers to MPPG 9, which was not read; nothing tighter is used here.' },
+    { id: 'iso-radius', group: 'Isocentre', test: 'Radiation isocentre with gantry, collimator and couch rotation', v: 1, unit: 'mm', text: '1 mm radius', src: 'mppg8b', note: 'Tests M11 and MLC4: 2 mm diameter (annual). For stereotactic work MPPG 9.b (2025) asks for less: 1.0 mm for SRS and 1.5 mm for SBRT.' },
     { id: 'star-radius', group: 'Isocentre', test: 'Star shot: radius of the smallest circle', v: 1, unit: 'mm', text: '1 mm radius', src: 'mppg8b', note: 'The same 2 mm diameter (tests M11 and MLC4), applied to one rotation at a time.' },
     { id: 'mlc-position', group: 'MLC', test: 'Leaf position accuracy (picket fence)', v: 0.5, unit: 'mm', src: 'mppg8b', note: 'Test MLC2, weekly: 0.5 mm.' },
     { id: 'mlc-speed', group: 'MLC', test: 'Loss of leaf speed', v: 0.5, unit: 'cm/s', src: 'teach', note: 'A loss of 0.5 cm/s from the commissioned speed is used to flag a leaf.' },

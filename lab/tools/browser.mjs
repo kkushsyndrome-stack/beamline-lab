@@ -59,10 +59,11 @@ export const VIEWS = {
   // planning: the 3D panel is built on entry; Calculate fills it with the isodose surfaces of the dose
   'tps3d': { route: 'tps-opposed', steps: "document.getElementById('tps-calc').click()", ready: "BL.tps.current() && BL.tps.current().done && BL.gl.views.length > 0", view: '#tps-3d-view' },
   // CT: the scan runs on Scan; the volume view is drawn once the scan has finished (an image and no job)
-  'ct3d': { route: 'ct-thorax', steps: "document.getElementById('ct-scan').click()", ready: "BL.ct.state() && !BL.ct.state().job && BL.ct.state().img && BL.gl.views.length > 0", view: '#ct-3d-view' },
+  'ct3d': { route: 'ct-thorax', steps: "document.getElementById('ct-pane-switch-3').click(); document.getElementById('ct-scan').click()", ready: "BL.ct.state() && !BL.ct.state().job && BL.ct.state().img && BL.gl.views.length > 0", view: '#ct-3d-view' },
   'mrspins': { route: 'mrphys-spins', steps: '', ready: 'BL.gl.views.length > 0', view: '#mrphys-spins-3d' },
   // the CT scanner room is the CT page's second 3D view (BL.gl.views[1], vi: 1), built after the volume; the first scan runs on entry
-  'ctroom': { route: 'ct-thorax', vi: 1, steps: '', ready: 'BL.ct.state() && !BL.ct.state().job && BL.ct.state().img && BL.gl.views.length > 1', view: '#ct-room-view' }
+  // (both are panes of the stage: with two panes side by side the page opens on the image and the sinogram, and "Volume" on the switch shows these two)
+  'ctroom': { route: 'ct-thorax', vi: 1, steps: "document.getElementById('ct-pane-switch-3').click()", ready: 'BL.ct.state() && !BL.ct.state().job && BL.ct.state().img && BL.gl.views.length > 1', view: '#ct-room-view' }
 };
 
 // ---------------------------------------------------------------- a small PNG decoder (8-bit grey, RGB, RGBA, grey+alpha; not interlaced)

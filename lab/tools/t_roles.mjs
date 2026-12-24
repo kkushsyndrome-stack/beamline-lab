@@ -204,12 +204,12 @@ for (const [role, lab, label] of [['romp', 'tank', 'Run scan'], ['dimp', 'ct-wat
   ok(last.final && last.go === lab, (role || 'no pathway') + ': the tour ends on ' + lab + ' (' + last.go + ')');
   ok(words.split(/\s+/).length <= 25 && (role !== 'dimp' || (/Press Scan/.test(words) && /water cylinder/.test(words) && /mean CT number/.test(words) && /Press Scan/.test(short))), (role || 'no pathway') + ': its last card, in at most 25 words: ' + words);
   app.visit(last.go);
-  if (lab === 'ct-water') await app.until(() => /^Done/.test(app.text('#ct-status')), 60000);
+  if (lab === 'ct-water') await app.until(() => /^\d+ projections/.test(app.text('#ct-status')), 60000);
   const btn = $('#view .wb-toolbar .btn.primary'), state = () => app.text(lab === 'ct-water' ? '#ct-status' : lab === 'tank' ? '#tank-run' : '#hpf-sh-prog'), was = state(), name = btn.textContent.trim();
   btn.click(); app.pump(2); await app.sleep(20); const now = state();
   ok(name === label, (role || 'no pathway') + ': the main button is ' + label + ' (' + name + ')');
   ok(now !== was, (role || 'no pathway') + ': and pressing it starts a run ("' + was.slice(0, 50) + '" to "' + now.slice(0, 50) + '")');
-  if (lab === 'ct-water') { const done = await app.until(() => /^Done/.test(app.text('#ct-status')), 60000), hu = app.text('#ct-tile-mean-value'); ok(done && Math.abs(parseFloat(hu.replace('\u2212', '-'))) < 5, 'dimp: the scan ends with the mean CT number of water near 0 HU (' + hu + ')'); }
+  if (lab === 'ct-water') { const done = await app.until(() => /^\d+ projections/.test(app.text('#ct-status')), 60000), hu = app.text('#ct-tile-mean-value'); ok(done && Math.abs(parseFloat(hu.replace('\u2212', '-'))) < 5, 'dimp: the scan ends with the mean CT number of water near 0 HU (' + hu + ')'); }
 }
 
 // ---- Home: a lesson stands once in the trail, under Done when it is read to its end, else under Now
