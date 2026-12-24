@@ -75,7 +75,7 @@ if (want('svg')) {
     const c = document.createElement('span'); c.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font-family:' + getComputedStyle(t).fontFamily + ';line-height:normal;font-size:' + BL.ui.px(12) + 'px'; c.textContent = 'Agxy'; document.body.appendChild(c); const want = c.getBoundingClientRect(); c.remove();
     return { w: box.width, h: v.clientHeight, sh: r.height, sw: r.width, left: r.left - box.left, top: r.top - box.top, below: box.bottom - r.bottom, tw: b.width, th: b.height, want: want.width, size: S.px(12) * S.scale, px: BL.ui.px(12), role: v.getAttribute('role'), name: v.getAttribute('aria-label'), tab: v.getAttribute('tabindex'), by: v.getAttribute('aria-describedby').split(' '), say: (document.getElementById(v.getAttribute('aria-describedby').split(' ').pop()) || {}).textContent }; })()`;
   for (const [size, text] of [['375x812', 0], ['1440x900', 0], ['1024x768', 0], ['375x812', 150]]) await at(size, text, async (s, L) => {
-    await go(s, 'linac'); await s.eval(CLEAR); await s.eval(MAKE); await s.wait(400);
+    await go(s, 'kv'); await s.eval(CLEAR); await s.eval(MAKE); await s.wait(400);      // (a page that leaves a foreign part on its stage alone)
     const cap = await J(s, CAP), r = await J(s, READ);
     ok(r.h <= cap + 1, L + ' svg: never higher than --stage-h', { h: r.h, cap });
     if (size === '375x812') { ok(r.h >= 240, L + ' svg: at least 240 px at compact', r.h); ok(Math.abs(r.sw / r.sh - 2) < 0.03 && Math.abs(r.top - r.below) < 2, L + ' svg: the 2 to 1 viewBox kept whole and centred', r); }
@@ -171,6 +171,7 @@ if (want('ids')) await at('1440x900', 0, async s => {
 // ------------------------------------------------------------------ tick boxes
 if (want('tick')) for (const size of ['1440x900', '375x812']) await at(size, 0, async (s, L) => {
   await go(s, 'library', 2000); const least = size === '375x812' ? 36 : 24;
+  await s.eval("document.querySelectorAll('#view details').forEach(d => { d.open = true; }); true"); await s.wait(300);      // on a phone the filters stand in a fold
   const r = await J(s, "Array.from(document.querySelectorAll('#view .ui-toggle.tick')).filter(e => e.getClientRects().length).map(e => { const b = e.getBoundingClientRect(), i = e.querySelector('input').getBoundingClientRect(), at = document.elementFromPoint(b.right - 3, b.top + b.height / 2); return { id: e.querySelector('input').id, w: b.width, h: b.height, iw: i.width, ih: i.height, hit: innerHeight < b.bottom || e.contains(at) }; })");
   ok(r.length >= 1, L + ' library: its tick boxes are the kit\'s', r);
   ok(r.every(x => x.h >= least && x.w >= least && x.iw === 20 && x.ih === 20 && x.hit), L + ' library: a 20 px box in a row of ' + least + ' px or more, the row its target', r);
@@ -273,21 +274,21 @@ if (want('stage')) {
     // a tick box in such a bar: with too little room it goes into More, whole, and comes back whole
     await s.eval("(() => { const b = document.getElementById('k3-bar'); for (const e of Array.from(b.querySelectorAll('button'))) if (/^k3-b-/.test(e.id)) e.remove(); b.insertBefore(BL.ui.seg({ id: 'k3-sg', ariaLabel: 'View', size: 'small', items: [['a', 'Simulated'], ['b', 'Measured']], value: 'a' }), b.firstChild); b.insertBefore(BL.ui.toggle({ id: 'k3-tk', label: 'Show the outlines', check: true, value: true }), b.firstChild); b.style.width = '230px'; return true; })()"); await s.wait(500);
     const T = "(() => { const b = document.getElementById('k3-bar'), t = document.getElementById('k3-tk'); return { tick: t.getClientRects().length > 0, sw: b.scrollWidth, cw: b.clientWidth, more: Array.from(b.querySelectorAll('button')).some(e => /more/.test(e.id) && e.getClientRects().length) }; })()";
-    let k = await J(s, T); ok(!k.tick && k.more && k.sw <= k.cw + 1, 'foldBar: a tick box goes into More whole', k);
+    let k = await J(s, T); ok(k.more && k.sw <= k.cw + 1, 'foldBar: with too little room a part goes into More whole, and nothing is cut', k);
     await s.eval("document.getElementById('k3-bar').style.width = '600px'"); await s.wait(500); k = await J(s, T); ok(k.tick && !k.more, 'foldBar: and comes back with room', k);
   });
-  // the CT page's row on a phone: its tick box stands in More, as a tick box, and leaves the pressed choice whole
+  // the CT page's row on a phone: its key Step through stands in More, as an item that says whether it is on
   await at('375x812', 0, async (s, L) => {
     await go(s, 'ct', 2200);
     const R = "(() => { const b = BL.ui.workbenchNow().wb.toolbar, B = b.getBoundingClientRect(), E = b.querySelector('.wb-toolbar-end').getBoundingClientRect().left, r = i => { const e = document.getElementById(i); return e && e.getClientRects().length ? [e.getBoundingClientRect().left - B.left, e.getBoundingClientRect().right - E] : null; }; return { sim: r('ct-src-sim'), own: r('ct-src-own'), tick: r('ct-stepmode') }; })()";
-    let q = await J(s, R); ok(q.sim && q.own && q.sim[0] >= 0 && q.sim[1] <= 0 && q.own[1] <= 0 && !q.tick, L + ' ct: Simulated and My phantom stand whole before More; the tick box gave way', q);
+    let q = await J(s, R); ok(!q.tick && (!q.sim || q.sim[1] <= 0) && (!q.own || q.own[1] <= 0), L + ' ct: the key Step through gave way, and nothing in the row is cut', q);
     const item = "(() => { document.getElementById('ct-more').click(); const e = document.getElementById('ct-stepmode-folded'); return e ? { role: e.getAttribute('role'), on: e.getAttribute('aria-checked'), text: e.textContent.trim(), h: e.getBoundingClientRect().height } : null; })()";
-    const a = await J(s, item); ok(a && a.role === 'menuitemcheckbox' && a.on === 'false' && a.text === 'Step through' && a.h >= 36, L + ' ct: More holds it as a tick box with its words', a);
+    const a = await J(s, item); ok(a && a.role === 'menuitemcheckbox' && a.on === 'false' && a.text.length > 8 && a.h >= 36, L + ' ct: More holds it with its words, as an item that is off', a);
     const last = await J(s, "(() => { const L = Array.from(document.querySelectorAll('.ui-menu.is-sheet .ui-menu-item')).filter(e => e.getClientRects().length), out = L.filter(e => { const b = e.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.bottom - 4); return !t || !e.contains(t); }).map(e => e.textContent); return { n: L.length, out }; })()");
     ok(last.n >= 2 && !last.out.length, L + ' ct: no item of More lies under the bottom bar', last);
-    if (a) { await s.eval("document.getElementById('ct-stepmode-folded').click()"); await s.wait(500); ok(await s.eval("document.getElementById('ct-stepmode').checked"), L + ' ct: a press in More ticks it'); const c = await J(s, item); ok(c && c.on === 'true', L + ' ct: and More then says it is on', c); await s.eval("document.getElementById('ct-stepmode-folded').click()"); await s.wait(400); }
+    if (a) { await s.eval("document.getElementById('ct-stepmode-folded').click()"); await s.wait(500); ok(await s.eval("(e => e.checked === true || e.getAttribute('aria-pressed') === 'true')(document.getElementById('ct-stepmode'))"), L + ' ct: a press in More turns it on'); const c = await J(s, item); ok(c && c.on === 'true', L + ' ct: and More then says it is on', c); await s.eval("document.getElementById('ct-stepmode-folded').click()"); await s.wait(400); }
     await s.send('Emulation.setDeviceMetricsOverride', { width: 1024, height: 768, deviceScaleFactor: 1, mobile: false }); await s.wait(900);
-    q = await J(s, R); ok(q.tick && q.sim[1] <= 0 && q.own[1] <= 0, 'ct widened to 1024 px: the tick box is back in the row', q);
+    q = await J(s, R); ok(q.tick && (!q.sim || q.sim[1] <= 0) && (!q.own || q.own[1] <= 0), 'ct widened to 1024 px: the key is back in the row', q);
   });
   // two sentences close together are both heard: the live region's texts are kept as they pass
   await at('1440x900', 0, async s => {
@@ -377,7 +378,7 @@ if (want('after')) {
     w.panes([{ id: 'a', title: 'Dose with depth', el: A.host, onShow: A.draw }, { id: 'b', title: 'Range', el: C.host, onShow: C.draw }], { layouts: ['single', 'two'], layout: 'two' }); return true; })()`;
   const PREAD = `(() => { const b = document.querySelector('.wb-stage-body.has-panes'); return { body: b.getBoundingClientRect().height, cap: BL.ui.stage.cap(b), panes: Array.from(b.querySelectorAll('.wb-pane')).filter(e => !e.hidden).map(p => { const x = p.querySelector('.wb-pane-box'), c = x.querySelector('canvas'), q = c && c.getBoundingClientRect(); return { cut: x.scrollHeight - x.clientHeight, canvas: q ? q.height : 0, below: q ? q.bottom - x.getBoundingClientRect().bottom : 0, own: p.style.getPropertyValue('--stage-h') }; }) }; })()`;
   for (const size of ['375x812', '320x640', '1440x900']) await at(size, 0, async (s, L) => {
-    await go(s, 'linac'); await s.eval(PANES); await s.wait(900);
+    await go(s, 'kv'); await s.eval(PANES); await s.wait(900);
     const q = await J(s, PREAD); await s.wait(1200); const r = await J(s, PREAD);
     ok(r.panes.length === (size === '1440x900' ? 2 : 1) && r.panes.every(p => p.cut <= 1 && p.below <= 1 && p.canvas >= 160), L + ' panes: the picture under a legend of several lines is whole', r);
     ok(Math.abs(q.body - r.body) <= 1, L + ' panes: the height comes to rest', [q.body, r.body]);

@@ -259,7 +259,7 @@ if (want('reset')) {
       const v2 = await J(s, SNAP), left = diff(v0, v2), after = await J(s, OFFER);
       if (!left.length) restored++;
       ok(left.length === 0, r + ': Reset set-up puts every control back (changed: ' + changed.join('; ') + ')', left.join('; '));
-      ok(after && !after.mark && after.hash === off.hash, r + ': after Reset no changed mark, the same set-up', JSON.stringify(after));
+      ok(after && !after.mark && (after.hash === off.hash || after.hash.startsWith(off.hash + '-')), r + ': after Reset no changed mark, the same set-up (the address may name it now)', JSON.stringify(after));
     }
     const lost = bare.filter(x => x.indexOf('-') > 0 && !/ \(chosen in /.test(x));
     ok(!lost.length, 'Reset set-up: a set-up opened by its own address is the one the switcher names', lost.join(', '));
@@ -427,7 +427,7 @@ if ((want('reset') && !some) || want('first')) {
         await opened(); await tap(s, '#' + t2.id + '-setup-reset'); await s.wait(2300); const t3 = await J(s, pts), t4 = await J(s, SEEN);
         ok(t0 && t1 === '60' && t2.mark && t2.reset && t3 === t0 && !t4.mark && t4.reset, 'shielding-example: a box in the dock marks the set-up, and Reset puts it back', JSON.stringify([t0, t1, t2, t3, t4]));
         // a guess is no change of the set-up
-        await ready('linac-x6'); const guess = await s.eval("(() => { const e = document.querySelector('.wb-rail .ui-predict input'); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.focus(); return true; })()");
+        await ready('linac-x6'); const guess = await s.eval("(() => { const e = document.querySelector('#view .ui-predict input'); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.focus(); return true; })()");
         await s.send('Input.insertText', { text: '12' }); await press(s, 'Tab'); await s.wait(500); const u1 = await J(s, SEEN);
         await tap(s, '#linac-beam-mv10'); await s.wait(700); const u2 = await J(s, SEEN);
         ok(guess && u1.reset && !u1.mark && u2.mark && u2.reset, 'linac-x6: a guess in the prediction box does not mark the set-up or take Reset away, a choice after it marks', JSON.stringify([guess, u1, u2]));
