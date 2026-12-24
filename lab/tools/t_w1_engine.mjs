@@ -96,8 +96,8 @@ console.log('\n--- the limits and the check table ---');
     has('no single-scattering tail') && has('60 radians') && has('calculated, not read from tables') && has('annihilate at rest only'));
   check('Data page: the old one-line disclosure is gone', !has('heavy elements are rough'));
   // the comparison on the Data page is built from the register, so it cannot differ from the Validation pages
-  const reg = BL.BENCHMARKS.benchmarks, rowsNow = Array.from(document.querySelectorAll('#data-checks tbody tr'));
-  check('Check table: one row a benchmark of the register, with its recorded result, its verdict and a way to its page', reg.length > 20 && rowsNow.length === reg.length && reg.every((b, i) => rowsNow[i].textContent.includes(b.title) && (!b.result || rowsNow[i].textContent.includes(b.result.summary)) && /^#validation-/.test((rowsNow[i].querySelector('a') || { getAttribute: () => '' }).getAttribute('href') || '')), rowsNow.length + ' of ' + reg.length);
+  const reg = BL.BENCHMARKS.benchmarks, rowsNow = Array.from(document.querySelectorAll('#data-checks tbody tr')), rowText = i => rowsNow[i].textContent.replace(/\u00a0/g, ' ');      // a number stands beside its unit with a no-break space
+  check('Check table: one row a benchmark of the register, with its recorded result, its verdict and a way to its page', reg.length > 20 && rowsNow.length === reg.length && reg.every((b, i) => rowText(i).includes(b.title) && (!b.result || rowText(i).includes(b.result.summary)) && /^#validation-/.test((rowsNow[i].querySelector('a') || { getAttribute: () => '' }).getAttribute('href') || '')), rowsNow.length + ' of ' + reg.length);
   check('Register: a reference value typed from memory is called recalled', reg.filter(b => /recall/i.test(b.reference && b.reference.provenance || '')).every(b => page('validation-' + b.id.toLowerCase()).includes('recall')));
   page('data');
   check('Check table: the heading no longer says "checked against"', !has('What it has been checked against'));
