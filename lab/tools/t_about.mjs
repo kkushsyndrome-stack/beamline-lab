@@ -53,9 +53,9 @@ app.visit('about-access');
 {
   const a = txt(), not = app.text('#about-access-not');
   check('names the standard and does not claim it', /WCAG\) version 2\.2, level AA/.test(a) && /does not claim to meet that standard/.test(a) && !/\b(is|fully) (compliant|accessible|conformant)\b/i.test(a) && !/\b(meets|conforms to|passes)\b/i.test(a));
-  check('says which release the results are for', /release 3\.0\.2, checked on 22 December 2026/.test(app.text('#about-access-asof')) && /to be repeated/.test(app.text('#about-access-asof')));
-  check('gives each check with where it was made and what was found', app.$$('#about-access-table tbody tr').length === 12 && /2,804/.test(a) && /7,162/.test(a) && /33 boxes had no label/.test(a));
-  check('leaves out no fault the audit found', [/2\.27 to 1/, /3\.44 to 1/, /1\.75 to 1/, /3\.6 to 1/, /4\.48 to 1/, /252 times/, /could not be turned off/, /grip between two halves/, /fill of the main buttons/, /step numbers on Home/, /empty chart were pale/].every(r => r.test(a)));
+  check('says when the results were measured', /measured on 24 December 2026/.test(app.text('#about-access-asof')) && /made again/.test(app.text('#about-access-asof')));
+  check('gives each check with where it was made and what was found', app.$$('#about-access-table tbody tr').length === 13 && /3,049/.test(a) && /7,332/.test(a) && /3,391/.test(a));
+  check('leaves out no fault the check found', [/15 could not be seen/, /after 100 of 147 stops/, /not announced/, /24 boxes on 16 pages/, /falls short of level AA/, /had the same name/, /step numbers on Home/, /not walked through again/].every(r => r.test(a)));
   check('says what has not been tested', /MathML/.test(not) && /Charts as sound/.test(not) && /screen reader/.test(not) && /manual pass/.test(not) && /zoom/.test(not) && /touch/i.test(not));
   app.visit('about');
   check('the About page points to it and makes no claim of its own', !!app.$('#about-to-access') && app.$('#about-to-access').getAttribute('href') === '#about-access' && !/every chart has a table/.test(txt()));
