@@ -119,9 +119,8 @@ ok('the program loads with no load error', app.errors.length === 0 && !(globalTh
   ok('BL.meta.group(g) gives the group', groups.every(g => BL.meta.group(g.id) === g));
   const sec = Object.fromEntries(BL.sections(null, true).map(s => [s.id, s]));
   ok('each section is in the group the program puts it in', BL.meta.all().every(m => sec[m.id].group === m.group));
-  const REN = { bench: 'Monte Carlo bench' };
   const names = BL.meta.all().filter(m => m.title !== sec[m.id].title).map(m => m.id + ': ' + sec[m.id].title + ' -> ' + m.title);
-  ok('titles are the sidebar names, except the bench, which carries its full name', BL.meta.all().every(m => m.title === (REN[m.id] || sec[m.id].title)) && names.length === 1, names.join('; '));
+  ok('titles are the sidebar names', names.length === 0, names.join('; '));
   ok('short names: not empty, at most 16 characters', BL.meta.all().every(m => m.short && m.short.length <= 16), BL.meta.all().filter(m => !m.short || m.short.length > 16).map(m => m.id).join());
   const setupsBad = BL.meta.all().filter(m => m.setups !== (BL.PRESETS[m.id] || []).length).map(m => m.id + ' ' + m.setups + ' vs ' + (BL.PRESETS[m.id] || []).length);
   ok('setups equals the length of BL.PRESETS[id] in the running program', !setupsBad.length, setupsBad.join('; '));
