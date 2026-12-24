@@ -154,6 +154,52 @@ for (const [E, key] of [[30, 'aluminium'], [60, 'aluminium'], [100, 'aluminium']
   app.visit('home');
 }
 
+// 9a. what the page says belongs to the beam, the set-up and the entries it stands beside
+{
+  const fresh = r => { BL.store.reset(); app.visit(r); app.pump(2); }, msg = () => app.text('#kv-hmsg');
+  // the reason for a wrong half-value layer: for each sign and each cause
+  fresh('kv-hvl'); app.click('#kv-hmat-copper'); const stack = (i, n) => { app.click('#kv-hreset'); for (let k = 0; k < n; k++) app.click('#kv-add-' + i); };
+  const label = i => app.text('#kv-add-' + i), at = mm => [0, 1, 2, 3].find(i => label(i).includes(' ' + mm + ' mm'));
+  stack(at('0.25'), 2); ok(/^Too high\. The sheets/.test(msg()) && !/[Ss]cattered/.test(msg()), 'HVL, copper, good geometry, thick sheets: the sheets are named, not scatter');
+  stack(0, 5); ok(/^Within 3%/.test(msg()), 'HVL, copper: the thinnest sheets come within 3% (' + label(0) + ')');
+  app.click('#kv-hgeom-poor'); app.click('#kv-hmat-aluminium'); stack(1, 14); ok(/^Too high\. Scattered/.test(msg()) && !/sheets/.test(msg()), 'HVL, aluminium, poor geometry, thin sheets: scatter is named, not the sheets');
+  ok(/Scattered.*sheets/.test(K.hvlVerdict(1.2, 1, 0.1)) && /^Lower/.test(K.hvlVerdict(0.9, 1, 0)) && !/sheets|Scatter/.test(K.hvlVerdict(0.9, 1, 0)), 'HVL: two causes are both named, and a low value gets neither');
+  // a soft beam in copper: the advice is one that can be followed
+  app.click('#kv-hgeom-good'); app.input('#kv-beam-beamH', 'k50'); app.click('#kv-hmat-copper'); stack(0, 2); ok(/use aluminium/.test(msg()), 'HVL, 50 kV in copper: with the thinnest sheet too thick the page sends you to aluminium');
+  // readings of one beam are not kept for another
+  for (const [id, v] of [['al0', '5'], ['angle', '12'], ['be', '3']]) { fresh('kv-spectrum'); app.input('#kv-al', '1.5'); app.click('#kv-tab-hvl'); for (let i = 0; i < 3; i++) app.click('#kv-add-3'); const n = app.text('#kv-tile-hstack'); app.click('#kv-tab-beam'); app.input('#kv-' + id, v); app.click('#kv-tab-hvl');
+    ok(/3\.00/.test(n) && /0\.00/.test(app.text('#kv-tile-hstack')), 'HVL: a change of ' + id + ' of a custom beam starts the readings again'); }
+  // a second guess
+  { const wait = () => new Promise(r => setTimeout(r, 5)), go = async v => { app.input('#kv-predict-poor-input', v); app.click('#kv-predict-poor-lock'); await wait(); return app.text('#kv-predict-poor-result'); };
+    fresh('kv-hvl'); const one = await go('5'); app.click('#kv-predict-poor-lock'); await wait(); const two = await go('9'); ok(/You said 5/.test(one) && /You said 9/.test(two), 'HVL: a guess made after Change gets its answer'); }
+  // a run keeps the name of its own beam, and the page says when the set-up has moved on
+  fresh('kv-depthdose'); app.input('#kv-qrail', 'k150'); app.input('#kv-qrail', 'k100'); app.click('#kv-sel-cur'); for (const q of ['k50', 'k70', 'k100']) app.click('#kv-sel-' + q); app.click('#kv-mn-200000'); let names = [];
+  const set1 = BL.Chart.prototype.set; BL.Chart.prototype.set = function (s) { if (s && s.label === 'Percentage depth dose') names = s.series.map(q => q.name); return set1.apply(this, arguments); };
+  app.click('#kv-run'); await app.until(() => /^Done/.test(app.text('#kv-progtxt')), 120000); const row = () => { const m = /HVL, mm Cu([\s\S]*?)Monte Carlo: B_w/.exec(app.text('#kv-doseout')); return m ? m[1] : ''; }, r0 = row(), n0 = names.join();
+  ok(/100 kV/.test(n0) && r0.length > 10 && !/changed/.test(app.text('#kv-progtxt')), 'dose: the run of the built beam is named by its kV: ' + n0);
+  app.input('#kv-qrail', 'k250'); ok(names.join() === n0 && row() === r0 && /^Done.*The set-up has changed: run again\.$/.test(app.text('#kv-progtxt')), 'dose: after a change of the built beam the results keep their own name and numbers, and the page says that the set-up has changed');
+  app.input('#kv-qrail', 'k100'); ok(!/changed/.test(app.text('#kv-progtxt')), 'dose: back at the beam of the run the sentence goes');
+  app.click('#kv-sel-k150'); ok(/changed: run again/.test(app.text('#kv-progtxt')), 'dose: a change of the qualities says so too');
+  // published values only for the applicators of the table
+  for (const [d, inside] of [['10', false], ['1', false], ['5', true]]) { fresh('kv-depthdose'); app.click('#kv-sel-k50'); app.click('#kv-sel-k70'); app.input('#kv-mdiam', d); app.click('#kv-mn-200000'); app.click('#kv-run'); await app.until(() => /^Done/.test(app.text('#kv-progtxt')), 120000);
+    const t = app.text('#kv-pddtable'), note = app.document.getElementById('kv-pddrange'); ok(inside ? !/not read/.test(t) && !note : (t.match(/not read–/g) || []).length === 5 && /1\.5 to 5 cm/.test(note ? note.textContent : ''), 'dose: applicator ' + d + ' cm, ' + (inside ? 'published values stand beside the run' : 'no published value and no difference, and the page says what the table covers')); }
+  BL.Chart.prototype.set = set1;
+  // a decimal comma
+  { const sc = K.scenario('air', 'k70', 5), key = K.worksheetKey(sc), e = {}; for (const k of Object.keys(key)) e[k] = String(+key[k].toPrecision(5)).replace('.', ','); const c = K.checkEntries(sc, e); ok(Object.values(c).every(x => x.ok), 'worksheet: entries with a decimal comma are read'); ok(K.checkEntries(sc, key).D0.ok && !K.checkEntries(sc, {}).D0.ok, 'worksheet: numbers are taken as they are, an empty box is missing'); }
+  // the working closes with its quality, and its button says which it is
+  fresh('kv-tg61air'); app.click('#kv-wswork'); app.click('#kv-wq-k100'); ok(!app.document.getElementById('kv-work') && /Show working/.test(app.text('#kv-wswork')), 'worksheet: a change of quality closes the working');
+  app.click('#kv-wswork'); app.click('#kv-tab-time'); app.click('#kv-tab-dosim'); ok(!!app.document.getElementById('kv-work') === /Hide working/.test(app.text('#kv-wswork')), 'worksheet: the button says what the page shows');
+  // own calibration: the tick, and Clear
+  { const O = K.own; app.visit('kv-own'); app.input('#kv-own-NK', '44'); app.input('#kv-own-T', '21'); app.visit('home'); app.visit('kv-own'); ok(O.cal.NK === 44 && O.keep === false && !BL.importer.kept().some(x => x.key === 'kv-own'), 'own calibration: numbers kept in memory alone come back without the tick');
+    O.keep = true; app.input('#kv-own-T', '22'); O.keep = false; BL.importer.mem = {}; app.visit('home'); app.visit('kv-own'); ok(O.keep === true && O.cal.T === 22, 'own calibration: a stored copy comes back with it');
+    app.click('#kv-ownexample'); app.click('#kv-ownclear'); ok(!isFinite(O.cal.NK) && O.cal.readings === '' && app.$('#kv-own-NK').value === '' && !app.document.getElementById('kv-own-d0') && O.keep === false, 'Clear my data empties the calibration too');
+    app.visit('home'); app.visit('kv-own'); ok(!isFinite(O.cal.NK), 'and it stays empty'); }
+  // the lead set-up gives its headline number; a narrow applicator gives the true reason
+  fresh('kv-lead'); app.click('#kv-shield-run'); await app.until(() => /^Done/.test(app.text('#kv-sprog')), 120000); ok(/\d/.test(app.text('#kv-tile-under .ui-tile-num')), 'lead edge: the set-up gives the dose under the lead: ' + app.text('#kv-tile-under'));
+  app.input('#kv-sdiam', '2'); app.click('#kv-shield-run'); await app.until(() => /^Done/.test(app.text('#kv-sprog')), 120000); ok(/ends 4\.4 mm under the lead/.test(app.text('#kv-tile-under')), 'lead edge: with 2 cm the page gives the distance that is too short');
+  BL.store.reset();
+}
+
 // 9. your own readings (upgrade)
 {
   // a pure exponential with HVL 2 mm: HVL1 = 2, HVL2 = 2, homogeneity coefficient 1

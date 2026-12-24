@@ -417,7 +417,8 @@
     return OWN.rows.length > 0;
   }
   function ownRemember() { if (BL.importer && BL.importer.remember) BL.importer.remember('small-own', { kind: 'table', name: 'small-field readings', columns: [], rows: [], own: { rows: OWN.rows, classOf: OWN.classOf, chamber: OWN.chamber, int: OWN.int, ref: OWN.ref } }, OWN.keep); }
-  function ownRecall() { const r = BL.importer && BL.importer.recall ? BL.importer.recall('small-own') : null; if (r && r.own && r.own.rows && r.own.rows.length) { Object.assign(OWN, r.own, { keep: true }); return true; } return false; }
+  // a copy that is only in memory comes back too: the tick is set only for one that is stored on the device
+  function ownRecall() { const r = BL.importer && BL.importer.recall ? BL.importer.recall('small-own') : null; if (r && r.own && r.own.rows && r.own.rows.length) { Object.assign(OWN, r.own, { keep: OWN.keep || (BL.importer.kept ? BL.importer.kept().some(x => x.key === 'small-own') : false) }); return true; } return false; }
   function ownClear() { OWN.rows = []; OWN.classOf = {}; OWN.chamber = ''; OWN.keep = false; if (BL.importer && BL.importer.forget) BL.importer.forget('small-own'); }
 
 
@@ -532,7 +533,7 @@
       // a number of the state; k: how many of the shown unit make one of the stored (10: mm shown, cm stored)
       const num = (id, label, unit, key, lo, hi, step, k) => { const q = k || 1, get = () => +(st[key] * q).toFixed(4); return synced(U.number({ id: 'small-' + id, label: label, unit: unit, value: get(), min: lo, max: hi, step: step, onChange: v => { st[key] = v / q; changed(); } }), get); };
       const seg = (id, label, items, key) => synced(U.seg({ id: 'small-' + id, label: label, items: items, value: st[key], block: true, onChange: v => { st[key] = v; changed(); } }), () => st[key]);
-      const nField = (label, lo, hi) => num('field', label, 'cm', 'field', lo, hi, 0.1), nSrc = () => num('src', 'Source size (FWHM)', 'mm', 'src', 0, 6, 0.1, 10), nScd = () => num('scd', 'Source to collimator', 'cm', 'scd', 15, 85, 1);
+      const nField = label => num('field', label, 'cm', 'field', 0.1, 10, 0.1), nSrc = () => num('src', 'Source size (FWHM)', 'mm', 'src', 0, 6, 0.1, 10), nScd = () => num('scd', 'Source to collimator', 'cm', 'scd', 15, 85, 1);
       const detPick = () => synced(U.select({ id: 'small-det', label: 'Detector', items: DETS.map(d => [d.id, d.name]), value: detOf(st.det).id, onChange: v => { st.det = v; changed(); } }), () => detOf(st.det).id);
       // the focus stays on the control that was used when the panels are built again
       function keepFocus(fn) {
@@ -625,10 +626,12 @@
         const W = bench.W, a = bench.regionReading(1);
         return { v: a.dose * st.w, rel: a.rel, n: W ? W.nPrim : 0, ok: W && W.nb >= 4 && a.dose > 0 && isFinite(a.rel) };
       }
+      // the sweep, if it was made with the beam now on the page
+      const swHere = () => (sw && sw.spec === beamOf(st.beam).spec ? sw : null);
       const swText = () => {
-        if (!sw || !sw.batches()) return 'One thin beam, its energy summed over strips of every width: by reciprocity that is the dose on the axis of each strip field. All widths come from the same histories.';
+        if (!swHere() || !sw.batches()) return 'One thin beam, its energy summed over strips of every width: by reciprocity that is the dose on the axis of each strip field. All widths come from the same histories.';
         const r = sw.result(), a = r[0], z = r[r.length - 1];
-        return fmt.count(sw.histories()) + ' histories. Dose ÷ collision kerma: ' + pm(a.r, a.er, 3) + ' at ' + a.w + ' cm, ' + pm(z.r, z.er, 3) + ' at ' + z.w + ' cm.';
+        return fmt.count(sw.histories()) + ' histories, ' + beamOf(st.beam).name + '. Dose ÷ collision kerma: ' + pm(a.r, a.er, 3) + ' at ' + a.w + ' cm, ' + pm(z.r, z.er, 3) + ' at ' + z.w + ' cm.';
       };
       // The sweep is a computation in slices of a frame: it goes on when motion is paused, and then draws only its end.
       function stopSweep(how) {
@@ -637,15 +640,19 @@
         const b = BL.$('small-sweep'); if (b && b.setLabel) b.setLabel('Run the sweep');
         if (how !== 'leave') { const o = BL.$('small-sweep-out'); if (o) o.textContent = swText(); if (live && live.sweep) live.sweep(); }
         if (how === 'done') { const r = sw.result(), a = r[0], z = r[r.length - 1]; wb.busy(false, { say: 'Sweep finished after ' + fmt.count(sw.histories()) + ' histories: dose over collision kerma ' + fmt.fix(a.r, 3) + ' at ' + a.w + ' cm, ' + fmt.fix(z.r, 3) + ' at ' + z.w + ' cm.' }); } else wb.busy(false, { done: false });
+        // a bench run that ended the sweep goes on: the frame shows that run now, with its own Stop
+        if (bench.running && how !== 'leave') wb.busy(true, { label: 'Run', stop: true, lamp: 'Beam on', value: bench.W.nPrim - bench.runFrom, max: bench.runAsk });
       }
       function startSweep(btn) {
-        if (bench.running) bench.stop();
+        const other = bench.running; if (other) bench.stop();
         if (!sw || sw.spec !== beamOf(st.beam).spec || sw.histories() >= 600000) sw = makeSweep(beamOf(st.beam).spec);
         swOn = true; btn.setLabel('Stop the sweep'); let lastB = -1;
-        wb.busy(true, { label: 'Sweep of strip widths', stop: true, by: btn, value: 0, max: 600000 });
+        const show = () => { if (swOn && alive) wb.busy(true, { label: 'Sweep of strip widths', stop: true, value: sw.histories(), max: 600000 }); };
+        // the bench ends its own run state a moment after it stops: the sweep's state starts after that
+        if (other) Promise.resolve().then(show); else show();
         const tick = () => {
           raf = 0; if (!swOn || !alive) return;
-          sw.slice(10); wb.busy(true, { value: sw.histories(), max: 600000 });
+          sw.slice(10); show();
           if (sw.batches() !== lastB) { lastB = sw.batches(); const o = BL.$('small-sweep-out'); if (o) o.textContent = swText(); if (!U.motionPaused() && live && live.sweep) live.sweep(); }
           if (sw.histories() >= 600000) { stopSweep('done'); return; }
           raf = requestAnimationFrame(tick);
@@ -705,27 +712,30 @@
         const m = measured();
         if (!m.ok || m.n < 4000) { if (say) BL.toast('Run the beam first: there is no reading to record yet.'); return; }
         st.points = st.points.filter(p => !(p.b === st.beam && p.w === st.w)).concat([{ b: st.beam, w: st.w, v: +m.v.toFixed(4), e: +(m.v * m.rel).toFixed(4), n: m.n }]);
-        save(); if (live && live.sweep) live.sweep(); lcpeMission(sw ? sw.histories() : 0);
+        save(); if (live && live.sweep) live.sweep(); lcpeMission(swHere() ? sw.histories() : 0);
       }
 
       // ===== 2. source occlusion =====
       TOPIC.occlusion = {
         pic: 'Fluence',
-        dock: () => [U.group('Source and collimator', [rows([nSrc(), nScd(), nField('Field setting at the isocentre', 0.1, 10)]), seg('shape', 'Opening', [['square', 'Square'], ['slit', 'Slit'], ['circle', 'Circle']], 'shape')], { id: 'small-g-field' })],
+        dock: () => [U.group('Source and collimator', [rows([nSrc(), nScd(), nField('Field setting at the isocentre')]), seg('shape', 'Opening', [['square', 'Square'], ['slit', 'Slit'], ['circle', 'Circle']], 'shape')], { id: 'small-g-field' })],
         open() { stageChart('fluence', 'Fluence across the field', 'position'); },
         draw() {
           const o = occlusion({ fwhm: st.src, scd: st.scd, field: st.field, shape: st.shape }), F = curMF(), b = beamOf(st.beam), pf = profileFn(F);
           tl.occ.update({ value: 100 * o.drop, sub: fmt.fix(100 * o.axis, 1) + '% of the source seen from the axis' });
           strip('occ', 'eq', 'fwhm', 'point', 'reading'); status(fieldText());
+          // o.profile is that of a slit: scaled, its centre is the share of the source this opening shows (exact for a slit and a square)
+          const level = o.axis / o.profile(0), missed = fmt.fix(100 * o.drop, 1), hidden = +missed > 0;
           const xs = [], xmax = Math.max(1, st.field * 0.5 + 4 * o.sigmaIso + 0.6), dn = pf(0);
           for (let i = -120; i <= 120; i++) xs.push(i / 120 * xmax);
           pic.set({ x: { label: 'Position at the isocentre (cm)', name: 'position', unit: 'cm' }, y: { label: 'Relative to an open field', min: 0, max: 1.08 }, legendAlways: true, label: 'Fluence across the field with a point source and with the real source',
             marks: [{ x: -st.field / 2, label: 'setting' }, { x: st.field / 2 }],
-            series: [{ name: 'Point source', color: '--s3', type: 'line', pts: xs.map(x => [x, edge(x, st.field, 0)]), dash: [4, 3] }, { name: 'Fluence, this source', color: '--s1', pts: xs.map(x => [x, o.profile(x)]) }, { name: 'Dose at 10 cm, ÷ its centre', color: '--ss4', dash: [6, 4], pts: xs.map(x => [x, pf(x) / dn]) }] });
+            series: [{ name: 'Point source', color: '--s3', type: 'line', pts: xs.map(x => [x, edge(x, st.field, 0)]), dash: [4, 3] }, { name: 'Fluence, this source', color: '--s1', pts: xs.map(x => [x, level * o.profile(x)]) }, { name: 'Dose at 10 cm, ÷ its centre', color: '--ss4', dash: [6, 4], pts: xs.map(x => [x, pf(x) / dn]) }] });
           const fs = []; for (let w = 0.1; w <= 3.001; w += 0.05) fs.push(w);
           const col = ['--s1', '--s2', '--s3', '--s4'], c = h('div');
           panel('seen', 'Seen from the isocentre', [grid([T('small-tile-seen', 'Width of source in view', 'mm', mm(o.seen), 'from the axis'), T('small-tile-share', 'Share of the source seen', '%', fmt.fix(100 * o.axis, 1), 'from the axis'), T('small-tile-blur', 'Source blur at the isocentre', 'mm', mm(o.fwhmIso), 'FWHM'), T('small-tile-geopen', 'Geometric penumbra', 'mm', mm(o.penumbra), '80% to 20%'), T('small-tile-flufwhm', 'Fluence FWHM', 'mm', mm(o.fwhm, 2), 'in air')]),
-            U.callout(o.overlap ? 'warn' : 'note', o.overlap ? 'The penumbrae of the two edges overlap by ' + mm(o.overlapWidth) + ' mm (10% to 90% zones): there is no flat part left, and the centre no longer sees the whole source.' : 'The two penumbrae do not meet: the centre of the field sees the whole source, and the fluence there is that of an open field.')]);
+            U.callout(o.overlap || hidden ? 'warn' : 'note', o.overlap ? 'The penumbrae of the two edges overlap by ' + mm(o.overlapWidth) + ' mm (10% to 90% zones): there is no flat part left, and the centre no longer sees the whole source.' : hidden ? 'The 10% to 90% zones of the two edges do not meet, but the centre of the field already misses ' + missed + '% of the source.' : 'The two penumbrae do not meet: the centre of the field sees the whole source, and the fluence there is that of an open field.', { id: 'small-seen-note' }),
+            st.shape === 'circle' ? note('For a circle, the curve has the right height at the centre, and the shape of its edges is that of a slit.', 'small-circle-note') : null]);
           panel('share', 'Output against field setting', [c]);
           chart(c, { x: { label: 'Field setting (cm)', name: 'setting', unit: 'cm', min: 0, max: 3 }, y: { label: 'Share of the source seen from the axis', min: 0, max: 1.05 }, legendAlways: true, marks: [{ x: st.field, label: 'now' }], label: 'Output against field setting for four source sizes',
             series: [0.1, 0.2, 0.3, 0.4].map((s, i) => ({ name: (s * 10) + ' mm source', color: col[i], dash: i % 2 ? [5, 3] : null, pts: fs.map(w => [w, occlusion({ fwhm: s, scd: st.scd, field: w, shape: st.shape }).axis]) })) });
@@ -740,7 +750,7 @@
       // ===== 3. volume averaging =====
       TOPIC.averaging = {
         pic: 'Recorded',
-        dock: () => [U.group('Field and detector', [detPick(), rows([nField('Field setting', 0.2, 10), nSrc()])], { id: 'small-g-field' })],
+        dock: () => [U.group('Field and detector', [detPick(), rows([nField('Field setting'), nSrc()])], { id: 'small-g-field' })],
         open() { stageChart('recorded', 'True profile and as recorded', 'position'); },
         draw() {
           const F = curMF(), det = detOf(st.det), pf = profileFn(F), L = det.face === 'rect' ? det.lx : det.d, d0 = pf(0), xs = [], xmax = Math.max(1.2, st.field * 0.5 + L * 0.5 + 0.8);
@@ -766,7 +776,7 @@
       // ===== 4. field size =====
       TOPIC.fwhm = {
         pic: 'Width',
-        dock: () => [U.group('Source and collimator', [rows([nField('Collimator setting', 0.1, 6), nSrc(), nScd()])], { id: 'small-g-field' }),
+        dock: () => [U.group('Source and collimator', [rows([nField('Collimator setting'), nSrc(), nScd()])], { id: 'small-g-field' }),
           U.group('Measured widths (FWHM)', [rows([num('a', 'In-plane FWHM, A', 'cm', 'a', 0.1, 6, 0.01), num('b', 'Cross-plane FWHM, B', 'cm', 'b', 0.1, 6, 0.01), num('circ', 'Circular field, diameter', 'cm', 'circ', 0.1, 6, 0.01)])], { id: 'small-g-eqsq' })],
         open() { stageChart('width', 'Width at half maximum', 'setting'); },
         draw() {
@@ -803,7 +813,7 @@
       TOPIC.detectors = {
         pic: 'Bench',
         dock: () => [U.group('The cavity on the bench', [synced(U.select({ id: 'small-cav', label: 'Cavity material', items: CAVS, value: st.cav, onChange: v => { st.cav = v; changed(); } }), () => st.cav), synced(U.seg({ id: 'small-cavw', label: 'Strip width', block: true, items: [[0.6, '0.6 cm'], [1, '1 cm'], [3, '3 cm']], value: st.cavw, onChange: w => { st.cavw = +w; changed(); } }), () => st.cavw)], { id: 'small-g-cav' }),
-          U.group('Field and detector', [detPick(), rows([nField('Field setting', 0.3, 6)])], { id: 'small-g-field' })],
+          U.group('Field and detector', [detPick(), rows([nField('Field setting')])], { id: 'small-g-field' })],
         open() {
           const end = mountBench('bench', 'Cavity beside plain water', () => { const m = cavRatio(); return m.ok ? 'Beam run finished: dose in the cavity over dose in water ' + fmt.fix(m.r, 3) + ', uncertainty ' + fmt.fix(100 * m.rel, 1) + ' per cent, ' + fmt.count(m.n) + ' histories.' : ''; });
           const u = bench.on('update', () => { if (live && live.bench) live.bench(); }), d = bench.on('done', () => recordCav(false));
@@ -876,7 +886,8 @@
           const check = () => {
             const v = parseFloat(String(inp.value).replace(',', '.')); ex.ans = inp.value; if (!have) { BL.toast('Take the readings first.'); return; }
             ex.checked = isFinite(v) ? Math.abs(v / truth - 1) <= 0.015 : null; if (isFinite(v)) outMission(v, truth);
-            if (pred && !ex.predDone && W3.num(pred.value()) !== null) { try { pred.reveal(truth); } catch (e) { /* ignore */ } ex.predDone = true; }
+            // each guess that is locked in gets its answer once, also a second one after Change or Predict again
+            if (pred && W3.num(pred.value()) !== null && pred.state() === 'locked') { try { pred.reveal(truth); } catch (e) { /* ignore */ } }
             changed(); heard(ex.checked === true ? 'Your field output factor is within 1.5 per cent of the true value' : ex.checked === false ? 'Your field output factor is more than 1.5 per cent from the true value' : 'Enter a number for the field output factor');
           };
           panel('answer', 'Your answer', [h('div', { class: 'grid tight' }, U.field('Field output factor of the 1 cm field', inp, { id: 'small-answer' })),
@@ -898,7 +909,7 @@
       const lasers = () => { const r = () => +((Math.random() < 0.5 ? -1 : 1) * (0.05 + 0.1 * Math.random())).toFixed(3); st.cen = { ox: r(), oy: r(), scans: 0, last: '' }; changed(); };
       TOPIC.centring = {
         pic: 'Scans',
-        dock: () => [U.group('Field and detector', [detPick(), rows([nField('Field setting', 0.3, 4)])], { id: 'small-g-field' })],
+        dock: () => [U.group('Field and detector', [detPick(), rows([nField('Field setting')])], { id: 'small-g-field' })],
         tools: () => [U.button({ id: 'small-scanx', label: 'Scan x and centre', title: 'Scan x and move to the centre', icon: 'trace', kind: 'primary', onClick: () => centre('x') }), U.button({ id: 'small-scany', label: 'Scan y and centre', title: 'Scan y and move to the centre', icon: 'trace', onClick: () => centre('y') }), U.button({ id: 'small-miss', label: 'Back to the lasers', title: 'Set up to the lasers again', kind: 'quiet', size: 'small', onClick: lasers })],
         open() { if (!st.cen) st.cen = startCen(); stageChart('scans', 'Scans through the detector', 'position'); },
         draw() {
@@ -937,10 +948,13 @@
             para('Reference dosimetry rests on a chamber calibrated in a 10 × 10 cm field and on beam-quality factors worked out for that field. Some machines cannot make it: a gamma stereotactic unit, a robotic-arm linac with circular collimators, a helical tomotherapy unit, a linac with a small add-on collimator. For these, TRS-483 defines a <b>machine-specific reference field</b>, <i>f</i><sub>msr</sub>: the field of that machine that is as close as it can get to the conventional one, usually its largest. The chamber is calibrated in the conventional field as always, and one extra factor carries it to the msr field.'),
             eq('D<sub>w</sub>(f<sub>msr</sub>) = M(f<sub>msr</sub>) × N<sub>D,w,Q0</sub> × k(f<sub>msr</sub>, f<sub>ref</sub>; Q<sub>msr</sub>, Q<sub>0</sub>) &nbsp;&nbsp; (TRS-483)'),
             para('<i>M</i> is the fully corrected reading in the msr field, <i>N</i><sub>D,w,Q0</sub> the calibration coefficient in the reference quality <i>Q</i><sub>0</sub> (usually cobalt-60), and the last factor accounts for the difference in the chamber’s response between the conventional reference field at <i>Q</i><sub>0</sub> and the msr field at the quality of this machine. It is tabulated for each chamber type and machine type, or built from the ordinary <i>k</i><sub>Q</sub> and a field-size factor. The msr field must not itself be small for the chamber: its edges have to be at least <i>r</i><sub>LCPE</sub> beyond the outside of the chamber. For equivalent square msr fields of 6 cm and more a Farmer-type chamber qualifies; below that a smaller reference-class chamber is used.')], true);
-          const q = [T('small-tile-t10', 'TPR20,10(10)', '', fmt.fix(t10, 4), 'converted'), T('small-tile-dt', 'Change from TPR20,10(S)', '', signed(t10 - st.tprs, 4), 'from the equation'), T('small-tile-rq', 'r LCPE at this quality', 'cm', cm(rl), 'TRS-483'), T('small-tile-farmer', 'Farmer chamber (2.4 cm) needs FWHM of', 'cm', cm(smallLimit(t10, 2.4), 1), 'or more')];
+          // below zero the straight line of the formula has left the qualities it was made for: no range and no smallest field
+          const inside = rl > 0;
+          const q = [T('small-tile-t10', 'TPR20,10(10)', '', fmt.fix(t10, 4), 'converted'), T('small-tile-dt', 'Change from TPR20,10(S)', '', signed(t10 - st.tprs, 4), 'from the equation'), T('small-tile-rq', 'r LCPE at this quality', inside ? 'cm' : '', inside ? cm(rl) : '–', inside ? 'TRS-483' : 'outside the formula'), T('small-tile-farmer', 'Farmer chamber (2.4 cm) needs FWHM of', inside ? 'cm' : '', inside ? cm(smallLimit(t10, 2.4), 1) : '–', inside ? 'or more' : 'outside the formula')];
           const v = q[0].querySelector('.ui-tile-num'); if (v) v.id = 'small-tpr10';
           panel('quality', 'Beam quality of the 10 × 10 cm field the machine cannot make', [
             eq('TPR<sub>20,10</sub>(10) = [TPR<sub>20,10</sub>(S) + c (10 − S)] ÷ [1 + c (10 − S)], &nbsp; c = 16.15 × 10<sup>−3</sup> &nbsp;&nbsp; (TRS-483)'), grid(q),
+            inside ? null : U.callout('warn', h('p', { html: 'These numbers are outside the formula for <i>r</i><sub>LCPE</sub>: at this beam quality it gives a value below zero. Check <i>S</i> and TPR<sub>20,10</sub>(S).' }), { id: 'small-msr-out' }),
             para('<i>k</i><sub>Q</sub> data are indexed by the quality of a 10 × 10 cm field. TPR<sub>20,10</sub> falls as the field shrinks, because less scatter reaches 20 cm depth, so the value measured in the msr field of equivalent square side <i>S</i> (cm) is converted to the value the 10 × 10 cm field would have had. <i>c</i> is quoted as (16.15 ± 0.12) × 10<sup>−3</sup>. The code of practice gives a parallel expression for %dd(10,10)<sub>x</sub> and tables of <i>S</i> for circular fields and beams without a flattening filter; those were not checked for this page and are not reproduced.', 'small muted')]);
           // a check against this program's own beam model
           const m = b.model, list = [];
@@ -992,12 +1006,15 @@
             h('p', { class: 'ui-hint', text: 'Model beam: ' + b.name + ' (change it in the set-up). Source ' + fmt.fix(st.src * 10, 1) + ' mm FWHM, ' + st.scd + ' cm from the source to the collimator.' })], true);
           if (R.warnings.length) body.appendChild(h('div', { class: 'stack span-all', id: 'small-ownwarn' }, R.warnings.slice(0, 8).map(w => U.callout('warn', w))));
           if (!ok) { body.appendChild(h('div', { class: 'span-all' }, U.callout('bad', R.error, { id: 'small-ownerr' }))); return; }
-          const colours = ['--ss4', '--s3', '--s2'], series = [{ name: b.name + ' (model)', color: '--s1', pts: R.detectors.length ? R.detectors[0].rows.map(r => [r.s, r.model]).sort((p, q) => p[0] - q[0]) : [] }];
-          R.detectors.slice(0, 3).forEach((d, i) => series.push({ name: d.name, color: colours[i], dash: [5, 4], markers: 'circle', pts: d.rows.filter(r => isFinite(r.best)).map(r => [r.s, r.best]).sort((p, q) => p[0] - q[0]) }));
+          // the model at every field that was read, by whichever detector; no two detectors of the chart share colour, marker and dash
+          const MAXDET = 6, colours = ['--ss4', '--s3', '--s2'], marks = ['circle', 'square', 'triangle', 'diamond'], at = new Map();
+          for (const d of R.detectors) for (const r of d.rows) at.set(r.s, r.model);
+          const series = [{ name: b.name + ' (model)', color: '--s1', pts: Array.from(at).sort((p, q) => p[0] - q[0]) }];
+          R.detectors.slice(0, MAXDET).forEach((d, i) => series.push({ name: d.name, color: colours[i % 3], dash: i < 3 ? [5, 4] : [2, 3], markers: marks[i % 4], pts: d.rows.filter(r => isFinite(r.best)).map(r => [r.s, r.best]).sort((p, q) => p[0] - q[0]) }));
           pic.set({ x: { label: 'Field side (cm)', name: 'field', unit: 'cm', min: 0 }, y: { label: 'Field output factor, relative to ' + R.ref + ' cm', min: 0 }, series: series, legendAlways: true, label: 'Output factors from your readings against the model' });
           const f3 = x => (isFinite(x) ? fmt.fix(x, 3) : '–'), trows = [];
           for (const d of R.detectors) for (const r of d.rows) trows.push([d.name, String(r.s), String(r.n), fmt.sig(r.mean, 4), f3(r.direct), f3(r.directVol), f3(r.chain), f3(r.chainVol), f3(r.model), isFinite(r.diff) ? signed(r.diff, 1) : '–', isFinite(r.u) ? fmt.fix(r.u, 2) : '–']);
-          panel('ownresult', 'Field output factors from your readings', [table('small-owntable', 'Field output factors from your readings', [['Detector', 0], ['Field (cm)', 1], ['n', 1], ['Mean reading', 1], ['M(s) ÷ M(ref)', 1], ['× k_vol', 1], ['Daisy-chain', 1], ['× k_vol', 1], ['Model', 1], ['Best vs model (%)', 1], ['u (%)', 1]], trows),
+          panel('ownresult', 'Field output factors from your readings', [R.detectors.length > MAXDET ? note('The chart shows the first ' + MAXDET + ' of ' + R.detectors.length + ' detectors. The table has them all.', 'small-own-more') : null, table('small-owntable', 'Field output factors from your readings', [['Detector', 0], ['Field (cm)', 1], ['n', 1], ['Mean reading', 1], ['M(s) ÷ M(ref)', 1], ['× k_vol', 1], ['Daisy-chain', 1], ['× k_vol', 1], ['Model', 1], ['Best vs model (%)', 1], ['u (%)', 1]], trows),
             note('Direct: the plain ratio of readings, then corrected for volume averaging, k_vol = (dose on the axis ÷ mean dose over the detector) for the field relative to the reference field. Daisy-chain: [M(s) ÷ M(intermediate)] of the detector × [M(intermediate) ÷ M(reference)] of the chamber, corrected for volume averaging relative to the intermediate field. “Best” uses the daisy-chain for fields smaller than the intermediate field when it is available, otherwise the direct ratio. u is the type A uncertainty (one standard deviation of the mean, k = 1) from your repeated readings; it is blank when each reading was taken once. Assumes the readings are linear in dose, corrected for temperature, pressure, polarity and recombination, and that the detector sat on the beam axis. The density and energy correction of a real detector is not applied: a real correction factor comes from TRS-483 or from your own Monte Carlo or film measurements.')], true);
         } };
 
@@ -1010,7 +1027,7 @@
         if (t !== 'centring') probe.push(synced(U.slider({ id: 'small-probe', label: 'Detector position', unit: 'cm', min: -2, max: 2, step: 0.01, value: st.probe, onChange: v => { st.probe = v; save(); REFRESH(); } }), () => st.probe));
         const list = [U.group('Machine and beam', [synced(U.select({ id: 'small-mbeam', label: 'Photon beam', items: machGroups(beamList()), value: beamOf(st.beam).id, onChange: v => { st.beam = v; changed(); } }), () => beamOf(st.beam).id), info], { id: 'small-g-beam' }), U.group('Profile probe', probe, { id: 'small-g-probe' })];
         // where the topic has no field of its own, the field of the picture is here
-        if (t === 'output' || t === 'msr' || t === 'own') list.push(U.group('Field and detector in the picture', [detPick(), rows([nField('Field setting', 0.1, 10), nSrc(), nScd()])], { id: 'small-g-field', collapsible: true, open: false }));
+        if (t === 'output' || t === 'msr' || t === 'own') list.push(U.group('Field and detector in the picture', [detPick(), rows([nField('Field setting'), nSrc(), nScd()])], { id: 'small-g-field', collapsible: true, open: false }));
         if (t !== 'own') list.push(U.group('Your own readings', [h('p', { class: 'ui-hint', text: 'Output factors from your own detector readings, with volume-averaging correction and daisy-chaining, are on the “My readings” page.' }), U.button({ id: 'small-goown', label: 'Open the page', icon: 'arrow-right', size: 'small', onClick: () => topics.set('own', true) })], { id: 'small-g-own', collapsible: true, open: false }));
         return list;
       }

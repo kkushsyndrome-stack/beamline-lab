@@ -28,7 +28,9 @@
       let shown = false; const reset0 = p.reset;
       p.reset = function () { shown = false; try { return reset0 ? reset0.apply(p, arguments) : undefined; } catch (e) { return undefined; } };
       const go = () => setTimeout(() => {
-        if (shown) return; let g = null; try { g = W3.num(p.value()); } catch (e) { g = null; } if (g === null) return;
+        // with no guess locked in (Change was pressed, or none was made yet) the next one gets an answer again
+        let g = null; try { g = W3.num(p.value()); } catch (e) { g = null; } if (g === null) { shown = false; return; }
+        if (shown) return;
         let a = NaN; try { a = actualFn(); } catch (e) { a = NaN; }
         if (!isFinite(a)) return;
         try { p.reveal(a); shown = true; } catch (e) { return; }
@@ -248,6 +250,18 @@
       return p[i - 1][0] + f * (p[i][0] - p[i - 1][0]);
     }
     return NaN;
+  }
+
+  // What a measured half-value layer (est) says beside the true one. step: how far the same thicknesses put it from the truth with no scatter
+  // and no noise, as a share: the log curve bends, so a straight line across a wide gap always reads too high. What is left over is scatter.
+  function hvlVerdict(est, truth, step, finest) {
+    const off = est / truth - 1;
+    if (Math.abs(off) < 0.03) return 'Within 3% of the narrow-beam value: the geometry is adequate for an HVL.';
+    if (off < 0) return 'Lower than the true value: start again and take the readings once more.';
+    const thick = step > 0.2 * off, scat = off - step > 0.2 * off;
+    const why = 'Scattered photons from the absorber reach the chamber, so the beam looks harder than it is. Narrow the beam or move the chamber away from the absorber.';
+    const gap = 'The sheets around the half-value reading are too thick. The curve bends, and a straight line between two far points crosses one half too late. ' + (finest || 'Start again and use thinner sheets there.');
+    return thick && scat ? 'Too high, for two reasons. ' + why + ' ' + gap : 'Too high. ' + (thick ? gap : why);
   }
 
   // ---------- Monte Carlo: dose in water ----------
@@ -555,7 +569,7 @@
     const K = worksheetKey(sc), out = {};
     for (const k of Object.keys(K)) {
       if (!(k in WS_TOL)) continue;
-      const v = parseFloat(entries[k]);
+      const v = parseFloat(String(entries[k] === undefined || entries[k] === null ? '' : entries[k]).trim().replace(',', '.'));      // a decimal comma counts too
       out[k] = { want: K[k], got: v, ok: isFinite(v) && Math.abs(v / K[k] - 1) <= WS_TOL[k], tol: WS_TOL[k] };
     }
     return out;
@@ -658,7 +672,7 @@
 
   BL.kv = { EMIN: EMIN, STRIP: STRIP, WK: WK, PUB: PUB, QUALS: QUALS, mat: mat, spectrum: spectrum, mono: mono, filter: filter, build: build, kerma: kerma, transmission: transmission,
     hvl: hvl, meanEnergy: meanEnergy, effectiveEnergy: effectiveEnergy, enRatio: enRatio, matchAl: matchAl, invSquare: invSquare, standOff: standOff,
-    scatterGeometry: scatterGeometry, reading: reading, measure: measure, hvlFromPoints: hvlFromPoints, kleinNishina: kleinNishina, waterTable: waterTable,
+    scatterGeometry: scatterGeometry, reading: reading, measure: measure, hvlFromPoints: hvlFromPoints, hvlVerdict: hvlVerdict, kleinNishina: kleinNishina, waterTable: waterTable,
     mcJob: mcJob, mcRun: mcRun, mcResult: mcResult, mcQuick: mcQuick, pddAt: pddAt, qParams: qParams, qBeam: qBeam, muenWaterAir: muenWaterAir,
     thicknessFor: thicknessFor, tg61Mu: tg61Mu, tg61Bw: tg61Bw, transCurve: transCurve, fluorLine: fluorLine, pubPDD: pubPDD, pubAF: pubAF, scenario: scenario, worksheetKey: worksheetKey,
     checkEntries: checkEntries, workingLines: workingLines, problem: problem, shieldJob: shieldJob, shieldRun: shieldRun, shieldResult: shieldResult, rng: rng, state: null };
@@ -733,7 +747,8 @@
     if (D0 < 0.2 || D0 > 15) chk('warn', 'The dose rate at the surface, ' + D0.toFixed(3) + ' Gy/min, is outside the usual 0.2 to 15 Gy/min of a superficial or orthovoltage unit: look for a slip in a unit or a factor.');
     out.ok = true; return out;
   }
-  const OWNK = { rows: [], material: 'aluminium', beam: 'k100', keep: false, cal: { qid: 'k70', NK: NaN, T: NaN, P: NaN, Pu: 'kPa', T0: 20, P0: 101.325, readings: '', V1: 300, V2: 150, Mneg: NaN, M2: NaN, bw: NaN, ratio: NaN, pst: 1 } };
+  const CAL0 = () => ({ qid: 'k70', NK: NaN, T: NaN, P: NaN, Pu: 'kPa', T0: 20, P0: 101.325, readings: '', V1: 300, V2: 150, Mneg: NaN, M2: NaN, bw: NaN, ratio: NaN, pst: 1 });      // an empty in-air calibration
+  const OWNK = { rows: [], material: 'aluminium', beam: 'k100', keep: false, cal: CAL0() };
   function ownHVLSample(spec, material) {
     const t = material === 'copper' ? [0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.8, 1.2] : [0, 0.25, 0.5, 1, 1.5, 2, 3, 4, 6];
     return { kind: 'table', name: 'sample HVL readings (synthetic)', columns: [{ name: 'absorber', unit: 'mm' }, { name: 'reading', unit: 'nC' }], rows: t.map(mm => [mm, +(100 * measure(spec, material, mm, { diam: 2, dist: 50 }, 1)).toFixed(3)]) };
@@ -792,7 +807,7 @@
   const MATNAME = { aluminium: 'aluminium', copper: 'copper' };
   const DEF = { tab: 'beam', qid: 'k100', kvp: 100, angle: 30, be: 0.8, al0: 0, sn: 0, cu: 0, al: 1, rev: false, lines: true,
     hmat: 'aluminium', hgeom: 'good', hdiam: 2, hdist: 50, sel: ['k50', 'k70', 'k100'], mdiam: 2, mssd: 15, mn: 500000, tq: 'cur', tview: 'bone', pbmm: 0.5,
-    wmode: 'air', wq: 'k70', wseed: 1, pseed: 1, sdiam: 2, sssd: 15, gap: 2, nom: 15 };
+    wmode: 'air', wq: 'k70', wseed: 1, pseed: 1, sdiam: 3, sssd: 15, gap: 2, nom: 15 };
   // what to try first, by topic; a topic without a line of its own shows none
   const TRY = { beam: 'raise the tube potential or add aluminium and watch the spectrum harden.', hvl: 'add a sheet from the toolbar, then change the absorber from aluminium to copper and compare the true half-value layers.',
     own: 'press Load my HVL readings, then Load a sample, and compare your half-value layers with the model.' };
@@ -981,7 +996,7 @@
         const e = Math.abs(est / truth - 1) * 100;
         if (e <= 3) { W3.step('kv-hvl', 1); W3.step('kv-hvl', 2); W3.done('kv-hvl', { stars: e <= 0.5 ? 3 : e <= 1.5 ? 2 : 1, value: est, unit: 'mm', note: 'Your HVL ' + fmt.fix(est, 3) + ' mm against ' + fmt.fix(truth, 3) + ' mm true' }); }
       }
-      const SHEETS = { aluminium: [0.1, 0.2, 0.5, 1], copper: [0.05, 0.1, 0.25, 0.5] };
+      const SHEETS = { aluminium: [0.1, 0.2, 0.5, 1], copper: [0.02, 0.05, 0.1, 0.25] };
       const hgeomNow = () => ({ diam: st.hdiam, dist: st.hdist });
       const htl = {};
       const hvlTopic = {
@@ -1000,7 +1015,8 @@
         },
         update() {
           if (!st.beamH) st.beamH = 'cur';
-          const key = [st.beamH, st.hmat, st.hgeom, st.hdiam, st.hdist, st.kvp, st.sn, st.cu, st.al, st.rev, st.qid].join('|');
+          // readings belong to one beam: for the built beam, everything it is built from
+          const key = [st.beamH === 'cur' ? JSON.stringify(cur()) : st.beamH, st.hmat, st.hgeom, st.hdiam, st.hdist].join('|');
           if (key !== hkey) { hkey = key; hpts = [[0, 1]]; hstack = 0; }
           const beam = beamOf(st.beamH).beam, m = st.hmat, truth = hvl(beam, m), geom = hgeomNow(), last = hpts[hpts.length - 1];
           const est = hvlFromPoints(hpts), got = isFinite(est), reads = hpts.map(p => [fmt.fix(p[0], 2), fmt.sig(p[1], 4), num(100 * p[1])]);
@@ -1017,16 +1033,22 @@
           stageChart('hvl', 'Chamber reading against absorber', 'absorber').set({ x: { label: 'Absorber (mm ' + MATNAME[m] + ')', name: 'absorber', unit: 'mm', min: 0, max: tmax }, y: { label: 'Reading, relative to open beam', min: 0.05, max: 1.05, log: true },
             series: [{ name: 'Your readings', color: '--s1', pts: hpts.map(p => [p[0], p[1]]), width: 2, markers: 'circle' }, { name: 'Narrow-beam truth', color: '--ss4', dash: [5, 4], pts: transCurve(beam, m, tmax, 50) }], marks: [{ x: truth.hvl1, label: 'true HVL' }], label: 'Half-value layer measurement', legendAlways: true });
           status('kv-state', hpts.length > 1 ? 'Absorber ' + fmt.fix(hstack, 2) + ' mm: the chamber reads ' + num(100 * last[1]) + '% of the open beam.' : 'No absorber in the beam yet. Add sheets from the toolbar.');
-          wb.words(h('span', { id: 'kv-hmsg', text: got ? (Math.abs(est / truth.hvl1 - 1) < 0.03 ? 'Within 3% of the narrow-beam value: the geometry is adequate for an HVL.' : (est > truth.hvl1 ? 'Too high: scattered photons from the absorber reach the chamber, so the beam looks harder than it is. Narrow the beam or move the chamber away from the absorber.' : 'Lower than the true value: the reading points are too coarse. Use smaller steps near the half-value reading.')) : 'Add sheets until the reading falls below 50%; the HVL is then found by interpolating on the logarithm of the reading.' }));
+          // the same thicknesses read with no scatter show how much of the error the steps alone make; copper is too strong for a soft beam when even its thinnest sheet is too thick
+          const plain = got ? hvlFromPoints(hpts.map(p => [p[0], reading(beam, m, p[0], 0)])) : NaN, k = got ? hpts.findIndex(p => p[0] >= est) : -1;
+          const finest = m === 'copper' && k > 0 && hpts[k][0] - hpts[k - 1][0] < SHEETS.copper[0] * 1.01 ? 'This is the thinnest copper sheet: use aluminium for this soft beam.' : '';
+          wb.words(h('span', { id: 'kv-hmsg', text: got ? hvlVerdict(est, truth.hvl1, isFinite(plain) ? plain / truth.hvl1 - 1 : 0, finest) : 'Add sheets until the reading falls below 50%; the HVL is then found by interpolating on the logarithm of the reading.' }));
           body.appendChild(U.panel('Readings', table('kv-hreads', 'Chamber readings against absorber', ['Absorber, mm', 'Reading (relative)', 'Reading, %'], reads), { id: 'kv-p-reads' }));
           body.appendChild(U.panel('What the chamber sees', note('The chamber reads air kerma. A thin absorber also scatters photons toward the chamber; the scatter added here is the singly scattered share, using the Klein-Nishina cross-section and a Thomson-shaped angular spread (' + (gShare ? 'about ' + fmt.sig(100 * gShare, 2) + '% of the Compton interactions per unit thickness for this geometry' : 'no absorber yet') + '). Readings carry a repeatable noise of about 0.15%.'), { id: 'kv-p-hnote' }));
         } };
 
       // ===== 3. dose in water =====
-      const MC = { res: [], runs: [], n: 0, N: 0, status: '' };
+      const MC = { res: [], runs: [], n: 0, N: 0, status: '', key: '' };
       const doseIds = () => (st.sel.length ? st.sel : ['k100']);
       const shortOf = id => (id === 'cur' ? 'Beam page' : QUALS.find(q => q.id === id).short);
-      const mcText = () => (MC.status || 'Not run yet.') + (MC.N && !/^Done/.test(MC.status) ? ' ' + fmt.count(MC.n) + ' of ' + fmt.count(MC.N) + ' histories.' : '');
+      // the set-up a run was made with. Its results keep the name and the numbers of their own beam, and the status line says when the page has
+      // moved on. The histories box is left out: more histories are the same set-up.
+      const doseKey = () => { const ids = doseIds().slice().sort(); return JSON.stringify([ids, st.mdiam, st.mssd, ids.includes('cur') ? cur() : 0]); };
+      const mcText = () => (MC.status || 'Not run yet.') + (MC.N && !/^Done/.test(MC.status) ? ' ' + fmt.count(MC.n) + ' of ' + fmt.count(MC.N) + ' histories.' : '') + (/^(Done|Stopped)/.test(MC.status) && MC.key !== doseKey() ? ' The set-up has changed: run again.' : '');
       const doseTopic = {
         dock() {
           const changed = () => { stopRun(); MC.res = []; MC.N = 0; MC.n = 0; MC.status = ''; update(); };
@@ -1039,10 +1061,10 @@
         update() { drawDose(); } };
       function startDose(btn) {
         const ids = doseIds(), diam = st.mdiam, ssd = st.mssd;
-        MC.res = []; MC.runs = ids.map(id => { const bm = beamOf(id), kv = kvOf(id); return { id: id, kv: kv, job: mcJob({ spec: bm.beam, diam: diam, ssd: ssd, depth: kv > 120 ? 12 : 6 }), target: st.mn }; });
-        MC.diam = diam; MC.ssd = ssd; MC.n = 0; MC.N = st.mn * ids.length; MC.status = 'Running.';
+        MC.res = []; MC.runs = ids.map(id => { const bm = beamOf(id), kv = kvOf(id); return { id: id, kv: kv, name: nameOf(id), short: id === 'cur' ? 'Beam page, ' + kv + ' kV' : shortOf(id), hcu: hvl(bm.beam, 'copper').hvl1, job: mcJob({ spec: bm.beam, diam: diam, ssd: ssd, depth: kv > 120 ? 12 : 6 }), target: st.mn }; });
+        MC.diam = diam; MC.ssd = ssd; MC.n = 0; MC.N = st.mn * ids.length; MC.status = 'Running.'; MC.key = doseKey();
         let k = 0, tick = 0;
-        const results = () => { MC.res = MC.runs.map(r => ({ id: r.id, kv: r.kv, res: mcResult(r.job) })); };
+        const results = () => { MC.res = MC.runs.map(r => ({ id: r.id, kv: r.kv, name: r.name, short: r.short, hcu: r.hcu, res: mcResult(r.job) })); };
         keepFocus(drawDose);
         startRun({ btn: btn, name: 'Depth-dose run', label: 'Run the Monte Carlo', mark: () => { MC.status = 'Stopped.'; results(); }, redraw: () => keepFocus(drawDose),
           slice() { const r = MC.runs[k]; mcRun(r.job, 1000); if (r.job.nb * r.job.bn >= r.target) k++; MC.n = MC.runs.reduce((a, x) => a + x.job.nb * x.job.bn, 0); return k >= MC.runs.length ? 1 : Math.min(0.999, MC.n / MC.N); },
@@ -1050,11 +1072,11 @@
           end() { MC.status = 'Done: ' + fmt.count(MC.n) + ' histories.'; results(); keepFocus(drawDose); } });
       }
       function drawDose() {
-        const ids = doseIds(), done = MC.res.filter(r => isFinite(r.res.bsf)), diam = MC.diam, comparable = MC.ssd === 15;
+        const ids = doseIds(), done = MC.res.filter(r => isFinite(r.res.bsf)), diam = MC.diam, comparable = MC.ssd === 15, inTable = diam >= PUB.diams[0] && diam <= PUB.diams[PUB.diams.length - 1];      // outside its applicators the table has no value
         BL.clear(body);
         status('kv-progtxt', mcText());
         updateDoseChart();
-        wb.strip.set(done.length ? done.map(r => { const p = pddAt(r.res, 2); return T('kv-tile-bw-' + r.id, 'Backscatter factor, ' + shortOf(r.id), '', x => fmt.fix(x, 3), { value: r.res.bsf, sub: '± ' + fmt.fix(r.res.bsfErr, 3) + (isFinite(p.v) ? '; dose at 2 cm ' + num(p.v) + '% of surface' : '') }); })
+        wb.strip.set(done.length ? done.map(r => { const p = pddAt(r.res, 2); return T('kv-tile-bw-' + r.id, 'Backscatter factor, ' + r.short, '', x => fmt.fix(x, 3), { value: r.res.bsf, sub: '± ' + fmt.fix(r.res.bsfErr, 3) + (isFinite(p.v) ? '; dose at 2 cm ' + num(p.v) + '% of surface' : '') }); })
           : ids.map(id => { const b = beamOf(id).beam; return T('kv-tile-first-' + id, 'First HVL, ' + shortOf(id), 'mm Al', num, { value: hvl(b, 'aluminium').hvl1, sub: 'mean energy ' + num(meanEnergy(b)) + ' keV' }); }), { lead: 0 });
         const out = h('div', { class: 'wb-slot', id: 'kv-doseout' }); body.appendChild(out);
         if (done.length) {
@@ -1064,16 +1086,17 @@
             const q = r.id === 'cur' ? null : QUALS.find(x => x.id === r.id);
             for (const z of PUB.depths) {
               const p = pddAt(r.res, z); if (!isFinite(p.v)) continue;
-              const pub = q && q.pub && comparable ? pubPDD(q.pub, z, diam) : NaN;
-              rows.push([shortOf(r.id), fmt.fix(z, 1), num(p.v) + ' ± ' + fmt.sig(p.u, 2), isFinite(pub) ? num(pub) : 'not read', isFinite(pub) ? (p.v - pub >= 0 ? '+' : '') + fmt.fix(p.v - pub, 1) : '–']);
+              const pub = q && q.pub && comparable && inTable ? pubPDD(q.pub, z, diam) : NaN;
+              rows.push([r.short, fmt.fix(z, 1), num(p.v) + ' ± ' + fmt.sig(p.u, 2), isFinite(pub) ? num(pub) : 'not read', isFinite(pub) ? (p.v - pub >= 0 ? '+' : '') + fmt.fix(p.v - pub, 1) : '–']);
             }
           }
           out.appendChild(U.panel('Depth dose against published values', [table('kv-pddtable', 'Depth dose, Monte Carlo and published', ['Quality', 'Depth, cm', 'Monte Carlo, %', 'Published, %', 'Difference, points'], rows),
+            inTable ? null : note('The published table covers applicators of ' + PUB.diams[0] + ' to ' + PUB.diams[PUB.diams.length - 1] + ' cm.', 'kv-pddrange'),
             fold('Where the published values come from, and why they differ', 'Published: ' + PUB.cite + ' (Table 7, a commissioned 50 to 100 kV skin unit, SSD 15 cm; columns between the tabulated applicator diameters are interpolated here). The qualities are matched to the vendor half-value layers, but the unit\'s filtration is not stated, so the spectrum shape differs. The engine is a 2D slice with a strip standing in for the circular applicator. In these runs the Monte Carlo depth dose is typically higher than the published one, by several points at 50 kV and fewer at 100 kV. Part of that is the model: the photon tables start at 10 keV, so the soft tail that a real 50 kV beam has below 10 keV (which is absorbed in the first fraction of a millimetre and makes the surface dose higher) is missing. Nothing has been tuned to close the gap. It is also a lesson: a half-value layer does not fix a depth dose.', 'kv-pddnote')], { id: 'kv-p-pdd' }));
           const brow = done.map(r => {
-            const q = r.id === 'cur' ? null : QUALS.find(x => x.id === r.id), pb = q && q.pub ? PUB.bw[q.pub] : null, bm = beamOf(r.id).beam, hcu = hvl(bm, 'copper').hvl1;
+            const q = r.id === 'cur' ? null : QUALS.find(x => x.id === r.id), pb = q && q.pub ? PUB.bw[q.pub] : null, hcu = r.hcu;
             const t1 = tg61Bw(hcu, diam, 10), t2 = tg61Bw(hcu, diam, 100);
-            return [shortOf(r.id), fmt.fix(r.res.bsf, 3) + ' ± ' + fmt.fix(r.res.bsfErr, 3),
+            return [r.short, fmt.fix(r.res.bsf, 3) + ' ± ' + fmt.fix(r.res.bsfErr, 3),
               pb && comparable && Math.abs(diam - 5) < 0.01 ? fmt.fix(pb[0], 3) + ' to ' + fmt.fix(pb[1], 3) : (pb ? 'for 5 cm only' : 'not read'),
               isFinite(t1) ? fmt.fix(Math.min(t1, t2), 3) + ' to ' + fmt.fix(Math.max(t1, t2), 3) : 'outside', num(hcu)];
           });
@@ -1086,7 +1109,7 @@
       function updateDoseChart() {
         const c = stageChart('dose', 'Percentage depth dose', 'depth'), series = [], cols = ['--s1', '--ss4', '--s3', '--s2'];
         const el = BL.$('kv-pane-dose-title'); if (el) el.textContent = 'Percentage depth dose, ' + (MC.N ? MC.diam : st.mdiam) + ' cm applicator, SSD ' + (MC.N ? MC.ssd : st.mssd) + ' cm';
-        MC.res.forEach((r, i) => { if (!r.res.z.length) return; const pts = []; for (let k = 0; k < r.res.z.length; k++) if (r.res.z[k] <= (r.kv > 120 ? 8 : 5)) pts.push([r.res.z[k], r.res.pdd[k]]); series.push({ name: nameOf(r.id).split(',')[0], color: cols[i % 4], pts: pts }); });
+        MC.res.forEach((r, i) => { if (!r.res.z.length) return; const pts = []; for (let k = 0; k < r.res.z.length; k++) if (r.res.z[k] <= (r.kv > 120 ? 8 : 5)) pts.push([r.res.z[k], r.res.pdd[k]]); series.push({ name: r.name.split(',')[0], color: cols[i % 4], pts: pts }); });
         c.set({ x: { label: 'Depth in water (cm)', name: 'depth', unit: 'cm', min: 0 }, y: { label: 'Dose, % of surface dose', unit: '%', min: 0, max: 100 }, series: series, label: 'Percentage depth dose', empty: 'Run the Monte Carlo to see depth doses.', legendAlways: true });
       }
 
@@ -1160,12 +1183,12 @@
         const R = shield && shield.res, none = !(R && R.x.length);
         stageChart('edge', EDGE_TITLE, 'position').set(shieldSpec());
         status('kv-sprog', shieldText());
-        let under = NaN, open = NaN, prim = 100 * transmission(beamOf(st.tq).beam, 'lead', st.pbmm);
+        let under = NaN, open = NaN, half = NaN, prim = 100 * transmission(beamOf(st.tq).beam, 'lead', st.pbmm);
         if (!none) {
-          const half = 0.5 * shield.jl.wid, pts = R.x.map((x, i) => [x, R.r[i], R.u[i]]), avg = a => (a.length ? a.reduce((s, p) => s + p[1], 0) / a.length : NaN);          // no bin in the window: no number, not zero
+          half = 0.5 * shield.jl.wid; const pts = R.x.map((x, i) => [x, R.r[i], R.u[i]]), avg = a => (a.length ? a.reduce((s, p) => s + p[1], 0) / a.length : NaN);          // no bin in the window: no number, not zero
           under = 100 * avg(pts.filter(p => p[0] > 0.3 && p[0] < half - 0.2)); open = 100 * avg(pts.filter(p => p[0] < -0.1 && p[0] > -0.4)); prim = shield.prim;
         }
-        wb.strip.set([T('kv-tile-under', 'Under the lead', isFinite(under) ? '% of open' : '', x => fmt.sig(x, 2), { value: under, sub: none || isFinite(under) ? '3 mm in from the edge to the beam edge' : 'the beam ends less than 3 mm under the lead: use a wider applicator' }), T('kv-tile-open', 'Open side', none ? '' : '% of open', num, { value: open, sub: 'within 4 mm of the edge' }), T('kv-tile-prim', 'Narrow-beam primary transmission', '%', x => fmt.sig(x, 2), { value: prim, sub: 'no scatter' })], { lead: 0 });
+        wb.strip.set([T('kv-tile-under', 'Under the lead', isFinite(under) ? '% of open' : '', x => fmt.sig(x, 2), { value: under, sub: none || isFinite(under) ? 'from 3 mm under the lead to 2 mm before the beam edge' : 'the beam ends ' + fmt.fix(10 * half, 1) + ' mm under the lead, too close for this number: use an applicator of 3 cm or more' }), T('kv-tile-open', 'Open side', none ? '' : '% of open', num, { value: open, sub: 'within 4 mm of the edge' }), T('kv-tile-prim', 'Narrow-beam primary transmission', '%', x => fmt.sig(x, 2), { value: prim, sub: 'no scatter' })], { lead: 0 });
       }
       function shieldSpec() {
         const R = (shield && shield.res) || { x: [], r: [], u: [] };
@@ -1195,7 +1218,7 @@
       const dosimTopic = {
         dock() {
           const again = () => { wsCheck = null; wsShow = false; };
-          const wq = U.seg({ id: 'kv-wq', label: 'Quality', items: QUALS.filter(q => q.pub).map(q => [q.id, q.short, q.name]), value: st.wq, onChange: v => { st.wq = v; wsCheck = null; save(); update(); } }); wq.classList.add('seg-thirds');
+          const wq = U.seg({ id: 'kv-wq', label: 'Quality', items: QUALS.filter(q => q.pub).map(q => [q.id, q.short, q.name]), value: st.wq, onChange: v => { st.wq = v; again(); save(); update(); } }); wq.classList.add('seg-thirds');
           return [U.group('The exercise', [synced(U.select({ id: 'kv-wmode', label: 'Protocol', items: [['air', 'TG-61 in air'], ['phantom', 'TG-61 in phantom'], ['trsl', 'TRS-398 low energy'], ['trsm', 'TRS-398 medium energy'], ['ipemb', 'IPEMB']], value: st.wmode, onChange: v => { st.wmode = v; again(); save(); linkNow(); update(); } }), () => st.wmode), synced(wq, () => st.wq),
             h('div', { class: 'row' }, U.button({ id: 'kv-wsnew', label: 'New measurement', icon: 'repeat', size: 'small', onClick: () => { st.wseed++; again(); wsPeek = false; save(); update(); } }))], { id: 'kv-g-ws' }), ownGroup()];
         },
@@ -1223,7 +1246,7 @@
           };
           const told = () => { const k = Object.keys(wsCheck); heard(k.filter(x => wsCheck[x].ok).length + ' of ' + k.length + ' entries are right' + (wsCheck.D0 && wsCheck.D0.ok ? ', the surface dose rate among them' : '')); };
           const ctl = h('div', { class: 'row' }, U.button({ id: 'kv-wscheck', label: 'Check my entries', kind: 'primary', onClick: () => { const e = {}; for (const k of Object.keys(entries)) e[k] = entries[k].value; wsCheck = checkEntries(sc, e); dosimMission(wsCheck); showRes(); told(); } }),
-            U.button({ id: 'kv-wswork', label: 'Show working', onClick: (ev, b) => { wsShow = !wsShow; b.setLabel(wsShow ? 'Hide working' : 'Show working'); if (wsShow) wsPeek = true; showRes(); } }));
+            U.button({ id: 'kv-wswork', label: wsShow ? 'Hide working' : 'Show working', onClick: (ev, b) => { wsShow = !wsShow; b.setLabel(wsShow ? 'Hide working' : 'Show working'); if (wsShow) wsPeek = true; showRes(); } }));
           body.appendChild(U.panel('The measurement', [table('kv-given', 'What was measured and what is given', ['Item', 'Value'], given), note('The correction for recombination uses 1/M = 1/M_sat + c/V^2 (a continuous beam), derived and applied in this program; the true output is hidden and is set by this measurement\'s seed (' + sc.seed + ').')], { id: 'kv-p-given' }));
           body.appendChild(U.panel('Your worksheet', [h('div', { class: 'grid tight' }, fields), ctl, resBox], { id: 'kv-p-ws' }));
           body.appendChild(U.panel('What the protocol gives', [h('p', { class: 'prose', id: 'kv-wsbanner', text: banner }), fold('References', 'References: ' + PUB.tg61.cite + ' ' + PUB.cite + ' ' + BL.REFS.tg61.cite + ' ' + BL.REFS.trs398.cite, 'kv-wsrefs')], { id: 'kv-p-protocol', span: 'all' }));
@@ -1273,7 +1296,7 @@
             columns: [{ id: 'mm', label: 'Absorber thickness', units: [['mm', 1], ['cm', 10]], match: /thick|absorber|mm|filter/i, index: 0 }, { id: 'val', label: 'Reading', match: /read|signal|charge|nc|kerma|value/i, index: 1 }],
             help: 'A table with the thickness of the absorber in the beam (mm) and the chamber reading, one row per measurement, including one with no absorber. Repeated readings at the same thickness are averaged.',
             onData: res => { const m = res.map; if (m) { O.rows = res.rows.map((r, i) => [m.mm.values[i], m.val.values[i]]).filter(r => typeof r[0] === 'number' && typeof r[1] === 'number'); O.keep = !!res.keep || O.keep; ownRemember(); } update(); } }) }),
-          U.button({ id: 'kv-ownclear', label: 'Clear my data', icon: 'close', kind: 'quiet', onClick: () => { O.rows = []; O.keep = false; forget(); BL.toast('Your data was cleared.'); update(); } })];
+          U.button({ id: 'kv-ownclear', label: 'Clear my data', icon: 'close', kind: 'quiet', onClick: () => { O.rows = []; Object.assign(O.cal, CAL0()); O.keep = false; forget(); BL.toast('Your data was cleared.'); update(); } })];
         },
         update() {
           const O = OWNK, C = O.cal, b = beamOf(O.beam), bm = b.beam, R = ownHVL({ rows: O.rows, material: O.material, spec: bm }), fin = x => typeof x === 'number' && isFinite(x), mm = MATNAME[O.material], ok = O.rows.length > 0 && R.ok;
@@ -1359,14 +1382,15 @@
         depthdose: () => { st.sel = ['k50', 'k70', 'k100']; st.mdiam = 2; st.mssd = 15; },
         backscatter: () => { st.sel = ['k50', 'k70', 'k100']; st.mdiam = 5; st.mssd = 15; },
         bone: () => { st.tq = 'k100'; st.tview = 'bone'; },
-        lead: () => { st.tq = 'k100'; st.pbmm = 0.5; st.tview = 'lead'; },
+        lead: () => { st.tq = 'k100'; st.pbmm = 0.5; st.sdiam = 3; st.tview = 'lead'; },
         tg61air: () => { st.wmode = 'air'; st.wq = 'k70'; },
         tg61phantom: () => { st.wmode = 'phantom'; st.wq = 'k100'; },
         trs398: () => { st.wmode = 'trsl'; st.wq = 'k50'; },
         timer: () => {},
         own: () => {} };
       if (known) { wb.setup(arg, () => P[arg]()); st.tab = TAB_OF[arg]; if (st.tab === 'tissue' && routeOf('tissue') !== 'kv-' + arg) st.tview = arg; topics.set(st.tab); }
-      if (!OWNK.rows.length && BL.importer && BL.importer.recall) { const r = BL.importer.recall('kv-own'); if (r && (r.hvl || r.cal)) { OWNK.rows = r.hvl || []; OWNK.keep = true; if (r.material) OWNK.material = r.material; if (r.cal) Object.keys(r.cal).forEach(k => { OWNK.cal[k] = r.cal[k] === null && typeof OWNK.cal[k] === 'number' ? NaN : r.cal[k]; }); } }
+      // a copy that is only in memory comes back too: the tick is set only for one that is stored on the device
+      if (!OWNK.rows.length && BL.importer && BL.importer.recall) { const r = BL.importer.recall('kv-own'); if (r && (r.hvl || r.cal)) { OWNK.rows = r.hvl || []; if (BL.importer.kept && BL.importer.kept().some(x => x.key === 'kv-own')) OWNK.keep = true; if (r.material) OWNK.material = r.material; if (r.cal) Object.keys(r.cal).forEach(k => { OWNK.cal[k] = r.cal[k] === null && typeof OWNK.cal[k] === 'number' ? NaN : r.cal[k]; }); } }
       show(st.tab);
       const offTier = U.onTier ? U.onTier(() => { if (alive && st.tab === 'hvl' && !laid) update(); }) : null;
       this._off = () => { alive = false; if (offTier) offTier(); stopRun(); if (headRO) headRO.disconnect(); killCharts(); dropStage(); };

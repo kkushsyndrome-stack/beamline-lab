@@ -96,6 +96,55 @@ ok(Math.abs(wk.ic125.full / tr - 1) < 0.1, 'corrected chamber value within 10% o
   S.state.w = 0.4; app.click('#small-tab-output'); app.click('#small-tab-lcpe'); const n = id => parseFloat(app.text(id + '-value')), q = n('#small-tile-fit') / n('#small-tile-wide'); ok(Math.abs(q - 0.695) < 0.04, 'their ratio for the 0.4 cm strip is the answer of the tutorial: ' + q.toFixed(3));
 }
 
+// one page says one thing: the words of a page, its curves, its boxes and its run state agree with its read-outs
+{
+  let specs = {}; const set1 = BL.Chart.prototype.set; BL.Chart.prototype.set = function (s) { if (s && s.label) specs[s.label] = s; return set1.apply(this, arguments); };
+  const curve = (label, name) => (specs[label] ? specs[label].series : []).find(q => q.name === name), FLU = 'Fluence across the field with a point source and with the real source';
+  const fresh = r => { BL.store.reset(); specs = {}; app.visit(r); app.pump(2); };
+  // occlusion: the sentence under the picture, and the height of the curve
+  fresh('small-occlusion'); const said = () => app.text('#small-p-seen');
+  ok(/already misses 9\.7% of the source/.test(said()) && !/whole source/.test(said()) && /9\.7/.test(app.text('#small-tile-occ')), 'occlusion: the untouched set-up says that the centre misses 9.7% of the source, as its read-out does');
+  const peak = () => Math.max.apply(null, curve(FLU, 'Fluence, this source').pts.map(p => p[1])), share = () => parseFloat(app.text('#small-tile-share .ui-tile-num')) / 100;
+  for (const s of ['square', 'slit', 'circle']) { app.click('#small-shape-' + s); ok(near(peak(), share(), 6e-4), 'occlusion, ' + s + ': the curve is as high at the centre as the share of the source seen (' + peak().toFixed(3) + ', ' + share().toFixed(3) + ')'); }
+  app.click('#small-shape-square'); app.input('#small-field', '3'); ok(/sees the whole source/.test(said()) && share() === 1, 'occlusion: a 3 cm field sees the whole source');
+  app.input('#small-field', '0.3'); ok(/no flat part left/.test(said()), 'occlusion: a 0.3 cm field has no flat part');
+  // one stored field, one range of its box: the box of every topic shows the field the page calculates with
+  for (const v of [10, 0.1]) { fresh('small-occlusion'); app.input('#small-field', String(v)); const bad = [];
+    for (const t of ['averaging', 'fwhm', 'detectors', 'output', 'centring', 'msr', 'own']) { app.click('#small-tab-' + t); if (parseFloat(app.$('#small-field').value) !== S.state.field) bad.push(t + ' ' + app.$('#small-field').value + ' for ' + S.state.field); }
+    ok(!bad.length && S.state.field === v, 'a field of ' + v + ' cm is the same in the box and in the calculation of every topic' + (bad.length ? ' (not: ' + bad.join(', ') + ')' : '')); }
+  // the sweep belongs to its beam
+  fresh('small-lcpe'); app.click('#small-sweep'); for (let i = 0; i < 400 && !/histories,/.test(app.text('#small-sweep-out')); i++) app.pump(1); app.click('#small-sweep');
+  const b6 = S.state.beam, other = Array.from(app.$('#small-mbeam').querySelectorAll('option')).map(o => o.value).find(v => { const s = id => (BL.beams.list().find(b => b.id === id) || {}).spectrum; return s(v) && s(v) !== s(b6); });
+  ok(/histories, .*6 MV/.test(app.text('#small-sweep-out')), 'the sentence of the sweep names its beam: ' + app.text('#small-sweep-out').slice(0, 60));
+  app.input('#small-mbeam', other); ok(!/histories\W/.test(app.text('#small-sweep-out').replace('same histories.', '')), 'a sweep of another beam says nothing under the chart (' + other + ')');
+  app.input('#small-mbeam', b6); ok(/histories, .*6 MV/.test(app.text('#small-sweep-out')), 'and comes back with its own beam');
+  // one run takes over from the other: the run button can be pressed all the time
+  { const off = () => app.$('#bench-run').getAttribute('aria-disabled') === 'true', lamp = () => app.$('#small-runlamp').getAttribute('data-lamp'), sleep = () => new Promise(r => setTimeout(r, 5));
+    fresh('small-lcpe'); app.click('#small-sweep'); app.pump(3); app.click('#bench-run'); let held = false, dark = false;
+    for (let i = 0; i < 60; i++) { app.pump(1); if (i % 10 === 0) await sleep(); held = held || off(); dark = dark || lamp() !== 'on'; }
+    ok(/Stop/.test(app.text('#bench-run')) && /Run the sweep/.test(app.text('#small-sweep')) && !held && !dark, 'Run during a sweep ends the sweep, its Stop stays available and the lamp stays on');
+    app.click('#small-sweep'); held = dark = false; for (let i = 0; i < 30; i++) { if (i % 5 === 0) await sleep(); app.pump(1); held = held || off(); dark = dark || lamp() !== 'on'; }
+    ok(/Run/.test(app.text('#bench-run')) && /Stop the sweep/.test(app.text('#small-sweep')) && !held && !dark, 'a sweep started during a bench run leaves Run available'); app.click('#small-sweep'); }
+  // more than three detectors, the first one read only in large fields
+  { S.ownClear(); const rows = []; for (const [n, fs] of [['Farmer', [10, 6, 4]], ['Diode A', [10, 4, 1, 0.6]], ['Diode B', [10, 4, 1, 0.6]], ['Film', [10, 4, 1, 0.6]]]) for (const f of fs) rows.push([n, f, 50 + 5 * f]);
+    const give = rs => S.ownIngest({ name: 'four', rows: rs, map: { det: { values: rs.map(r => r[0]) }, field: { values: rs.map(r => r[1]) }, val: { values: rs.map(r => r[2]) } } }, false), OF = 'Output factors from your readings against the model';
+    fresh('small-lcpe'); give(rows); app.click('#small-tab-own'); const s = specs[OF].series, looks = q => [q.color, q.markers, q.dash].join();
+    ok(s.length === 5 && s[0].pts[0][0] === 0.6 && s[0].pts.length === 5, 'own readings: all four detectors are drawn and the model line reaches the smallest field');
+    ok(new Set(s.map(looks)).size === 5 && !app.document.getElementById('small-own-more'), 'own readings: no two detectors look alike');
+    const many = []; for (let i = 1; i <= 7; i++) many.push(['Diode ' + i, 10, 100], ['Diode ' + i, 1, 70]); give(many); app.click('#small-tab-lcpe'); app.click('#small-tab-own');
+    ok(specs[OF].series.length === 7 && /first 6 of 7 detectors/.test(app.text('#small-own-more')), 'own readings: with seven detectors the page says that six are drawn');
+    // a copy in memory is not a stored one
+    S.own.rows = []; S.own.keep = false; app.visit('home'); app.visit('small-own'); ok(S.own.rows.length === 14 && S.own.keep === false, 'own readings: data kept in memory alone come back without the tick'); S.ownClear(); }
+  // the exercise answers a second guess too
+  { fresh('small-output'); app.click('#small-fire-all'); const go = v => { app.input('#small-predict-of-input', v); app.click('#small-predict-of-lock'); app.click('#small-check'); return app.text('#small-predict-of-result'); };
+    const one = go('0.7'); app.click('#small-predict-of-lock'); const two = go('0.8'); ok(/You said 0\.700/.test(one) && /You said 0\.800/.test(two), 'output factor: a guess made after Change gets its answer');
+    app.click('#small-predict-of-again'); ok(/You said 0\.600/.test(go('0.6')), 'output factor: and one made after Predict again'); }
+  // reference field: no negative range
+  fresh('small-msr'); ok(!app.document.getElementById('small-msr-out') && parseFloat(app.text('#small-tile-rq .ui-tile-num')) > 0, 'reference: the untouched set-up is inside the formula');
+  app.input('#small-s', '12'); app.input('#small-tprs', '0.5'); ok(/outside the formula/.test(app.text('#small-msr-out')) && !/\d/.test(app.text('#small-tile-rq .ui-tile-num') + app.text('#small-tile-farmer .ui-tile-num')), 'reference: outside the formula it says so and prints no range');
+  BL.Chart.prototype.set = set1; BL.store.reset();
+}
+
 // your own readings (upgrade)
 {
   const smp = S.ownSample('x6'), names = Array.from(new Set(smp.rows.map(r => r[0])));
@@ -135,7 +184,8 @@ ok(Math.abs(wk.ic125.full / tr - 1) < 0.1, 'corrected chamber value within 10% o
 }
 
 // every plotted value is the one the page plotted before its curves moved onto the stage (count and digest of each array, recorded on
-// version 3.0.2's code): a curve may move or change its colour, never its data
+// version 3.0.2's code): a curve may move or change its colour, never its data. One was changed on purpose since: the fluence of
+// Occlusion now has the height of its own opening at the centre (a square), where it had that of a slit
 {
   const digest = s => { let a = 2166136261; for (const ch of JSON.stringify(s)) { a ^= ch.charCodeAt(0); a = Math.imul(a, 16777619) >>> 0; } return a.toString(16); };
   const sig = pts => pts.length + ':' + digest(pts.map(p => p.map(v => (typeof v === 'number' && isFinite(v) ? Number(v.toPrecision(8)) : 'gap'))));
@@ -143,7 +193,7 @@ ok(Math.abs(wk.ic125.full / tr - 1) < 0.1, 'corrected chamber value within 10% o
     'small': {"Dose on the axis per unit fluence against strip width | Fitted spread function":"79:c89a7061","Dose divided by collision kerma on the axis against strip width | Fitted spread functions":"79:aff4b9cd"},
     'small-own': {"stage profile | profile":"241:c0c945d6"},
     'small-lcpe': {"Dose on the axis per unit fluence against strip width | Fitted spread function":"79:c89a7061","Dose divided by collision kerma on the axis against strip width | Fitted spread functions":"79:aff4b9cd","stage profile | profile":"241:9544c17e"},
-    'small-occlusion': {"Fluence across the field with a point source and with the real source | Point source":"241:a861d016","Fluence across the field with a point source and with the real source | Fluence, this source":"241:c2fe86f8","Fluence across the field with a point source and with the real source | Dose at 10 cm, ÷ its centre":"241:77eb0f26","Output against field setting for four source sizes | 1 mm source":"59:fcb6061","Output against field setting for four source sizes | 2 mm source":"59:a24499e0","Output against field setting for four source sizes | 3 mm source":"59:8a6f18cb","Output against field setting for four source sizes | 4 mm source":"59:4fc87df4","stage profile | profile":"241:a96f64b4"},
+    'small-occlusion': {"Fluence across the field with a point source and with the real source | Point source":"241:a861d016","Fluence across the field with a point source and with the real source | Fluence, this source":"241:58b80cd6","Fluence across the field with a point source and with the real source | Dose at 10 cm, ÷ its centre":"241:77eb0f26","Output against field setting for four source sizes | 1 mm source":"59:fcb6061","Output against field setting for four source sizes | 2 mm source":"59:a24499e0","Output against field setting for four source sizes | 3 mm source":"59:8a6f18cb","Output against field setting for four source sizes | 4 mm source":"59:4fc87df4","stage profile | profile":"241:a96f64b4"},
     'small-averaging': {"True profile and the profile the detector records | Dose in water":"301:b004db7c","True profile and the profile the detector records | As this detector records it":"301:71e13e35","Volume-averaging correction against field size for four detectors | Chamber 0.125 cm³":"75:535e7001","Volume-averaging correction against field size for four detectors | Micro-chamber":"75:6fd477a2","Volume-averaging correction against field size for four detectors | Synthetic diamond":"75:dd894eab","Volume-averaging correction against field size for four detectors | Unshielded diode":"75:e86539a0","stage profile | profile":"241:c0c945d6"},
     'small-fwhm': {"Measured full width at half maximum against the collimator setting | FWHM = setting":"2:5be08d55","Measured full width at half maximum against the collimator setting | Dose at 10 cm depth":"59:8ca71c6e","Measured full width at half maximum against the collimator setting | Fluence in air":"59:8bb045dc","stage profile | profile":"241:9bd90aac"},
     'small-detectors': {"Model output correction factor against field size | Unshielded diode":"37:f55aa305","Model output correction factor against field size | Shielded diode":"37:3605d144","Model output correction factor against field size | Synthetic diamond":"37:50703fa8","Model output correction factor against field size | Film":"37:549b06be","stage profile | profile":"241:c0c945d6"},
