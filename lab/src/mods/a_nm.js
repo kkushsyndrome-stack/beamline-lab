@@ -194,13 +194,16 @@
   };
   NM.LINESETS = { tc99m: [[140.511, 1]], i123: [[159, 1]], i131: [[364, 1]], lu177: [[113, 0.6], [208, 1]], in111: [[171, 0.95], [245, 1]], ga67: [[93, 0.4], [185, 0.25], [300, 0.2]] };
 
-  // ---------------------------------------------------------------- collimators (typical illustrative designs, not a product)
+  // ---------------------------------------------------------------- collimators (typical designs, published dimensions where a source is named)
+  // Hole width, septum and length from published tables: lehr and legp from Inoue et al., J Nucl Cardiol 24 (2017) 1725, Table 1; he from J Nucl Med 56 (2015)
+  // 476; hole and length of lehs from Zhang and Zeng, IEEE Trans Inf Technol Biomed 14 (2010) 1121, with a septum of this program that lets under 5 % through.
   const COLL = {
-    lehr: { n: 'Parallel hole, low energy high resolution', type: 'par', d: 1.4, t: 0.15, L: 27, hint: 'typical LEHR' },
-    legp: { n: 'Parallel hole, low energy general purpose', type: 'par', d: 2.5, t: 0.35, L: 25, hint: 'typical LEGP' },
-    he: { n: 'Parallel hole, high energy', type: 'par', d: 4.0, t: 1.8, L: 60, hint: 'typical for 364 keV' },
+    lehr: { n: 'Parallel hole, low energy high resolution', type: 'par', d: 1.11, t: 0.16, L: 24.05, hint: 'typical LEHR' },
+    legp: { n: 'Parallel hole, low energy general purpose', type: 'par', d: 1.45, t: 0.20, L: 24.05, hint: 'typical LEGP' },
+    lehs: { n: 'Parallel hole, low energy high sensitivity', type: 'par', d: 2.54, t: 0.35, L: 24.05, hint: 'typical LEHS' },
+    he: { n: 'Parallel hole, high energy', type: 'par', d: 4.0, t: 2.0, L: 59.7, hint: 'typical for 364 keV' },
     pin: { n: 'Pinhole', type: 'pin', d: 4.0, f: 20, hint: 'typical 4 mm aperture, 20 cm to the crystal' },
-    conv: { n: 'Converging (fan beam)', type: 'conv', d: 1.4, t: 0.15, L: 27, F: 65, hint: 'typical LEHR holes focused at 65 cm' },
+    conv: { n: 'Converging (fan beam)', type: 'conv', d: 1.11, t: 0.16, L: 24.05, F: 65, hint: 'typical LEHR holes focused at 65 cm' },
   };
   NM.COLL = COLL;
   NM.muLead = keV => NM.mu('lead', keV) / 10;                                     // per mm
@@ -521,9 +524,10 @@
   NM.acfSino = function (P, mu) { const l = NM.project(P, mu, null), out = new Float64Array(l.length); for (let i = 0; i < l.length; i++) out[i] = Math.exp(l[i]); return out; };
 
   // ---------------------------------------------------------------- PET: counting rates, time of flight
+  // a: activity (arbitrary units). o: ad, the activity of the dead time; ax, the activity at which the randoms equal the trues; sf, the scatter fraction
+  // S / (T + S); k = 1 when the randoms are estimated with little noise (from the singles, or smoothed), 2 when a delayed window is subtracted event by event.
   NM.necr = function (a, o) {
-    if (BL.imaging && BL.imaging.necr) return BL.imaging.necr(a, o);
-    const d = Math.exp(-a / o.ad), T = d * a, S = T * o.sf, R = d * a * a / o.ax;
+    const d = Math.exp(-a / o.ad), T = d * a, S = T * o.sf / (1 - o.sf), R = d * a * a / o.ax;
     return { T: T, S: S, R: R, necr: T * T / (T + S + o.k * R) };
   };
   const C_CM_NS = 29.9792458;
@@ -557,9 +561,11 @@
     const x = [0, 0, 0]; for (let i = 2; i >= 0; i--) { let s = m[i][3]; for (let j = i + 1; j < 3; j++) s -= m[i][j] * x[j]; x[i] = s / m[i][i]; }
     return x;
   }
-  // SPECT uniformity: a uniform cylinder reconstructed with filtered back projection; one detector region has a sensitivity error, which makes a ring about the axis
+  // SPECT uniformity: a uniform cylinder reconstructed with filtered back projection; one detector region has a sensitivity error, which makes a ring about the axis.
+  // o.orbit: the arc of the camera in degrees, 360 unless given, one view every 2.8 degrees. The strip lies on one side of the axis, so over a full circle it draws a whole ring,
+  // at half the depth that a fault on both sides would give (the opposite view is sound); over half a circle it draws half a ring.
   NM.uniSim = function (o, seed) {
-    const r = rng(seed || 43), n = 64, na = 64, P = NM.projector(n, na, Math.PI), ph = NM.phantom('cylinder', n, 0.6), sino = NM.project(P, ph.act, null);
+    const orbit = o.orbit || 360, r = rng(seed || 43), n = 64, na = Math.round(orbit / 360 * 128), P = NM.projector(n, na, orbit * Math.PI / 180), ph = NM.phantom('cylinder', n, 0.6), sino = NM.project(P, ph.act, null);
     if (o.err) for (let a = 0; a < na; a++) for (let b = Math.round(o.b1 || 30); b <= Math.round(o.b2 || 33); b++) sino[a * P.nb + b] *= 1 + o.err;
     const y = NM.noisySino(sino, o.counts || 1e7, r).y, rec = NM.fbp(P, y, 'hann', 0.8);
     // central 75 % of the cylinder diameter, after a 3 by 3 smoothing; integral uniformity as for the planar test
@@ -579,9 +585,15 @@
   // Periodic collimator slice: holes of width d and septa of thickness t (mm) of lead, length L (mm), along x. Photons start at the front face spread over one
   // period, with directions uniform in angle within +-theta0, which stands for a broad source far from the face. The result separates photons that
   // left the back face with their full energy (primary) from those that scattered, and compares the primary share with the geometric acceptance.
+  // the grid of a design: the cell is a whole fraction of half a septum, near 0.025 mm, so that the septa keep their thickness; hole nh cells, half a septum ht,
+  // length nxl, pad cells of air in front and behind
+  NM.septalGrid = function (c) {
+    const t = c.t / 10, cell = t / (2 * Math.max(1, Math.round(t / 0.005)));
+    return { cell: cell, nh: Math.round(c.d / 10 / cell), ht: Math.max(1, Math.round(t / 2 / cell)), nxl: Math.round(c.L / 10 / cell), pad: 6 };
+  };
   NM.septalSetup = function (c, keV, theta0Deg, seed, trace) {
     const e = EN(); if (!e) return null;
-    const cell = 0.0025, d = c.d / 10, t = c.t / 10, L = c.L / 10, per = d + t, pad = 6, nh = Math.round(d / cell), ht = Math.max(1, Math.round(t / 2 / cell)), ny = nh + 2 * ht, nxl = Math.round(L / cell), nx = nxl + 2 * pad;
+    const g = NM.septalGrid(c), cell = g.cell, pad = g.pad, nh = g.nh, ht = g.ht, nxl = g.nxl, d = nh * cell, t = 2 * ht * cell, L = nxl * cell, per = d + t, ny = nh + 2 * ht, nx = nxl + 2 * pad;
     const Wd = e.createWorld(nx, ny, cell, { plane: true }), id = key => e.MATS.findIndex(m => m.key === key), PB = id('lead'), AIR = id('air'), COL = e.COL, pr = ny * cell;
     // the top and bottom edges are mirrors, so each is the middle of a septum: half a septum, a hole, half a septum
     Wd.mirrorY = true; Wd.cspecMax = keV / 1000 * 1.02; Wd.cspecU = -1;
@@ -678,25 +690,70 @@
     for (let i = 0; i < K; i++) { const r = R * Math.cbrt((i + 0.5) / K), w = 1; let t = 0; for (let j = 0; j < K; j++) { const c = -1 + 2 * (j + 0.5) / K, l = -r * c + Math.sqrt(Math.max(0, R * R - r * r * (1 - c * c))); t += Math.exp(-mu * l); } s += w * t / K; }
     return s / K;
   };
-  // electrons: a uniform source in a sphere of radius R and a straight track of length equal to the CSDA range: the share that stays inside is the overlap of two
-  // spheres, 1 - 3x/4 + x^3/16 with x = range / R (zero for x above 2). It overestimates the leakage a little, because real tracks wander.
-  NM.betaAF = function (keV, R) {
-    const e = EN(), w = matOf('water'); let range = 0;
-    if (e && w) range = e.tab(w.range, keV / 1000);
-    const x = range / R;
-    return { phi: x >= 2 ? 0 : 1 - 0.75 * x + x * x * x / 16, range: range };
+  // electrons: the share of the energy of a uniform source in a water sphere of radius R (cm) that stays in it. Each electron gives up its energy along its track
+  // as the stopping power of the engine says. A point at a distance r from where an electron starts is still inside the sphere with the probability
+  // 1 - 3x/4 + x^3/16, x = r / R (zero for x above 2): the overlap of two spheres. The track bends, so r is less than the path travelled: r is the root mean
+  // square distance of Lewis (Phys Rev 78, 526, 1950), d<r2>/ds = 2 q and dq/ds = 1 - g q, with q the mean of r along the direction of flight and g(E) the
+  // transport coefficient of the elastic scattering (Rutherford, screened as by Moliere). Left out: the spread of r and of the loss about their means and
+  // the range of the delta rays; the bremsstrahlung (under 1 %) is taken to leave the sphere.
+  const MEC = 510.99895, ALPHA = 1 / 137.036, WATER_N = 3.3428e22;             // keV; molecules of water per cm3 at 1 g/cm3
+  const elasticG = keV => {                                                   // 1/cm
+    const p2 = keV * (keV + 2 * MEC), W = keV + MEC, b2 = p2 / (W * W); let g = 0;
+    for (const q of [[1, 2], [8, 1]]) {
+      const Z = q[0], az = ALPHA * Z, eta = 0.25 * ALPHA * ALPHA * MEC * MEC * Math.pow(Z, 2 / 3) / (0.885 * 0.885 * p2) * (1.13 + 3.76 * az * az / b2);
+      g += q[1] * WATER_N * 2 * Math.PI * Z * (Z + 1) * Math.pow(2.8179403e-13 * MEC, 2) / (p2 * b2) * (Math.log(1 + 1 / eta) - 1 / (1 + eta));
+    }
+    return g;
   };
-  // decay schemes used for the sphere example (typical values, not read for this program; check a nuclear data table before any real use)
+  // where an electron of keV leaves its energy: pushes pairs (distance r in cm, energy in keV times wt) on out
+  function trackDeposit(keV, wt, out) {
+    const e = EN(), w = matOf('water'), n = 100, dE = keV / n; let r2 = 0, q = 0;
+    for (let i = 0; i < n; i++) {
+      const E = keV - (i + 0.5) * dE, T = Math.max(0.01, E / 1000), sc = e.tab(w.sColE, T), sr = e.tab(w.sRad, T), ds = dE / 1000 / (sc + sr), g = elasticG(E), x = Math.exp(-g * ds), q1 = 1 / g + (q - 1 / g) * x;
+      const d2 = 2 * (ds / g + (q - 1 / g) * (1 - x) / g);
+      out.push(Math.sqrt(r2 + d2 / 2), wt * dE * sc / (sc + sr)); r2 += d2; q = q1;
+    }
+  }
+  // the spectrum of one beta group (Fermi theory: phase space, the Coulomb function in the approximation of Bethe and Bacher, and q2 + l2 p2 for a unique
+  // first forbidden transition, l2 the ratio of the Coulomb functions): the relative number of electrons per keV at T; Q the end point (keV), Z of the daughter
+  NM.betaShape = function (T, Q, Z, l2) {
+    if (T <= 0 || T >= Q) return 0;
+    const W = 1 + T / MEC, p2 = W * W - 1, p = Math.sqrt(p2), k = (Q - T) / MEC, az = ALPHA * Z, nu = 2 * Math.PI * az * W / p;
+    return p * W * k * k * nu / (1 - Math.exp(-nu)) * Math.pow(W * W * (1 + 4 * az * az) - 1, Math.sqrt(1 - az * az) - 1) * (l2 ? k * k + l2 * p2 : 1);
+  };
+  const BKERN = {};
+  function betaKernel(keV, key) {
+    const id = key || 'e' + keV; if (BKERN[id]) return BKERN[id];
+    const out = []; let E = 0;
+    if (!key) { trackDeposit(keV, 1, out); E = keV; }
+    else for (const g of NM.SCHEME[key].groups) {
+      const n = 40, h1 = g[0] / n, N = []; let s = 0;
+      for (let i = 0; i < n; i++) { N.push(NM.betaShape((i + 0.5) * h1, g[0], NM.SCHEME[key].Zd, g[2])); s += N[i]; }
+      for (let i = 0; i < n; i++) { const T = (i + 0.5) * h1, c = g[1] * N[i] / s; trackDeposit(T, c, out); E += c * T; }
+    }
+    if (Object.keys(BKERN).length > 40) for (const k of Object.keys(BKERN)) delete BKERN[k];
+    return (BKERN[id] = { d: Float64Array.from(out), E: E });
+  }
+  // keV: the energy of the electrons, or with key (a nuclide of SCHEME) the mean energy of its beta spectrum, which then sets the range only
+  NM.betaAF = function (keV, R, key) {
+    const e = EN(), w = matOf('water'); if (!e || !w) return { phi: 0, range: 0 };
+    const k = betaKernel(keV, key); let s = 0;
+    for (let i = 0; i < k.d.length; i += 2) { const x = k.d[i] / R; if (x < 2) s += k.d[i + 1] * (1 - 0.75 * x + x * x * x / 16); }
+    return { phi: s / k.E, range: e.tab(w.range, keV / 1000) };
+  };
+  NM.betaMean = key => betaKernel(0, key).E / NM.SCHEME[key].groups.reduce((a, g) => a + g[1], 0);      // keV, of the spectrum used
+  // decay schemes used for the sphere example (typical values, not read for this program; check a nuclear data table before any real use), except groups, the beta
+  // groups read from the LNHB tables: end point (keV), share per decay, l2 of betaShape for a unique first forbidden transition; Zd is the atomic number of the daughter
   NM.SCHEME = {
-    lu177: { n: 'Lu-177', beta: 133.5, gam: [[208.4, 0.104], [112.9, 0.062]], hl: NUC.lu177.hl, note: 'typical' },
-    i131: { n: 'I-131', beta: 181.9, gam: [[364.5, 0.815], [637, 0.072]], hl: NUC.i131.hl, note: 'half-life read (LNHB); energies and intensities typical' },
-    y90: { n: 'Y-90', beta: 933.7, gam: [], hl: NUC.y90.hl, note: 'half-life read (LNHB); mean beta energy typical' },
+    lu177: { n: 'Lu-177', beta: 133.5, Zd: 72, groups: [[496.8, 0.7945], [383.8, 0.0899], [175.5, 0.1155]], gam: [[208.4, 0.104], [112.9, 0.062]], hl: NUC.lu177.hl, note: 'typical' },
+    i131: { n: 'I-131', beta: 181.9, Zd: 54, groups: [[606.3, 0.894], [333.8, 0.072], [247.9, 0.0213], [303.9, 0.0064], [806.9, 0.0039, 0.87]], gam: [[364.5, 0.815], [637, 0.072]], hl: NUC.i131.hl, note: 'half-life read (LNHB); energies and intensities typical' },
+    y90: { n: 'Y-90', beta: 933.7, Zd: 40, groups: [[2278.7, 1, 0.91]], gam: [], hl: NUC.y90.hl, note: 'half-life read (LNHB); mean beta energy typical' },
   };
   const MEVJ = 1.602176634e-13;
   // self-absorbed dose per decay in a water sphere of volume volMl: energy absorbed per decay (MeV) from the beta group and each photon line, and S in Gy per Bq s
   NM.sphereS = function (key, volMl, nHist, seed) {
     const sc = NM.SCHEME[key], R = Math.cbrt(3 * volMl / (4 * Math.PI)), m = volMl * 1e-3, parts = [];
-    const b = NM.betaAF(sc.beta, R); parts.push({ what: 'beta (mean energy ' + sc.beta + ' keV)', E: sc.beta / 1000, n: 1, phi: b.phi, err: 0 });
+    const b = NM.betaAF(sc.beta, R, key); parts.push({ what: 'beta (mean energy ' + sc.beta + ' keV)', E: sc.beta / 1000, n: 1, phi: b.phi, err: 0 });
     for (const g of sc.gam) { const a = NM.sphereAF(g[0], R, nHist || 4000, seed); parts.push({ what: g[0] + ' keV photon', E: g[0] / 1000, n: g[1], phi: a ? a.phi : 0, err: a ? a.err : 0 }); }
     let E = 0, E2 = 0; for (const p of parts) { E += p.n * p.E * p.phi; E2 += Math.pow(p.n * p.E * p.err, 2); }
     return { R: R, mass: m, parts: parts, MeVperDecay: E, err: Math.sqrt(E2), S: E * MEVJ / m, Serr: Math.sqrt(E2) * MEVJ / m };

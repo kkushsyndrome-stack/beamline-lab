@@ -62,9 +62,9 @@
 
   BL.figure({
     lesson: 'gammaspect', section: 'Collimators: resolution against sensitivity (LO 7.2.1, G4)', after: 2, lab: 'nm-cam-collim',
-    caption: 'Resolution of a gamma camera at 140.5 keV with holes 1.4 mm wide and 27 mm long, and with holes 2.5 mm wide and 25 mm long; intrinsic resolution 3.5 mm. With both, the image gets less sharp with every centimetre between patient and camera.',
+    caption: 'Resolution of a gamma camera at 140.5 keV with holes 1.11 mm wide and with holes 2.54 mm wide, both 24 mm long; intrinsic resolution 3.5 mm. With both, the image gets less sharp with every centimetre between patient and camera.',
     draw: F => {
-      const n = NM(), C = n.COLL, r = k => F.curve(z => n.sysRes(n.collRes(C[k], 140.5, z * 10, 3), 3.5), 0, 30, 60), a = r('lehr'), b = r('legp'), s = n.collSens(C.legp, 140.5, 100) / n.collSens(C.lehr, 140.5, 100);
+      const n = NM(), C = n.COLL, r = k => F.curve(z => n.sysRes(n.collRes(C[k], 140.5, z * 10, 3), 3.5), 0, 30, 60), a = r('lehr'), b = r('lehs'), s = n.collSens(C.lehs, 140.5, 100) / n.collSens(C.lehr, 140.5, 100);
       return {
         chart: { x: { label: 'Distance from the collimator', unit: 'cm', min: 0, max: 30 }, y: { label: 'Resolution, FWHM (mm)', unit: 'mm', min: 0, max: 40 }, series: [{ name: 'narrow holes', pts: a }, { name: 'wide holes', pts: b }], rings: [{ s: 0, x: 10, text: 'at 10 cm', value: fmt.fix(F.at(a, 10), 1) + ' mm' }] },
         words: 'The narrow holes give ' + F.n(F.at(a, 5), 1, 'mm') + ' at 5 cm and ' + F.n(F.at(a, 20), 1, 'mm') + ' at 20 cm. The wide holes give ' + F.n(F.at(b, 20), 1, 'mm') + ' at 20 cm, but let through ' + F.n(s, 1) + ' times as many photons.',
@@ -149,7 +149,7 @@
     lesson: 'petphysics', section: 'Count rates, sensitivity and noise-equivalent counts (LO 7.2.2)', after: 4, lab: 'nm-rec-pet',
     caption: 'Count rates of a model PET scanner with dead time, a scatter fraction of 30% and randoms from a delayed window (k = 2). Beyond the peak of the noise-equivalent rate, more activity makes a noisier image in the same scan time.',
     draw: F => {
-      const o = { ad: 400, sf: 0.3 / 0.7, ax: 300, k: 2 }, r = k => F.curve(a => (a > 0 ? NM().necr(a, o)[k] : 0), 0, 600, 240), T = r('T'), R = r('R'), N = r('necr'), p = F.peak(N), M = Math.max(F.peak(T)[1], F.peak(R)[1]), q = s => s.map(v => [v[0] / p[0], 100 * v[1] / M]).filter(v => v[0] <= 2.5);
+      const o = { ad: 400, sf: 0.3, ax: 300, k: 2 }, r = k => F.curve(a => (a > 0 ? NM().necr(a, o)[k] : 0), 0, 600, 240), T = r('T'), R = r('R'), N = r('necr'), p = F.peak(N), M = Math.max(F.peak(T)[1], F.peak(R)[1]), q = s => s.map(v => [v[0] / p[0], 100 * v[1] / M]).filter(v => v[0] <= 2.5);
       return {
         chart: { x: { label: 'Activity (1 = at the peak)', unit: '', min: 0, max: 2.5 }, y: { label: 'Rate (% of the largest)', unit: '%', min: 0, max: 108 }, series: [{ name: 'trues', pts: q(T) }, { name: 'randoms', pts: q(R) }, { name: 'noise-equivalent', pts: q(N) }], rings: [{ s: 2, x: 1, text: '', value: 'peak' }] },
         words: 'At the activity of the peak the randoms are ' + F.n(100 * F.at(R, p[0]) / F.at(T, p[0]), 0, '%') + ' of the trues. With twice that activity they are ' + F.n(100 * F.at(R, 2 * p[0]) / F.at(T, 2 * p[0]), 0, '%') + '. Half of it already gives ' + F.n(100 * F.at(N, p[0] / 2) / p[1], 0, '%') + ' of the highest noise-equivalent rate.',
