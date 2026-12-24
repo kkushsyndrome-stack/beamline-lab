@@ -503,8 +503,8 @@ if ((want('reset') && !some) || want('first')) {
         ok(y1.mark && !y2.length && !y3.mark, 'machines-room: the gantry moved and moved back by keys takes the mark away at once', JSON.stringify([y1, y2, y3]));
         ok(d1.mark && d3.hash === '#dosimetry-photon398' && d3.mark === d2.length > 0, 'dosimetry: after Back the mark stands only while a value differs', JSON.stringify([d1.mark, d2.slice(0, 3), d3]));
         await ready('mrphys-contrast-t1w'); await tap(s, '#mrphys-contrast-quick-pdw'); await s.wait(600); const r1 = await J(s, SEEN);
-        await tap(s, '#mrphys-contrast-reset'); await s.wait(900); const r2 = await J(s, SEEN);
-        ok(r1.mark && !r2.mark, 'mrphys-contrast: the page\'s own Reset set-up takes the mark away too', JSON.stringify([r1, r2]));
+        await tap(s, '.setup-open'); await s.wait(300); await tap(s, '#mrphys-lab-setup-reset'); await s.wait(1900); const r2 = await J(s, SEEN);
+        ok(r1.mark && !r2.mark, 'mrphys-contrast: Reset set-up takes the mark away there too', JSON.stringify([r1, r2]));
         // a choice in the toolbar, and a button in the analysis, that change values in the dock
         await ready('geom-farmer'); await tap(s, '#geom-view-xray'); await s.wait(1800);
         const x0 = await J(s, VALS); await tap(s, '#geom-energy-set-6'); await s.wait(700); const x1 = off(x0, await J(s, VALS)), x2 = await J(s, SEEN);
