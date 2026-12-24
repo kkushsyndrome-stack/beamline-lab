@@ -1075,7 +1075,9 @@
     if (v && s) v.appendChild(s);
     return t;
   };
-  const table = (id, cols, rows, o) => BL.ui.table(Object.assign({ id: 'hpf-' + id, columns: cols, rows: rows, dense: true }, o || {}));
+  // A number column without a format of its own shows four figures; whole numbers stay whole.
+  const fourFig = v => (Number.isInteger(v) ? String(v) : Math.abs(v) >= 1000 ? v.toFixed(0) : sig(v, 4)), dec = n => v => v.toFixed(n);
+  const table = (id, cols, rows, o) => BL.ui.table(Object.assign({ id: 'hpf-' + id, columns: cols.map(c => (c.num && !c.format ? Object.assign({}, c, { format: fourFig }) : c)), rows: rows, dense: true }, o || {}));
   const chartSpec = (xl, yl, series, o) => Object.assign({ x: Object.assign({ label: xl.label, unit: xl.unit }, xl), y: Object.assign({ label: yl.label, unit: yl.unit }, yl), series: series }, o || {});
   // the trainee's own data: buttons to load a table, to try a sample and to clear it. None is filled: a phone's bar would call it "Run"
   function dataBar(pg, key, o) {
@@ -1768,7 +1770,7 @@
     const stg = spectrumStage(pg, 'hpf-sp-canvas', 'Gamma spectrum', () => run && { counts: run.counts, gain: run.gain, off: run.off, log: st.log, peaks: peaks }, 'No spectrum yet.');
     const tiles = { n: tile('sp-n', 'Total counts', ''), rate: tile('sp-rate', 'Count rate', 'cps'), pk: tile('sp-pk', 'Peaks found', ''), res: tile('sp-res', 'Resolution at 662 keV', 'keV', { help: 'The full width at half maximum (FWHM) of a peak. Germanium: electronic noise (1.0 keV) and charge statistics with a Fano factor of 0.1, typical for coaxial germanium. BGO: 10% at 662 keV and proportional to the square root of the energy, typical for BGO.' }) };
     wb.strip.set([tiles.pk, tiles.n, tiles.rate, tiles.res], { lead: 0 });
-    const tbl = table('sp-table', [{ key: 'E', label: 'Energy (keV)', num: true }, { key: 'net', label: 'Net area', num: true }, { key: 'unc', label: 'Uncertainty (1σ)', num: true }, { key: 'sig', label: 'Significance', num: true }, { key: 'fw', label: 'FWHM (keV)', num: true }, { key: 'id', label: 'Library match' }], []);
+    const tbl = table('sp-table', [{ key: 'E', label: 'Energy (keV)', num: true, format: dec(1) }, { key: 'net', label: 'Net area', num: true, format: dec(0) }, { key: 'unc', label: 'Uncertainty (1σ)', num: true, format: dec(0) }, { key: 'sig', label: 'Significance', num: true, format: dec(1) }, { key: 'fw', label: 'FWHM (keV)', num: true, format: dec(2) }, { key: 'id', label: 'Library match' }], []);
     wb.panels.appendChild(BL.ui.panel('Peaks found', tbl, { id: 'hpf-p-peaks', span: 'all' }));
     pg.upd = () => {
       const got = pagePeaks(st); run = got.run; peaks = got.peaks;
@@ -1860,7 +1862,7 @@
     const tiles = { n: tile('oc-n', 'Count rows', ''), det: tile('oc-det', 'Detections', ''), pk: tile('oc-pk', 'Peaks found', '') };
     wb.strip.set([tiles.det, tiles.n, tiles.pk], { lead: 0 });
     const tbl = table('oc-table', [{ key: 'label', label: 'Sample' }, { key: 'net', label: 'Net rate (cps)', num: true }, { key: 'u', label: 'Uncertainty (cps)', num: true }, { key: 'lc', label: 'L_C (counts)', num: true }, { key: 'ld', label: 'L_D (counts)', num: true }, { key: 'dec', label: 'Decision' }], []);
-    const tblP = table('oc-peaks', [{ key: 'E', label: 'Energy (keV)', num: true }, { key: 'net', label: 'Net area', num: true }, { key: 'unc', label: 'Uncertainty (1σ)', num: true }, { key: 'sig', label: 'Significance', num: true }, { key: 'id', label: 'Library match' }], []);
+    const tblP = table('oc-peaks', [{ key: 'E', label: 'Energy (keV)', num: true, format: dec(1) }, { key: 'net', label: 'Net area', num: true, format: dec(0) }, { key: 'unc', label: 'Uncertainty (1σ)', num: true, format: dec(0) }, { key: 'sig', label: 'Significance', num: true, format: dec(1) }, { key: 'id', label: 'Library match' }], []);
     wb.panels.appendChild(BL.ui.panel('What the analysis assumes', [BL.ui.callout('note', 'Counts are Poisson with no dead-time correction; the background is the count you gave, scaled by the time ratio; the threshold L_C is at the false-positive rate α you set, and L_D at the false-negative rate β. Peaks are significant at the threshold above, against a straight background from both sides.', { title: 'Assumptions' }), BL.importer.privacyNote()], { id: 'hpf-p-assume', span: 'all' }));
     wb.panels.appendChild(BL.ui.panel('Net rates and decisions', tbl, { id: 'hpf-p-oc', span: 'all' }));
     wb.panels.appendChild(BL.ui.panel('Peaks', tblP, { id: 'hpf-p-ocp', span: 'all' }));

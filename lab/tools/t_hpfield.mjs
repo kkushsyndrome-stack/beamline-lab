@@ -305,6 +305,8 @@ const N1 = P.page().fit.N; app.click('#hpf-cal-new'); ok(P.page().fit.N !== N1 &
 app.click('#hpf-tabs-air'); ok(!!app.$('#hpf-air-q') && !!app.$('#hpf-t-air-vol-value') || !!app.$('#hpf-air-q'), 'tabs switch to air sampling');
 app.click('#hpf-tabs-dose'); ok(!!app.$('#hpf-src-nuc'), 'tabs switch to external dose');
 // leave and return
+// every table prints rounded numbers: no cell with seven figures or more behind the point or in all
+{ const long = []; for (const id of ['calibration', 'spectrum', 'efficiency', 'task', 'survey', 'extended', 'betashield']) { app.visit('hpfield-' + id); app.pump(3); for (const c of app.document.getElementById('view').querySelectorAll('td, th')) { const t = c.textContent.trim(); if (/^[-\u2212]?\d+\.\d+$/.test(t) && t.replace(/^[-\u2212]?0*\.?0*/, '').replace('.', '').length > 6) long.push(id + ' ' + t); } } ok(!long.length, 'the tables print rounded numbers' + (long.length ? ' (' + long.slice(0, 3).join(', ') + ')' : '')); }
 app.visit('home'); app.visit('hpfield-currie'); ok(app.errors.length === E0() && !!app.$('#hpf-lim-bkg'), 'leave and re-enter');
 // the walk-around
 app.visit('hpfield-walkaround');
