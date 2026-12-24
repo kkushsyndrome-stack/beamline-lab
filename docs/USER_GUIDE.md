@@ -1,82 +1,232 @@
 # Beamline Lab: user guide
 
-Beamline Lab is an offline teaching simulator for medical physics trainees in three pathways: radiation oncology, diagnostic imaging, and health physics and radiation safety. It is a study aid. It is not a medical device and it is not for clinical use: do not use any number from it to plan, check, calibrate or deliver a treatment.
+Beamline Lab is an offline teaching simulator for medical physics trainees in three pathways: radiation oncology,
+diagnostic imaging, and health physics and radiation safety. It is not a medical device and it is not
+for clinical use: do not use any number from it to plan, check, calibrate or deliver a treatment.
 
 ## Installing
 
-**Windows setup.** Run `BeamlineLab-Setup-3.0.2.exe`. Setup shows the licence, installs for your Windows user only (no administrator rights), adds Start menu and desktop shortcuts, and adds an entry under Settings > Apps for removal. Beamline Lab then opens in its own window using Microsoft Edge. The setup program is not digitally signed, so Windows may warn you before it runs.
+**Windows setup.** Run the setup file, `BeamlineLab-Setup-` followed by the version number and `.exe`. Setup shows the
+licence, installs for your Windows user only (no administrator rights) and adds shortcuts and an entry under Settings >
+Apps. Beamline Lab then opens in its own window using Microsoft Edge. The setup program is not digitally signed, so
+Windows may warn you.
 
-**Any modern browser.** The whole program is one HTML page. Open it in the browser; nothing needs installing. A page opened this way keeps its own record, separate from the installed app window.
+**Any modern browser.** The whole program is one HTML page; nothing needs installing. It keeps its own record, separate
+from the installed app window.
 
-Removing the program from Settings > Apps also removes the progress saved in it. Save a progress file first (see "Saving, moving and erasing progress").
+Removing the program from Settings > Apps also removes the progress saved in it. Save a progress file first.
 
 ## First run
 
-On first opening, the page asks which pathway you are training in. Choose one, or choose "Show me everything". Your choice sets which sections, modules and questions you see first, and you can change it at any time from the pathway button at the top, or turn on "Show every section". Some material was written first for radiation oncology. Where a module is marked as shared, check it against your own framework before relying on it for an examination.
+The page first asks you to choose your pathway: "Radiation oncology medical physics", "Diagnostic imaging medical
+physics", "Health physics and radiation safety" or "Show me everything". The choice is kept on this device only. Change it
+later from the pathway button in the top bar, which also has "Show every section" (the sidebar's switch for the same
+thing is called "Show all sections"). Some material was written first for radiation oncology: check a module marked as
+shared against your own framework.
 
-A five-step tour then runs once: the navigation, search, a simulator's set-ups, missions and results. The Help button at the top brings it back, with the keyboard shortcuts.
+A tour then runs once; Escape or "Skip the tour" leaves it. Help > "Take the tour" runs it again.
 
-## Finding things
+## Finding a lab
 
-- Press `Ctrl+K` for the one search. It finds sections, set-ups, tutorials, modules and lessons from a single box.
-- The questions page has its own search of question stems.
-- The navigation groups sections by area.
-- Each page opens calm: the main control and result come first, secondary panels are folded (open one with its heading), and less common actions sit in a More menu at the end of a row.
-- Each page change moves the keyboard focus to the page heading and announces the new page once.
+A section of the program is a simulator, a lesson set, the question bank or a reference page. There are 43 in nine areas,
+from Learn to Reference. All of them but Home are called labs here.
 
-## Simulators and their limits
+- **Home** shows "Today" (the next step), "Your last run" with a link back to that set-up, "Labs for your pathway",
+  Progress, "Pinned and recent", "Due soon" and, for a newcomer, "A first hour". Its lit window shows the first figure of
+  the lesson that comes next, or the lab that follows a lesson without a figure. A lesson you read to the end stands under
+  Done. "Now" offers the next lesson you have not read.
+- **The sidebar** lists the areas; choose one to see its sections. It shows your pathway's sections unless "Show all
+  sections" is on; All labs shows all 42. Pin a section with its pin button (Home, All labs) or `.`. A wide window shows
+  a full list, folding to a rail of short names on a lab and on All labs. On a narrow one the menu button opens a
+  drawer. `\` folds or unfolds a wide sidebar and opens the drawer on a narrow one.
+- **All labs** lists every section by area. Use "Filter by name" or the chips All, My pathway, Pinned and Not opened yet.
+  Choose a tile to open the section. The set-up count on a tile lists its set-ups; on a wide window a panel beside the
+  tiles describes the one in focus.
+- **Search** finds labs, set-ups, lessons, questions and actions. Open it with `Ctrl+K` (`⌘ K` on a Mac), `/`, or the Search
+  button. Start with `>` for actions, `@` for set-ups, `#` for lessons or `?` for questions. The Search page keeps your
+  words in the address.
+- **Learn** is a button on the head of every lab. It lists the lessons, tutorials and questions that belong to that lab.
+- A reload keeps your place on the page. An address that does not exist opens "Page not found" with the
+  nearest matches or good places to go.
 
-The simulators run real calculations in the page and show their statistical uncertainty. Change one control at a time and watch what moves. A difference smaller than the stated uncertainty is no difference.
+## Lessons and figures
 
-Each simulator has a panel, "About this model and its limits". The About page has a full Limits page and a validation report, including three checks you can run yourself. The main points are:
+A lesson has an outline at the left, the text, and beside it what to try, the terms the lesson defines, its questions and
+further links. On a phone the outline is behind the Contents button. The lesson keeps your place, and Home offers to go
+on from there.
 
-- The Monte Carlo engine works on a two-dimensional slice, so field-size effects and small-field doses will not match a three-dimensional field.
-- The beam models are generic, matched to published data. They are not any one manufacturer's machine or department's beam.
+Most lessons carry lit figures: 170 of them in 104 lessons. A figure is a curve, a set of pictures or a drawing. The
+program computes it from its own models when the lesson opens, so no number in it is typed. Each figure has a caption
+with its conditions, the same in words for a reader who cannot see it and, where there is one, a link into the lab that
+shows it live. Where a simple model differs from published values, the caption says so. A drawing follows the text size
+and the theme.
+
+The Library has a third tab, **Figures**: every figure of the lessons on one wall, by area, in the order of the syllabus.
+Use the search or the area to narrow it. A press opens the lesson at that figure.
+
+## A set-up, a run and a result
+
+Most simulators share one layout. The stage (the picture or chart) comes first, "Set up" holds the controls beside
+it, the "Read-outs" strip sits under it, "Analysis" shows the result, and "About this model and its limits" is at the
+foot. The Monte Carlo bench has an Experiment list instead of the set-up switcher, and the Detector lab and Machine QA
+use tabs. A few pages still differ: the tables and cases of the Detector lab and the worksheets and checks of Machine QA
+draw no picture on the stage. Each test of Machine QA, each experiment of the Detector lab and of the Chamber lab is a
+set-up with its own address.
+
+- A **set-up** is a ready-made starting point. The button beside the title names the current one ("2 of 7"). Use Previous
+  set-up and Next set-up, or `[` and `]`. A set-up replaces the controls, not your results. A "changed" mark shows from
+  your first change and goes when every control has the set-up's value again. "Reset set-up" puts the controls back. It is
+  not offered on MR and PET, which record no control, and in Survey and field lab it keeps your readings and runs. A guess
+  typed in a prediction box is not a change.
+- **Run** is the main action (`Ctrl+Enter`); the water tank's button is "Run scan", and it becomes "Stop" while the scan
+  runs. The status line reads Ready, Running and Done, and carries the chip "Teaching model. Not for clinical use."
+- **Trace** (`t`) reads values off a chart under a crosshair; arrow keys move it. A chart's menu offers "Show the data as
+  a table".
+- **Full window** (`f`) gives the stage the whole window and moves the controls to a "Controls" panel. Escape leaves it.
+
+**Predict first.** Some set-ups ask for a guess. Type it and press "Lock in". After the run the page shows it beside the
+measured value as "Well judged", "Close" or "Some way off".
+
+**Missions** are short goals with up to three stars. Open "Missions" on a simulator's toolbar, or from Help. Start puts every
+control at the mission's set-up, and a mission only credits what you do after you press it.
+
+**Tutorials** are guided practicals with a check or a model answer at each step. A step comes with you into the lab: its
+question stands in a strip at the top, and the way back is one press away. "Start again" asks before it erases your
+answers. **Assignments** show one main button at a time (open the experiment, record the results, then the discussion)
+and end with a written answer to compare with a model answer. A **challenge** has its picture, its goals and "Test the
+design" in the first view.
+
+**Questions** starts with a review of what is due, or with Quick ten. Cards follow: Rapid fire, By level, Worked problems,
+Written answers and Calculation drills, and Quick ten when something is due. Some cards show a count, such as "Five
+problems". Timed papers have their own part of the page. A paper you are running waits, with its clock stopped, while you
+open another way. The topics are one searchable list. A result says what to practise next. In worked problems each box
+names the quantity it is for. A wrong answer returns after 1, 3, 7, 16 and 35 days as you keep getting it right. `A` to
+`D` (or `1` to `4`) answers and `Enter` moves on.
+
+**Timed papers and orals** are practice in the style of the ACPSEM and ABR examinations, with standard time, 1.25 times,
+1.5 times or untimed. A timed paper gives no feedback until it is handed in. Press "Hand in" (a note appears if questions
+are blank; press it again to finish anyway), or wait until the clock reaches zero. They are not official papers and do not
+predict a result.
+
+**The study plan** (under Learn) builds a timetable and ticks an item only when you finished it. Import a supervisor's
+plan file on the Plan tab, or choose "Save calendar file (.ics)" to get reminders from your own calendar.
+
+## Limits of the models
+
+The simulators run real calculations in the page and show their statistical uncertainty. A difference smaller than it
+is no difference. Help > "About this program and its limits" leads to the full Limits page and a validation report. The main points:
+
+- The Monte Carlo engine works on a two-dimensional slice, so small-field doses will not match a
+  three-dimensional field.
+- The plain water of the brachytherapy bench is 14 cm across and lacks scatter from beyond it, so a ratio to it is not
+  exactly the ratio to the published TG-43 data.
+- The beam models are generic, matched to published data, not any one machine's.
 - There is no patient anatomy, no commissioning and no uncertainty budget for any treatment.
 
-## Missions, practicals, questions and papers
+## Reference and planning pages
 
-- **Missions** are short goals with up to three stars. Start one from a simulator's mission dock, or open the Missions page from the Help menu. Start puts every control back at the mission's set-up, and a mission only credits what you do after you press it. A finished mission says how many steps you took. Some learning missions count wherever you are.
-- **Tutorials** are guided practicals on one simulator, with a numeric check or a model answer at each step. **Assignments** send you to a simulator for readings and end with a short written answer that you compare with a model answer.
-- **Questions** offer a quick ten, rapid fire, questions by level, worked problems, written answers and calculation drills. Anything you get wrong comes back for review after 1, 3, 7, 16 and 35 days as you keep getting it right.
-- **Timed papers and orals** are practice in the style of the ACPSEM and ABR examinations: a written paper, multiple-choice blocks and oral-style prompts. There are papers for the radiation oncology, imaging and health physics pathways. You can choose the time before you start: standard, 1.25 times, 1.5 times or untimed. There is no feedback until the end, and a timed paper is handed in when the clock reaches zero. They are not official papers, they do not predict a result, and their length and timing are this program's own choices. You mark your written work yourself.
+- **Data** keeps its three look-ups under tabs. Each has a chart and the same values in a table. The formula sheet and the
+  sources stand below them.
+- **Uncertainty and statistics** has nine pages. Each opens on its picture, with the numbers beside it.
+- **About and validation** says in its first view what the program is and what it is not. Its Accessibility page says what
+  was tested, what works and what does not yet.
+- **Validation centre** shows how the whole set of benchmarks stands, then the one you chose. The comparison rows on the
+  Data page come from the same register, so the two cannot differ.
+- **Study plan** (under Learn) starts with one sentence and one button. A plan that exists shows its figures, the plan,
+  and what is due.
 
-## Your record
+## Values corrected since 3.0.2
 
-The Progress file page (Help menu, or About) shows your record.
+If you learnt or quoted a value from 3.0.2, check these. The changelog lists the full set.
 
-- For a written answer, the page shows the model answer beside yours and you mark yourself.
-- A module's practical share comes from the questions of its tutorials that you have finished.
-- "By learning outcome" is a table of your progress against the outcomes of a curriculum, and you can save it as a CSV file.
-- The optional name or trainee ID is kept on this device. It goes into a progress file only while "Put my name in the file" is ticked.
+- The histogram of the Planning system in per cent of the prescription was scaled twice. It is right now.
+- The dose-averaged LET at the end of a proton's range was up to 80% wrong in the last millimetres. It is right now.
+- The iridium-192 room of Shielding design was 1000 times too strict. Its example now needs 3.0 tenth-value layers, not 6.0.
+- Behind 1 cm of lead the bench reads 30.6% of a 662 keV beam, not 28.4 to 28.6%. The lead tutorial and the first assignment follow the bench now.
+- In the Leaf collimator, rows are counted from 1 everywhere. A row number you noted from a slider in 3.0.2 is one higher now.
+- In a column head, "µSv" showed as "MSV". Units are now set as written.
+- The world average dose from natural sources is now about 3.0 mSv a year (UNSCEAR, A/79/46, 2024), not 2.4 mSv.
+- Many lessons, practicals, worked questions and choice questions were corrected. If you noted an answer from the old
+  question bank, work the question again.
 
-## The study plan
+## Display and access
 
-Under Learn, "Study plan" builds a timetable from your pathway, start date, target dates, hours a week and study days. It adds revision and mock papers before an examination and a short weekly review. The program ticks an item only when the lesson was read to its end, the tutorial or assignment was finished, or ten questions of a topic were right at your latest answer. You can tick or move any other item yourself. Your supervisor may send a plan file; import it on the Plan tab. Save a calendar file (.ics) to get reminders from your own calendar. The program makes no network calls, so it cannot email or text you.
+Open "Display and access" from the top bar's Display button, the foot of the sidebar, or search. Each change applies at once
+and is kept on this device. "Reset to defaults" undoes them all. It is a column beside the page on a wide window and a
+sheet from the bottom on a narrow one. Escape closes it.
 
-## Saving, moving and erasing progress
+| Setting | Choices | What it does |
+|---|---|---|
+| Theme | System, Light, Dark | The stage stays dark. |
+| Text size | 100, 110, 125, 150% | Every word, chart label and picture label. |
+| Spacing | Standard, Roomy | Lines, letters, words and paragraphs. |
+| Control size | Standard, Large, Compact | Compact needs a mouse or a trackpad. |
+| Contrast | Standard, More | Stronger edges and text. It also follows the system. |
+| Motion | Follow the system, Reduce | Reduce shows each result at once, with no travel. |
+| Pause motion | switch | Stops every moving picture. |
+| Words beside icons | switch | Names the buttons that show only an icon. |
+| Chart marks | Automatic, Always | Markers and dashes on every series, not colour alone. |
+| Colour map | Standard, Even steps, Grey | For dose and image maps. The data do not change. |
+| Sidebar | Automatic, Open, Rail | From 1280 px wide. Automatic folds it in a lab and on All labs. |
+| Single-key shortcuts | switch | Keys such as `/`, `?` and `r`. |
 
-Progress saves automatically in the browser on that device. It stays there until you export it. The Progress file page (Help menu, or About) lets you:
+## Keyboard
 
-- save a progress file, a `.json` file you can keep, hand in, or open on another computer;
-- "Look at a file", which shows what a file holds and changes nothing;
-- import a file, which replaces everything saved on this device after you confirm;
-- print a summary with a blank line for your name;
-- erase progress on this device (it cannot be undone).
+`?` lists every shortcut. `g` then `h`, `l` or `c` goes to Home, All labs or Continue. `r` and `Shift+r` move between the
+parts of a lab. `.` pins or unpins a lab.
+Escape closes the top layer. Every page offers "Skip to main content"; a lab adds "Skip to the stage", "Skip to the
+read-outs" and "Skip to set up". With "Single-key shortcuts" off, `Ctrl` keys, Escape and the arrow keys still work.
+Each page change moves the focus to the page heading.
 
-The file can be edited by hand, so it shows practice but is not proof of who did the work. Keep Beamline Lab open in one window at a time.
+## Phone and tablet
 
-If you load your own measurements, they are read inside the page and are not uploaded. They are kept only until you leave or reload, unless you tick "keep on this device". They are left out of a progress file unless you tick the box on the export page. Use phantom or QA data, not patient data. Patient identifiers in DICOM files are skipped.
+Below 1024 px of width a bar of keys sits at the foot. On a page it holds Home, Labs, Next, Search and Menu. In a lab it
+holds Controls, Set-ups, Run, Results and Menu; Run becomes Stop during a run, and Controls opens a sheet. Menu opens
+the sidebar as a drawer. In a window shorter than 480 px there is no bar; the top bar's menu and search buttons return.
+Below 640 px the top bar has no Help button: Help is "Help and shortcuts" at the foot of the Menu drawer.
 
-## Keyboard use
+## Keeping and moving your progress
 
-`?` lists every shortcut. Escape closes a dialog or menu. Arrow keys move through tabs and choices. In questions, `A` to `D` (or `1` to `4`) answers and `Enter` moves on. On the bench, `Ctrl+Z` and `Ctrl+Y` undo and redo. "Reduce motion" is a switch in the navigation footer. The Pause motion button at the top stops motion that starts by itself, on the page you are on. Every chart has a table and a one-sentence summary.
+Progress is kept in the browser on that device and saves as you work. Help > "Your progress file" lets you:
+
+- "Save progress file", a `.json` file you can keep, hand in or open elsewhere, or "Copy to clipboard" or "Show the text";
+- tick "Include my own measured data in the file" to add your measurements; a name typed in "Your name or trainee ID
+  (optional)" goes into the file unless you untick "Put my name in the file";
+- "Look at a file" or "Look at the pasted text", which show what it holds and change nothing;
+- "Import the file…" or "Import the pasted text…", which replace everything saved on this device after you confirm;
+- "Erase progress on this device", which cannot be undone.
+
+A file holds your Display and access choices but not your last run or the log of pages opened. It can be edited by hand,
+so it is not proof of who did the work.
+
+Work done in two windows is kept: a window saves only what it changed, and the lessons done and pages visited in both are
+joined. Your own measurements are not uploaded and are kept only until you leave or reload the page unless you tick "keep
+on this device". Use phantom or QA data, not patient data.
+
+## Working offline
+
+The program makes no network calls. Everything is inside the one file.
+
+## What has been tested for access
+
+The last full check was of release 3.0.2, on 22 December 2026, and it found failures: for example 25 buttons or handles
+smaller than 24 px, and 14 to 17 pieces of text that ran out of their box at wider spacing. The pages have been rebuilt
+since, and the check is to be repeated. Until then, no result on the Accessibility page (About and validation) describes
+this version, and neither does the list below.
+
+That check ran in desktop Edge and looked at: touch targets at widths down to 320 px; text spacing; the contrast of some
+text and of the focus ring in dark, light and forced-colours modes; where focus lands after a page change; and motion.
+Not tested: screen readers, speech recognition or switch access, real phones and tablets, browsers other than Edge, the
+browser's zoom at 200% and 400%, equations as MathML, charts as sound, and how the colour maps look to people with
+colour-vision differences. The program claims no conformance with any standard.
 
 ## Troubleshooting
 
-- **A red notice says "Your progress is not being saved".** The browser refused storage (it may be full, blocked by a policy, or a private window). Work is kept only until the window closes. Use "Save a progress file" in the notice, or open the page in a normal window.
-- **Edge is missing.** The installed program opens the page in your default browser instead. That browser then holds your progress, separately from any Edge window. Export and import to move it.
-- **"The program file is missing".** Run setup again.
+- **A red notice says "Your progress is not being saved".** The browser refused storage (it may be full, blocked, or a
+  private window). Work is kept only until the window closes. Use "Save a progress file" in the notice.
+- **Edge is missing.** The installed program opens your default browser instead, which then holds your progress
+  separately from any Edge window. Export and import to move it.
+- **"The program file is missing. Reinstall Beamline Lab."** Run setup again.
 - **Setup says to close Beamline Lab.** Close the window, then run setup again.
 
 Beamline Lab is open source: see LICENSE and LICENSE-CONTENT.md in the repository.

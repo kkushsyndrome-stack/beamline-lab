@@ -57,6 +57,7 @@
 .rd-sub { position: sticky; top: var(--top-h); z-index: calc(var(--z-sticky) - 1); display: flex; align-items: center; gap: var(--sp-2); min-height: calc(var(--row) + var(--sp-2)); margin-bottom: var(--sp-5); padding: var(--sp-1) 0; background: var(--bg); border-bottom: 1px solid var(--line); font-size: var(--t-s); line-height: var(--lh-head); color: var(--ink-2); }
 .rd-sub .btn { flex: none; margin-left: calc(-1 * var(--sp-3)); }
 .rd-at { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
+html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] .rd-at-t { display: none; }   /* with larger text on a phone the number alone: the title stands in the list of sections and over its text */
 
 
 /* where the reader stopped */

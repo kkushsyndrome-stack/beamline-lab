@@ -921,7 +921,7 @@
       const canvas = h('canvas', { id: 'dos-canvas' });
       wb.stage.appendChild(canvas);
       // the words that have no room in the picture stand in a line under it; on a narrow stage the picture gives it the height
-      const under = h('p', { class: 'dos-under', id: 'dos-words', hidden: true }), lineH = cw => { const ts = BL.ui.px(12) / 12; return cw < 480 * ts ? 12 + 17 * ts * Math.ceil(430 * ts / cw) : 0; };
+      const under = h('p', { class: 'dos-under', id: 'dos-side-words', hidden: true }), lineH = cw => { const ts = BL.ui.px(12) / 12; return cw < 480 * ts ? 12 + 17 * ts * Math.ceil(430 * ts / cw) : 0; };
       wb.stage.appendChild(under);
       const stg = BL.ui.stage(canvas, { label: 'Side view of the water phantom and the chamber', height: cw => cw * (cw < 480 ? 0.95 : 0.6) - lineH(cw), minH: 240, maxH: 4000, zoom: false, describe: () => setupLabel(V) + ' The head is not drawn to scale.', draw: (c, s) => { const t = drawSetup(c, s, V).join(' · '); if (under.textContent !== t) under.textContent = t; under.hidden = !t; } });
       // the read-outs, made once: the lead answers the question of the set-up (the difference from the true output, or your own output)

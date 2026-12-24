@@ -314,32 +314,34 @@
     return h('li', { id: ID + 'limit-' + key, 'data-limit': key }, h('span', { class: 'mrphys-lim-v' }, val + ' ' + L.unit + ' '), L.label + '. ', M.cite(L.ref, L.where));
   }
 
-  function predictBox(ctx, id, prompt, unit, tol, format, actual, after) {
+  // a prediction in the slot under the read-outs, with the button that shows the answer
+  function predictBox(wb, id, prompt, unit, tol, format, actual, after) {
     const ui = U(), p = ui.predict({ id: id, prompt: prompt, unit: unit, tolerance: tol, format: format });
-    const btn = ui.button({ id: id + '-reveal', label: 'Show the answer', size: 'small', kind: 'quiet', icon: 'eye', onClick: () => { const a = actual(); const r = p.reveal(a); if (after) after(a, r); } });
-    return { p: p, btn: btn, el: h('div', { class: 'mrphys-pred' }, p.el, btn) };
+    const btn = ui.button({ id: id + '-reveal', label: 'Show the answer', icon: 'eye', onClick: () => { const a = actual(); const r = p.reveal(a); if (after) after(a, r); } });
+    wb.predictSlot(h('div', { class: 'mrphys-stack' }, p.el, btn));
+    return { p: p, btn: btn };
   }
-  const trio = () => h('div', { class: 'mrphys-diffusion-trio' });
-  const cap = (txt, id) => h('div', { class: 'mrphys-cap', id: id || null, text: txt });
+  const more = (title, els, open) => U().group(title, els, { collapsible: true, open: open !== false });
   const panel = (title, body, id, span) => U().panel(title, body, { id: id, span: span });
 
   // ---------------------------------------------------------------- set-up 1: the b-value
   function buildB(wb, ctx) {
-    const ui = U(), M = BL.mrphys, mr = mrE(), S = { G: 30, delta: 10, Delta: 25, tissue: 'wm', revealed: false, hi: 'none' };
+    const ui = U(), M = BL.mrphys, mr = mrE(), S0 = { delta: 10, Delta: 25 }, S = ctx.keep({ G: 30, delta: S0.delta, Delta: S0.Delta, tissue: 'wm', revealed: false, hi: 'none' });
     D.state = S;
-    const S0 = { delta: S.delta, Delta: S.Delta };
     const ice = { key: 'ice', name: 'Ice water, 0 °C', adc: D.limit('iceWater').value };
     const tissues = () => { const t = mr.tissues(1.5).filter(x => ['wm', 'gm', 'csf'].indexOf(x.key) >= 0); return t.concat([ice]); };
     const adcOf = () => (tissues().find(t => t.key === S.tissue) || ice).adc;
-    const sd = ctx.own(M.seqDiagram(null, { id: ID + 'seq', rows: ['rf', 'gdw', 'sig'], names: { rf: 'RF', gdw: 'Diffusion', sig: 'Signal' }, label: 'Pulsed-gradient spin-echo sequence' }));
-    const chart = ctx.own(new BL.Chart(h('div', { id: ID + 'chart-b' }), { aspect: 0.5, maxH: 320, minH: 200 }));
+    const sd = ctx.own(M.seqDiagram(null, { id: ID + 'seq', rows: ['rf', 'gdw', 'sig'], names: { rf: 'RF', gdw: 'Diffusion', sig: 'Signal' }, label: 'Pulsed-gradient spin-echo sequence', fill: true }));
+    const chart = M.chart(ctx, ID + 'chart-b');
+    M.panes(wb, [{ id: 'seq', title: 'The pulse sequence', short: 'Pulses', el: sd.el }, { id: 'decay', title: 'Signal against b-value', short: 'Decay', chart: chart }]);
+    wb.trace({ chart: chart });
     const tiles = {
-      b: ui.tile({ id: ID + 'tile-b', label: 'b-value', unit: 's/mm²', help: 'b = γ² G² δ² (Δ − δ/3): the weighting by diffusion, in seconds per square millimetre.' }),
-      te: ui.tile({ id: ID + 'tile-te', label: 'Shortest echo time for these pulses', unit: 'ms', sub: 'two pulses either side of the 180° pulse' }),
-      g: ui.tile({ id: ID + 'tile-g1000', label: 'Gradient that would give b = 1000', unit: 'mT/m', sub: 'for the pulse widths set' }),
-      sig: ui.tile({ id: ID + 'tile-sig', label: 'Signal kept by the chosen tissue', unit: '%', sub: 'predict first, then show the answer' }),
+      b: ui.tile({ id: ID + 'tile-b', label: M.sym('{b}-value'), unit: 's/mm²', help: 'b = γ² G² δ² (Δ − δ/3): the weighting by diffusion, in seconds per square millimetre.' }),
+      te: ui.tile({ id: ID + 'tile-te', label: 'Shortest echo time for these pulses', unit: 'ms', sub: 'one pulse each side of the 180°' }),
+      g: ui.tile({ id: ID + 'tile-g1000', label: M.sym('Gradient that would give {b = 1000}'), unit: 'mT/m', sub: 'for the pulse widths set' }),
+      sig: ui.tile({ id: ID + 'tile-sig', label: 'Signal kept by the chosen tissue', unit: '%', sub: 'predict first, then show it' }),
     };
-    const hint = h('p', { class: 'mrphys-note', id: ID + 'warn' });
+    const hint = h('span', { id: ID + 'warn' }); wb.status(hint);
     function seqSet() {
       const Dl = Math.max(S.Delta, S.delta), tm = D.pgseTiming({ delta: S.delta, Delta: Dl }), items = [];
       const hi = S.hi === 'grad' ? ['g1', 'g2'] : S.hi === 'rf' ? ['rf90', 'rf180'] : [];
@@ -358,8 +360,8 @@
       tiles.te.update({ value: tm.TE });
       const g1 = D.gradientForB(1000, S.delta, Math.max(S.Delta, S.delta));
       tiles.g.update({ value: g1, state: g1 > 80 ? 'warn' : '', stateLabel: 'High' });
-      tiles.sig.update({ value: S.revealed && isFinite(b) ? 100 * Math.exp(-b * adc) : null, sub: S.revealed ? 'S(b) / S(0) = exp(−b × ADC), ADC ' + adc3(adc) + ' × 10⁻³ mm²/s' : 'predict first, then show the answer' });
-      hint.textContent = isFinite(b) ? '' : 'The second pulse starts before the first has ended (Δ is less than δ), so this formula does not apply. Make Δ at least δ.';
+      tiles.sig.update({ value: S.revealed && isFinite(b) ? 100 * Math.exp(-b * adc) : null, sub: S.revealed ? 'S(b) / S(0) = exp(−b × ADC), ADC ' + adc3(adc) + ' × 10⁻³ mm²/s' : 'predict first, then show it' });
+      hint.textContent = isFinite(b) ? 'b is ' + fmt.sig(b, 4) + ' s/mm² with a gradient of ' + fx(S.G, 0) + ' mT/m; the shortest echo time is ' + fx(tm.TE, 1) + ' ms.' : 'The second pulse starts before the first has ended (Δ is less than δ), so this formula does not apply. Make Δ at least δ.';
       const series = tissues().slice(0, 4).map((t, i) => ({ name: t.name + (t.key === 'ice' ? '' : ' (typical)'), color: ui.SERIES[i], pts: [0, 250, 500, 750, 1000, 1500, 2000, 2500, 3000].map(x => [x, Math.exp(-x * t.adc)]), type: 'line' }));
       chart.set({ x: { label: 'b-value', unit: 's/mm²', min: 0, max: 3000 }, y: { label: 'Signal, relative to b = 0', log: true, min: 0.01, max: 1 }, series: series, marks: isFinite(b) && b <= 3000 ? [{ x: b, label: 'b' }] : [],
         label: 'Signal against b-value on a logarithmic axis: straight lines whose slope is minus the ADC.' });
@@ -386,13 +388,11 @@
       hi: ui.seg({ id: ID + 'hi', label: 'Highlight on the diagram', items: [['none', 'None'], ['grad', 'Gradient pulses'], ['rf', 'RF pulses']], value: S.hi, onChange: v => { S.hi = v; update(); } }),
     };
     wb.rail.appendChild(ui.group('Diffusion gradient pulses', [ctl.g, ctl.d, ctl.D, ctl.hi]));
-    wb.rail.appendChild(ui.group('Tissue', [ctl.t, h('p', { class: 'ui-hint' }, 'ADC of the tissues is typical, except ice water. ', M.cite('qibadwi2022', 'Appendix E.1'))]));
-    const pb = predictBox(ctx, ID + 'pred-b', 'Before the answer is shown: what percentage of its b = 0 signal will the chosen tissue keep at this b-value?', '%', 5, v => fx(v, 1),
+    wb.rail.appendChild(more('Tissue', [ctl.t, h('p', { class: 'mrphys-text' }, 'ADC of the tissues is typical, except ice water. ', M.cite('qibadwi2022', 'Appendix E.1'))]));
+    predictBox(wb, ID + 'pred-b', 'Before the answer is shown: what percentage of its b = 0 signal will the chosen tissue keep at this b-value?', '%', 5, v => fx(v, 1),
       () => 100 * Math.exp(-D.bValue(S.G, S.delta, Math.max(S.Delta, S.delta)) * adcOf()), () => { S.revealed = true; update(); });
-    wb.rail.appendChild(ui.group('Predict', [pb.el]));
-    wb.stage.appendChild(sd.el);
     for (const k of ['b', 'te', 'g', 'sig']) wb.tiles.appendChild(tiles[k]);
-    wb.panels.appendChild(panel('Signal against b-value', [chart.el, hint], ID + 'chart-panel'));
+    M.strip(wb, tiles.b);
     wb.panels.appendChild(panel('Reference value', h('ul', { class: 'mrphys-lims' }, limitLine('iceWater'), limitLine('adcRangeLow'), limitLine('adcRangeHigh')), ID + 'ref-panel'));
     update();
   }
@@ -400,28 +400,26 @@
   // ---------------------------------------------------------------- set-up 2: ADC maps, fit and noise floor
   function buildAdc(wb, ctx) {
     const ui = U(), M = BL.mrphys, mr = mrE();
-    const S = { object: 'vials', B0: 3, bhigh: 1000, three: false, snr: 25, seed: 1, roi: 'v1', res: null, job: null, floorB: null, floorSnr: null, ownRoi: 6, ownX: 0, ownY: 0 };
+    const S = ctx.keep({ object: 'vials', B0: 3, bhigh: 1000, three: false, snr: 25, seed: 1, roi: 'v1', res: null, job: null, floorB: null, floorSnr: null, ownRoi: 6, ownX: 0, ownY: 0 }, { res: null, job: null });
+    if (S.object === 'mine' && !ownCompatible()) S.object = 'vials';
     D.state = S;
     const views = {
-      b0: ctx.own(M.imageView(null, { id: ID + 'img0', label: 'Image at b = 0', unit: 'a.u.', maxH: 300 })),
-      bh: ctx.own(M.imageView(null, { id: ID + 'imgb', label: 'Diffusion-weighted image', unit: 'a.u.', maxH: 300 })),
-      adc: ctx.own(M.imageView(null, { id: ID + 'adcmap', label: 'ADC map', unit: '× 10⁻³ mm²/s', maxH: 300, format: v => fmt.fix(v, 3) })),
+      b0: ctx.own(M.imageView(null, { id: ID + 'img0', label: 'Image at b = 0', unit: 'a.u.' })),
+      bh: ctx.own(M.imageView(null, { id: ID + 'imgb', label: 'Diffusion-weighted image', unit: 'a.u.' })),
+      adc: ctx.own(M.imageView(null, { id: ID + 'adcmap', label: 'ADC map', unit: '× 10⁻³ mm²/s', format: v => fmt.fix(v, 3) })),
     };
-    const capB0 = cap('b = 0', ID + 'cap0'), capBH = cap('', ID + 'capb'), capAdc = cap('ADC map (× 10⁻³ mm²/s)', ID + 'capadc');
-    const t = trio();
-    for (const [c, v] of [[capB0, views.b0], [capBH, views.bh], [capAdc, views.adc]]) t.appendChild(h('div', { class: 'mrphys-diffusion-cell' }, c, v.el));
-    wb.stage.appendChild(t);
-    const status = h('div', { class: 'wb-stage-foot', id: ID + 'status', text: 'Working…' }); wb.stageEl && wb.stageEl.appendChild(status);
+    M.panes(wb, [{ id: 'adc', title: 'ADC map (× 10⁻³ mm²/s)', short: 'ADC map', pic: views.adc }, { id: 'bh', title: 'Image at the highest b-value', short: 'High b', pic: views.bh }, { id: 'b0', title: 'Image at the lowest b-value', short: 'Low b', pic: views.b0 }]);
+    const status = h('span', { id: ID + 'status', text: 'Working out the images.' }); wb.status(status);
     const tiles = {
       fit: ui.tile({ id: ID + 'tile-fit', label: 'Fitted ADC, region mean', unit: '× 10⁻³ mm²/s' }),
-      tru: ui.tile({ id: ID + 'tile-true', label: 'True ADC of the region', unit: '× 10⁻³ mm²/s' }),
-      bias: ui.tile({ id: ID + 'tile-bias', label: 'Difference from the true ADC', unit: '%' }),
-      exp: ui.tile({ id: ID + 'tile-exp', label: 'Expected bias from the noise floor alone', unit: '%', sub: 'fit to the mean magnitudes, no random numbers', help: 'The magnitude of noise-only data is not zero (it averages 1.25 σ), so a weak signal at high b sits above where it should. The fit then reads a flatter decay and the ADC comes out low.' }),
+      tru: ui.tile({ id: ID + 'tile-true', label: 'True ADC of the region', unit: '× 10⁻³ mm²/s', sub: 'set by the object' }),
+      bias: ui.tile({ id: ID + 'tile-bias', label: 'Difference from the true ADC', unit: '%', sub: 'fitted mean against true' }),
       se: ui.tile({ id: ID + 'tile-se', label: 'Uncertainty of one pixel, 1 SD', unit: '× 10⁻³ mm²/s' }),
-      floor: ui.tile({ id: ID + 'tile-floor', label: 'Signal at the highest b ÷ noise', sub: 'near or below 3, the floor matters' }),
+      exp: ui.tile({ id: ID + 'tile-exp', label: 'Expected bias from the noise floor alone', unit: '%', sub: 'fit to the mean magnitudes', help: 'No random numbers are drawn for this one. The magnitude of noise-only data is not zero (it averages 1.25 σ), so a weak signal at high b sits above where it should. The fit then reads a flatter decay and the ADC comes out low.' }),
+      floor: ui.tile({ id: ID + 'tile-floor', label: M.sym('Signal at the highest {b} ÷ noise'), sub: 'near or below 3, the floor matters' }),
     };
     const roiTable = ui.table({ id: ID + 'roitable', columns: [{ key: 'name', label: 'Region' }, { key: 'tru', label: 'True ADC (×10⁻³)', num: true }, { key: 'fit', label: 'Fitted mean (×10⁻³)', num: true }, { key: 'sd', label: 'SD in region (×10⁻³)', num: true }, { key: 'bias', label: 'Difference (%)', num: true }], rows: [] });
-    const chart = ctx.own(new BL.Chart(h('div', { id: ID + 'chart-adc' }), { aspect: 0.55, maxH: 320, minH: 200 }));
+    const chart = ctx.own(new BL.Chart(h('div', { class: 'mrphys-chart', id: ID + 'chart-adc' }), { aspect: 0.55, maxH: 320, minH: 200 }));
     const bs = () => { const hi = S.bhigh; return S.three ? [0, Math.round(hi / 2), hi] : [0, hi]; };
     const roiItems = () => (S.object === 'vials' ? D.VIALS.map(v => [v.key, v.name]) : S.object === 'mine' ? [['mine', 'Square region of my images']] : [['wm', 'White matter'], ['gm', 'Grey matter'], ['csf', 'Cerebrospinal fluid'], ['lesion', 'Lesion'], ['muscle', 'Muscle']]);
     let roiSel = null;
@@ -445,7 +443,6 @@
       views.bh.set({ data: last, nx: nx, ny: res.ph.ny, dx: dx }); views.bh.setWindow(win.lo, win.hi);
       const m = new Float32Array(res.map.length); for (let i = 0; i < m.length; i++) m[i] = res.map[i] * 1e3;
       views.adc.set({ data: m, nx: nx, ny: res.ph.ny, dx: dx }); views.adc.setWindow(0, 3.5);
-      capB0.textContent = 'b = ' + res.bs[0] + ' s/mm²'; capBH.textContent = 'b = ' + res.bs[res.bs.length - 1] + ' s/mm² (trace-weighted)';
       status.textContent = (res.spec.object === 'vials' ? 'Vial phantom' : 'Head slice') + ', ' + res.bs.length + ' b-values (' + res.bs.join(', ') + ' s/mm²), SNR ' + fx(res.spec.snr, 0) + ' at b = 0 in the reference region.';
       tables(res);
     }
@@ -457,7 +454,6 @@
       views.bh.set({ data: hi, nx: m.nx, ny: m.ny, dx: ims[0].dx }); views.bh.setWindow(0, mx * 1.05);
       const mm = new Float32Array(m.map.length); for (let i = 0; i < mm.length; i++) mm[i] = m.map[i] * 1e3;
       views.adc.set({ data: mm, nx: m.nx, ny: m.ny, dx: ims[0].dx }); views.adc.setWindow(0, 3.5);
-      capB0.textContent = 'b = ' + m.bs[0] + ' s/mm² (yours)'; capBH.textContent = 'b = ' + m.bs[m.bs.length - 1] + ' s/mm² (yours)';
       status.textContent = 'Your ' + ims.length + ' images, b-values ' + m.bs.join(', ') + ' s/mm² as you typed them. The same fit as the simulated data, with no assumption about noise.';
       const x0 = Math.max(0, Math.round(m.nx / 2 + S.ownX - S.ownRoi)), y0 = Math.max(0, Math.round(m.ny / 2 + S.ownY - S.ownRoi)), vals = [];
       for (let j = y0; j < Math.min(m.ny, y0 + 2 * S.ownRoi); j++) for (let i = x0; i < Math.min(m.nx, x0 + 2 * S.ownRoi); i++) if (m.map[j * m.nx + i] > 0) vals.push(m.map[j * m.nx + i]);
@@ -480,10 +476,10 @@
       const r = D.roiStats(res, S.roi), sg = res.sigma, T = r.trueAdc, S0 = res.vals[S.roi], bsv = res.bs;
       const ex = D.expectedFit(bsv, S0, T, sg), hiSig = S0 * Math.exp(-bsv[bsv.length - 1] * T);
       tiles.fit.update({ value: r.mean * 1e3, sub: 'mean of the pixel fits, ' + r.n + ' pixels, SD ' + adc3(r.sd) });
-      tiles.tru.update({ value: T * 1e3, sub: (res.info[S.roi] || {}).sourced ? 'ice water at 0 °C, ' + BL.mrphys.citeText('qibadwi2022', 'Appendix E.1') : 'typical teaching value' });
+      tiles.tru.update({ value: T * 1e3, sub: (res.info[S.roi] || {}).sourced ? 'ice water. Source: QIBA profile' : 'typical teaching value' });
       tiles.bias.update({ value: 100 * r.bias, state: Math.abs(r.bias) > 0.1 ? 'warn' : '', stateLabel: 'Off' });
       tiles.exp.update({ value: ex ? 100 * ex.bias : null, state: ex && Math.abs(ex.bias) > 0.03 ? 'warn' : 'good', stateLabel: ex && Math.abs(ex.bias) > 0.03 ? 'Floor bias' : 'Small' });
-      tiles.se.update({ value: r.se * 1e3, sub: 'propagated from the noise level and the true signals' });
+      tiles.se.update({ value: r.se * 1e3, sub: 'from noise and true signals' });
       tiles.floor.update({ value: sg > 0 ? hiSig / sg : null, state: sg > 0 && hiSig / sg < 3 ? 'warn' : '', stateLabel: 'Near the floor' });
       const grid = []; const b1 = bsv[bsv.length - 1];
       for (let i = 0; i <= 24; i++) grid.push(b1 * i / 24);
@@ -507,7 +503,7 @@
       if (S.job) S.job.stop();
       S.res = null;
       if (S.object === 'mine') { if (ownCompatible()) { showMine(); status.dataset.ready = '1'; } else status.textContent = 'Load at least two of your images of the same size, with different b-values, to use them here.'; return; }
-      status.textContent = 'Working…'; status.dataset.ready = '';
+      status.textContent = 'Working out the images.'; status.dataset.ready = '';
       const J = D.acquireJob({ object: S.object, B0: S.B0, bs: bs(), snr: S.snr, seed: S.seed, TR: 5000, TE: 80 });
       S.job = ctx.work(() => J.step(), { budget: 8, onDone: () => { show(J.result); status.dataset.ready = '1'; } });
     }
@@ -520,7 +516,7 @@
       bh: ui.slider({ id: ID + 'bhigh', label: 'Highest b-value', unit: 's/mm²', min: 200, max: 6000, step: 50, value: S.bhigh, onChange: v => { S.bhigh = v; run(); } }),
       three: ui.toggle({ id: ID + 'three', label: 'Add a middle b-value', value: S.three, onChange: v => { S.three = !!v; run(); } }),
       snr: ui.slider({ id: ID + 'snr', label: 'Signal-to-noise ratio at b = 0', unit: '', min: 3, max: 300, step: 1, log: true, value: S.snr, onChange: v => { S.snr = v; run(); }, help: 'Signal of the reference region (ice water in the vials, white matter in the head) at b = 0, divided by the noise standard deviation of each channel.' }),
-      seed: ui.button({ id: ID + 'seed', label: 'New noise', size: 'small', kind: 'quiet', icon: 'repeat', onClick: () => { S.seed++; run(); } }),
+      seed: ui.button({ id: ID + 'seed', label: 'New noise', kind: 'quiet', icon: 'repeat', onClick: () => { S.seed++; run(); } }),
     };
     const roiBox = h('div', { id: ID + 'roi-box' });
     function rebuildRoi() {
@@ -530,18 +526,18 @@
     }
     rebuildRoi();
     wb.rail.appendChild(ui.group('Object and noise', [ctl.obj, ctl.field, ctl.snr, ctl.seed]));
-    wb.rail.appendChild(ui.group('b-values and region', [ctl.bh, ctl.three, roiBox]));
-    const pb = predictBox(ctx, ID + 'pred-floor', 'Before the answer is shown: with the settings now chosen, by how many per cent will the fitted ADC of the selected region differ from the true value, from the noise floor alone? (Negative means low.)', '%', 3, v => fx(v, 1),
+    wb.rail.appendChild(more('b-values and region', [ctl.bh, ctl.three, roiBox]));
+    predictBox(wb, ID + 'pred-floor', 'Before the answer is shown: with the settings now chosen, by how many per cent will the fitted ADC of the selected region differ from the true value, from the noise floor alone? (Negative means low.)', '%', 3, v => fx(v, 1),
       () => { if (!S.res || S.res.mine) return 0; const r = D.roiStats(S.res, S.roi), e = D.expectedFit(S.res.bs, S.res.vals[S.roi], r.trueAdc, S.res.sigma); return e ? 100 * e.bias : 0; });
-    wb.rail.appendChild(ui.group('Predict', [pb.el]));
-    for (const k of ['fit', 'tru', 'bias', 'exp', 'se', 'floor']) wb.tiles.appendChild(tiles[k]);
+    for (const k of ['fit', 'tru', 'bias', 'se', 'exp', 'floor']) wb.tiles.appendChild(tiles[k]);
+    M.strip(wb, tiles.fit); wb.trace({ chart: chart });
     wb.panels.appendChild(panel('Signal against b-value', chart.el, ID + 'chart-panel'));
     wb.panels.appendChild(panel('All regions', roiTable, ID + 'roi-panel'));
     wb.panels.appendChild(panel('Reference values (ice-water phantom)', [h('ul', { class: 'mrphys-lims' }, ['iceWater', 'randomError', 'rcShort', 'wcvShort', 'rcLong', 'wcvLong'].map(k => limitLine(k))),
-      h('p', { class: 'mrphys-note' }, 'The spread of the fitted ADC within a region here is a pixel-to-pixel spread. It is not the profile’s own measurement procedure, so it is not compared with these tolerances.')], ID + 'qiba-panel'));
+      h('p', { class: 'mrphys-text' }, 'The spread of the fitted ADC within a region here is a pixel-to-pixel spread. It is not the profile’s own measurement procedure, so it is not compared with these tolerances.')], ID + 'qiba-panel'));
     wb.panels.appendChild(panel('Published brain ADC at 3 T, for comparison', choiPanel(), ID + 'choi-panel'));
     wb.panels.appendChild(panel('Your own data', ownPanel(ctx, S, { onImages: () => { if (S.object === 'mine') run(); syncMine(); } }), ID + 'own-panel', 'all'));
-    function syncMine() { const b = ctl.obj.button('mine'); if (b) b.disabled = !ownCompatible(); }
+    function syncMine() { const b = ctl.obj.button('mine'); if (b) b.hidden = !ownCompatible(); }
     syncMine();
     run();
     return function () { if (S.job) S.job.stop(); };
@@ -551,7 +547,7 @@
     const ui = U(), C = D.CHOI;
     return [ui.table({ id: ID + 'choi', columns: [{ key: 'r', label: 'Region' }, { key: 'rs', label: 'Read-out-segmented EPI, mean ± SD', num: true }, { key: 'ss', label: 'Single-shot EPI, mean ± SD', num: true }],
       rows: C.rows.map(r => ({ r: r[0], rs: fmt.sig(r[1], 4) + ' ± ' + fmt.sig(r[2], 3), ss: fmt.sig(r[3], 4) + ' ± ' + fmt.sig(r[4], 3) })) }),
-    h('p', { class: 'mrphys-note' }, 'Units ' + C.unit + '. Typical teaching values: the notes record that the layout of the source table was scrambled and the values were matched to the abstract, so they are not page-checked. They show that ADC depends on the sequence. ', BL.mrphys.cite('choi2019', 'Table 2'))];
+    h('p', { class: 'mrphys-text' }, 'Units ' + C.unit + '. Typical teaching values: the notes record that the layout of the source table was scrambled and the values were matched to the abstract, so they are not page-checked. They show that ADC depends on the sequence. ', BL.mrphys.cite('choi2019', 'Table 2'))];
   }
 
   // ---------------------------------------------------------------- own data panel (shared by set-up 2)
@@ -559,7 +555,7 @@
     const ui = U(), mr = mrE(), box = h('div', { id: ID + 'own' }), out = h('div', { id: ID + 'own-out' });
     const bNum = ui.number({ id: ID + 'own-b', label: 'b-value of the next image', unit: 's/mm²', min: 0, max: 10000, step: 50, value: 0 });
     const sigma = ui.number({ id: ID + 'own-sigma', label: 'Noise level of your data (optional)', unit: 'signal units', min: 0, step: 0.1, value: 0, hint: 'Leave at 0 if unknown. A noise level lets the fit weight the points and give an uncertainty.' });
-    const chart = ctx.own(new BL.Chart(h('div', { id: ID + 'own-chart' }), { aspect: 0.5, maxH: 280, minH: 180 }));
+    const chart = ctx.own(new BL.Chart(h('div', { class: 'mrphys-chart', id: ID + 'own-chart' }), { aspect: 0.5, maxH: 280, minH: 180 }));
     function render() {
       BL.clear(out);
       const T = OWN.table;
@@ -569,8 +565,8 @@
         out.appendChild(h('p', { id: ID + 'own-name' }, 'Table: ', h('b', { text: T.name }), T.fromSample ? ' (synthetic sample, not a measurement)' : '', '. ' + T.b.length + ' points.'));
         if (f) {
           out.appendChild(ui.tiles([ui.tile({ id: ID + 'own-adc', label: 'ADC from your table', value: f.adc * 1e3, unit: '× 10⁻³ mm²/s', sub: f.se !== null ? '± ' + adc3(f.se) + ' (1 SD, ' + (sigma.value > 0 ? 'from your noise level' : 'from the scatter of your points') + ')' : 'two points: no uncertainty from the scatter' }),
-            ui.tile({ id: ID + 'own-s0', label: 'Signal at b = 0, fitted', value: f.s0, unit: 'signal units' }),
-            ui.tile({ id: ID + 'own-r2', label: 'Fit quality, R² of ln(signal)', value: f.r2 })]));
+            ui.tile({ id: ID + 'own-s0', label: 'Signal at b = 0, fitted', value: f.s0, unit: 'signal units', sub: 'where the fitted line meets b = 0' }),
+            ui.tile({ id: ID + 'own-r2', label: 'Fit quality, R² of ln(signal)', value: f.r2, sub: '1 when every point is on the line' })]));
           const hi = Math.min.apply(null, T.s.filter(v => v > 0));
           if (sigma.value > 0 && hi / sigma.value < 3) out.appendChild(ui.callout('warn', 'Your lowest signal is under three times the noise level, so the noise floor probably lifts the high-b points and the fitted ADC reads low. Check the table or use a lower highest b-value.', { title: 'Near the noise floor' }));
           const maxB = T.b[T.b.length - 1];
@@ -582,15 +578,15 @@
       if (OWN.images.length) {
         out.appendChild(h('p', { id: ID + 'own-imgs' }, 'Images held for this session: ', OWN.images.slice().sort((a, c) => a.b - c.b).map(x => 'b = ' + x.b + ' s/mm² (' + x.nx + ' × ' + x.ny + (x.fromSample ? ', synthetic' : '') + ')').join('; '), '. Choose "My images" under Object to map them.'));
       }
-      if (!T && !OWN.images.length) out.appendChild(h('p', { class: 'mrphys-note', text: 'Nothing loaded. Try the sample first.' }));
+      if (!T && !OWN.images.length) out.appendChild(h('p', { class: 'mrphys-text', text: 'Nothing loaded. Try the sample first.' }));
     }
     function addTable(res) {
-      let t; try { t = D.parseTable(res); } catch (e) { BL.toast(e.message); return; }
+      let t; try { t = D.parseTable(res); } catch (e) { BL.toast(e); return; }
       OWN.table = t; if (BL.importer.remember) BL.importer.remember('mrphys-diffusion', res, !!res.keep);
       render(); BL.toast('Loaded ' + t.b.length + ' points.');
     }
     function addImage(res) {
-      let im; try { im = D.resampleImage(res); } catch (e) { BL.toast(e.message); return; }
+      let im; try { im = D.resampleImage(res); } catch (e) { BL.toast(e); return; }
       const b = bNum.value;
       if (OWN.images.length && (OWN.images[0].nx !== im.nx || OWN.images[0].ny !== im.ny)) { BL.toast('That image is a different size from the ones already loaded.'); return; }
       OWN.images = OWN.images.filter(x => x.b !== b); OWN.images.push({ b: b, nx: im.nx, ny: im.ny, data: im.data, dx: im.dx, name: res.name, fromSample: !!res.fromSample });
@@ -598,19 +594,19 @@
     }
     D.addOwnImage = addImage; D.addOwnTable = addTable;
     const imp = BL.importer;
-    const btnT = ui.button({ id: ID + 'own-table-load', label: 'Load a table of b and signal', icon: 'download', size: 'small', disabled: !(imp && imp.open), onClick: () => imp.open({ accept: ['table'], title: 'Load my diffusion table',
+    const btnT = ui.button({ id: ID + 'own-table-load', label: 'Load a table of b and signal', icon: 'download', disabled: !(imp && imp.open), onClick: () => imp.open({ accept: ['table'], title: 'Load my diffusion table',
       help: 'A table with one column of b-values and one column of signal (for example a region of interest read from your own scanner or phantom). Say which column is which and the unit of b.', sample: () => D.sampleTable(5), onData: addTable,
       columns: [{ id: 'b', label: 'b-value', match: /^b([-_ ]?val|$|)/i, index: 0, units: [['s/mm2', 1], ['s/m2', 1e-6]] }, { id: 'sig', label: 'Signal', match: /sig|inten|mean|roi/i, index: 1 }] }) });
-    const btnI = ui.button({ id: ID + 'own-image-load', label: 'Add an image at this b-value', icon: 'image', size: 'small', disabled: !(imp && imp.open), onClick: () => imp.open({ accept: ['image'], title: 'Add a diffusion image at b = ' + bNum.value + ' s/mm²',
+    const btnI = ui.button({ id: ID + 'own-image-load', label: 'Add an image at this b-value', icon: 'image', disabled: !(imp && imp.open), onClick: () => imp.open({ accept: ['image'], title: 'Add a diffusion image at b = ' + bNum.value + ' s/mm²',
       help: 'One image of a phantom (no patient images) at the b-value typed on the page. Add two or more images of the same size at different b-values, then choose "My images".', sample: () => D.sampleImage(bNum.value, 3), onData: addImage }) });
-    const btnS = ui.button({ id: ID + 'own-sample', label: 'Load a sample series of images', icon: 'flask', size: 'small', kind: 'quiet', onClick: () => {
+    const btnS = ui.button({ id: ID + 'own-sample', label: 'Load a sample series of images', icon: 'flask', kind: 'quiet', onClick: () => {
       OWN.images = [0, 500, 1000, 2000].map(b => { const s = D.sampleImage(b, 3), im = D.resampleImage(s); return { b: b, nx: im.nx, ny: im.ny, data: im.data, dx: im.dx, name: s.name, fromSample: true }; });
       render(); if (cb && cb.onImages) cb.onImages(); BL.toast('Loaded four synthetic images (b = 0, 500, 1000, 2000 s/mm²).'); } });
     const clear = imp && imp.clearButton ? imp.clearButton('mrphys-diffusion', () => { OWN.table = null; OWN.images = []; if (imp.forget) imp.forget('mrphys-diffusion'); render(); if (cb && cb.onImages) cb.onImages(); }) : null;
     box.appendChild(h('p', { class: 'prose small', text: 'Run your own phantom data through the same fit as the simulated data. Use phantom or test-object data only: no patient images belong here. The fit assumes one tissue, magnitude signal, b-values in s/mm² and a single exponential decay; for images it assumes all images are the same slice and size, with the b-value you typed for each.' }));
-    box.appendChild(h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;align-items:end' }, bNum, btnT, btnI, btnS, clear, sigma));
+    box.appendChild(h('div', { class: 'mrphys-row end' }, bNum, btnT, btnI, btnS, clear, sigma));
     const roiCtl = ['ownRoi', 'ownX', 'ownY'].map((k, i) => ui.number({ id: ID + 'own-' + ['roi', 'x', 'y'][i], label: ['Region of interest: half-width', 'Region of interest: shift right', 'Region of interest: shift down'][i], unit: 'pixels', min: i ? -60 : 2, max: i ? 60 : 30, step: 1, value: S[k], onChange: v => { S[k] = v; if (S.object === 'mine' && cb && cb.onImages) cb.onImages(); } }));
-    box.appendChild(h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;align-items:end', id: ID + 'own-roi-box' }, roiCtl));
+    box.appendChild(h('div', { class: 'mrphys-row end', id: ID + 'own-roi-box' }, roiCtl));
     box.appendChild(imp && imp.privacyNote ? imp.privacyNote() : h('p', { class: 'small muted', text: 'Your files stay in this browser.' }));
     box.appendChild(out);
     sigma.onChange && sigma.onChange(() => render());
@@ -622,32 +618,34 @@
   // ---------------------------------------------------------------- set-up 3: shine-through or restriction
   function buildShine(wb, ctx) {
     const ui = U(), M = BL.mrphys, mr = mrE();
-    const S = { seed: 1, caseNo: 0, TE: 80, bhigh: 1000, shown: false, wrong: 0, done: {}, revealed: false, res: null, job: null };
+    const S = ctx.keep({ seed: 1, caseNo: 0, TE: 80, bhigh: 1000, shown: false, wrong: 0, done: {}, revealed: false, res: null, job: null }, { res: null, job: null });
     D.state = S;
     const order = seed => { const a = ['restricted', 'shine', 'facilitated'], r = mr.rng(seed); for (let i = 2; i > 0; i--) { const j = r.int(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
     D.caseOrder = order;
     S.types = order(S.seed);
     const MS = 'mrphys-diffusion-shine';
-    const views = { b0: ctx.own(M.imageView(null, { id: ID + 'shine-img0', label: 'Image at b = 0', unit: 'a.u.', maxH: 300, overlay: mark })), bh: ctx.own(M.imageView(null, { id: ID + 'shine-imgb', label: 'High-b image', unit: 'a.u.', maxH: 300, overlay: mark })), adc: ctx.own(M.imageView(null, { id: ID + 'shine-adcmap', label: 'ADC map', unit: '× 10⁻³ mm²/s', maxH: 300, format: v => fmt.fix(v, 3), overlay: mark })) };
+    const views = { b0: ctx.own(M.imageView(null, { id: ID + 'shine-img0', label: 'Image at b = 0', unit: 'a.u.', overlay: mark })), bh: ctx.own(M.imageView(null, { id: ID + 'shine-imgb', label: 'High-b image', unit: 'a.u.', overlay: mark })), adc: ctx.own(M.imageView(null, { id: ID + 'shine-adcmap', label: 'ADC map', unit: '× 10⁻³ mm²/s', format: v => fmt.fix(v, 3), overlay: mark })) };
     function mark(c, s) {
       const ph = S.res && S.res.ph; if (!ph) return;
       const sh = ph.shapes.find(x => x.key === 'lesion'); if (!sh) return;
       const cx = (sh.cx + 1) / 2 * ph.fov, cy = (1 - sh.cy) / 2 * ph.fov, r = sh.a / 2 * ph.fov + 3;
-      c.save(); c.strokeStyle = BL.css('--lamp') || '#f5b942'; c.lineWidth = 1.5;
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const a = s.toScreen(cx + dx * (r + 1), cy + dy * (r + 1)), b = s.toScreen(cx + dx * (r + 7), cy + dy * (r + 7)); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
-      c.restore();
+      M.outline(c, k => { for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const a = s.toScreen(cx + dx * (r + 1), cy + dy * (r + 1)), b = s.toScreen(cx + dx * (r + 7), cy + dy * (r + 7)); k.moveTo(a[0], a[1]); k.lineTo(b[0], b[1]); } });
     }
-    const cap0 = cap('b = 0', ID + 'shine-cap0'), capB = cap('', ID + 'shine-capb'), capA = cap('ADC map (hidden until you show it)', ID + 'shine-capa');
-    const t = trio(); for (const [c, v] of [[cap0, views.b0], [capB, views.bh], [capA, views.adc]]) t.appendChild(h('div', { class: 'mrphys-diffusion-cell' }, c, v.el));
-    wb.stage.appendChild(t);
-    const status = h('div', { class: 'wb-stage-foot', id: ID + 'shine-status', text: 'Working…' }); wb.stageEl && wb.stageEl.appendChild(status);
+    // the ADC map joins the pictures, first in line, once it has been asked for
+    let withMap = null;
+    function stageSet() {
+      if (withMap === S.revealed) return; withMap = S.revealed;
+      M.panes(wb, [S.revealed ? { id: 'adc', title: 'ADC map (× 10⁻³ mm²/s)', short: 'ADC map', pic: views.adc } : null, { id: 'bh', title: 'High-b image', short: 'High b', pic: views.bh }, { id: 'b0', title: 'Image at b = 0', short: 'b = 0', pic: views.b0 }]);
+    }
+    stageSet();
+    const status = h('span', { id: ID + 'shine-status', text: 'Working out the images.' }), capA = h('span', { id: ID + 'shine-capa' }); wb.status(h('span', null, status, ' ', capA));
     const tiles = {
-      r0: ui.tile({ id: ID + 'tile-r0', label: 'Lesion ÷ white matter, b = 0', sub: 'region means, with noise at an SNR of 40' }),
-      rh: ui.tile({ id: ID + 'tile-rh', label: 'Lesion ÷ white matter, high b' }),
+      r0: ui.tile({ id: ID + 'tile-r0', label: M.sym('Lesion ÷ white matter, {b = 0}'), sub: 'region means, with noise at an SNR of 40' }),
+      rh: ui.tile({ id: ID + 'tile-rh', label: M.sym('Lesion ÷ white matter, high {b}'), sub: 'at the high b-value' }),
       ra: ui.tile({ id: ID + 'tile-ra', label: 'Lesion ADC ÷ white-matter ADC', sub: 'shown after you open the ADC map' }),
       truth: ui.tile({ id: ID + 'tile-truth', label: 'What the lesion is', sub: 'shown after your diagnosis' }),
     };
-    const fb = h('div', { id: ID + 'dx-feedback', role: 'status', 'aria-live': 'polite' });
+    const fb = h('p', { class: 'mrphys-text', id: ID + 'dx-feedback' }), tell = t => { fb.textContent = t; capA.textContent = t; ui.announce(t); };
     function ratioOf(res, key) { const l = D.roiStats(res, 'lesion'), w = D.roiStats(res, 'wm'); return { l: l, w: w }; }
     function lesionRatios() {
       const res = S.res, l = D.roiStats(res, 'lesion'), w = D.roiStats(res, 'wm');
@@ -658,7 +656,7 @@
       const v = lesionRatios();
       tiles.r0.update({ value: v.r0 }); tiles.rh.update({ value: v.rh, sub: 'b = ' + S.bhigh + ' s/mm²' });
       tiles.ra.update({ value: S.revealed ? v.ra : null });
-      capA.textContent = S.revealed ? 'ADC map (× 10⁻³ mm²/s)' : 'ADC map (hidden until you show it)';
+      capA.textContent = S.revealed ? 'The ADC map is shown.' : 'The ADC map is hidden until you show it.'; stageSet();
       const m = new Float32Array(res.map.length); if (S.revealed) for (let i = 0; i < m.length; i++) m[i] = res.map[i] * 1e3;
       views.adc.set({ data: m, nx: res.ph.nx, ny: res.ph.ny, dx: res.ph.dx }); views.adc.setWindow(0, 3.5);
     }
@@ -667,40 +665,41 @@
       const mx = Math.max.apply(null, Array.from(res.clean[0])) * 1.05;
       views.b0.set({ data: res.images[0], nx: res.ph.nx, ny: res.ph.ny, dx: res.ph.dx }); views.b0.setWindow(0, mx);
       views.bh.set({ data: res.images[1], nx: res.ph.nx, ny: res.ph.ny, dx: res.ph.dx }); views.bh.setWindow(0, mx);
-      capB.textContent = 'b = ' + S.bhigh + ' s/mm²';
       status.textContent = 'Case ' + (S.caseNo + 1) + ' of 3. Lesion marked by the four ticks. TE ' + S.TE + ' ms, TR 5000 ms, 3 T, SNR 40.'; status.dataset.ready = '1';
       paint();
     }
     function run() {
       if (S.job) S.job.stop();
-      status.textContent = 'Working…'; status.dataset.ready = '';
+      status.textContent = 'Working out the images.'; status.dataset.ready = '';
       const type = S.types[S.caseNo], J = D.acquireJob({ object: 'head', B0: 3, bs: [0, S.bhigh], snr: 40, seed: S.seed * 10 + S.caseNo, TR: 5000, TE: S.TE, lesionType: type, lesion: { u: 0.30, v: 0.30, r: 0.13 } });
       S.job = ctx.work(() => J.step(), { budget: 8, onDone: () => show(J.result) });
     }
     function newRound() { S.seed++; S.types = order(S.seed); S.caseNo = 0; S.done = {}; S.wrong = 0; S.revealed = false; fb.textContent = ''; tiles.truth.update({ value: null }); caseSeg.set(0); pb.p.reset(); run(); }
-    const caseSeg = ui.seg({ id: ID + 'case', label: 'Case', items: [[0, 'Case 1'], [1, 'Case 2'], [2, 'Case 3']], value: 0, onChange: v => { S.caseNo = +v; S.revealed = false; fb.textContent = ''; tiles.truth.update({ value: S.done[S.caseNo] ? D.LESION_TYPES[S.types[S.caseNo]].name : null }); pb.p.reset(); run(); } });
+    const caseSeg = ui.seg({ id: ID + 'case', label: 'Case', items: [[0, 'Case 1'], [1, 'Case 2'], [2, 'Case 3']], value: S.caseNo, onChange: v => { S.caseNo = +v; S.revealed = false; fb.textContent = ''; tiles.truth.update({ value: S.done[S.caseNo] ? D.LESION_TYPES[S.types[S.caseNo]].name : null }); pb.p.reset(); run(); } });
     const te = ui.slider({ id: ID + 'te-shine', label: 'Echo time, TE', unit: 'ms', min: 40, max: 140, step: 5, value: S.TE, onChange: v => { S.TE = v; run(); } });
     const bh = ui.slider({ id: ID + 'bhigh-shine', label: 'High b-value', unit: 's/mm²', min: 200, max: 2000, step: 50, value: S.bhigh, onChange: v => { S.bhigh = v; run(); } });
-    const dx = ui.seg({ id: ID + 'dx', label: 'Your diagnosis', items: [['restricted', 'Restricted diffusion'], ['shine', 'T2 shine-through'], ['facilitated', 'Facilitated diffusion']], value: 'restricted' });
-    const dxGo = ui.button({ id: ID + 'dx-go', label: 'Make the diagnosis', kind: 'primary', icon: 'check', onClick: () => {
+    const dx = ui.seg({ id: ID + 'dx', label: 'Your diagnosis', items: [['restricted', 'Restricted diffusion'], ['shine', 'T2 shine-through'], ['facilitated', 'Facilitated diffusion']], value: null });
+    const dxGo = ui.button({ id: ID + 'dx-go', label: 'Make the diagnosis', icon: 'check', onClick: () => {
       const want = S.types[S.caseNo], got = dx.value;
-      if (!S.revealed) { fb.textContent = 'Open the ADC map first: the two bright lesions cannot be told apart without it.'; return; }
+      if (!S.revealed) { tell('Open the ADC map first: the two bright lesions cannot be told apart without it.'); return; }
+      if (!got) { tell('Choose a diagnosis first.'); return; }
       if (got === want) {
         if (!S.done[S.caseNo]) S.done[S.caseNo] = true;
         tiles.truth.update({ value: D.LESION_TYPES[want].name, sub: 'typical teaching values' });
         const n = Object.keys(S.done).length;
-        fb.textContent = 'Correct: ' + D.LESION_TYPES[want].name + '. ' + D.LESION_TYPES[want].text;
+        tell('Correct: ' + D.LESION_TYPES[want].name + '. ' + D.LESION_TYPES[want].text);
         BL.missions.progress(MS, n / 3, n + ' of 3 cases');
         if (n === 3) BL.missions.complete(MS, { stars: S.wrong === 0 ? 3 : S.wrong === 1 ? 2 : 1, value: S.wrong, unit: 'wrong', note: 'three cases diagnosed, ' + S.wrong + ' wrong' });
-      } else { S.wrong++; fb.textContent = 'Not that one. Look again at the lesion’s ADC against white matter and at its brightness at high b, then choose again.'; }
+      } else { S.wrong++; tell('Not that one. Look again at the lesion’s ADC against white matter and at its brightness at high b, then choose again.'); }
     } });
-    const revealBtn = ui.button({ id: ID + 'show-adc', label: 'Show the ADC map', icon: 'eye', size: 'small', onClick: () => { const v = lesionRatios(); S.revealed = true; pb.p.reveal(v.ra); paint(); } });
+    const revealBtn = ui.button({ id: ID + 'show-adc', label: 'Show the ADC map', icon: 'eye', onClick: () => { const v = lesionRatios(); S.revealed = true; pb.p.reveal(v.ra); paint(); } });
     const pb = { p: ui.predict({ id: ID + 'pred-adc', prompt: 'Before the ADC map is shown: the lesion’s ADC is how many times the ADC of white matter? (1 means the same, below 1 means lower.)', unit: '×', tolerance: 0.2, format: v => fx(v, 2) }) };
-    wb.rail.appendChild(ui.group('Case', [caseSeg, h('div', { class: 'row' }, ui.button({ id: ID + 'newcases', label: 'New set of cases', size: 'small', kind: 'quiet', icon: 'repeat', onClick: newRound }))]));
-    wb.rail.appendChild(ui.group('Sequence', [te, bh]));
-    wb.rail.appendChild(ui.group('Predict, then look', [pb.p.el, revealBtn]));
-    wb.rail.appendChild(ui.group('Diagnose', [dx, dxGo, fb]));
-    for (const k of ['r0', 'rh', 'ra', 'truth']) wb.tiles.appendChild(tiles[k]);
+    wb.rail.appendChild(ui.group('Case', [caseSeg, ui.button({ id: ID + 'newcases', label: 'New set of cases', kind: 'quiet', icon: 'repeat', onClick: newRound })]));
+    wb.predictSlot(h('div', { class: 'mrphys-stack' }, pb.p.el, revealBtn));
+    wb.rail.appendChild(more('Diagnose', [dx, dxGo, fb]));
+    wb.rail.appendChild(more('Sequence', [te, bh], false));
+    for (const k of ['rh', 'r0', 'ra', 'truth']) wb.tiles.appendChild(tiles[k]);
+    M.strip(wb, tiles.rh); if (S.done[S.caseNo]) tiles.truth.update({ value: D.LESION_TYPES[S.types[S.caseNo]].name, sub: 'typical teaching values' });
     wb.panels.appendChild(panel('What to look for', h('ul', { class: 'mrphys-lims' },
       ['restricted', 'shine', 'facilitated'].map(k => h('li', { id: ID + 'type-' + k }, h('b', { text: D.LESION_TYPES[k].name + '. ' }), D.LESION_TYPES[k].text)),
       h('li', null, 'The lesion values here are typical teaching values chosen to show each pattern; a real lesion needs more than these two images.')), ID + 'types-panel'));
@@ -711,14 +710,14 @@
   // ---------------------------------------------------------------- set-up 4: anisotropy
   function buildAniso(wb, ctx) {
     const ui = U(), M = BL.mrphys, mr = mrE();
-    const S = { l1: 1.7, l2: 0.4, l3: 0.3, fibre: 30, grad: 75, b: 1000 };
+    const S = ctx.keep({ l1: 1.7, l2: 0.4, l3: 0.3, fibre: 30, grad: 75, b: 1000 });
     D.state = S;
-    const canvas = h('canvas', { id: ID + 'ellipsoid-canvas', role: 'img', 'aria-label': 'Diffusion ellipsoid' });
+    const canvas = h('canvas', { class: 'mrphys-canvas', id: ID + 'ellipsoid-canvas' });
     let st = null;
     const L = () => [S.l1 * 1e-3, S.l2 * 1e-3, S.l3 * 1e-3];
     const adcGrad = () => { const l = L(), th = (S.grad - S.fibre) * PI / 180; return D.adcDir(l, [Math.cos(th), Math.sin(th), 0]); };
     function draw(c, s) {
-      const l = L(), lm = Math.max(l[0], l[1], l[2], 1e-9), ink = BL.css('--screen-ink'), dim = BL.css('--screen-dim'), fa = D.tensor(l[0], l[1], l[2]).fa;
+      const l = L(), lm = Math.max(l[0], l[1], l[2], 1e-9), hot = BL.css('--screen-accent');
       const f = S.fibre * PI / 180, g = S.grad * PI / 180, o = s.toScreen(0, 0), k = s.len(1);
       c.save(); c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1;
       c.beginPath(); c.moveTo(o[0] - 1.25 * k, o[1]); c.lineTo(o[0] + 1.25 * k, o[1]); c.moveTo(o[0], o[1] - 0.95 * k); c.lineTo(o[0], o[1] + 0.95 * k); c.stroke(); c.restore();
@@ -732,22 +731,22 @@
       for (let q = 0; q <= 120; q++) { const t = 2 * PI * q / 120, x = a * Math.cos(t), y = bb * Math.sin(t), p = s.toScreen(x * Math.cos(f) - y * Math.sin(f), x * Math.sin(f) + y * Math.cos(f)); if (q) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }
       c.fill(); c.globalAlpha = 1; c.stroke(); c.restore();
       const p1 = s.toScreen(1.05 * Math.cos(g), 1.05 * Math.sin(g));
-      s.arrow(o[0], o[1], p1[0], p1[1], { color: BL.css('--lamp') || '#f5b942', width: 2 });
-      s.text('Gradient', p1[0] + 4, p1[1] - 6, { size: 12, color: BL.css('--lamp') || '#f5b942' });
-      const pf = s.toScreen(0.9 * Math.cos(f), 0.9 * Math.sin(f)); s.text('Fibre', pf[0] + 4, pf[1] + 12, { size: 12, color: BL.css('--ss1') });
-      s.text('Filled: diffusion ellipsoid (axes ∝ √eigenvalue). Dashed: ADC against gradient direction. FA ' + fx(fa, 2), 10, s.h - 10, { size: 12, color: dim, mono: false });
+      s.arrow(o[0], o[1], p1[0], p1[1], { color: hot, width: 2 });
+      s.text('Gradient', p1[0] + 4, p1[1] - 6, { color: hot });
+      const pf = s.toScreen(0.9 * Math.cos(f), 0.9 * Math.sin(f)); s.text('Fibre', pf[0] + 4, pf[1] + 12, { color: BL.css('--ss1') });
     }
-    function describe() { const t = D.tensor.apply(null, L()); canvas.setAttribute('aria-label', 'Diffusion ellipsoid in a plane: fibre at ' + S.fibre + ' degrees, gradient at ' + S.grad + ' degrees. Fractional anisotropy ' + fx(t.fa, 2) + ', mean diffusivity ' + adc3(t.md) + ' times ten to the minus three square millimetres per second.'); }
-    const host = h('div', { class: 'mrphys-pic' }, canvas); wb.stage.appendChild(host);
-    st = ctx.own(ui.stage(canvas, { world: { x0: -1.35, x1: 1.35, y0: -1, y1: 1 }, yUp: true, zoom: false, aspect: 0.62, minH: 220, maxH: 420, pad: 8, draw: draw }));
+    const describe = () => { const t = D.tensor.apply(null, L()); return 'Fibre at ' + S.fibre + ' degrees, gradient at ' + S.grad + ' degrees. Fractional anisotropy ' + fx(t.fa, 2) + ', mean diffusivity ' + adc3(t.md) + ' × 10⁻³ mm²/s, ADC along the gradient ' + adc3(adcGrad()) + '.'; };
+    st = ctx.own(ui.stage(canvas, { world: { x0: -1.35, x1: 1.35, y0: -1.2, y1: 1.2 }, yUp: true, zoom: false, aspect: 0.95, minH: 200, maxH: 760, pad: 8, label: 'Diffusion ellipsoid in a plane', describe: describe, draw: draw }));
     const tiles = {
-      md: ui.tile({ id: ID + 'tile-md', label: 'Mean diffusivity', unit: '× 10⁻³ mm²/s', help: 'The mean of the three eigenvalues: the same whichever way the fibre lies.' }),
-      fa: ui.tile({ id: ID + 'tile-fa', label: 'Fractional anisotropy', help: '0 when the three eigenvalues are equal; 1 when only one is not zero.' }),
+      md: ui.tile({ id: ID + 'tile-md', label: 'Mean diffusivity', unit: '× 10⁻³ mm²/s', sub: 'the mean of the three eigenvalues', help: 'The mean of the three eigenvalues: the same whichever way the fibre lies.' }),
+      fa: ui.tile({ id: ID + 'tile-fa', label: 'Fractional anisotropy', sub: 'how unequal the three are', help: '0 when the three eigenvalues are equal; 1 when only one is not zero.' }),
       ad: ui.tile({ id: ID + 'tile-ad', label: 'ADC along the gradient', unit: '× 10⁻³ mm²/s' }),
       sig: ui.tile({ id: ID + 'tile-sg', label: 'Signal along the gradient', unit: '%', sub: 'relative to b = 0' }),
       tr: ui.tile({ id: ID + 'tile-tr', label: 'Trace-weighted signal', unit: '%', sub: 'the same for every fibre direction' }),
     };
-    const chart = ctx.own(new BL.Chart(h('div', { id: ID + 'chart-an' }), { aspect: 0.5, maxH: 300, minH: 190 }));
+    const chart = M.chart(ctx, ID + 'chart-an');
+    M.panes(wb, [{ id: 'ellipsoid', title: 'Diffusion ellipsoid', short: 'Ellipsoid', el: canvas, caption: 'Filled: the ellipsoid, axes ∝ √eigenvalue. Dashed: ADC against gradient direction.' }, { id: 'decay', title: 'Signal against b-value', short: 'Decay', chart: chart }]);
+    wb.trace({ chart: chart });
     function update() {
       const l = L(), t = D.tensor(l[0], l[1], l[2]), ad = adcGrad(), pts = f => [0, 500, 1000, 1500, 2000, 3000].map(b => [b, Math.exp(-b * f)]);
       tiles.md.update({ value: t.md * 1e3 }); tiles.fa.update({ value: t.fa }); tiles.ad.update({ value: ad * 1e3, sub: 'between the longest and shortest eigenvalue' });
@@ -756,22 +755,21 @@
       chart.set({ x: { label: 'b-value', unit: 's/mm²', min: 0, max: 3000 }, y: { label: 'Signal, relative to b = 0', log: true, min: 0.01, max: 1 },
         series: [{ name: 'Along the fibre', color: '--s1', pts: pts(l[0]) }, { name: 'Across the fibre', color: '--s2', pts: pts(l[1]) }, { name: 'Along your gradient', color: '--s3', dash: [5, 3], pts: pts(ad) }, { name: 'Trace-weighted', color: '--s4', pts: pts(t.md) }],
         marks: [{ x: S.b, label: 'b' }], label: 'Signal against b-value along the fibre, across it, along your gradient and trace-weighted.' });
-      describe(); st.redraw();
+      wb.status('Fractional anisotropy ' + fx(t.fa, 2) + '. ADC along the gradient ' + adc3(ad) + ', mean diffusivity ' + adc3(t.md) + ' × 10⁻³ mm²/s.'); st.redraw();
     }
     const sl = (id, label, key, min, max, step, unit) => ui.slider({ id: ID + id, label: label, unit: unit, min: min, max: max, step: step, value: S[key], onChange: v => { S[key] = v; update(); } });
     const c = { l1: sl('l1', 'Largest eigenvalue, λ1', 'l1', 0, 3, 0.05, '× 10⁻³ mm²/s'), l2: sl('l2', 'Middle eigenvalue, λ2', 'l2', 0, 3, 0.05, '× 10⁻³ mm²/s'), l3: sl('l3', 'Smallest eigenvalue, λ3', 'l3', 0, 3, 0.05, '× 10⁻³ mm²/s'),
       f: sl('fibre', 'Fibre direction', 'fibre', 0, 180, 5, '°'), g: sl('grad', 'Gradient direction', 'grad', 0, 180, 5, '°'), b: sl('baniso', 'b-value', 'b', 0, 3000, 50, 's/mm²') };
-    const quick = h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' },
-      ui.button({ id: ID + 'aniso-wm', label: 'Fibre bundle (typical)', size: 'small', kind: 'quiet', onClick: () => preset(1.7, 0.4, 0.3) }),
-      ui.button({ id: ID + 'aniso-iso', label: 'Isotropic (equal)', size: 'small', kind: 'quiet', onClick: () => preset(0.8, 0.8, 0.8) }),
-      ui.button({ id: ID + 'aniso-single', label: 'One non-zero', size: 'small', kind: 'quiet', onClick: () => preset(1.5, 0, 0) }));
+    const quick = h('div', { class: 'mrphys-row' },
+      ui.button({ id: ID + 'aniso-wm', label: 'Fibre bundle (typical)', kind: 'quiet', onClick: () => preset(1.7, 0.4, 0.3) }),
+      ui.button({ id: ID + 'aniso-iso', label: 'Isotropic (equal)', kind: 'quiet', onClick: () => preset(0.8, 0.8, 0.8) }),
+      ui.button({ id: ID + 'aniso-single', label: 'One non-zero', kind: 'quiet', onClick: () => preset(1.5, 0, 0) }));
     function preset(a, b, d) { S.l1 = a; S.l2 = b; S.l3 = d; c.l1.set(a); c.l2.set(b); c.l3.set(d); update(); }
     wb.rail.appendChild(ui.group('Eigenvalues (typical values)', [c.l1, c.l2, c.l3, quick]));
-    wb.rail.appendChild(ui.group('Directions and weighting', [c.f, c.g, c.b]));
-    const pb = predictBox(ctx, ID + 'pred-fa', 'Before the answer is shown: what is the fractional anisotropy of the eigenvalues set now (0 to 1)?', '', 0.05, v => fx(v, 2), () => D.tensor.apply(null, L()).fa);
-    wb.rail.appendChild(ui.group('Predict', [pb.el]));
-    for (const k of ['md', 'fa', 'ad', 'sig', 'tr']) wb.tiles.appendChild(tiles[k]);
-    wb.panels.appendChild(panel('Signal against b-value', chart.el, ID + 'chart-panel'));
+    wb.rail.appendChild(more('Directions and weighting', [c.f, c.g, c.b]));
+    predictBox(wb, ID + 'pred-fa', 'Before the answer is shown: what is the fractional anisotropy of the eigenvalues set now (0 to 1)?', '', 0.05, v => fx(v, 2), () => D.tensor.apply(null, L()).fa);
+    for (const k of ['fa', 'md', 'ad', 'sig', 'tr']) wb.tiles.appendChild(tiles[k]);
+    M.strip(wb, tiles.fa);
     update();
   }
 
@@ -780,13 +778,13 @@
     { id: 'mrphys-diffusion-bvalue', section: SEC, title: 'Reach b = 1000 with a gradient of 40 or less', level: 1, preset: 'diffusion-bvalue',
       goal: 'Choose pulse width and spacing so that the b-value is 1000 s/mm² (within 3 per cent) without exceeding 40 mT/m.',
       steps: ['Change the pulse width or the pulse spacing', 'Raise b to at least 500 s/mm² with the gradient at 40 mT/m or less', 'Reach b = 1000 within 3 per cent'],
-      hint: 'The tile under the sliders shows the gradient that would give b = 1000 for the pulse widths you have set. A longer pulse needs less gradient but lengthens the echo time.',
+      hint: 'A read-out under the picture shows the gradient that would give b = 1000 for the pulse widths you have set. A longer pulse needs less gradient but lengthens the echo time.',
       learn: 'b grows with the square of the gradient and the pulse width. Long pulses buy b at a lower gradient but cost echo time and so T2 signal.',
       stars: ['b within 3 per cent', 'b within 1 per cent', 'within 1 per cent and the shortest echo time at or under 56 ms'] },
     { id: 'mrphys-diffusion-shine', section: SEC, title: 'Shine-through or restriction? Three cases', level: 2, preset: 'diffusion-shine',
       goal: 'Open the ADC map, then diagnose each of the three bright lesions as restricted diffusion, T2 shine-through or facilitated diffusion.',
       steps: ['Predict the lesion ADC before opening the map', 'Diagnose the cases'], hint: 'A lesion that stays bright at high b could be either restricted or T2 shine-through. Only the ADC separates them.',
-      learn: 'A diffusion-weighted image mixes T2 and diffusion. The ADC map removes the T2 part, so a lesion that is bright on both is restricted, and one bright only on the high-b image is shine-through.',
+      learn: 'A diffusion-weighted image mixes T2 and diffusion. The ADC map removes the T2 part: a lesion that is bright on the high-b image and dark on the ADC map is restricted, and one that is bright on the high-b image but not dark on the ADC map is shine-through.',
       stars: ['All three diagnosed', 'At most one wrong try', 'No wrong tries'] },
     { id: 'mrphys-diffusion-floor', section: SEC, title: 'Catch the noise floor, then beat it', level: 3, preset: 'diffusion-adc',
       goal: 'Raise the highest b-value until the expected ADC bias reaches minus 15 per cent or worse, then bring it within 3 per cent by raising the signal-to-noise ratio, keeping b where it is.',
@@ -814,8 +812,4 @@
     enter(wb, presetId, ctx) { return (BUILD[presetId] || buildB)(wb, ctx) || function () {}; },
   });
 
-  BL.addStyle('mrphys-diffusion', '.mrphys-diffusion-trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:var(--sp-2,8px);padding:var(--sp-2,8px)}' +
-    '.mrphys-diffusion-cell{min-width:0}.mrphys-cap{font-size:var(--t-xs,12px);color:var(--screen-dim);padding:2px 4px 4px}' +
-    '.mrphys-pred{display:flex;flex-direction:column;gap:var(--sp-2,8px)}.mrphys-lims{margin:0;padding-left:18px;font-size:var(--t-s,13px)}.mrphys-lims li{margin:0 0 6px}' +
-    '.mrphys-lim-v{font-family:var(--font-m)}');
 })();

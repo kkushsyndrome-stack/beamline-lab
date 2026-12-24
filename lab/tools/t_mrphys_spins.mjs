@@ -62,7 +62,7 @@ check(pg().t < pg().duration * 0.5 && tile('mz') <= midMz + 1e-9, 'the step-back
 scrub(pg().duration);
 check(Math.abs(pg().t - pg().duration) < 1e-9, 'the scrub control moves the shared cursor to any time', pg().t.toFixed(2) + ' ms');
 app.click('#mrphys-spins-frame-lab');
-check(/laboratory frame/.test($('#mrphys-spins-2d').getAttribute('aria-label')) && /Laboratory frame/.test($('#mrphys-spins-foot').textContent), 'the laboratory frame can be chosen (precession slowed)');
+check(/laboratory frame/.test($('#mrphys-spins-2d-state').textContent) && /Laboratory frame/.test($('#mrphys-spins-foot').textContent), 'the laboratory frame can be chosen (precession slowed)');
 app.click('#mrphys-spins-frame-rot');
 app.click('#mrphys-spins-show-32'); await ready();
 check(pg().run.m === 32 && pg().run.sub.length === pg().run.S * 32 * 3, 'the number of isochromats drawn can be changed; each drawn one has a full simulated time course', pg().run.S + ' samples');
@@ -193,6 +193,19 @@ const framesBefore = pg().frames;
 app.visit('home'); app.pump(30);
 check(SP.page() === null && !BL.mrphys.current(),'leaving while playing stops the animation (no page left to draw)', 'frames drawn before leaving ' + framesBefore);
 check(app.errors.length === e0 && app.consoleErrors.length === c0, 'no errors were thrown or logged during the whole test', (app.errors.length - e0) + ' errors, ' + (app.consoleErrors.length - c0) + ' logged');
+
+// ---------------------------------------------------------------- the page's main action never answers for the trainee
+{
+  const W = app.window || globalThis, B = W.BL || BL, d = W.document || document, ms = B.missions;
+  for (const part of B.MRPARTS || []) for (const q of part.presets) {
+    ms.reset(); const own = ms.list('mrphys', true).filter(m => m.preset === q.id).map(m => m.id); if (own.length) { app.visit('mrphys'); ms.start(own[0], { go: false }); }
+    app.visit('mrphys-' + q.id); app.pump(20); const b = ['.wb-toolbar', '.wb-stage', '.wb-rail'].map(c => d.querySelector('#mrphys-lab ' + c + ' .btn.primary')).find(Boolean), word = b ? b.textContent.trim() : '';
+    if (b && !/^Load/.test(word)) { b.click(); app.pump(3); }
+    const st = own.map(id => ms.state(id));
+    check(!/check|mark|record|name it|diagnos|answer|peaks/i.test(word) && st.every(s => !s.done && !s.stars), q.id + ': the main action' + (word ? ' ("' + word + '")' : ' (none)') + ' is not an answer and scores nothing', st.map(s => (s.done ? 'done' : 'open')).join());
+  }
+  ms.reset();
+}
 
 console.log((fail ? 'SPINS TESTS FAILED: ' : 'spins tests ok: ') + pass + ' passed, ' + fail + ' failed.');
 process.exit(fail ? 1 : 0);

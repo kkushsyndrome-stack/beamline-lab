@@ -222,7 +222,7 @@ const routes = ['mrphys-encoding-slice', 'mrphys-encoding-read', 'mrphys-encodin
 for (const r of routes) {
   noNewErrors(() => { app.visit(r); app.pump(60); }, r + ' opens, builds and draws without errors');
   const part = r.split('-')[1], pre = $('#mrphys-preset-' + r.slice(7));
-  check(!!$('#mrphys-' + part) && !!pre && pre.getAttribute('aria-current') === 'true' && !!$('#mrphys-' + part + '-limits') && $('#mrphys-' + part + '-limits').textContent.length > 200 && app.$$('.ui-tile').length >= 4 && app.$$('.ui-panel').length >= 1, r + ': workbench, current chip, limits paragraph, tiles and panels', app.$$('.ui-tile').length + ' tiles');
+  check($('#mrphys-lab').getAttribute('data-part') === part && !!pre && pre.getAttribute('aria-current') === 'true' && !!$('#mrphys-' + part + '-limits') && $('#mrphys-' + part + '-limits').textContent.length > 200 && app.$$('.ui-tile').length >= 4 && app.$$('.ui-panel').length >= 1, r + ': workbench, current chip, limits paragraph, tiles and panels', app.$$('.ui-tile').length + ' tiles');
 }
 noNewErrors(() => { app.visit('mrphys-encoding'); app.visit('mrphys-kspace'); app.pump(30); }, 'the part routes #mrphys-encoding and #mrphys-kspace open their first set-up');
 const stars0 = BL.missions.summary(BL.missions.list('mrphys', true));
@@ -250,7 +250,7 @@ check(coh0 < 20 && coh1 > 85, 'the coherence tile drops without the rephasing lo
 app.input('#mrphys-encoding-flip', '90'); check(num('#mrphys-encoding-tile-bloch-value') > num('#mrphys-encoding-tile-ft-value') * 1.01, 'at a 90 degree flip the Bloch width tile exceeds the envelope estimate', app.text('#mrphys-encoding-tile-bloch-value') + ' against ' + app.text('#mrphys-encoding-tile-ft-value'));
 app.input('#mrphys-encoding-predict-thick-input', '2.9'); app.click('#mrphys-encoding-predict-thick-lock'); app.click('#mrphys-encoding-reveal-thick');
 check(/Well judged|Close|Some way off/.test(app.text('#mrphys-encoding-predict-thick-result')) && /2\.94/.test(app.text('#mrphys-encoding-predict-thick-result')), 'the prediction is revealed with the computed thickness of 2.94 mm', app.text('#mrphys-encoding-predict-thick-result').slice(0, 100));
-check(!!$('#mrphys-encoding-seq-canvas') && /highlighted/.test($('#mrphys-encoding-seq-canvas').getAttribute('aria-label')), 'the sequence diagram highlights the slice-select gradient and pulse', ($('#mrphys-encoding-seq-canvas').getAttribute('aria-label') || '').slice(-120));
+check(!!$('#mrphys-encoding-seq-canvas') && /highlighted/.test(app.text('#mrphys-encoding-seq-canvas-state')), 'the sequence diagram highlights the slice-select gradient and pulse', app.text('#mrphys-encoding-seq-canvas-state').slice(-120));
 // the mission, through the page
 BL.missions.reset(); BL.missions.start('mrphys-encoding-slice3'); app.pump(10);
 app.input('#mrphys-encoding-grad', '7.85'); let st = BL.missions.state('mrphys-encoding-slice3');
@@ -297,19 +297,21 @@ BL.missions.reset(); BL.missions.stop();
 // ---------------------------------------------------------------- build set-up
 console.log('--- build page');
 app.visit('mrphys-encoding-build'); app.pump(30);
-check(/0 of 128/.test(app.text('#mrphys-encoding-tile-lines-value')), 'nothing acquired at first');
+check(/72 of 128/.test(app.text('#mrphys-encoding-tile-lines-value')) && num('#mrphys-encoding-tile-sim-value') < 100, 'the build page opens part-way, not on an empty picture', app.text('#mrphys-encoding-tile-lines-value'));
+app.click('#mrphys-encoding-reset'); check(/0 of 128/.test(app.text('#mrphys-encoding-tile-lines-value')) && num('#mrphys-encoding-tile-scan-value') === 0, 'Clear takes every line away: nothing acquired');
 app.click('#mrphys-encoding-stepline'); app.click('#mrphys-encoding-step8'); check(/9 of 128/.test(app.text('#mrphys-encoding-tile-lines-value')), 'One line and Eight lines advance the acquisition', app.text('#mrphys-encoding-tile-lines-value'));
 app.input('#mrphys-encoding-lines', '50'); check(/64 of 128/.test(app.text('#mrphys-encoding-tile-lines-value')) && near(num('#mrphys-encoding-tile-scan-value'), 32, 1e-6), 'the scrub slider sets the number of lines; scan time = lines x TR', app.text('#mrphys-encoding-tile-scan-value'));
-app.click('#mrphys-encoding-reset'); app.click('#mrphys-encoding-play'); app.pump(40, 40); const mid = parseFloat(app.text('#mrphys-encoding-tile-lines-value')); app.pump(300, 40);
+app.click('#mrphys-encoding-reset'); app.click('#mrphys-encoding-play'); app.pump(40, 40); check(($('#mrphys-lab-runlamp').getAttribute('data-lamp') === 'on') && /Pause/.test(app.text('#mrphys-encoding-play')), 'the run lamp is on and the button says Pause while it plays'); const mid = parseFloat(app.text('#mrphys-encoding-tile-lines-value')); app.pump(300, 40);
 check(mid > 0 && /128 of 128/.test(app.text('#mrphys-encoding-tile-lines-value')) && near(num('#mrphys-encoding-tile-sim-value'), 100, 1e-6), 'Play fills the lines in over time and finishes with an image identical to the finished one', 'after 40 frames ' + mid + ' lines');
-const lampOff = !$('#mrphys-encoding-lamp').classList.contains('on'); check(lampOff && /Play/.test(app.text('#mrphys-encoding-play')), 'the lamp goes off and the button returns to Play at the end');
+const lampOff = !($('#mrphys-lab-runlamp').getAttribute('data-lamp') === 'on'); check(lampOff && /Play/.test(app.text('#mrphys-encoding-play')), 'the lamp goes off and the button returns to Play at the end');
 app.click('#mrphys-encoding-buildn-64'); check(/0 of 64|[0-9]+ of 64/.test(app.text('#mrphys-encoding-tile-lines-value')), 'a 64-line matrix changes the line count', app.text('#mrphys-encoding-tile-lines-value'));
-{ const r0 = BL.ui.reduced; BL.ui.reduced = () => true; app.visit('mrphys-encoding-slice'); app.visit('mrphys-encoding-build'); app.pump(30); check($('#mrphys-encoding-play').disabled === true && /Motion is off/.test(app.text('#mrphys-encoding-buildcap')), 'under reduced motion Play is disabled and the page says to use the step buttons'); app.click('#mrphys-encoding-step8'); check(/8 of 128/.test(app.text('#mrphys-encoding-tile-lines-value')), 'and the step buttons still work'); BL.ui.reduced = r0; }
+{ const r0 = BL.ui.reduced; BL.ui.reduced = () => true; app.visit('mrphys-encoding-slice'); app.visit('mrphys-encoding-build'); app.pump(30); check($('#mrphys-encoding-play').getAttribute('aria-disabled') === 'true' && /Motion is off/.test(app.text('#mrphys-lab-statusline')), 'under reduced motion Play is marked as disabled and the page says to use the step buttons'); app.click('#mrphys-encoding-reset'); app.click('#mrphys-encoding-step8'); check(/^8 of 128/.test(app.text('#mrphys-encoding-tile-lines-value')), 'and the step buttons still work'); BL.ui.reduced = r0; }
 
 // ---------------------------------------------------------------- order set-up
 console.log('--- order page');
 app.visit('mrphys-kspace-order'); app.pump(60);
-check(/0 of 128/.test(app.text('#mrphys-kspace-tile-lines-value')) && near(num('#mrphys-kspace-tile-psfw-value'), 1.21, 0.02), 'the order page opens at the start with the ideal point-spread width');
+check(/32 of 128/.test(app.text('#mrphys-kspace-tile-lines-value')) && near(num('#mrphys-kspace-tile-psfw-value'), 1.21, 0.02), 'the order page opens with a quarter of the lines in and the ideal point-spread width', app.text('#mrphys-kspace-tile-lines-value'));
+app.click('#mrphys-kspace-reset'); check(/0 of 128/.test(app.text('#mrphys-kspace-tile-lines-value')), 'Clear takes every line away again');
 app.click('#mrphys-kspace-order-centric'); app.input('#mrphys-kspace-lines', '25'); const lkC = num('#mrphys-kspace-tile-like-value');
 app.click('#mrphys-kspace-order-sequential'); app.input('#mrphys-kspace-lines', '25'); const lkS = num('#mrphys-kspace-tile-like-value');
 check(lkC > 90 && lkS < 60, 'a quarter of the lines: centric is 90 % like the finished image, sequential is not', lkC.toFixed(1) + ' % against ' + lkS.toFixed(1) + ' %');
@@ -392,6 +394,19 @@ check(app.errors.length === e1 && app.consoleErrors.length === c1, 'leaving a pa
 app.visit('mrphys-encoding-phase'); app.visit('home'); app.pump(40);
 check(app.errors.length === e1 && app.consoleErrors.length === c1, 'leaving the phase page before or after its object is built raises no errors');
 noNewErrors(() => { for (const r of routes) { app.visit(r); app.pump(2); } app.visit('home'); app.pump(40); }, 'opening every set-up and leaving at once, with work still running, raises no errors');
+
+// ---------------------------------------------------------------- the page's main action never answers for the trainee
+{
+  const W = app.window || globalThis, B = W.BL || BL, d = W.document || document, ms = B.missions;
+  for (const part of B.MRPARTS || []) for (const q of part.presets) {
+    ms.reset(); const own = ms.list('mrphys', true).filter(m => m.preset === q.id).map(m => m.id); if (own.length) { app.visit('mrphys'); ms.start(own[0], { go: false }); }
+    app.visit('mrphys-' + q.id); app.pump(20); const b = ['.wb-toolbar', '.wb-stage', '.wb-rail'].map(c => d.querySelector('#mrphys-lab ' + c + ' .btn.primary')).find(Boolean), word = b ? b.textContent.trim() : '';
+    if (b && !/^Load/.test(word)) { b.click(); app.pump(3); }
+    const st = own.map(id => ms.state(id));
+    check(!/check|mark|record|name it|diagnos|answer|peaks/i.test(word) && st.every(s => !s.done && !s.stars), q.id + ': the main action' + (word ? ' ("' + word + '")' : ' (none)') + ' is not an answer and scores nothing', st.map(s => (s.done ? 'done' : 'open')).join());
+  }
+  ms.reset();
+}
 
 console.log((fail ? 'P2 TESTS FAILED: ' : 'p2 tests ok: ') + pass + ' passed, ' + fail + ' failed.');
 process.exit(fail ? 1 : 0);

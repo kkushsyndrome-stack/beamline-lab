@@ -183,7 +183,7 @@
     lesson: 'ctdosimetry', section: 'CTDIvol is not patient dose: size-specific dose estimates', after: 2, lab: 'xray-ct-body',
     caption: 'The factor that turns CTDI<sub>vol</sub> into the size-specific dose estimate (SSDE), against the effective diameter of the trunk, for the two reference phantoms. At the dashed level the displayed number and the estimate are equal.',
     draw: F => {
-      const a = grid(8, 44, 72, d => X().ssdeFactor(d)), b = grid(8, 44, 72, d => 1.874799 * Math.exp(-0.03871313 * d));
+      const a = grid(8, 44, 72, d => X().ssdeFactor(d)), b = grid(8, 44, 72, d => X().ssdeFactor(d, true));
       return {
         chart: { x: { label: 'Effective diameter', unit: 'cm', min: 8, max: 44 }, y: { label: 'Size factor', unit: 'factor', min: 0, max: 3 }, series: [{ name: '32 cm phantom', pts: a }, { name: '16 cm phantom', pts: b }], levels: [{ y: 1, label: 'equal' }], rings: [{ s: 0, x: 16, text: '16 cm', value: fmt.fix(F.at(a, 16), 2) }] },
         words: 'For a child of ' + F.n(16, 0, 'cm') + ' the factor is ' + F.n(F.at(a, 16), 2) + ' if the scanner refers to the 32 cm phantom, and for a large adult of ' + F.n(40, 0, 'cm') + ' it is ' + F.n(F.at(a, 40), 2) + '. The same displayed value therefore means ' + F.n(F.at(a, 16) / F.at(a, 40), 1) + ' times the dose in the child. With the 16 cm phantom the factor for the child is only ' + F.n(F.at(b, 16), 2) + ', so always ask which phantom is meant.',

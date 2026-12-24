@@ -192,7 +192,7 @@ const value = id => app.text('#' + id + '-value');
 const live = () => A.live();
 for (const [route, gk] of [['mrphys-artefacts-sampling', ['fold', 'trunc', 'par']], ['mrphys-artefacts-field', ['cs', 'susc']], ['mrphys-artefacts-motion', ['ghost', 'zip']], ['mrphys-artefacts', ['fold']]]) {
   noNewErrors(() => visit(route), 'route #' + route + ' opens without errors');
-  check(!!$('#mrphys-artefacts') && !!$('#mrphys-artefacts-pick') && gk.every(id => !!$('#' + PRE + 'pick-' + id)), 'the page has its artefact picker with ' + gk.join(', '));
+  check($('#mrphys-lab').getAttribute('data-part') === 'artefacts' && !!$('#mrphys-artefacts-pick') && gk.every(id => !!$('#' + PRE + 'pick-' + id)), 'the page has its artefact picker with ' + gk.join(', '));
   for (const id of gk) {
     noNewErrors(() => click('#' + PRE + 'pick-' + id), 'picking ' + id + ' builds it');
     const L = live();
@@ -300,7 +300,7 @@ visit('mrphys-artefacts-name'); input('#' + PRE + 'seed', '3'); settle();
 const d3 = A.draw(3), wrongId = A.ORDER.find(id => id !== d3.id);
 input('#' + PRE + 'guess', wrongId); click('#' + PRE + 'name');
 check(/Not that one/.test(app.text('#' + PRE + 'msg')), 'a wrong name is told so, with what that artefact would look like');
-click('#' + PRE + 'hint-k'); check($('#' + PRE + 'box-k').style.display === '', 'the k-space hint opens');
+check(!$('#mrphys-lab-pane-k'), 'k-space is not shown before the hint is asked for'); click('#' + PRE + 'hint-k'); check(!!$('#mrphys-lab-pane-k') && !!$('#' + PRE + 'case-k-canvas'), 'the k-space hint opens');
 click('#' + PRE + 'fixgo'); check(/Name the artefact before/.test(app.text('#' + PRE + 'msg')), 'a fix cannot be chosen before the artefact is named');
 input('#' + PRE + 'guess', d3.id); click('#' + PRE + 'name');
 const wr = C[d3.id].wrong[0]; input('#' + PRE + 'fixpick', wr.id); click('#' + PRE + 'fixgo');
@@ -313,6 +313,19 @@ visit('mrphys-artefacts-sampling'); click('#' + PRE + 'pick-par'); const stage =
 noNewErrors(() => { visit('home'); settle(); }, 'leaving the part raises no errors');
 check(A.live() === null, 'leaving the part clears the live page state');
 noNewErrors(() => { for (let i = 0; i < 3; i++) { visit('mrphys-artefacts-field'); visit('mrphys-artefacts-name'); visit('mrphys-artefacts-motion'); } }, 'opening and leaving the set-ups three times in a row raises no errors');
+
+// ---------------------------------------------------------------- the page's main action never answers for the trainee
+{
+  const W = app.window || globalThis, B = W.BL || BL, d = W.document || document, ms = B.missions;
+  for (const part of B.MRPARTS || []) for (const q of part.presets) {
+    ms.reset(); const own = ms.list('mrphys', true).filter(m => m.preset === q.id).map(m => m.id); if (own.length) { app.visit('mrphys'); ms.start(own[0], { go: false }); }
+    app.visit('mrphys-' + q.id); app.pump(20); const b = ['.wb-toolbar', '.wb-stage', '.wb-rail'].map(c => d.querySelector('#mrphys-lab ' + c + ' .btn.primary')).find(Boolean), word = b ? b.textContent.trim() : '';
+    if (b && !/^Load/.test(word)) { b.click(); app.pump(3); }
+    const st = own.map(id => ms.state(id));
+    check(!/check|mark|record|name it|diagnos|answer|peaks/i.test(word) && st.every(s => !s.done && !s.stars), q.id + ': the main action' + (word ? ' ("' + word + '")' : ' (none)') + ' is not an answer and scores nothing', st.map(s => (s.done ? 'done' : 'open')).join());
+  }
+  ms.reset();
+}
 
 console.log('\n' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

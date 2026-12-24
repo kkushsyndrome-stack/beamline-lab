@@ -29,6 +29,7 @@
     .valc-code { font-family: var(--font-m); font-size: var(--t-s); background: var(--well); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); overflow-wrap: anywhere; }
     .valc-list { margin: 0; padding-left: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-1); max-width: 72ch; }
     #valc-all :is(tbody th, td:last-child), #valc-disc tbody th { white-space: nowrap; }
+    #valc-all tbody th a { display: inline-block; min-height: 24px; padding-block: 3px; margin-block: -3px; }
     #valc-disc tbody th { vertical-align: top; }
     .valc-about { display: flex; flex-direction: column; gap: var(--sp-3); }
     .valc-about p { margin: 0; max-width: 72ch; }

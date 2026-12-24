@@ -142,6 +142,7 @@ const T0 = Date.now();
   ok('collection is 1 with no scatter', near(X.collect(40, 50, 0), 1, 1e-3));
   const rd = X.pencilReadings(b.ctdic, b.B, 400, 0.01, 3), m = X.ctdiFromReadings(rd, b.B);
   ok('pencil chamber readings average to the true value (0.3 %)', near(m / b.ctdic, 1, 0.003), (m / b.ctdic).toFixed(4));
+  ok('AAPM 204, CTDIvol of the 16 cm phantom: the factor is 1.01 at 16 cm and 0.71 at 25 cm, below that of the 32 cm phantom', near(X.ssdeFactor(16, true), 1.01, 0.005) && near(X.ssdeFactor(25, true), 0.71, 0.005) && X.ssdeFactor(16, true) < X.ssdeFactor(16), X.ssdeFactor(16, true));
   ok('AAPM 204 Table 1A: 32.5 cm gives 1.12; 24.6 cm gives 1.50; interpolated between rows', near(X.ssdeFactor(32.5), 1.12, 1e-9) && near(X.ssdeFactor(24.6), 1.5, 1e-9) && near(X.ssdeFactor(32), 1.14, 0.01), X.ssdeFactor(32));
   ok('AAPM 96 Table 3 adult k factors: chest 0.014, abdomen and pelvis 0.015, head 0.0021', X.KFACT.find(k => k[0] === 'Chest')[1] === 0.014 && X.KFACT.find(k => k[0] === 'Abdomen and pelvis')[1] === 0.015 && X.KFACT.find(k => k[0] === 'Head')[1] === 0.0021);
   // the engine table: the mean of the stored centre values is below the periphery for the body, and the table has a standard error

@@ -1,5 +1,61 @@
 # Changelog
 
+## Unreleased
+
+A new interface around the same program, lit figures in the lessons, and many corrected numbers and facts. If you learnt or quoted a value from 3.0.2, read the last block.
+
+Finding your way
+- The 43 sections sit in nine areas. The sidebar is a full list from 1280 px, a rail from 1024 px, and a drawer below. `\` folds it.
+- All labs: a tile for each of the 42 sections other than Home, "Filter by name", chips for My pathway and Pinned, and `.` to pin.
+- Search (`Ctrl+K`, `/`) finds labs, set-ups, lessons, questions and actions.
+- "Syllabus" is now Home, and "Bench" is now Monte Carlo bench. A wrong address opens "Page not found" with the nearest matches or good places to go.
+
+Home
+- Home shows "Today", "Your last run", "Labs for your pathway", Progress, "Pinned and recent" and "Due soon". Its lit window shows the first figure of the next lesson. A lesson read to the end stands under Done.
+
+Lessons and figures
+- 170 lit figures stand in 104 lessons, each computed by the program from its own models, with a caption of its conditions and a link to the lab that shows it live.
+- A lesson has an outline, its terms, what to try and its questions, and keeps your place. Every lab head has a Learn button. The Library's third tab, Figures, is a wall of every figure by area; a press opens the lesson at that figure.
+
+The workbench
+- Most simulators stand on one frame: the picture first, the controls beside it, the read-outs under it, a set-up switcher (`[` and `]`) in the head. A few pages still differ: the Detector lab's tables and cases and Machine QA's worksheets and checks draw nothing on the stage, some pages of the Monte Carlo bench, Linac and Accelerator physics show a short picture, and MR physics has its own frame.
+- Reset set-up puts the controls back. MR and PET offers none. Survey and field lab keeps your readings and runs. A "changed" mark shows from your first change and goes when nothing differs from the set-up.
+- The tests of Machine QA, the 31 experiments of the Detector lab and the four of the Chamber lab are set-ups with their own addresses.
+- `Ctrl+Enter` runs. Trace (`t`) reads a chart under a crosshair. Full window (`f`) fills the window with the stage. In the Water tank, Run scan becomes Stop while it runs.
+- Work done in two windows is kept. One window no longer wipes what another saved.
+
+Questions and practice
+- Questions starts with a review of what is due, or Quick ten, then cards: Rapid fire, By level, Worked problems, Written answers, Calculation drills. Timed papers have their own part.
+- An assignment shows one main button at a time. A tutorial step comes with you into the lab. "Start again" asks first.
+
+Numbers and facts that were corrected
+- Planning system, histogram in per cent of the prescription: it was scaled twice, so its curves stood too far left or right. It is scaled once.
+- Proton and ion lab, dose-averaged LET at the end of a proton's range: it was up to 80% wrong in the last millimetres (up to 124% at 200 MeV).
+- Shielding, iridium-192 room: the worksheet used 111 mGy m2/(GBq h) for the air-kerma-rate constant. The handbook prints microgray, so the room was 1000 times too strict. The example now needs 3.0 tenth-value layers, not 6.0.
+- Steel tenth-value layer (Validation centre): the comparison now uses steel of 7.8 g/cm3 read as air kerma. It gives 9.64 cm at 6 MV against 9.8 (-1.6%) and 10.97 cm at 18 MV against 11.1 (-1.2%).
+- X-ray lab, CT dose profile: the share that a 100 mm pencil chamber collects counted the scatter many times over. It is now 64% at the centre and 78% at the edge of the body phantom, and 83% and 88% in the head phantom. For the reference scan the centre reads 8.0 mGy, not 9.2, and the edge 18.5, not 17.8. CTDIvol is unchanged.
+- X-ray lab, lead apron: it was computed for the direct beam. For scattered radiation 0.25 mm of lead lets 10% through at 80 kV, not 17%, and 0.5 mm lets 1.8%, not 4.6%. The protection practical gives 1.5 µGy/h, not 3.4.
+- Monte Carlo bench: a charged particle on a cell edge in a magnetic field took a straight step while its direction still turned. It now turns the same way from either side. A grazing crossing could leave an exit angle wrong by hundredths of a radian; it is mended (BM-MAG-001: 2.888 cm against 2.892 cm).
+- Lead tutorial and first assignment: behind 1 cm of lead the bench reads 30.6% of a 662 keV beam, not the 28.4 to 28.6% they expected. Coherent scattering explains it.
+- Units: in capitals the micro sign became an M. Names are set as written now. A chart axis keeps its unit.
+- Nuclear medicine: a true coincidence is drawn through its annihilation point, not the ring centre.
+- Uncertainty and statistics: the Bland-Altman points were never drawn. A type B input with few degrees of freedom follows the t distribution. An empty entry gives a dash. A decimal comma is read whole.
+- Monitor units: the line under the beam list showed the TPR20,10 of the beam before.
+- Rows count from 1 everywhere. Sliders, own-data planes and the practical counted from 0, so a row number noted from a slider is one higher now.
+- Small fields and kilovoltage: "Under the lead" read 0 when the beam ended too close to the edge; it gives no number now. Outside the applicators of the published table no published value is printed. The fluence curve has its true height. The width of a scanned field is found between the plotted points.
+- A number box that shows a share as 0 to 100 now reads 45 as 45%, not 100. Dates in the progress file name, the outcomes CSV, the printed summary and "Exported" are local calendar days.
+- Other: the Cone-beam CT test named its top and bottom regions the wrong way round. The Chamber lab said a chamber "reads dose to water"; it reads charge. The Data page keeps electron energies above 20 MeV.
+- Lessons and practicals: all 110 lessons were checked. 764 facts, numbers and explanations were corrected, then 107 places and 293 more. Among them: a source stuck in the patient is dealt with by taking out the applicator with the source in it, and the world average dose from natural sources is about 3.0 mSv a year (UNSCEAR, A/79/46, 2024), not 2.4 mSv. No section title changed. One tutorial title did: the lead tutorial no longer names only cobalt.
+- Worked and written questions: 456 of 606 corrected (1139 points), among them stems that allowed two answers or lacked a value. The 1407 typed answers name their quantity.
+- Choice questions: 1404 of 1427 have new options, stems or explanations. The right option was the longest in 49% of items and is now in 13% (14% by chance). In numeric items it stood in the middle 83% of the time, now 45%. The level changed in 197 items.
+
+What stayed the same
+- Saved progress: the same store key and format number, and a 3.0.2 progress file imports. The motion lab's numbers moved to the key `motionLab`.
+- Every section address of 3.0.2 still opens its page. The question ids are the same.
+
+What was removed
+- The "Reduce motion" switch in the sidebar foot. Motion is now a setting in Display and access.
+
 ## 3.0.2 (2026-12-16)
 
 Missions

@@ -1,9 +1,10 @@
 # Beamline Lab
 
 A teaching simulator and study platform for medical physics trainees on the radiation oncology (ROMP), diagnostic
-imaging (DIMP) and health physics pathways: Monte Carlo and analytic simulators, 3D views, guided tutorials, missions
-and an exam-style question bank with worked solutions. It runs offline from a single file, and nothing a trainee does
-leaves the computer.
+imaging (DIMP) and health physics pathways: Monte Carlo and analytic simulators on one workbench frame, 3D views,
+lessons with 170 lit figures that the program computes from its own models, guided tutorials, missions and an exam-style
+question bank with worked solutions. It runs offline from a single file, and nothing a trainee does leaves the computer.
+The changelog lists the numbers and facts that were corrected since 3.0.2.
 
 Open source and not for profit, copyright © 2026 Marchant Van der Walt and Ariadne Brodmann; see
 [Licence](#licence) and [AUTHORS.md](AUTHORS.md). Beamline Lab is not a medical device and is not for clinical use.
@@ -13,7 +14,7 @@ For users and educators: [docs/USER_GUIDE.md](docs/USER_GUIDE.md) and
 
 ## Install on Windows
 
-Run `BeamlineLab-Setup-3.0.2.exe` (build it as below). Setup shows the licence for information, installs for the current Windows user
+Run the setup file, `BeamlineLab-Setup-` followed by the version number and `.exe` (build it as below). Setup shows the licence for information, installs for the current Windows user
 without administrator rights, adds Start menu and desktop shortcuts, and appears in Settings > Apps for removal.
 Beamline Lab opens in its own window (Microsoft Edge app mode) and keeps the trainee's progress in its own profile;
 on a computer without Edge it opens in the default browser.
@@ -25,9 +26,12 @@ Requires Node 20 or later; there are no packages to install.
 ```
 cd lab
 node build.mjs              # writes Beamline-Lab-desktop.html (opens in any modern browser) and preview.html
-node tools/run_tests.mjs           # every section test, the question bank and the page check (strict cross-links): about 14 minutes
-node tools/run_tests.mjs --full    # the same plus the three physics suites and the skin check: more than 21 minutes
+node tools/run_tests.mjs           # every test, the question bank and the page check (strict cross-links)
+node tools/run_tests.mjs --full    # the same plus the three physics suites
                                    # (the runner builds first; add --no-build to skip that)
+                                   # the browser tests need Edge or Chrome and are skipped with a note without one
+node tools/t_v4_pages.mjs --all    # the page test: every section and a sample of set-ups, at five window sizes in a real
+                                   # browser (without --all, 12 routes)
 node tools/t_release.mjs           # one version everywhere, nothing loaded from the network, release checksums
 node tools/t_benchmarks.mjs        # the benchmark registry behind the Validation centre
 ```
@@ -39,15 +43,16 @@ cd lab
 powershell -NoProfile -ExecutionPolicy Bypass -File installer\make-installer.ps1
 ```
 
-It writes `lab/dist/BeamlineLab-Setup-3.0.2.exe` and prints its SHA-256.
+It writes the setup file to `lab/dist/` and prints its SHA-256.
 
 ## Layout
 
 | Folder | Contents |
 |---|---|
-| `lab/src` | core, design system (`ui.js`), 3D kit (`gl.js`), simulators (`mods`), lessons and tutorials (`content`), fonts |
+| `lab/src` | core, design system (`ui.js`), 3D kit (`gl.js`), simulators and shell parts (`mods`), lessons and tutorials (`content`), fonts |
+| `lab/src/styles` | the style sheets, joined in name order; `00-tokens.css` holds every design token |
 | `lab/bank` | question bank |
-| `lab/tools` | tests, the page check (`smoke.mjs`) and the browser layout audit (`ui_audit.js`) |
+| `lab/tools` | tests, the page check (`smoke.mjs`), the browser page test (`t_v4_pages.mjs`) and the layout audit (`ui_audit.js`) |
 | `lab/installer` | Windows setup program and launcher |
 | `lab/DEV.md`, `DESIGN.md`, `DESIGN_3D.md` | developer guide, design system, 3D kit |
 | `research_notes` | curriculum coverage tables that the tests read |

@@ -7,6 +7,7 @@ import { boot } from './dom.mjs';
 import { readdirSync } from 'node:fs';
 const ALL = process.argv.includes('--all');
 const mods = ALL ? readdirSync(new URL('../src/mods/', import.meta.url)).filter(f => /^mrphys.*\.js$/.test(f)).sort().map(f => 'mods/' + f) : ['mods/mrphys.js', 'mods/mrphys_bloch.js'];
+mods.unshift('mods/a_meta.js');      // the section's name (the h1), so the part's title stands under it as it does in the program
 const app = boot({ mods: mods, quiet: true });
 if (app.errors.length && !ALL) { console.log(app.errors); process.exit(1); }
 const BL = app.BL, $ = s => app.$(s);
@@ -22,20 +23,27 @@ if (ALL) {
   check(parts.map(p => p.id).join() === BL.mrphys.PLAN.map(p => p.id).join() && parts.every((p, i) => p.order === i + 1), 'the nine parts are registered in the planned order', parts.map(p => p.order + ' ' + p.id + ' (' + p.presets.length + ' set-ups)').join(', '));
   noNewErrors(() => app.visit('mrphys'), 'the overview opens');
   check(app.$$('#mrphys-path li.is-missing').length === 0 && app.$$('#mrphys-tab [role=tab]').length === parts.length + 1, 'the overview lists every part as live, and there is one tab per part');
-  let routes = 0, bad = [];
+  let routes = 0, bad = []; const frame = [];      // frame: what every page of the lab owes the workbench
   for (const p of parts) for (const r of [p.id].concat(p.presets.map(s => s.id))) {
     const a = app.errors.length, c = app.consoleErrors.length;
     app.visit('mrphys-' + r); app.pump(40);
-    const cur = BL.mrphys.current(), wb = $('#mrphys-' + p.id), pre = r === p.id ? p.presets[0] && p.presets[0].id : r;
-    const chips = app.$$('#mrphys-' + p.id + '-presets a.ui-chip').map(x => x.getAttribute('data-preset'));
-    const ok = app.errors.length === a && app.consoleErrors.length === c && cur && cur.part === p.id && cur.preset === pre && !!wb &&
-      $('#mrphys-' + p.id + ' .wb-eyebrow').textContent === 'MR physics lab, part ' + p.order + ' of 9' && chips.join() === p.presets.map(s => s.id).join() &&
+    const cur = BL.mrphys.current(), wb = $('#mrphys-lab.wb'), pre = r === p.id ? p.presets[0] && p.presets[0].id : r;
+    const chips = app.$$('#mrphys-presets a.ui-chip').map(x => x.getAttribute('data-preset'));
+    const ok = app.errors.length === a && app.consoleErrors.length === c && cur && cur.part === p.id && cur.preset === pre && !!wb && wb.getAttribute('data-part') === p.id && app.$$('.wb').length === 1 &&
+      $('#mrphys-lab .wb-eyebrow').textContent === 'Imaging lab' && $('#mrphys-lab .wb-purpose').textContent.indexOf('Part ' + p.order + ' of 9. ') === 0 && $('#mrphys-' + p.id + '-title').textContent === p.title && $('#mrphys-tab-' + p.id).getAttribute('aria-selected') === 'true' &&
+      chips.join() === parts.reduce((a, x) => a.concat(x.presets.map(s => s.id)), []).join() && !!$('#mrphys-lab-setup-prev') &&
       (!pre || $('#mrphys-preset-' + pre).getAttribute('aria-current') === 'true');
     routes++;
+    app.pump(20);
+    const tiles = app.$$('#mrphys-lab .ui-tile'), noSub = tiles.filter(t => { const s = t.querySelector('.ui-tile-sub'); return !s || !s.textContent.trim(); });
+    const live = app.$$('#mrphys-lab [aria-live], #mrphys-lab [role=status]');
+    const pic = app.$$('#mrphys-lab-stage-body canvas').length, panes = app.$$('#mrphys-lab-stage-body .wb-pane').length, setReset = !!$('#mrphys-lab-setup-reset'), line = $('#mrphys-lab-status-text');
+    if (!tiles.length || noSub.length || live.length || !pic || !panes || !setReset || !line || !line.textContent.trim()) frame.push('#mrphys-' + r + ': ' + tiles.length + ' read-outs, without a second line ' + noSub.map(t => t.id).join(' ') + ', live ' + live.map(e => e.id || e.className).join(' ') + ', pictures ' + pic + ', panes ' + panes + ', Reset ' + setReset + ', line ' + (line ? line.textContent : 'none'));
     if (!ok) bad.push('#mrphys-' + r + ': ' + app.errors.slice(a).map(x => String(x.error && x.error.message || x.error)).concat(app.consoleErrors.slice(c)).join(' | ').slice(0, 200));
   }
   app.visit('home'); app.pump(40);
-  check(bad.length === 0, 'every part and set-up route opens with its own workbench, eyebrow and chips, and without errors', routes + ' routes' + (bad.length ? '; ' + bad.join(' || ') : ''));
+  check(bad.length === 0, 'every part and set-up route opens in the one workbench with its part number, title and tab, every set-up of the lab in the switcher, and without errors', routes + ' routes' + (bad.length ? '; ' + bad.join(' || ') : ''));
+  check(frame.length === 0, 'every page has a picture on its stage in a named pane, read-outs that each keep a second line, a line under the picture, Reset set-up, and no live region of its own', frame.length ? frame.join(' || ') : routes + ' routes');
   check(BL.mrphys.current() === null, 'leaving the lab leaves no part open');
   console.log((fail ? 'SHELL TESTS (ALL PARTS) FAILED: ' : 'shell tests with all parts ok: ') + pass + ' passed, ' + fail + ' failed.');
   process.exit(fail ? 1 : 0);
@@ -55,11 +63,11 @@ BL.setRole('romp', false);
 // ---------------------------------------------------------------- no part registered yet
 check(Array.isArray(BL.MRPARTS) && BL.MRPARTS.length === 0 && BL.mrphys.problems().length === 0, 'the registry exists and is empty, with no problems reported');
 noNewErrors(() => app.visit('mrphys'), 'the overview opens with no part registered, without errors');
-check(!!$('#mrphys-overview') && !!$('#mrphys-tab-overview') && app.$$('#mrphys-tab button').length === 1 && $('#mrphys-tab').getAttribute('role') === 'group', 'the overview has its page tabs (only "Overview" so far; a group of pressed buttons, as the row has no panel)');
+check(!!$('#mrphys-overview') && !!$('#mrphys-tab-overview') && app.$$('#mrphys-tab button').length === 1 && $('#mrphys-tab').getAttribute('role') === 'tablist' && $('#mrphys-tab-overview').getAttribute('aria-controls') === 'mrphys-tab-panel' && !!$('#mrphys-tab-panel'), 'the overview has its page tabs (only "Overview" so far; a tab list over the page body)');
 check(app.$$('#mrphys-path li').length === 9 && app.$$('#mrphys-path li.is-missing').length === 9 && $('#mrphys-ov-contrast').textContent.indexOf('Image and contrast') >= 0, 'the path lists the nine planned parts, all marked as not in this build');
 check(!!$('#mrphys-reading') && $('#mrphys-reading').textContent.indexOf('MRI from Picture to Proton') >= 0, 'the overview names the recommended reading');
 noNewErrors(() => app.visit('mrphys-contrast'), 'a part route that is not registered opens the overview, without errors');
-check(!!$('#mrphys-overview') && $('#view').textContent.indexOf('There is no part or set-up called "contrast"') >= 0, 'and says the part is not in this build');
+check(!!$('#mrphys-overview') && /The part or set-up “contrast” was not found in MR physics lab/.test($('#unknown-arg').textContent), 'and says the part is not in this build');
 
 // ---------------------------------------------------------------- fake parts, registered as a part file would
 const log = [];
@@ -125,9 +133,12 @@ check(!!$('#mrphys-tile-parts') && /2 of 9/.test($('#mrphys-tile-parts').textCon
 log.length = 0;
 noNewErrors(() => app.visit('mrphys-testpart'), '#mrphys-testpart opens without errors');
 check(log.join() === 'enter testpart-one', '#mrphys-testpart opens the part at its first set-up', log.join(', '));
-check(!!$('#mrphys-testpart') && $('#mrphys-testpart .wb-eyebrow').textContent === 'MR physics lab, part 5 of 9' && $('#mrphys-testpart-title').textContent === 'Test part', 'one workbench per part, eyebrow "MR physics lab, part 5 of 9"');
-check($('#mrphys-preset-testpart-one').getAttribute('aria-current') === 'true' && !!$('#mrphys-preset-testpart-two') && !$('#mrphys-preset-otherpart-a') && $('#mrphys-preset-testpart-one').getAttribute('href') === '#mrphys-testpart-one', 'the workbench shows only this part\'s set-ups, as chips linking to #mrphys-<preset>');
-check($('#mrphys-tab-testpart').getAttribute('aria-pressed') === 'true' && app.$$('#mrphys-tab [aria-pressed="true"]').length === 1 && !!$('#mrphys-missions') && !!$('#mrphys-testpart-limits') && !!$('#mrphys-next') && !!$('#mrphys-prev'), 'the tab is selected; the mission dock, the limits and previous and next links are there');
+check(app.$$('.wb').length === 1 && $('#mrphys-lab').getAttribute('data-part') === 'testpart' && $('#mrphys-lab .wb-eyebrow').textContent === 'Imaging lab' && /^Part 5 of 9\. /.test($('#mrphys-lab .wb-purpose').textContent) && $('#mrphys-testpart-title').textContent === 'Test part', 'one workbench, the area above the title, "Part 5 of 9" in the purpose line and the part named under the title');
+check($('#mrphys-preset-testpart-one').getAttribute('aria-current') === 'true' && !!$('#mrphys-preset-testpart-two') && !!$('#mrphys-preset-otherpart-a') && $('#mrphys-preset-testpart-one').getAttribute('href') === '#mrphys-testpart-one', 'the switcher holds every part\'s set-ups, linking to #mrphys-<preset>, with the open one marked');
+app.click('#mrphys-presets-open'); app.pump(2);
+{ const t = $('#mrphys-lab-setup-panel').textContent, a = t.indexOf('Other part'), b = t.indexOf('Test part'); check(a >= 0 && b > a && app.$$('#mrphys-lab-setup-panel .setup-opt').length === 4, 'its list stands under the names of the parts'); }
+app.click('#mrphys-presets-open'); app.pump(2);
+check($('#mrphys-tab-testpart').getAttribute('aria-selected') === 'true' && app.$$('#mrphys-tab [aria-selected="true"]').length === 1 && !!$('#mrphys-missions') && !!$('#mrphys-testpart-limits') && !!$('#mrphys-next') && !!$('#mrphys-prev'), 'the tab is selected; the mission dock, the limits and previous and next links are there');
 check($('#mrphys-testpart-limits').textContent === 'It models nothing.' && !!$('#mrphys-testpart-aboutp'), 'the part\'s limits and about() reach the workbench');
 log.length = 0;
 noNewErrors(() => app.visit('mrphys-testpart-two'), '#mrphys-testpart-two opens without errors');
@@ -185,7 +196,8 @@ H.kv.probe(10, 33);
 check(/not acquired/.test($('#mrphys-testpart-k-readout').textContent) && /ky -1/.test($('#mrphys-testpart-k-readout').textContent), 'kspaceView: the read-out names the line and whether it was acquired', $('#mrphys-testpart-k-readout').textContent);
 check(H.kv.valueAt(32, 32) > H.kv.valueAt(2, 2) && H.kv.valueAt(32, 32) > 0, 'kspaceView: the log magnitude peaks at the centre of k-space');
 H.sd.highlight(['pe']); H.sd.cursor(10);
-const lab = $('#mrphys-testpart-seq-canvas').getAttribute('aria-label');
+app.pump(2);
+const lab = $('#mrphys-testpart-seq-canvas').getAttribute('aria-label') + ': ' + $('#mrphys-testpart-seq-canvas-state').textContent;
 check(/highlighted: Phase encode/.test(lab) && /cursor at 10 ms/.test(lab) && /RF, Slice, Phase, Read, Signal/.test(lab), 'seqDiagram: rows, a highlighted segment and the time cursor are described', lab);
 // at 375 px: the axis title has its own line below the tick labels, and a label at the cursor (t = 0) is moved beside it
 H.sd.canvas.width = 375;
@@ -211,7 +223,7 @@ check(aw.lo === 0 && aw.hi > 0 && aw.hi <= 100, 'autoWindow keeps 0 as the low e
 
 // ---------------------------------------------------------------- robustness: unknown set-ups and a part that fails
 noNewErrors(() => app.visit('mrphys-testpart-nothing'), 'an unknown set-up of a known part opens the part');
-check(log[log.length - 1] === 'enter testpart-one' && /There is no set-up called "testpart-nothing"/.test($('#view').textContent), 'it shows the first set-up and says the set-up was not found');
+check(log[log.length - 1] === 'enter testpart-one' && /The set-up “testpart-nothing” was not found in MR physics lab/.test($('#unknown-arg').textContent), 'it shows the first set-up and says the set-up was not found');
 const broken = { id: 'brokenpart', order: 7, title: 'Broken', blurb: 'b', purpose: 'p', limits: 'l', presets: [{ id: 'brokenpart-a', title: 'A' }, { id: 'brokenpart-b', title: 'B' }], enter() { throw new Error('deliberate test failure'); } };
 BL.MRPARTS.push(broken);
 const ce = app.consoleErrors.length, ee = app.errors.length;
