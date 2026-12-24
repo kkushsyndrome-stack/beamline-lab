@@ -227,6 +227,9 @@ section('dialog');
   app.fire('#imp-drop', 'keydown', { key: 'Enter' });
   document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
   ok(!app.$('#imp-dialog'), 'Escape closes the dialog');
+  // the window belongs to the page that opened it: a change of page closes it, and leaves no layer behind
+  { const k = BL.ui.layers.top() || null; imp.open({ accept: ['table'], onData: () => {} }); const L = BL.ui.layers.top(); BL.ui.layers.closeAll(); app.pump(2);
+    ok(!!L && !app.$('#imp-dialog') && !imp.current && (BL.ui.layers.top() || null) === k, 'a page change closes the import window, and it leaves no layer behind'); }
   got = null; const d4 = imp.open({ accept: ['table'], sample: () => 'a,b\n1,2\n3,4\n', onData: r => { got = r; } });
   app.click('#imp-sample'); await d4.state.last; app.pump(2); app.click('#imp-use'); await wait(5);
   ok(got && got.rows.length === 2, 'load a sample, then use it');

@@ -1,19 +1,21 @@
-/* Beamline Lab: the bottom bar for phones and tablets (nav#tabbar, specification section 3). One Run under the thumb.
+/* Beamline Lab: the bottom bar for phones and tablets (nav#tabbar). One Run under the thumb.
    It shows below 1024 px of window width when the window is at least 480 px high, and not in the full window or while a page
    shows its own action bar (BL.ui.actionbar). While it shows: html[data-tabbar="on"], and --tab-h on <html> is its measured
    height (56 px and the safe area at least; it grows with the text); --tab-h is 0px while it is hidden.
    Pages:  #tab-home, #tab-labs, #tab-next (the Continue target, in the accent), #tab-search, #tab-menu.
    A lab:  #tab-controls, #tab-setups, #tab-run, #tab-results, #tab-menu. Menu keeps its place at the end in both.
-   #tab-run is driven by the event bl:workbench ({ id, wb, primary, busy, leaving }) alone: it reads "Run", or "Stop" while
-   busy (the event's busy, or a primary the lab has relabelled "Stop" itself, as the bench does); its name adds the primary
-   button's own label; it is aria-disabled while the primary is (wb.busy sets that unless the Run has become a live Stop); a
-   press presses wb.primary() (else the event's primary), after bringing the stage into view if it is out of sight. A lab with
-   nothing to run keeps four keys and no Run (body[data-norun], third edition of the look book). Set-ups keeps its slot in
-   every lab: the switcher, else a set-up select of the head, else an empty slot (data-void), so Run stays in the middle and
-   Menu at the end; focus comes back to Set-ups when the switcher's list closes. Results carries the
+   #tab-run is driven by the event bl:workbench ({ id, wb, primary, busy, leaving }) alone. Where the primary is a run (its icon
+   is play, scan or stop, and it is no link) it reads "Run", or "Stop" while busy (the event's busy, or a primary the lab has
+   relabelled "Stop" itself, as the bench does); its name adds the primary button's own label; it is aria-disabled while the
+   primary is (wb.busy sets that unless the Run has become a live Stop); a press presses wb.primary() (else the event's primary), after bringing the stage into view if it is out of sight. A primary that
+   runs nothing (it loads a file, or changes one thing) lends the key its own icon and the short word it carries in data-short
+   (at most nine letters: "Load"); with no such word, and in a lab with no primary, there are four keys and no Run
+   (body[data-norun]), and the toolbar's button keeps its words. Set-ups keeps its slot in
+   every lab: the switcher (found in the workbench's own head), else a set-up select of the head, else an empty slot (data-void),
+   so Run stays in the middle and Menu at the end; focus comes back to Set-ups when the switcher's list closes. Results carries the
    place marker (data-here) while the read-outs are in view. The toolbar's own primary turns quiet and icon-only
    (92-phonebar.css): one accent Run a screen.
-   Also here (need N29): BL.ui.actionbar(el) lets a page put its own bar (the quiz's Check and Next) in the bar's place.
+   Also here: BL.ui.actionbar(el) lets a page put its own bar (the quiz's Check and Next) in the bar's place.
    Published: BL.ui.tabbar = { el, shown(), mode(), refresh(), onControls } and BL.ui.actionbar(el) -> { off() }. */
 (function () {
   'use strict';
@@ -23,7 +25,7 @@
   const mq = q => { try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch (e) { return false; } };
 
   // ---------------------------------------------------------------- state
-  const S = { el: null, keys: {}, mode: '', shown: false, evt: null, primary: null, pObs: null, wbObs: null, wbFor: '', hereObs: null, hereFor: null, action: null, ro: null, built: false };
+  const S = { el: null, keys: {}, mode: '', shown: false, evt: null, primary: null, pObs: null, wbObs: null, wbFor: '', hereObs: null, fillObs: null, hereFor: null, action: null, ro: null, built: false };
 
   // one key of the bar: an icon over one word, and words for speech only after it (".sr")
   function key(id, icon, word, o) {
@@ -33,7 +35,7 @@
     const w = h('span', { class: 'tab-word', text: word }), more = h('span', { class: 'sr tab-more' });
     const el = h(tag, { class: 'tab' + (o.cls ? ' ' + o.cls : ''), id: 'tab-' + id, href: o.href || null, type: o.href ? null : 'button', hidden: true },
       h('span', { class: 'tab-key' }, ic, w), more);
-    el.icon = name => { if (ic.firstChild && ic.firstChild.getAttribute('data-icon') === name) return; BL.clear(ic); ic.appendChild(ui.icon(name, { size: 22 })); };
+    el.icon = name => { if (ic.firstChild && ic.firstChild.getAttribute('data-icon') === name) return; BL.clear(ic); ic.appendChild(ui.icon(name, { size: 22 }) || ui.icon('arrow-right', { size: 22 })); };
     el.word = t => { if (w.textContent !== t) w.textContent = t; };
     el.more = t => { t = t ? ': ' + t : ''; if (more.textContent !== t) more.textContent = t; };
     if (o.onClick) el.addEventListener('click', ev => o.onClick(ev, el));
@@ -167,10 +169,16 @@
     if (m.body) K.controls.setAttribute('aria-controls', m.body.id); else K.controls.removeAttribute('aria-controls');
     return m;
   }
+  // the button that opens the lab's set-up list: by its usual id, else the one in the workbench's own head (a lab may name its switcher itself)
+  function switcherOf(id) {
+    const by = id ? $(id + '-presets-open') : null; if (by) return by;
+    const I = ui.workbenchNow && ui.workbenchNow(), head = I && I.wb && I.wb.head;
+    return head && head.isConnected && head.querySelector ? head.querySelector('.ui-chips-open') : null;
+  }
   function paintLab() {
     const K = S.keys, id = wbId();
     // Controls: see ctlMode; Set-ups shows when the lab has a switcher
-    const tog = id ? $(id + '-rail-toggle') : null, sw = id ? $(id + '-presets-open') : null;
+    const tog = id ? $(id + '-rail-toggle') : null, sw = switcherOf(id);
     paintControls(id);
     // Set-ups keeps its slot in every lab, so Run stays in the middle and Menu at the end: the switcher when there is one, else a
     // set-up select of the head (the bench's Experiment), else an empty slot (data-void: not seen, not reached, not read out)
@@ -191,18 +199,20 @@
     paintRun();
   }
   // where the page is: Results carries the place marker (data-here, not aria-current: it is a place in the page, not a page)
-  // while the read-outs fill the band between the bars, as the look book draws it
+  // while the read-outs stand in the middle half of the window, and only once they hold something: read-outs that a run fills
+  // while they are already in view are marked at once
   function watchHere(id) {
     const strip = id ? $(id + '-tiles') : null;
     if (S.hereFor === strip) return;
     if (S.hereObs) { S.hereObs.disconnect(); S.hereObs = null; }
+    if (S.fillObs) { S.fillObs.disconnect(); S.fillObs = null; }
     S.hereFor = strip; S.keys.results.removeAttribute('data-here');
     if (!strip || !window.IntersectionObserver) return;
-    S.hereObs = new IntersectionObserver(es => {
-      const e = es[es.length - 1], on = !!e && e.isIntersecting && strip.firstElementChild !== null;
-      if (on) S.keys.results.setAttribute('data-here', ''); else S.keys.results.removeAttribute('data-here');
-    }, { rootMargin: '-25% 0px -25% 0px' });
+    let inView = false;
+    const paint = () => { if (inView && strip.firstElementChild !== null) S.keys.results.setAttribute('data-here', ''); else S.keys.results.removeAttribute('data-here'); };
+    S.hereObs = new IntersectionObserver(es => { const e = es[es.length - 1]; inView = !!e && e.isIntersecting; paint(); }, { rootMargin: '-25% 0px -25% 0px' });
     S.hereObs.observe(strip);
+    if (window.MutationObserver) { S.fillObs = new MutationObserver(paint); S.fillObs.observe(strip, { childList: true }); }
   }
   // the dock's toggle and the switcher change their own aria-expanded: the bar's keys follow
   // (a dock a lab fills later makes Controls live: its body's children are watched too)
@@ -226,17 +236,30 @@
   function paintRun() {
     const K = S.keys, p = primaryNow();
     if (p !== S.primary) watchPrimary(p);
-    if (!p) { K.run.hidden = true; document.body.setAttribute('data-norun', ''); return; }
+    const what = p ? actOf(p) : null;
+    S.runs = !!what && what.run;
+    if (!what) { K.run.hidden = true; document.body.setAttribute('data-norun', ''); return; }
     document.body.removeAttribute('data-norun');
     K.run.hidden = false;
     // busy: the event says so, or the lab has turned its Run into a Stop itself (bench: setLabel('Stop'))
-    const own = labelOf(p), busy = !!(S.evt && !S.evt.leaving && S.evt.busy) || /^stop\b/i.test(own);
-    const word = busy ? 'Stop' : 'Run';
-    K.run.word(word); K.run.icon(busy ? 'stop' : 'play');
+    const own = labelOf(p), busy = what.run && (!!(S.evt && !S.evt.leaving && S.evt.busy) || /^stop\b/i.test(own));
+    const word = busy ? 'Stop' : what.word;
+    K.run.word(word); K.run.icon(busy ? 'stop' : what.icon);
     K.run.more(own && own.toLowerCase() !== word.toLowerCase() ? own : '');
     if (busy) K.run.setAttribute('aria-busy', 'true'); else K.run.removeAttribute('aria-busy');
     const off = !!p.disabled || p.getAttribute('aria-disabled') === 'true';
     if (off) K.run.setAttribute('aria-disabled', 'true'); else K.run.removeAttribute('aria-disabled');
+  }
+  // What a primary does, for the bar's key: a run ("Run" with the play sign; "Pause" while something plays), another act under the
+  // button's own icon and the short word in its data-short, or null (no key). A button with no icon is a run when its label says so.
+  function actOf(p) {
+    const ic = p.querySelector && p.querySelector('svg[data-icon]'), icon = ic ? ic.getAttribute('data-icon') : '', short = String(p.getAttribute('data-short') || '').trim();
+    const link = p.tagName === 'A' && p.hasAttribute('href');
+    if (short) return { run: false, word: short, icon: icon || 'arrow-right' };
+    if (link) return null;
+    if (icon === 'pause') return { run: true, word: 'Pause', icon: 'pause' };
+    if (icon ? /^(play|scan|stop)$/.test(icon) : /^(run|stop|start|scan|play|calculate|measure)\b/i.test(labelOf(p))) return { run: true, word: 'Run', icon: 'play' };
+    return null;
   }
   // the primary's own label, disabled state and class can change without an event (a lab renames its button while it scans)
   function watchPrimary(p) {
@@ -244,7 +267,7 @@
     S.primary = p;
     if (!p || !window.MutationObserver) return;
     S.pObs = new MutationObserver(() => { if (S.mode === 'lab') paintRun(); });
-    S.pObs.observe(p, { attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'aria-label', 'class'], childList: true, subtree: true, characterData: true });
+    S.pObs.observe(p, { attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'aria-label', 'class', 'data-short'], childList: true, subtree: true, characterData: true });
   }
 
   // ---------------------------------------------------------------- the lab's keys
@@ -254,7 +277,7 @@
     if (el.getAttribute('aria-disabled') === 'true') return;
     const p = primaryNow(); if (!p || p.disabled) return;
     const w = el.querySelector('.tab-word');
-    if (!w || w.textContent === 'Run') showStage();
+    if (!w || (S.runs && w.textContent === 'Run')) showStage();
     p.click();
   }
   const topEdge = () => { const t = document.querySelector('header.top'); if (!t || !t.getClientRects().length) return 0; const b = t.getBoundingClientRect(); return Math.max(0, b.bottom); };
@@ -315,7 +338,7 @@
   // if nothing was picked. With no switcher, a set-up select in the head (the bench's Experiment) takes the focus instead.
   function pressSetups(ev, el) {
     if (el.hasAttribute('data-void')) return;
-    const id = wbId(), sw = id ? $(id + '-presets-open') : null;
+    const id = wbId(), sw = switcherOf(id);
     if (!sw || !shownEl(sw.closest('.ui-chips') || sw)) {
       const sel = headSelect(id); if (!sel) return;
       focusTo(sel);
@@ -373,7 +396,7 @@
     ui.announce('No read-outs yet. They appear after a run.');
   }
 
-  // ---------------------------------------------------------------- a page's own action bar in the bar's place (need N29)
+  // ---------------------------------------------------------------- a page's own action bar in the bar's place
   // BL.ui.actionbar(el): while el is in the page, html[data-actionbar="on"] hides the bottom bar and --tab-h holds el's height,
   // so the page keeps clear of it as it keeps clear of the bar. The bar itself (position, look) is the page's. Returns { off }.
   ui.actionbar = function (el) {

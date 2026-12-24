@@ -19,6 +19,11 @@
   .wb-more::after { content: ""; position: absolute; inset: -6px -4px; }
   .lab-jump { min-width: 36px; } .lab-jump::after { content: ""; position: absolute; inset: -6px 0; }
   .check, .ui-toggle, .side-foot .ui-toggle { min-height: 36px; }
+  .seg button { min-width: 36px; }
+  .wb-eyebrow a, .mh-sec-h h3 a, .geom-vis { position: relative; }
+  .wb-eyebrow a::after, .mh-sec-h h3 a::after { content: ""; position: absolute; inset: -6px -4px; }
+  .geom-vis::after { content: ""; position: absolute; inset: -4px; }
+  input[type="range"]:not(.ui-range) { height: 36px; margin-block: -6px; }
   input[type="checkbox"]:not(.ui-switch), input[type="radio"] { width: 24px; height: 24px; }
 }
 /* more contrast asked for by the system: muted text and lines one step stronger (later than the theme blocks, so it wins) */

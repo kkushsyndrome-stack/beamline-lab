@@ -118,7 +118,7 @@
       BL.importer.open({ accept: ['table'], title: kind === 'depth' ? 'Load my own depth curve' : 'Load my own profile', columns: OWN_COLUMNS, sample: () => makeSample(bench, kind),
         help: kind === 'depth' ? 'A depth-dose curve from your own scanning system or film, as a table: a column of depth along the beam and a column of dose or reading. The curve is drawn on the Monte Carlo curve of this bench, normalised to its own maximum, so set the bench up like your measurement first (beam, energy, field width, material).'
           : 'A profile across the beam from your own scanning system or film, as a table: a column of position across the beam and a column of dose or reading. It is centred on its 50% points and normalised to its centre, and drawn on the Monte Carlo profile at the depth set above.',
-        onData: res => { try { st.own = ownFromTable(res); } catch (e) { BL.toast(e.message); return; } if (BL.importer.remember) BL.importer.remember(key, res, !!res.keep); render(); redraw(); BL.toast('Loaded ' + st.own.n + ' readings.'); } });
+        onData: res => { try { st.own = ownFromTable(res); } catch (e) { BL.toast(e); return; } if (BL.importer.remember) BL.importer.remember(key, res, !!res.keep); render(); redraw(); BL.toast('Loaded ' + st.own.n + ' readings.'); } });
     }
     function clear() { st.own = null; if (BL.importer && BL.importer.forget) BL.importer.forget(key); render(); redraw(); }
     function render() {
@@ -505,8 +505,6 @@
     '.calm2 .panel:not(.ui-panel)>.body{padding-inline:0}',
     '.calm2 :is(.card,.panel,.wb-rail,.ui-disc-body) .ui-tile,.calm2 .wb-rail .ui-tile{background:transparent;border-radius:0;padding-inline:0}',
     '.calm2 :is(.card,.panel,.wb-rail,.ui-disc-body) .ui-tiles.dense .ui-tile{background:transparent;border-radius:0;border-bottom:1px solid var(--line)}',
-    '.calm2 .wb-eyebrow.has-tool{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}',
-    '.calm2 .wb-eyebrow .btn.ms-tool{margin-block:-9px;text-transform:none;letter-spacing:0}',
     '.calm2 .wb-head-actions .ui-field{flex-direction:row;align-items:center;gap:var(--sp-2)}',
     '.calm2 .wb-head-actions .btn.ms-tool{font-size:var(--t-s)}',
     '.calm2 .wb-head-actions .btn.ms-tool .btn-label{font-family:var(--font-m);font-weight:500;letter-spacing:0}',
@@ -520,8 +518,8 @@
     '.ui-group.fold.is-closed .ui-group-chev{transform:rotate(-90deg)}',
     '.ui-group-body[hidden]{display:none}',
     '.calm2-moved{display:none!important}',
-    // a phone: the title and the set-ups button share a row, so the head stays short
-    '@media (max-width:559.98px){.calm2 .wb-title{font-size:calc(22px * var(--ts));line-height:1.15;flex:1 1 9em}.calm2 .wb-title-row{gap:4px 10px}.calm2 .wb-purpose-row:has(.wb-purpose.is-clamped){flex-wrap:nowrap;align-items:center}.calm2 .wb-purpose-row:has(.wb-purpose.is-clamped) .wb-purpose{flex:1 1 0}.calm2 .wb-title-row>.ui-chips{flex:0 1 auto;max-width:100%}.calm2 .wb-purpose-row{display:flex;align-items:center;gap:var(--sp-2)}.calm2 .wb-purpose-row>.wb-purpose{flex:1 1 0;min-width:0}.calm2 .wb-purpose-row>.wb-more{flex:none}}',
+    // a phone: the purpose line and its button share a row, so the head stays short (65-workbench.css lays out the title's own row)
+    '@media (max-width:559.98px){.calm2 .wb-purpose-row:has(.wb-purpose.is-clamped){flex-wrap:nowrap;align-items:center}.calm2 .wb-purpose-row:has(.wb-purpose.is-clamped) .wb-purpose{flex:1 1 0}.calm2 .wb-title-row>.ui-chips{flex:0 1 auto;max-width:100%}.calm2 .wb-purpose-row{display:flex;align-items:center;gap:var(--sp-2)}.calm2 .wb-purpose-row>.wb-purpose{flex:1 1 0;min-width:0}.calm2 .wb-purpose-row>.wb-more{flex:none}}',
   ].join('\n');
 
   const FOLDED = {}; let FOLDN = 0;   // a rail group the trainee opened or closed: page + title -> open

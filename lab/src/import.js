@@ -694,7 +694,8 @@
     const keep = h('input', { type: 'checkbox', id: 'imp-keep' });
     const dlg = h('div', { class: 'imp-dlg', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'imp-title', id: 'imp-dialog' });
     const overlay = h('div', { class: 'imp-overlay' }, dlg);
-    function close() { document.removeEventListener('keydown', onKey, true); if (overlay.parentNode) overlay.parentNode.removeChild(overlay); if (imp.current && imp.current.overlay === overlay) imp.current = null; try { if (prevFocus && prevFocus.focus) prevFocus.focus(); } catch (e) { /* ok */ } }
+    let offLayer = null;
+    function close() { document.removeEventListener('keydown', onKey, true); if (offLayer) { offLayer(); offLayer = null; } if (overlay.parentNode) overlay.parentNode.removeChild(overlay); if (imp.current && imp.current.overlay === overlay) imp.current = null; try { if (prevFocus && prevFocus.focus) prevFocus.focus(); } catch (e) { /* ok */ } }
     function onKey(ev) {
       if (ev.key === 'Escape') { ev.preventDefault(); close(); return; }
       if (ev.key === 'Tab') {                                               // keep the focus inside the dialog
@@ -745,7 +746,7 @@
       let out; try { out = state.prev.finish(); } catch (e) { setErr(e.message); return; }
       out.keep = keep.checked; out.fromSample = !!(state.res && state.res.fromSample);
       const cb = opts.onData; close();
-      if (cb) { try { cb(out); } catch (e) { console.error(e); BL.toast('Something went wrong using that data: ' + e.message); } }
+      if (cb) { try { cb(out); } catch (e) { console.error(e); BL.toast('Something went wrong using that data: ' + e.message, { kind: 'problem' }); } }
     });
     dlg.appendChild(h('div', { class: 'imp-head' }, h('h3', { id: 'imp-title', text: opts.title || 'Use your own data' }), h('button', { class: 'btn small quiet', type: 'button', id: 'imp-close', text: 'Close', 'aria-label': 'Close this window', on: { click: close } })));
     dlg.appendChild(h('div', { class: 'imp-body' },
@@ -755,6 +756,8 @@
     dlg.appendChild(h('div', { class: 'imp-foot' }, h('button', { class: 'btn quiet', type: 'button', id: 'imp-cancel', text: 'Cancel', on: { click: close } }), useBtn));
     document.body.appendChild(overlay);
     document.addEventListener('keydown', onKey, true);
+    // the window belongs to the page that opened it: a change of page (a link, Back, a key) closes it, like every other layer
+    if (BL.ui && BL.ui.layers) offLayer = BL.ui.layers.push(overlay, { kind: 'dialog', close: close });
     try { drop.focus(); } catch (e) { /* ok */ }
     imp.current = { overlay: overlay, state: state, close: close, drop: drop, file: fileIn, paste: paste, use: useBtn, load: load };
     return imp.current;
@@ -772,7 +775,7 @@
       const files = Array.prototype.slice.call(list || []);
       for (const f of files) {
         try { const res = await imp.parse(f, acc, { name: f.name }); if (opts.onData) opts.onData(res); }
-        catch (e) { if (opts.onError) opts.onError(e); else BL.toast(e.message || 'That file could not be read.'); }
+        catch (e) { if (opts.onError) opts.onError(e); else BL.toast(e && e.message ? e : 'That file could not be read.', { kind: 'problem' }); }
       }
     };
     el.addEventListener('click', ev => { if (ev.target !== fileIn) fileIn.click(); });

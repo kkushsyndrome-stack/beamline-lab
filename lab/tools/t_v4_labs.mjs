@@ -17,7 +17,7 @@
 //      visit counts for its section; the h1's name; an empty filter hides the panel and keeps the page's width; a newcomer's
 //      panel shows the suggested mission's lab; nothing of the page leans on the old list's rules in 11-nav.css.
 //      Without a browser these are skipped with a note.
-//   2. in the stand-in browser (tools/dom.mjs): 43 sections once each, with glyph, name and set-up count from BL.meta; the
+//   2. in the stand-in browser (tools/dom.mjs): 42 sections once each (Home is not one of them), with glyph, name and set-up count from BL.meta; the
 //      counts add up to BL.PRESETS; the racks in their order; the key "." in ui.keys; the filters; an unknown area.
 // Expected output: one line per failure, then "ok: all N checks" (exit 0) or "FAILED: k of N checks" (exit 1). Time: about a minute.
 import { existsSync } from 'node:fs';
@@ -130,15 +130,17 @@ else {
     ok(p1.pressed === 'true' && p1.panel === 'true' && p1.pins.indexOf('small') >= 0 && s1.length === 1 && s1[0] === 'Small fields pinned', 'pressing a pin sets aria-pressed (on the tile and in the panel) and says it once', { p1, s1 });
     await S.eval("document.getElementById('labs-pin-small').click(); true"); await sleep(100); await said();
     const h1 = await axName('h1.labs-title');
-    ok(h1 === 'All labs, 43 sections', 'the h1 is named "All labs, 43 sections"', h1);
+    ok(h1 === 'All labs, 42 sections', 'the h1 is named "All labs, 42 sections"', h1);
+    const cap = await J("Object.fromEntries(['data', 'about', 'validation', 'map', 'library'].map(id => [id, document.getElementById('labs-t-' + id).closest('li').querySelector('.labs-fact').textContent.replace(/\\s+/g, ' ')]))");
+    ok(cap.data === 'Tables and formulas' && cap.about === 'Limits and sources' && /^\d+ benchmarks$/.test(cap.validation) && /^\d+ curricula$/.test(cap.map) && /^[\d,]+ documents$/.test(cap.library), 'the pages that are no labs say what they hold', cap);
     const nofact = await J("[...document.querySelectorAll('li.labs-tile:not(.is-lab)')].filter(li => { const f = li.querySelector('.labs-fact'); return !f || !f.textContent.trim(); }).map(li => li.getAttribute('data-labs-id'))");
     ok(nofact.length === 0, 'every tile that is not a lab carries a fact', nofact);
 
     // c. filters
     const counts = await J(`(() => { const n = k => +document.querySelector('#labs-chip-' + k + ' .labs-chip-n').textContent;
-      const path = BL.sections(null, true).filter(s => BL.serves(s)).length, seen = new Set(BL.visits().map(v => BL.launcher.sectionOf(v.r)));
-      return { all: n('all'), path: n('path'), pins: n('pins'), new: n('new'), wantPath: path, wantPins: BL.pins.list().length, wantNew: BL.sections(null, true).filter(s => !seen.has(s.id)).length }; })()`);
-    ok(counts.all === 43 && counts.path === counts.wantPath && counts.pins === counts.wantPins && counts.new === counts.wantNew, 'the chips count All 43, My pathway, Pinned and Not opened yet as the registries say', counts);
+      const labs = BL.sections(null, true).filter(s => s.id !== 'home'), path = labs.filter(s => BL.serves(s)).length, seen = new Set(BL.visits().map(v => BL.launcher.sectionOf(v.r)));
+      return { all: n('all'), path: n('path'), pins: n('pins'), new: n('new'), wantPath: path, wantPins: BL.pins.list().length, wantNew: labs.filter(s => !seen.has(s.id)).length, menu: document.querySelector('#nav-labs').textContent.replace(/\\D/g, '') }; })()`);
+    ok(counts.all === 42 && counts.menu === '42' && counts.path === counts.wantPath && counts.pins === counts.wantPins && counts.new === counts.wantNew, 'the menu and the chips count All 42, My pathway, Pinned and Not opened yet as the registries say', counts);
     const shownIds = "[...document.querySelectorAll('li.labs-tile')].filter(li => !li.closest('[hidden]')).map(li => li.getAttribute('data-labs-id'))";
     await S.eval("document.getElementById('labs-chip-pins').click(); true"); await sleep(200);
     const f1 = await J('{ ids: ' + shownIds + ", pins: BL.pins.list(), pressed: document.getElementById('labs-chip-pins').getAttribute('aria-pressed') }"), s2 = await said();
@@ -147,7 +149,7 @@ else {
     await S.eval("document.getElementById('labs-chip-new').click(); true"); await sleep(200);
     const f2 = await J('{ ids: ' + shownIds + ', seen: BL.visits().map(v => v.r) }');
     ok(f2.ids.length === counts.wantNew && !f2.ids.some(id => f2.seen.some(r => r === id || r.indexOf(id + '-') === 0)), 'Not opened yet leaves out every section with a visit', f2.ids.length);
-    ok(f2.ids.indexOf('tutorials') < 0 && f2.ids.indexOf('home') < 0 && f2.seen.some(r => /^tutorial-/.test(r)) && f2.seen.some(r => /^module-/.test(r)), 'a tutorial visit counts for Tutorials and a lesson visit for Home', f2.ids);
+    ok(f2.ids.indexOf('tutorials') < 0 && f2.ids.indexOf('home') < 0 && f2.seen.some(r => /^tutorial-/.test(r)) && f2.seen.some(r => /^module-/.test(r)), 'a tutorial visit counts for Tutorials, and a lesson visit adds no tile', f2.ids);
     await S.eval("document.getElementById('labs-chip-path').click(); true"); await sleep(200);
     ok((await J(shownIds)).length === counts.wantPath, 'My pathway shows the sections of the pathway');
     await S.eval("(() => { document.getElementById('labs-chip-all').click(); document.getElementById('labs-filter').focus(); return true; })()");
@@ -155,7 +157,7 @@ else {
     for (const ch of 'dose') { await S.send('Input.insertText', { text: ch }); await sleep(40); }
     await sleep(1100);
     const f3 = await J('{ ids: ' + shownIds + ", res: document.getElementById('labs-result').textContent, lab: !!document.querySelector('label[for=labs-filter]') }"), s3 = await said();
-    ok(f3.ids.length > 0 && f3.ids.length < 43 && f3.lab && s3.length === 1, 'typing filters the tiles and the result count is said once, after the typing', { n: f3.ids.length, s3 });
+    ok(f3.ids.length > 0 && f3.ids.length < 42 && f3.lab && s3.length === 1, 'typing filters the tiles and the result count is said once, after the typing', { n: f3.ids.length, s3 });
     await S.eval("(() => { const i = document.getElementById('labs-filter'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()"); await sleep(100);
 
     // d. keys
@@ -285,14 +287,11 @@ else {
     ok(lr.chart || (lr.ticks.length === 4 && /%$/.test(lr.ticks[0]) && /cm$/.test(lr.ticks[3])), 'the last run: the axes are lettered with their units (or drawn by the plate chart)', lr.ticks);
     ok(JSON.stringify(lr.reads) === JSON.stringify(lr.want), 'the last run: the read-outs under the plate are the stored strings', { got: lr.reads, want: lr.want });
 
-    // k. Home's tile counts what Home counts (the modules shown for the pathway), with Home's word
-    for (const all of [false, true]) {
-      await S.eval(SETUP('dark', RETURNING + 'BL.setRole(\'romp\', ' + all + ');'));
-      await S.open(PAGE, 'home'); await S.waitFor("document.getElementById('home-syllabus')", 10000).catch(() => {}); await sleep(600);
-      const hs = await J("(() => { const e = document.querySelector('#home-syllabus .pg-sec-h'); const m = e ? e.textContent.match(/([\\d,]+) modules?/) : null; return m ? m[1] : ''; })()");
-      await S.eval("location.hash = 'labs'; true"); await S.waitFor("document.getElementById('labs-t-home')", 10000).catch(() => {}); await sleep(400);
-      const lt = await J("(() => { const f = document.getElementById('labs-t-home').closest('li').querySelector('.labs-fact'); return f ? f.textContent : ''; })()");
-      ok(hs && lt.replace(/\s/g, ' ') === hs + ' modules', "Home's tile counts the modules Home shows (ROMP, every section shown: " + all + ')', { home: hs, tile: lt });
+    // k. an area's address opens on that area: its rack's name has the focus and the accent rule, the panel shows a section of it
+    for (const g of ['beamlab', 'planning', 'imaging']) {
+      await fresh('labs-' + g);
+      const a = await J("(() => { const b = document.querySelector('.labs-band.is-asked'), sh = BL.launcher.shown(), li = sh && document.getElementById('labs-t-' + sh).closest('section'), t = document.querySelector('.labs-a[tabindex=\"0\"]'); return { asked: b && b.id, at: document.activeElement.id, shown: sh, of: li && li.id, stop: t && t.closest('section').id, n: document.querySelectorAll('.labs-band.is-asked').length, rule: b ? getComputedStyle(b.querySelector('.labs-band-h')).boxShadow : '' }; })()");
+      ok(a.asked === 'labsband-' + g && a.n === 1 && a.at === 'labs-h-' + g && a.of === 'labsband-' + g && a.stop === 'labsband-' + g && /3px 0px 0px 0px/.test(a.rule), 'labs-' + g + ' opens on its own rack: the name has the focus and the rule, the panel shows a section of it', a);
     }
 
     // l. a filter that matches nothing: the panel goes, the line is the state, the page keeps its width
@@ -306,19 +305,21 @@ else {
     await fresh('labs', { extra: '' });
     const nc = await J("{ shown: BL.launcher.shown(), sug: (BL.syllabus.suggestMission(BL.role()) || {}).section || null }");
     ok(nc.sug ? nc.shown === nc.sug : !!nc.shown, "a newcomer's panel shows the suggested mission's lab", nc);
+    ok(!nc.sug || await J("document.getElementById('labs-next').textContent") === 'Suggested', 'with nothing opened yet the mark reads "Suggested", not "Next step"', nc);
 
-    // n. nothing of the page leans on the old list's rules (11-nav.css): computed styles are the same with them removed
+    // n. the page has one set of rules: of the sheets before its own only the arrival mark names it, and with that taken out the
+    //    computed styles are the same
     for (const [w, h] of [[1440, 900], [375, 812]]) {
       await size(w, h); await fresh('labs');
       const LEAK = `(() => { const P = ['display', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-left-radius', 'background-color', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'padding-top', 'padding-left', 'row-gap', 'column-gap', 'width', 'height', 'color', 'overflow-wrap', 'font-size'];
         const els = ['li[data-labs-id=tank]', 'li[data-labs-id=data]', '#labs-pin-tank', '#labs-pin-data', '#labs-t-tank', '#labs-b-tank', '#labsband-beamlab', '#labs-su-tank', '.labs-txt'].map(s => document.querySelector(s)).filter(Boolean);
         return els.map(e => P.map(p => getComputedStyle(e)[p.replace(/-([a-z])/g, (m, c) => c.toUpperCase())]).join('|')); })()`;
       const before = await J(LEAK);
-      const cut = await J(`(() => { let n = 0; for (const sh of document.styleSheets) { let rules; try { rules = sh.cssRules; } catch (e) { continue; } const start = [...rules].findIndex(r => r.selectorText === '.labs-page'); if (start < 0) continue;
-        for (let i = start - 1; i >= 0; i--) { const r = rules[i]; if (r.selectorText && /[.]labs-/.test(r.selectorText)) { sh.deleteRule(i); n++; } else if (r.cssRules) { for (let j = r.cssRules.length - 1; j >= 0; j--) if (r.cssRules[j].selectorText && /[.]labs-/.test(r.cssRules[j].selectorText)) { r.deleteRule(j); n++; } } } } return n; })()`);
+      const cut = await J(`(() => { const n = []; for (const sh of document.styleSheets) { let rules; try { rules = sh.cssRules; } catch (e) { continue; } const start = [...rules].findIndex(r => r.selectorText === '.labs-page'); if (start < 0) continue;
+        for (let i = start - 1; i >= 0; i--) { const r = rules[i]; if (r.selectorText && /[.]labs-/.test(r.selectorText)) { n.push(r.selectorText); sh.deleteRule(i); } else if (r.cssRules) { for (let j = r.cssRules.length - 1; j >= 0; j--) if (r.cssRules[j].selectorText && /[.]labs-/.test(r.cssRules[j].selectorText)) { n.push(r.cssRules[j].selectorText); r.deleteRule(j); } } } } return n; })()`);
       await sleep(200);
       const after = await J(LEAK), diff = before.map((b, i) => b === after[i] ? null : i).filter(x => x !== null);
-      ok(cut > 5 && diff.length === 0, 'at ' + w + ' x ' + h + ' the page does not lean on the old list rules of 11-nav.css (' + cut + ' rules removed)', diff.map(i => [before[i], after[i]]));
+      ok(cut.every(x => /:focus/.test(x)) && diff.length === 0, 'at ' + w + ' x ' + h + ' no older rule lays out All labs (' + cut.length + ' earlier rule names it: the arrival mark) and it looks the same without', { cut, diff: diff.map(i => [before[i], after[i]]) });
     }
 
     // i. lit windows draw in two colours only
@@ -341,15 +342,16 @@ const { boot } = await import('./dom.mjs');
   BL.store.set('roleSkip', true); BL.store.set('tourDone', true);
   app.visit('labs');
   const tiles = $$('li.labs-tile').map(li => li.getAttribute('data-labs-id'));
-  const all = BL.sections(null, true).map(s => s.id);
-  ok(tiles.length === 43 && new Set(tiles).size === 43 && all.every(id => tiles.indexOf(id) >= 0), 'all 43 sections appear once each', { n: tiles.length, missing: all.filter(id => tiles.indexOf(id) < 0) });
+  const all = BL.sections(null, true).map(s => s.id).filter(id => id !== 'home');
+  ok(tiles.length === 42 && new Set(tiles).size === 42 && tiles.indexOf('home') < 0 && all.every(id => tiles.indexOf(id) >= 0), 'all 42 sections appear once each, and Home is not among them', { n: tiles.length, missing: all.filter(id => tiles.indexOf(id) < 0) });
   const bad1 = [];
   let sum = 0;
   for (const id of tiles) {
     const m = BL.meta(id), li = $('#labs-t-' + id).closest('li'), su = $('#labs-su-' + id);
     if (!li.querySelector('.gl-lit')) bad1.push(id + ': no glyph');
     if ($('#labs-t-' + id).textContent.trim() !== m.title) bad1.push(id + ': name');
-    if (m.setups > 0) { sum += m.setups; if (!su || su.querySelector('.labs-su-n').textContent !== String(m.setups)) bad1.push(id + ': count'); }
+    const n = (BL.PRESETS[id] || []).length;      // what the lab lists
+    if (n > 0) { sum += n; if (!su || su.querySelector('.labs-su-n').textContent !== String(n)) bad1.push(id + ': count'); }
     else if (su) bad1.push(id + ': a count without set-ups');
     if (m.setups !== (BL.PRESETS[id] || []).length) bad1.push(id + ': meta ' + m.setups + ' vs presets ' + (BL.PRESETS[id] || []).length);
   }
@@ -365,11 +367,11 @@ const { boot } = await import('./dom.mjs');
   BL.store.set('pins', ['tank', 'mu']); app.click('#labs-chip-pins');
   ok($$('li.labs-tile').filter(li => !li.hidden).map(li => li.getAttribute('data-labs-id')).sort().join() === 'mu,tank', 'Pinned shows the pinned sections');
   app.click('#labs-chip-all');
-  ok($$('li.labs-tile').filter(li => !li.hidden).length === 43 && $$('section.labs-band').every(s => !s.hidden), 'All shows every section again');
+  ok($$('li.labs-tile').filter(li => !li.hidden).length === 42 && $$('section.labs-band').every(s => !s.hidden), 'All shows every section again');
   app.visit('labs-nosuch');
-  ok(!!$('#unknown-arg') && $$('li.labs-tile').length === 43, 'an unknown area: the whole list and the line that names it');
+  ok(!!$('#unknown-arg') && $$('li.labs-tile').length === 42 && !$('.labs-band.is-asked'), 'an unknown area: the whole list and the line that names it');
   app.visit('labs-imaging');
-  ok(!!$('#labsband-imaging') && $$('li.labs-tile').length === 43 && !$('#unknown-arg'), 'labs-imaging is a known area');
+  ok(!!$('#labsband-imaging') && $$('li.labs-tile').length === 42 && !$('#unknown-arg'), 'labs-imaging is a known area');
   const errs = app.errors ? app.errors.filter(e => /launcher|view:labs/.test(String(e.file))) : [];
   ok(errs.length === 0, 'no error from the launcher', errs.map(e => e.file + ' ' + (e.error && e.error.message)));
 }

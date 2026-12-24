@@ -290,7 +290,9 @@ const DAY = 86400000, NOW = Date.now();
   ok(cur('labs').join() === 'nav-labs', 'on All labs exactly one aria-current, on #nav-labs');
   ok(cur('home').join() === 'nav-home', 'on Home exactly one aria-current, on #nav-home');
   ok(cur('tank-pdd6').join() === 'tank', 'on a set-up exactly one aria-current, on its section');
-  ok(cur('nosuchpage').length === 0, 'on the lost page no aria-current');
+  ok(cur('nosuchpage').length === 0 && $$('#nav [aria-current]').length === 0, 'on the lost page no aria-current');
+  // a lesson, search and the pathway chooser belong to Home without being it: Home, and nothing else, says so
+  for (const r of ['module-photonbeams', 'search', 'role']) { app.visit(r); const c = $$('#nav [aria-current]').map(e => (e.id || e.getAttribute('data-s')) + '=' + e.getAttribute('aria-current')); ok(c.join() === 'nav-home=true', 'on ' + r + ' the Home row alone is marked, aria-current="true"', c.join()); }
   { app.visit('tank'); const b = $('#nav-g-beamlab'), was = b.getAttribute('aria-current');
     app.click('#nav-g-beamlab'); const closed = [b.getAttribute('aria-current'), $('#nav-list-beamlab').hidden];
     app.click('#nav-g-beamlab'); const opened = [b.getAttribute('aria-current'), $('#nav-list-beamlab').hidden];
@@ -306,7 +308,11 @@ const DAY = 86400000, NOW = Date.now();
   app.visit('tank-pdd6');
   const pre = BL.PRESETS.tank.find(p => p.id === 'pdd6');
   const parts = [$('#crumb-area') && $('#crumb-area').textContent.trim(), ($('#crumbs .crumb-sec a') || {}).textContent, ($('#crumb-here') || {}).textContent];
-  ok(parts[0] === 'Beam lab' && parts[1] === 'Water tank' && parts[2] === pre.title && /^6 MV depth dose/.test(parts[2]), 'on tank-pdd6 the crumb reads "Beam lab", "Water tank", "6 MV depth dose…"', parts.join(' | '));
+  ok(parts[0] === 'Beam lab' && parts[1] === 'Water tank' && parts[2] === BL.noBreak(pre.title) && parts[2].replace(/\u00a0/g, ' ') === pre.title && /^6.MV depth dose/.test(parts[2]), 'on tank-pdd6 the crumb reads "Beam lab", "Water tank", "6 MV depth dose…"', parts.join(' | '));
+  { // a number stays with its unit and on both sides of a multiplication sign; the words are the same, and twice is as once
+    const nb = String.fromCharCode(160), x = String.fromCharCode(215), one = BL.noBreak('6 MV depth dose, 10 ' + x + ' 10 cm'), want = '6' + nb + 'MV depth dose, 10' + nb + x + nb + '10' + nb + 'cm';
+    ok(one === want && BL.noBreak(one) === want && BL.noBreak('2 fields, 3 beams at 90 degrees') === '2 fields, 3 beams at 90 degrees' && BL.noBreak(null) === '', 'BL.noBreak keeps "6 MV" and "10 x 10 cm" on one line and touches nothing else', JSON.stringify(one));
+    ok(!/\d (MV|cm)|\d \u00d7/.test($('#crumb-here').textContent), 'the crumb and the title bar never part a number from its unit', $('#crumb-here').textContent); }
   ok($('#crumb-here').getAttribute('aria-current') === 'page' && $$('#crumbs [aria-current]').length === 1, 'the crumb\'s last part is the page (aria-current), once');
   ok(doc.title === pre.title + ' · Water tank · Beamline Lab', 'the window title is "<set-up> · <section> · Beamline Lab"', doc.title);
   app.click('#crumb-area');
@@ -352,7 +358,7 @@ const DAY = 86400000, NOW = Date.now();
   const ent = BL.views.tank.enter; BL.views.tank.enter = function () { enters++; return ent.apply(this, arguments); };
   const v0 = BL.visits().length;
   ok(BL.link('tank-pdd6') === true && hc === 0 && enters === 0, 'BL.link writes the address without entering the view again or firing hashchange');
-  ok(($('#crumb-here') || {}).textContent === pre.title && doc.title === pre.title + ' · Water tank · Beamline Lab' && BL.visits()[0].r === 'tank-pdd6' && BL.visits().length === v0 + 1, 'BL.link updates the crumb\'s last part and the window title and logs the visit');
+  ok(($('#crumb-here') || {}).textContent === BL.noBreak(pre.title) && doc.title === pre.title + ' · Water tank · Beamline Lab' && BL.visits()[0].r === 'tank-pdd6' && BL.visits().length === v0 + 1, 'BL.link updates the crumb\'s last part and the window title and logs the visit');
   ok(BL.link('nosuch') === false, 'BL.link refuses a route no view has');
   const h0 = app.window.location.hash;
   ok(BL.link('mu') === false && app.window.location.hash === h0 && /^Water tank/.test(app.text('#crumbs .crumb-sec')), 'BL.link refuses the route of another view (a page change is BL.go): the address and the crumb stay', app.window.location.hash);
@@ -397,6 +403,8 @@ const DAY = 86400000, NOW = Date.now();
   const saved = app.window.localStorage.getItem(KEY);
   // the progress chip at 0 %
   const chip = $('#top-progress');
+  // nothing done yet: the word alone, with no empty track beside it; something done: the bar
+  ok(!chip || (/^Start/.test(chip.textContent.trim()) ? !chip.querySelector('.top-prog') : !!chip.querySelector('.top-prog > i')), 'the progress chip draws its bar only once there is something in it', chip && chip.innerHTML);
   ok(!chip || (/^Start/.test(chip.textContent.trim()) ? /^Start/.test(chip.getAttribute('aria-label')) : chip.getAttribute('aria-label').indexOf(chip.textContent.trim().replace(/\s+/g, ' ')) === 0), '#top-progress: its name begins with its visible words', chip && (chip.textContent + ' / ' + chip.getAttribute('aria-label')));
   { // the first lesson read: a share under 0.5 % reads 1 %, not "Start"
     const m0 = BL.syllabus.flat('teap')[0]; BL.touchModule(m0.id, 'read'); BL.setRole(BL.role());
@@ -414,7 +422,7 @@ const DAY = 86400000, NOW = Date.now();
     cmdkRecent: [{ r: 'mu', k: 'Section', t: 'Monitor units', s: 'Beam lab' }, { r: 'questions', k: 'Section', t: 'Questions', s: 'Assess' }],
     modules: { radiation: { opened: true, t: NOW - 4 * DAY } } };
   const app = boot({ mods: 'all', content: 'all', quiet: true, storage: { [KEY]: JSON.stringify(old) } }), BL = app.BL;
-  ok(app.$('#nav-resume') && app.$('#nav-resume').getAttribute('href') === '#tank-pdd6' && /6 MV depth dose/.test(app.text('#nav-resume')), 'a 3.0.2 store gives a filled Continue on first opening (its newest place)', app.$('#nav-resume') && app.text('#nav-resume'));
+  ok(app.$('#nav-resume') && app.$('#nav-resume').getAttribute('href') === '#tank-pdd6' && /6\u00a0MV depth dose/.test(app.text('#nav-resume')), 'a 3.0.2 store gives a filled Continue on first opening (its newest place)', app.$('#nav-resume') && app.text('#nav-resume'));
   const rec = app.$$('#nav-recent a').map(a => a.getAttribute('href'));
   ok(rec.length === 3 && !app.$('#nav-recent').hidden && rec[0] === '#module-photonbeams', 'and a filled Recent', rec.join());
   const v = BL.visits().map(x => x.r);

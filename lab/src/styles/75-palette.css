@@ -53,7 +53,7 @@ dialog.cmdk-dialog .ui-modal-in { max-height: none; }
 .cmdk-esc { flex: none; color: var(--ink-2); }
 .cmdk-keycap { font-size: var(--t-xs); }
 .cmdk-open { display: none; text-align: right; font-family: var(--font-m); }
-/* the row in focus says what Enter does, in the place of its kind (look book page 08) */
+/* the row in focus says what Enter does, in the place of its kind */
 .cmdk-opt[aria-selected="true"] .cmdk-open { display: inline; }
 .cmdk-opt[aria-selected="true"] .cmdk-kind { display: none; }
 .cmdk-opt[aria-selected="true"] .cmdk-sub, .cmdk-opt[aria-selected="true"] .cmdk-end { color: var(--ink-2); }

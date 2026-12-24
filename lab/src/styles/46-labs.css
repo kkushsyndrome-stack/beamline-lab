@@ -1,9 +1,9 @@
-/* ---------- All labs (src/mods/launcher.js, SPEC section 4; the look book's page 02). Tokens only.
+/* ---------- All labs (src/mods/launcher.js). Tokens only.
    From the expanded tier up the racks flow down columns of 208 px (compact tiles: a 40 px lit window, 48 px from 1000 px of
    view height); below 900 px of view width full tiles with the blurb. The detail panel stands beside the racks from 1100 px of
    view width (launcher.js measures #view and sets .labs-layout[data-panel]); below that a tile's set-up count opens the same in
    a sheet. This file sets every property the page relies on: it does not lean on the old list's rules in 11-nav.css. */
-.labs-page { max-width: calc(1600px + 2 * var(--gutter)); }      /* 1600 px of content, as the look book */
+.labs-page { max-width: calc(1600px + 2 * var(--gutter)); }      /* 1600 px of content */
 /* a scrollbar that comes and goes (a filter that empties the page) does not move the page sideways: the page keeps its track
    (scrollbar-gutter on the root is not honoured by the browsers this is tested in) */
 html[data-page="launcher"] { overflow-y: scroll; }
@@ -29,7 +29,7 @@ html[data-page="launcher"] { overflow-y: scroll; }
 /* nothing matches: the line is the page's state, in the body size, on a panel where the racks were */
 .labs-result.is-empty { padding: var(--sp-5) var(--sp-4); background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); color: var(--ink); font-size: var(--t-m); }
 
-/* the layout: racks, and beside them the detail panel from 1100 px of view width (SPEC section 4: the view, not the window) */
+/* the layout: racks, and beside them the detail panel from 1100 px of view width (the view, not the window) */
 .labs-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
 .labs-detail { display: none; }
 .labs-layout[data-panel] { grid-template-columns: minmax(0, 1fr) 336px; }
@@ -46,7 +46,9 @@ html[data-page="launcher"] { overflow-y: scroll; }
 .labs-band-t { min-width: 0; overflow-wrap: break-word; }
 .labs-band-k { margin-left: auto; font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); }
 .labs-band-h:focus { outline: none; }
-.labs-band-h:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w)); border-radius: var(--r-s); }
+/* the rack that was asked for by its own address: an accent rule at the head of its name row */
+.labs-band.is-asked > .labs-band-h { box-shadow: inset 3px 0 0 var(--accent); }
+.labs-flow[data-form="racks"] .labs-band.is-asked > .labs-band-h { border-radius: var(--r) var(--r) 0 0; }
 .labs-list { list-style: none; margin: 0; padding: 0; }
 
 /* a tile: the name is the link, stretched over the tile; the set-up count and the pin are its siblings, above it */
@@ -98,7 +100,7 @@ html:not([data-text]):not([data-space]) .labs-flow[data-form="racks"] .labs-a { 
 .labs-flow[data-form="cards"] .labs-band-k { display: none; }
 .labs-flow[data-form="cards"] .labs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--sp-2); }
 /* the text block opens into the tile's grid, so that the set-up count and the facts share one line under the blurb */
-.labs-flow[data-form="cards"] .labs-tile { border: 0; display: grid; grid-template-columns: calc(56px + var(--sp-3)) auto minmax(0, 1fr) auto; grid-template-areas: "lit name name pin" "lit next next next" "lit blurb blurb blurb" "lit su fact fact"; gap: 0; align-content: start; min-height: 96px; padding: var(--sp-3); background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); }
+.labs-flow[data-form="cards"] .labs-tile { border: 0; display: grid; grid-template-columns: calc(56px + var(--sp-3)) auto minmax(0, 1fr) auto; grid-template-areas: "lit name name pin" "lit next next next" "lit blurb blurb blurb" "lit su fact fact"; gap: 0; align-items: start; align-content: start; min-height: 96px; padding: var(--sp-3); background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); }
 .labs-flow[data-form="cards"] .labs-tile:hover { background: var(--surface-2); }
 .labs-flow[data-form="cards"] .labs-txt { display: contents; }
 .labs-flow[data-form="cards"] .labs-lit { grid-area: lit; justify-self: start; }
@@ -185,6 +187,11 @@ html[data-text="125"] .labs-flow[data-form="cards"] .labs-tile.is-lab .labs-fact
   .labs-surow { min-height: 36px; }
   .labs-band-h { min-height: var(--row); }
 }
+/* Control size Large: the pin and the set-up count of every tile are as high as the other buttons */
+html[data-size="large"] .labs-pin { width: 36px; height: var(--hit); }
+html[data-size="large"] .labs-flow[data-form] .labs-su { min-width: 36px; min-height: var(--hit); }
+html[data-size="large"] .labs-surow { min-height: var(--hit); }
+html[data-size="large"] .labs-flow[data-form="racks"] .labs-tile { grid-template-columns: 40px minmax(0, 1fr) auto 36px; }
 #view[data-tier="compact"] .labs-title { font-size: var(--t-2xl); }
 #view[data-tier="compact"] .labs-tools { flex: 1 1 100%; }
 #view[data-tier="compact"] .labs-find { flex-basis: 100%; }

@@ -198,7 +198,7 @@ try {
     const ids = [...document.querySelectorAll('#home-featured .home-tile a[data-sec]')].map(a => a.getAttribute('data-sec'));
     return { hero: bottom('home-today'), prog: top('home-progress'), feat: top('home-featured'), tile: Math.round(document.querySelector('#home-featured .home-tile').getBoundingClientRect().bottom), prim: prim.length, ids: ids, next: BL.launcher ? BL.launcher.next() : null, last: (document.querySelector('#home-featured .home-tile:last-child') || {}).textContent || '' }; })()`);
   ok(fv.hero <= 900 && fv.prog < 900 && fv.feat < 900 && fv.tile <= 900 && fv.prim === 1, 'at 1440 x 900 the hero, the progress column and the first row of labs are in the first view, with one primary button', fv);
-  ok(fv.ids[0] === fv.next && fv.ids[1] === 'tank' && fv.ids[0] !== 'bench' && /All labs/.test(fv.last) && /43/.test(fv.last), 'Labs for your pathway: the Continue target first, the water tank second, "All labs, 43" last', { ids: fv.ids, next: fv.next });
+  ok(fv.ids[0] === fv.next && fv.ids[1] === 'tank' && fv.ids[0] !== 'bench' && /All labs/.test(fv.last) && /42/.test(fv.last), 'Labs for your pathway: the Continue target first, the water tank second, "All labs, 42" last', { ids: fv.ids, next: fv.next });
   await fresh(ROMP + " BL.store.set('visits', [{ r: 'bench', t: Date.now() - 60000, d: 60000 }]);");
   const fb = await J("[...document.querySelectorAll('#home-featured .home-tile a[data-sec]')].map(a => a.getAttribute('data-sec'))");
   ok(fb[0] !== 'bench' && fb[0] === 'tank' && fb.indexOf('bench') === 1, 'the bench is never first, even as the Continue target (the water tank leads)', fb);

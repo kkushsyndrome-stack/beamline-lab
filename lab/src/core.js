@@ -82,7 +82,7 @@
       const reason = newer ? 'The progress on this device was saved by a newer version of Beamline Lab; this version will not change it, so work in this window is kept only until this window closes. '
         : 'This browser refused to store it (its storage may be full, blocked by a policy, or in a private window). Work done from now on is kept only until this window closes. ';
       box = h('div', { class: 'callout warn save-warn', id: 'save-warn', role: 'alert', 'data-why': why },
-        h('p', null, h('b', { text: 'Your progress is not being saved. ' }), reason, !newer && BL.views.about ? h('a', { href: '#about-progress', id: 'save-warn-file', text: 'Save a progress file' }) : null, !newer && BL.views.about ? ' to keep it.' : ''),
+        h('p', null, h('b', { text: 'Your progress is not being saved. ' }), reason, !newer && BL.views.about ? h('a', { href: '#about-progress', id: 'save-warn-file', text: 'Save progress file' }) : null, !newer && BL.views.about ? ' to keep it.' : ''),
         h('button', { type: 'button', class: 'btn small quiet', id: 'save-warn-close', text: 'Hide this', on: { click: () => { box.hidden = true; box.dataset.closed = '1'; } } }));
       if (shell && view && view.parentNode === shell) shell.insertBefore(box, view); else if (document.body) document.body.appendChild(box);
     }
@@ -430,7 +430,7 @@
   // sections(group) lists what the navigation shows: for a chosen role only the sections that serve it, unless "show all" is on.
   BL.sections = function (group, every) { return sections.filter(s => (!group || s.group === group) && (every || BL.showAll() || BL.serves(s))).sort((a, b) => a.order - b.order); };
   BL.addSection('learn', 'home', 'Home', 10);
-  BL.addSection('physics', 'bench', 'Bench', 10); BL.addSection('physics', 'linac', 'Linac', 20); BL.addSection('physics', 'chamber', 'Chamber lab', 40);
+  BL.addSection('physics', 'bench', 'Monte Carlo bench', 10); BL.addSection('physics', 'linac', 'Linac', 20); BL.addSection('physics', 'chamber', 'Chamber lab', 40);
   BL.addSection('assess', 'questions', 'Questions', 10); BL.addSection('assess', 'assignments', 'Assignments', 20); BL.addSection('assess', 'challenges', 'Challenges', 30);
   BL.addSection('ref', 'data', 'Data', 10);
   // One stylesheet per file that needs its own rules: BL.addStyle('tank', '.tank-x { ... }').
@@ -841,7 +841,7 @@
     if (top + hh > vh - 8) top = Math.max(8, vh - 8 - hh);
     fly.ul.style.top = Math.round(top) + 'px';
   }
-  // The sidebar's foot (#side-foot: pathway, "Show all sections", "Reduce motion", version) has no room in the rail: there the
+  // The sidebar's foot (#side-foot: pathway, "Show all sections", Display and access, version) has no room in the rail: there the
   // rail's last button, #nav-more ("More"), opens it as a fly-out in the same way. The foot is never hidden by this code (in
   // the open sidebar and the drawer it stays where it is); in the rail 11-nav.css shows it only while it is a fly-out.
   const isFoot = el => !!el && el.id === 'side-foot';
@@ -885,16 +885,29 @@
     if (j >= 0 && links[j]) { ev.preventDefault(); links[j].focus(); }
   }
 
+  // BL.noBreak(text): the text with a no-break space between a number and its unit ("6 MV") and on both sides of a
+  // multiplication sign between sizes ("10 \u00d7 10 cm"), so a line never parts them. For words drawn on the page only: a stored
+  // name, a title and a name for speech stay as they are. Doing it twice changes nothing. The kit joins the words of a page's
+  // heads, hints, notes and lines with it (ui.js, joinWords).
+  const NBSP = String.fromCharCode(160);
+  const UNIT_WORD = '%|\u00b0C?|(?:[munp\u00b5\u03bckMGT]?(?:Gy|Sv|Bq|eV|Hz|T|A|C|V|W|J|s|m|g)|[ckMh]?Pa|c[mg]|dm|cGy|cSv|kVp|MVp|mAs|MU|HU|ppm|dB|min|h|K)(?![A-Za-z\u00c0-\u024f\u0370-\u03ff])';
+  const UNIT_GAP = new RegExp('([0-9]) (?=(?:' + UNIT_WORD + '))', 'g'), CROSS_GAP = /([0-9]|[0-9][ \u00a0][cm]m) ([\u00d7x]) (?=[0-9])|(\u00d7) (?=[0-9])/g;
+  BL.noBreak = t => {
+    t = String(t === undefined || t === null ? '' : t);
+    return t.indexOf(' ') < 0 ? t : t.replace(CROSS_GAP, (m, a, x, y) => (y || a + NBSP + x) + NBSP).replace(UNIT_GAP, '$1' + NBSP);
+  };
+
   // ---------- the navigation (#nav, the sidebar) ----------
   // Top to bottom: #nav-home, #nav-labs, #nav-resume (Continue), #nav-pins, #nav-recent, then every group (area) that has
   // sections for the chosen pathway: #nav-g-<g> (data-g, aria-controls nav-list-<g>) over #nav-list-<g> of a.side-link[data-s].
   // Open (and in the drawer) a group button opens and closes its list; the current section's group opens; one the trainee
-  // opened or closed keeps its state (BL.store navOpen). In the rail a group button opens its list as a fly-out. Exactly one
-  // element carries aria-current="page" (none on the lost page). While the current section's list is hidden (the rail, or its
-  // group closed), its group button carries aria-current="true", so the visible sidebar still says where the page is.
+  // opened or closed keeps its state (BL.store navOpen). In the rail a group button opens its list as a fly-out. One element says
+  // where the page is: aria-current="page" on the page's own row (a set-up counts as its section), and aria-current="true" on
+  // Home for a page that belongs to Home without being it (a lesson, search, the pathway chooser); none on the lost page.
+  // While the current section's list is hidden (the rail, or its group closed), its group button carries aria-current="true", so the visible sidebar still says where the page is.
   // Everything is drawn from the store on each page change.
   function navRow(o) {
-    return h('a', { class: 'nav-row' + (o.cls ? ' ' + o.cls : ''), id: o.id || null, href: o.href, 'data-s': o.s || null, 'aria-current': o.current ? 'page' : null, 'aria-label': o.aria || null },
+    return h('a', { class: 'nav-row' + (o.cls ? ' ' + o.cls : ''), id: o.id || null, href: o.href, 'data-s': o.s || null, 'aria-current': o.current === true ? 'page' : o.current || null, 'aria-label': o.aria || null },
       o.icon ? h('span', { class: 'nav-well', 'aria-hidden': 'true' }, icon(o.icon, { size: 20 })) : o.glyph ? h('span', { class: 'nav-well', 'aria-hidden': 'true' }, glyphOf(o.glyph, 20)) : null,
       h('span', { class: 'nav-label', text: o.label }), o.end ? h('span', { class: 'nav-end', text: o.end }) : null);
   }
@@ -911,7 +924,7 @@
     return blockOf('nav-pins', 'Pinned', rows);
   }
   function drawRecent(cur) {
-    const rows = recentList(cur).map(v => navRow({ href: '#' + v.r, label: v.name, cls: 'nav-sub' }));
+    const rows = recentList(cur).map(v => navRow({ href: '#' + v.r, label: BL.noBreak(v.name), cls: 'nav-sub' }));
     return blockOf('nav-recent', 'Recent', rows);
   }
   // Continue: the newest place (BL.resume). With nothing to continue the row reads "Start" and leads to the lesson Home offers: the
@@ -926,9 +939,7 @@
       if (m && BL.views.module) { res = { r: 'module-' + m.id, name: String(m.title || '') }; word = 'Start'; }
     }
     if (!res) return null;
-    // a field size such as "10 x 10" is kept on one line (no-break spaces round the times sign)
-    const nb = String.fromCharCode(160), end = res.name.replace(/(\d) \u00d7 (\d)/g, '$1' + nb + String.fromCharCode(215) + nb + '$2');
-    return navRow({ id: 'nav-resume', href: '#' + res.r, label: word, end: end, icon: 'next', cls: 'nav-solo nav-resume', aria: word + ': ' + res.name });
+    return navRow({ id: 'nav-resume', href: '#' + res.r, label: word, end: BL.noBreak(res.name), icon: 'next', cls: 'nav-solo nav-resume', aria: word + ': ' + res.name });
   }
   function drawNav(top) {
     const nav = BL.$('nav'), sec = sections.find(s => s.id === top), g = sec ? sec.group : null;
@@ -943,11 +954,11 @@
     const tg = BL.$('side-toggle');
     if (tg && !tg.firstChild) { const ic = icon('sidebar', { size: 20 }); if (ic) { tg.appendChild(ic); tg.hidden = false; } }
     if (nav) {
-      const cur = current ? currentRoute() : '', onHome = top === 'home' && (!cur || cur === 'home');
+      const cur = current ? currentRoute() : '', onHome = top === 'home' && (!cur || cur === 'home'), lesson = /^module-/.test(cur);
       clear(nav);
-      const count = sections.filter(s => BL.views[s.id]).length;
+      const count = sections.filter(s => BL.views[s.id] && s.id !== 'home').length;      // as All labs counts them: Home is not one of them
       nav.appendChild(h('ul', { class: 'nav-list nav-top' },
-        h('li', null, navRow({ id: 'nav-home', href: '#home', s: 'home', label: nameOf('home'), icon: 'home', current: top === 'home', cls: 'nav-solo', aria: nameOf('home') })),
+        h('li', null, navRow({ id: 'nav-home', href: '#home', s: 'home', label: nameOf('home'), icon: 'home', current: onHome || (top === 'home' && !lesson && 'true'), cls: 'nav-solo', aria: nameOf('home') })),
         BL.views.labs ? h('li', null, navRow({ id: 'nav-labs', href: '#labs', label: 'All labs', end: String(count), icon: 'labs', current: top === 'labs', cls: 'nav-solo', aria: 'All labs, ' + count + ' sections' })) : null,
         h('li', null, resumeRow())));
       nav.appendChild(drawPins());
@@ -959,9 +970,10 @@
         const isOpen = !rail && (open[gr[0]] === undefined ? gr[0] === g : !!open[gr[0]]), lid = 'nav-list-' + gr[0];
         // the name holds the words shown: in the rail a short name the full one does not contain comes first ("Beams, Beam lab")
         const sh = groupShort(gr[0]), gname = rail && sh && gr[1].toLowerCase().indexOf(sh.toLowerCase()) < 0 ? sh + ', ' + gr[1] : gr[1];
-        // on Home itself the Home row is the one current place: its group (Learn) is not marked a second time
-        const here = gr[0] === g && !onHome;
-        const btn = h('button', { type: 'button', class: 'side-gh' + (here ? ' is-current' : ''), id: 'nav-g-' + gr[0], 'data-g': gr[0], 'aria-expanded': String(isOpen), 'aria-controls': lid, 'aria-label': gname, 'aria-current': here && !isOpen ? 'true' : null },
+        // on Home, search and the pathway chooser the Home row is the one mark: its group (Learn) is not marked a second time. A
+        // lesson stands in no list of the sidebar, so its group is the mark, open or shut
+        const here = gr[0] === g && (top !== 'home' || lesson);
+        const btn = h('button', { type: 'button', class: 'side-gh' + (here ? ' is-current' : ''), id: 'nav-g-' + gr[0], 'data-g': gr[0], 'aria-expanded': String(isOpen), 'aria-controls': lid, 'aria-label': gname, 'aria-current': here && (!isOpen || lesson) ? 'true' : null },
           h('span', { class: 'nav-well', 'aria-hidden': 'true' }, icon(icons[gr[0]] || 'book', { size: 20, class: 'side-gi' })), h('span', { class: 'side-gt', text: gr[1] }),
           h('span', { class: 'nav-short', 'aria-hidden': 'true', text: groupShort(gr[0]) }), icon('chevron-down', { size: 16, class: 'side-chev' }));
         const ul = h('ul', { class: 'side-list', id: lid, hidden: !isOpen, 'aria-label': gr[1] },
@@ -972,7 +984,7 @@
           if (navForm === 'rail') { if (fly && fly.ul === ul) closeFly(false); else openFly(btn, ul); return; }
           const on = btn.getAttribute('aria-expanded') !== 'true', o = Object.assign({}, BL.store.get('navOpen', {}));
           btn.setAttribute('aria-expanded', String(on)); ul.hidden = !on; o[gr[0]] = on; BL.store.set('navOpen', o);
-          if (here) { if (on) btn.removeAttribute('aria-current'); else btn.setAttribute('aria-current', 'true'); }
+          if (here && !lesson) { if (on) btn.removeAttribute('aria-current'); else btn.setAttribute('aria-current', 'true'); }
         });
         ul.addEventListener('keydown', ev => flyKeys(ev, ul));
         ul.addEventListener('focusout', ev => { const to = ev.relatedTarget; if (fly && fly.ul === ul && to && !ul.contains(to)) closeFly(false); });
@@ -981,7 +993,7 @@
       // the rail's last button: the sidebar's foot as a fly-out (11-nav.css shows the button in the rail only)
       const foot = BL.$('side-foot');
       if (foot) {
-        const more = h('button', { type: 'button', class: 'nav-more', id: 'nav-more', 'aria-expanded': 'false', 'aria-controls': 'side-foot', 'aria-label': 'More: pathway, all sections, motion' },
+        const more = h('button', { type: 'button', class: 'nav-more', id: 'nav-more', 'aria-expanded': 'false', 'aria-controls': 'side-foot', 'aria-label': 'More: pathway, all sections, display and access' },
           h('span', { class: 'nav-well', 'aria-hidden': 'true' }, icon('more', { size: 20 })), h('span', { class: 'nav-short', 'aria-hidden': 'true', text: 'More' }));
         more.addEventListener('click', () => { if (fly && fly.ul === foot) closeFly(false); else openFly(more, foot); });
         nav.appendChild(more);
@@ -1046,11 +1058,11 @@
       if (here) back = { href: '#labs', name: 'All labs' };
     } else if (!sec) {
       const own = r.name === 'lost' ? 'Page not found' : (BL.views[r.name] && BL.views[r.name].title) || (root && root.querySelector && root.querySelector('h1') ? String(root.querySelector('h1').textContent || '').trim() : '') || r.name.charAt(0).toUpperCase() + r.name.slice(1);
-      items.push(h('li', { class: 'crumb-sec' }, h('span', { 'aria-current': 'page', text: own })));
+      items.push(h('li', { class: 'crumb-sec' }, h('span', { 'aria-current': 'page', text: BL.noBreak(own) })));
       here = '';
     } else if (here) back = { href: '#home', name: nameOf('home') };
     if (back && top === 'home' && !here) back = null;
-    if (here) items.push(h('li', { class: 'crumb-here' }, h('span', { id: 'crumb-here', 'aria-current': 'page', text: here })));
+    if (here) items.push(h('li', { class: 'crumb-here' }, h('span', { id: 'crumb-here', 'aria-current': 'page', text: BL.noBreak(here) })));
     if (items.length) {
       items[items.length - 1].classList.add('is-last');
       // below 600 px the last part keeps to one line and may end in an ellipsis (11-nav.css): the whole name is the page's h1 or
@@ -1174,7 +1186,7 @@
   // ---------- page changes ----------
   // Every page change goes through BL.swapView(fn): the one place where the animated page change lives. fn leaves the old view,
   // builds the new one and scrolls to the top; it is called exactly once per change, at once or a frame later. The change is
-  // always animated the same way (SPEC section 12, M-04): the old page fades out in --t-press, then the new one fades in over
+  // always animated the same way: the old page fades out in --t-press, then the new one fades in over
   // --t-mid with a 6 px rise, never both at once (the motion is 94-motion.css: it styles the browser's view-transition groups).
   // It is animated with document.startViewTransition whenever the browser has it, motion is not reduced and not paused (the
   // system setting, the program's setting or the "Pause motion" button: BL.ui.motionPaused), it is not the first page and the
@@ -1397,18 +1409,20 @@
     for (const [k, v] of ga) if (gb.has(k)) both += Math.min(v, gb.get(k));
     return 2 * both / (na + nb) + (b.indexOf(a) >= 0 || a.indexOf(b) >= 0 ? 0.5 : 0);
   }
+  const NEAR = 0.5;
   function nearest(asked, n) {
     const q = String(asked || '').replace(/[-_]+/g, ' '), cands = [];
-    // the old names of the two renamed sections (SPEC section 14) still find them
+    // the old names of the two renamed sections still find them
     const ALSO = { home: ['syllabus'], bench: ['bench', 'monte carlo'] };
     for (const s of sections) if (BL.views[s.id]) cands.push({ r: s.id, name: nameOf(s.id), sub: groupName(s.group), also: ALSO[s.id] || [] });
     for (const id of Object.keys(BL.PRESETS || {})) if (BL.views[id]) for (const p of BL.PRESETS[id] || []) if (p && p.id && p.title && /^[a-z0-9-]+$/.test(p.id)) cands.push({ r: id + '-' + p.id, name: String(p.title), sub: nameOf(id) });
     if (BL.views.module) for (const m of BL.MODULES || []) if (m && m.id) cands.push({ r: 'module-' + m.id, name: String(m.title || m.id), sub: 'Lesson' });
     if (BL.views.tutorial) for (const t of BL.TUTORIALS || []) if (t && t.id) cands.push({ r: 'tutorial-' + t.id, name: String(t.title || t.id), sub: 'Tutorial' });
     for (const c of cands) c.score = Math.max(similar(q, c.r.replace(/-/g, ' ')), similar(q, c.name), ...(c.also || []).map(w => similar(q, w))) + (c.r.indexOf('-') < 0 ? 0.05 : 0);
+    // a weak likeness is no match: "nosuchpage" must not be sent to whatever shares two letters with it
     // one row a name: a set-up that shares its name with another section's set-up shows once (the better match)
     const seen = new Set();
-    return cands.sort((x, y) => y.score - x.score || x.name.localeCompare(y.name)).filter(c => { const k = c.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, n);
+    return cands.filter(c => c.score >= NEAR).sort((x, y) => y.score - x.score || x.name.localeCompare(y.name)).filter(c => { const k = c.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, n);
   }
   BL.views.lost = {
     title: 'Page not found',
@@ -1419,13 +1433,18 @@
       try {
         if (BL.ui && BL.ui.button && BL.ui.palette) find = BL.ui.button({ id: 'lost-search', label: words ? 'Search for “' + words + '”' : 'Search', icon: 'search', kind: 'primary', class: 'lost-search', onClick: () => BL.ui.palette.open(words) });
       } catch (e) { find = null; }
+      // with nothing like it, four good places to go instead of a guess
+      const places = near.length ? null : [['home', 'home'], ['labs', 'labs'], ['questions', ''], ['tutorials', '']].filter(p => BL.views[p[0]]).map(p => {
+        const s = sections.find(x => x.id === p[0]), m = p[0] !== 'labs' && BL.meta ? BL.meta(p[0]) : null;
+        return h('li', null, h('a', { href: '#' + p[0] }, h('span', { class: 'lost-name', text: s ? nameOf(p[0]) : 'All labs' }), h('span', { class: 'lost-sub', text: m && m.blurb ? m.blurb : 'Every lab and page, by area.' })));
+      });
       root.appendChild(h('div', { class: 'wrap lost' },
         h('h1', { class: 'lost-h', text: 'Page not found' }),
         h('p', { class: 'lost-lead', text: asked ? 'Nothing in Beamline Lab is at the address “#' + asked.slice(0, 60) + '”. It may be mistyped, or from another version.' : 'Nothing in Beamline Lab is at this address.' }),
         find ? h('p', { class: 'lost-find' }, find) : null,
-        h('h2', { class: 'lost-h2', id: 'lost-near-h', text: 'Nearest matches' }),
-        h('ul', { class: 'lost-list', id: 'lost-list', 'aria-labelledby': 'lost-near-h' }, near.map(c => h('li', null, h('a', { href: '#' + c.r }, h('span', { class: 'lost-name', text: c.name }), h('span', { class: 'lost-sub', text: c.sub }))))),
-        h('p', { class: 'lost-more' }, 'Or go to ', h('a', { href: '#labs', text: 'All labs' }), ' or ', h('a', { href: '#home', text: 'Home' }), '.')));
+        h('h2', { class: 'lost-h2', id: 'lost-near-h', text: places ? 'Good places to go' : 'Nearest matches' }),
+        h('ul', { class: 'lost-list', id: 'lost-list', 'aria-labelledby': 'lost-near-h' }, places || near.map(c => h('li', null, h('a', { href: '#' + c.r }, h('span', { class: 'lost-name', text: c.name }), h('span', { class: 'lost-sub', text: c.sub }))))),
+        places ? null : h('p', { class: 'lost-more' }, 'Or go to ', h('a', { href: '#labs', text: 'All labs' }), ' or ', h('a', { href: '#home', text: 'Home' }), '.')));
     },
   };
 
@@ -1437,7 +1456,8 @@
   };
 
   // ---------- charts ----------
-  // spec: { x: { label, name, unit, min, max, log }, y: { label, name, unit, min, max, log, decades },
+  // spec: { x: { label, name, unit, min, max, log, whole }, y: { label, name, unit, min, max, log, decades, whole },
+  //     (whole: a count, such as a fraction or a leaf number: ticks stand at whole numbers only)
   //   series: [{ name, color, pts: [[x, y], ...], type: 'line' | 'step' | 'bars', dash, width, fill,
   //              band: [[x, lo, hi], ...], bandStyle: 'area' | 'bars', markers: true | 'circle' | 'square' | 'triangle' | 'diamond' }],
   //   marks: [{ x, label, color }], legendAlways, label, empty, file,
@@ -1465,10 +1485,11 @@
   const SUPER = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
   const pow10 = e => '10' + String(e).split('').map(ch => SUPER[ch] || ch).join('');
   function niceStep(span, n) { const raw = span / Math.max(1, n), mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag; return (f < 1.4 ? 1 : f < 2.2 ? 2 : f < 3.1 ? 2.5 : f < 7 ? 5 : 10) * mag; }
-  function niceTicks(lo, hi, n) {
+  function niceTicks(lo, hi, n, whole) {
     const span = hi - lo, out = [];
     if (!(span > 0)) { out.push(lo); out.step = 1; return out; }
-    const step = niceStep(span, n);
+    let step = niceStep(span, n);
+    if (whole) step = step <= 1 ? 1 : Math.abs(step - 2.5) < 1e-9 ? 5 : Math.round(step);
     for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : +v.toPrecision(12));
     out.step = step;
     return out;
@@ -1494,6 +1515,24 @@
   // the unit is added unless it stands in the label as a word of its own (the h of "Time after the injection" does not count)
   const hasUnit = (l, u) => { const w = c => !!c && /[\p{L}\d]/u.test(c); for (let i = l.indexOf(u); i >= 0; i = l.indexOf(u, i + 1)) if (!(w(l[i - 1]) && w(u[0])) && !(w(u[u.length - 1]) && w(l[i + u.length]))) return true; return false; };
   const axisText = A => { const l = A.label || '', u = A.unit || ''; return !u || !l ? l || (u ? '(' + u + ')' : '') : hasUnit(l, u) ? l : l + ' (' + u + ')'; };
+  // The title drawn on a plot, in one form for every lab: the quantity with a capital, its unit in brackets ("depth in water, cm"
+  // reads "Depth in water (cm)"; "dose, % of target dose" reads "Dose (% of target dose)"). A symbol keeps its own letters (x, b-value,
+  // pGy cm²). The label itself is not changed: the table and the file keep the lab's words. -> { text, unit }; unit is for the last tick.
+  const UNITS = new Set(('%|cm|mm|m|km|µm|μm|nm|cm²|cm³|mm²|mm³|m²|cm²/g|g/cm²|g/cm³|MeV cm²/g|s|ms|µs|μs|ns|min|h|d|a.u.|Gy|cGy|mGy|µGy|μGy|kGy|Gy/min|cGy/min|cGy/h|mGy/h|µGy/h|μGy/h|Sv|mSv|µSv|μSv|µSv/h|μSv/h|mSv/h|'
+    + 'eV|keV|MeV|keV/µm|keV/μm|MeV/cm|kV|MV|V|mV|Hz|kHz|MHz|mmHg|HU|MU|MU/min|MU/degree|C|nC|pC|nA|mA|A|mAs|T|mT|K|mK|°C|°|degrees|Ω|Bq|kBq|MBq|GBq|cm/s|mm/s|T/s|T/m|mT/m|% per mm|% per cm|counts per s|1/cm|1/mm|cm⁻¹|mm⁻¹|nC⁻¹|V⁻¹|V⁻²').split('|'));
+  const NOT_WORDS = /^(log|sqrt|rms|exp|sin|cos|tan)$/;
+  function axisTitle(A) {
+    let l = String(A.label || '').trim(), u = String(A.unit || '').trim(), note = '', m;
+    if ((m = /^(.*\S)\s*\((log scale)\)$/.exec(l))) { l = m[1]; note = m[2]; }
+    if (l && l !== u) {
+      if ((m = /^(.*\S)\s*\(([^()]+)\)$/.exec(l)) && (m[2] === u || (!u && UNITS.has(m[2])))) { l = m[1]; u = m[2]; }
+      else if ((m = /^(.*\S),\s+(\S[^,]*)$/.exec(l)) && (m[2] === u || UNITS.has(m[2]) || (/^% of \S/.test(m[2]) && (!u || u === '%')))) { l = m[1]; u = m[2]; }
+      else if (u && (' ' + l.replace(/[(),]/g, ' ') + ' ').indexOf(' ' + u + ' ') >= 0) u = '';      // the words already carry it ("% of the centred reading")
+    } else if (l) u = '';
+    const w = /^[a-z]{3,}(?=[\s\-,/.:()]|$)/.exec(l); if (w && !NOT_WORDS.test(w[0])) l = l[0].toUpperCase() + l.slice(1);
+    const tail = [u, note].filter(Boolean).join(', ');
+    return { text: l + (tail ? (l ? ' ' : '') + '(' + tail + ')' : ''), unit: A.unit || (UNITS.has(u) ? u : '') };
+  }
   const sorted = new WeakMap();
   function isSorted(pts) { if (sorted.has(pts)) return sorted.get(pts); let ok = true; for (let i = 1; i < pts.length; i++) if (!(pts[i][0] >= pts[i - 1][0])) { ok = false; break; } sorted.set(pts, ok); return ok; }
   // the value of a series at x: straight-line interpolation (a step for 'step', the nearest bar for 'bars'); NaN outside
@@ -1523,7 +1562,6 @@
   // what a series says of its line: a pattern, null or false for solid, or true for "dashed" (as a stored run says it)
   const dashOf = s => (s.dash === true ? [6, 4] : Array.isArray(s.dash) ? s.dash : []);
   const isLine = s => !!(s && s.type !== 'bars' && s.pts && s.pts.length > 1);
-  const NBSP = '\u00a0';
   const unitOf = A => (A && A.unit ? (A.unit === '%' ? '' : NBSP) + A.unit : '');
   // how each series is drawn: { dash, marker, kit } for the line series of one panel (a Map by series)
   function lineForms(list, always) {
@@ -2005,7 +2043,7 @@
         this.el.appendChild(this.capProbe); const v = this.capProbe.offsetHeight; this.capProbe.remove();
         if (v > 0) cap = v;
       } catch (e) { cap = Infinity; }
-      // the first picture of the stage at the compact tier is at least 240 px high (need N11)
+      // the first picture of the stage at the compact tier is at least 240 px high
       let floor = 0;
       try {
         if (BL.ui && BL.ui.tier && BL.ui.tier() === 'compact') {
@@ -2018,8 +2056,11 @@
       let off = 0;
       try { off = Math.max(0, this.el.getBoundingClientRect().top - box.getBoundingClientRect().top); } catch (e) { off = 0; }
       if (!(off < cap / 2)) off = 0;           // a chart under another picture: the cap is for the chart itself
-      const top = this.top.hidden || !this.top.offsetHeight ? 0 : this.top.offsetHeight + 4;
-      return { room: cap - off - top - 2, floor: floor, fill: fillOpt === true || (fillOpt !== false && !!pane) };
+      const top = this.top.hidden || !this.top.offsetHeight ? 0 : this.top.offsetHeight + 4, room = cap - off - top - 2;
+      // while a sheet or the full window sets the stage's height, a pane is no taller than its room: the picture keeps to it, so
+      // the depth axis stays in sight (never under 110 px)
+      if (floor && isFinite(room)) { const wbr = this.el.closest('.wb'); if (wbr && wbr.matches('[data-ctl-cap], [data-dsp-cap], .lab-focused')) floor = Math.min(floor, Math.max(110, room)); }
+      return { room: room, floor: floor, fill: fillOpt === true || (fillOpt !== false && !!pane) };
     }
     // the height of the main plot for a canvas w wide (the second panel goes under it)
     mainHeight(w, D) {
@@ -2065,7 +2106,7 @@
       const plateBg = fc ? sys.Canvas : BL.css(scr ? '--screen-2' : '--raised'), plateLine = fc ? sys.CanvasText : BL.css(scr ? '--screen-line' : '--line-2');
       const fm = BL.css('--font-m'), fb = BL.css('--font-b'), fd = BL.css('--font-d');
       const hair = Math.max(1, Math.round(dpr * 0.6)) / dpr, snap = (v, lw) => { const d = Math.round(lw * dpr); return Math.round(v * dpr) / dpr + (d % 2 ? 0.5 / dpr : 0); };
-      const X = spec.x || {}, Y = spec.y || {}, vis = this.visible(spec.series), base = vis.length ? vis : spec.series;
+      const X = spec.x || {}, Y = spec.y || {}, tX = axisTitle(X), tY = axisTitle(Y), vis = this.visible(spec.series), base = vis.length ? vis : spec.series;
       const forms = this.formsNow(), idx = new Map(); spec.series.forEach((s, i) => idx.set(s, i)); if (D) D.series.forEach((s, i) => idx.set(s, i));
       const colOf = s => this.col(s.color, idx.get(s));
       const TK = 12, lineH = Math.round(TK * tsk * 1.25);
@@ -2087,7 +2128,7 @@
       if (Y.log && any) { if (Y.min === undefined) y0 = Math.max(y0, y1 * (Y.decades ? Math.pow(10, -Y.decades) : 1e-4)); y1 *= 1.6; y0 /= 1.3; }
       // layout: the y title sits above the plot, left aligned; x ticks and title below the lowest panel. The tick count follows
       // the room (a label at least 24 px from the next); a plot narrower than 420 px times the text scale is lean.
-      const yDraft = Y.log && any ? logTicks(y0, y1) : niceTicks(y0, y1, 5), yfDraft = tickFormat(yDraft);
+      const yDraft = Y.log && any ? logTicks(y0, y1) : niceTicks(y0, y1, 5, Y.whole), yfDraft = tickFormat(yDraft);
       c.font = fz(TK) + fm;
       let lw = 0; for (const v of yDraft) lw = Math.max(lw, c.measureText(yfDraft(v)).width);
       const L0 = Math.max(Math.round(42 * tsk), Math.ceil(lw) + Math.round(14 * tsk)), R = Math.round(16 * tsk), pw0 = Math.max(40, w - L0 - R);
@@ -2097,9 +2138,9 @@
       const ph = D ? Math.max(40, dmain - 8 - T) : Math.max(40, hh - T - Bm);
       // y ticks for the room this panel has
       const yGap = Math.max(24, lineH + 6);
-      const yt = Y.log && any ? logTicks(y0, y1) : niceTicks(y0, y1, Math.max(2, Math.min(6, Math.floor(ph / (yGap * 1.6))))), yf0 = tickFormat(yt);
+      const yt = Y.log && any ? logTicks(y0, y1) : niceTicks(y0, y1, Math.max(2, Math.min(6, Math.floor(ph / (yGap * 1.6)))), Y.whole), yf0 = tickFormat(yt);
       // the unit on the top tick when lean
-      const yTop = yt.length ? yt[yt.length - 1] : null, yf = v => yf0(v) + (lean && v === yTop && Y.unit ? unitOf(Y) : '');
+      const yTop = yt.length ? yt[yt.length - 1] : null, yf = v => yf0(v) + (lean && v === yTop && tY.unit ? unitOf(tY) : '');
       lw = 0; for (const v of yt) lw = Math.max(lw, c.measureText(yf(v)).width);
       const L = Math.max(Math.round(42 * tsk), Math.ceil(lw) + Math.round(14 * tsk)), pw = Math.max(40, w - L - R);
       const T2 = T + ph + gap, ph2 = D ? Math.max(48, hh - T2 - Bm) : 0, bottom = D ? T2 + ph2 : T + ph;
@@ -2115,15 +2156,15 @@
       const titles = (yb) => {
         if (lean) return;
         c.fillStyle = ink2; c.font = fz(12) + fb;
-        if (X.label || X.unit) { c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillText(axisText(X), L + pw, yb + Math.round(34 * tsk)); }
-        if (Y.label || Y.unit) { c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(axisText(Y), Math.max(4, L - lw - 10), T - Math.round(10 * tsk)); }
+        if (X.label || X.unit) { c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillText(tX.text, L + pw, yb + Math.round(34 * tsk)); }
+        if (Y.label || Y.unit) { c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(tY.text, Math.max(4, L - lw - 10), T - Math.round(10 * tsk)); }
       };
       // x ticks: as many as their own labels leave room for, so that each one is labelled and the numbers run evenly
       const xTicks = () => {
         c.font = fz(TK) + fm;
-        const f0 = tickFormat(niceTicks(x0, x1, 5)); let w0 = 0; for (const v of niceTicks(x0, x1, 5)) w0 = Math.max(w0, c.measureText(f0(v)).width);
+        const l0 = niceTicks(x0, x1, 5, X.whole), f0 = tickFormat(l0); let w0 = 0; for (const v of l0) w0 = Math.max(w0, c.measureText(f0(v)).width);
         for (let n = Math.max(2, Math.min(X.ticks || 12, Math.floor(pw / (w0 + 28 * tsk)))); ; n--) {
-          const list = niceTicks(x0, x1, n), f = tickFormat(list), seen = list.filter(v => sx(v) >= L - 0.5 && sx(v) <= L + pw + 0.5); let end = -Infinity, clear = true;
+          const list = niceTicks(x0, x1, n, X.whole), f = tickFormat(list), seen = list.filter(v => sx(v) >= L - 0.5 && sx(v) <= L + pw + 0.5); let end = -Infinity, clear = true;
           seen.forEach((v, i) => { const tw = c.measureText(f(v) + (lean && i === seen.length - 1 && X.unit ? unitOf(X) : '')).width, cx = Math.max(tw / 2 + 2, Math.min(w - tw / 2 - 2, sx(v))); if (cx - tw / 2 < end + 8 * tsk) clear = false; end = cx + tw / 2; });
           if (clear || n <= 2) return list;
         }
@@ -2160,11 +2201,11 @@
       const decOk = (v, n) => n <= 1 || Math.round(Math.log10(v)) % n === 0;
       // x ticks: as many as the labels allow
       c.font = fz(TK) + fm;
-      const xDraft = lx ? logTicks(x0, x1) : niceTicks(x0, x1, 5), xfD = tickFormat(xDraft);
+      const xDraft = lx ? logTicks(x0, x1) : niceTicks(x0, x1, 5, X.whole), xfD = tickFormat(xDraft);
       let xw = 0; for (const v of xDraft) xw = Math.max(xw, c.measureText(xfD(v)).width);
       const xt = lx ? logTicks(x0, x1) : xTicks(), xf0 = tickFormat(xt);
       const xLast = (() => { for (let i = xt.length - 1; i >= 0; i--) { const x = sx(xt[i]); if (x >= L - 0.5 && x <= L + pw + 0.5) return xt[i]; } return null; })();
-      const xf = v => xf0(v) + (lean && v === xLast && X.unit ? unitOf(X) : '');
+      const xf = v => xf0(v) + (lean && v === xLast && tX.unit ? unitOf(tX) : '');
       const xLog = lx ? decStep(x1 / x0, pw, xw + 12 * tsk) : null, yLog = ly ? decStep(y1 / y0, ph, yGap) : null;
       const panelGrid = (top, height, ticks, f, sc, minor, logInfo) => {
         c.lineWidth = hair; c.strokeStyle = grid;
@@ -2251,9 +2292,10 @@
         }
         c.restore();
       };
-      // marks
+      // marks: a line down each panel, never through the title of the second one
+      const downPanels = x => { c.beginPath(); c.moveTo(x, T); c.lineTo(x, T + ph); if (D) { c.moveTo(x, T2); c.lineTo(x, bottom); } c.stroke(); };
       c.save(); c.beginPath(); c.rect(L, T, pw, bottom - T); c.clip();
-      for (const m of spec.marks || []) { if (!(m.x >= x0 && m.x <= x1)) continue; const x = snap(sx(m.x), 1); c.strokeStyle = fc ? sys.CanvasText : this.col(m.color || (scr ? '--screen-dim' : '--ink-3')); c.lineWidth = 1; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(x, T); c.lineTo(x, T + ph); if (D) { c.moveTo(x, T2); c.lineTo(x, bottom); } c.stroke(); c.setLineDash([]); }      // clear of the second panel's title
+      for (const m of spec.marks || []) { if (!(m.x >= x0 && m.x <= x1)) continue; const x = snap(sx(m.x), 1); c.strokeStyle = fc ? sys.CanvasText : this.col(m.color || (scr ? '--screen-dim' : '--ink-3')); c.lineWidth = 1; c.setLineDash([4, 3]); downPanels(x); c.setLineDash([]); }
       c.restore();
       drawSeries(vis, sy, T, ph, ly);
       // the difference panel
@@ -2271,7 +2313,7 @@
         if (dmin < 0 && dmax > 0) { c.strokeStyle = axis; c.lineWidth = 1; c.beginPath(); c.moveTo(L, snap(syD(0), 1)); c.lineTo(L + pw, snap(syD(0), 1)); c.stroke(); }
         xAxis(T2 + ph2, true);
         c.fillStyle = ink2; c.font = fz(12) + fb; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-        c.fillText(axisText({ label: D.label || 'Difference', unit: lean ? '' : D.unit }) + (lean && D.unit ? ' (' + D.unit + ')' : ''), Math.max(4, L - lw - 10), T2 - Math.round(9 * tsk));
+        c.fillText(axisTitle({ label: D.label || 'Difference', unit: D.unit }).text, Math.max(4, L - lw - 10), T2 - Math.round(9 * tsk));
         drawSeries(dl, syD, T2, ph2, false);
       }
       // mark labels: tags on a solid plate; a lean plot keeps their first two words
@@ -2299,7 +2341,7 @@
         if (this.curX === null) xv = this.snapX(xv, true);
         if (!(xv >= x0 - 1e-12 && xv <= x1 + 1e-12)) { this.tip.hidden = true; return; }
         const xs = snap(sx(xv), 1); hv[0] = sx(xv);
-        c.strokeStyle = fc ? sys.Highlight : scr ? BL.css('--screen-datum') : ink3; c.lineWidth = 1; c.globalAlpha = fc ? 1 : 0.85; c.beginPath(); c.moveTo(xs, T); c.lineTo(xs, bottom); c.stroke(); c.globalAlpha = 1;
+        c.strokeStyle = fc ? sys.Highlight : scr ? BL.css('--screen-datum') : ink3; c.lineWidth = 1; c.globalAlpha = fc ? 1 : 0.85; downPanels(xs); c.globalAlpha = 1;
         const rows = [], out = [];
         const dot = (x, y, colr, shape) => { markerPath(c, shape || 'circle', x, y, 5); c.fillStyle = surf; c.fill(); markerPath(c, shape || 'circle', x, y, 3.3); c.fillStyle = colr; c.fill(); };
         const one = (s, A, sY, yLogS) => {
@@ -2351,7 +2393,7 @@
     }
   }
   BL.Chart = Chart;
-  BL.chartTicks = { nice: niceTicks, log: logTicks, format: tickFormat, valueAt: valueAt, axisText: axisText, tickText: tickText, lineForms: lineForms };
+  BL.chartTicks = { nice: niceTicks, log: logTicks, format: tickFormat, valueAt: valueAt, axisText: axisText, axisTitle: axisTitle, tickText: tickText, lineForms: lineForms };
 
   // ---------- the simulation runner ----------
   // Histories are run on worker threads where the browser allows it, and the tallies are added into the world on

@@ -8,7 +8,7 @@
   // the pathway button (with its menu), the due count and the progress chip at the right of the top bar; the sidebar footer
   BL.addStyle('topmeta', `
     .role-wrap { position: relative; }
-    .top-pill { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-s); background: var(--surface); color: var(--ink-2); font-family: var(--font-d); font-weight: 600; font-size: var(--t-m); letter-spacing: .03em; line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer; transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+    .top-pill { display: inline-flex; align-items: center; gap: 7px; height: var(--row); padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-s); background: var(--surface); color: var(--ink-2); font-family: var(--font-d); font-weight: 600; font-size: var(--t-m); letter-spacing: .03em; line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer; transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
     a.top-pill { color: var(--ink-2); }
     .top-pill:hover { border-color: var(--ink-3); color: var(--ink); }
     .role-chip .ui-icon { color: var(--ink-3); }
@@ -17,22 +17,25 @@
     .role-chip[aria-expanded="true"] .role-caret { transform: rotate(180deg); }
     .top-due.warn { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
     .top-due.accent { color: var(--accent); background: var(--tint); border-color: transparent; }
-    .top-prog { display: inline-block; width: 30px; height: 5px; border-radius: 3px; background: var(--well); overflow: hidden; } .top-prog > i { display: block; height: 100%; background: var(--accent); }
-    @media (forced-colors: active) { .top-prog { border: 1px solid CanvasText; background: Canvas; } .top-prog > i { forced-color-adjust: none; background: Highlight; } }
+    .top-prog { display: inline-block; box-sizing: border-box; width: 32px; height: 8px; border: 1px solid var(--path-rest); border-radius: var(--r-xs); overflow: hidden; } .top-prog > i { display: block; height: 100%; background: var(--path); }
+    @media (forced-colors: active) { .top-prog > i { forced-color-adjust: none; } }
     @media (max-width: 1279.98px) { #top-progress .top-prog-word { display: none; } }
     @media (max-width: 639.98px) { #top-progress { display: none; } }
     @media (max-width: 559.98px) { .role-chip > .ui-icon:first-child, .role-chip-text { display: none; } .role-chip::before { content: attr(data-short); } .top-pill { padding: 0 8px; } }
-    .role-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 300px; max-width: calc(100vw - 24px); padding: 8px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--e2); }
-    @media (max-width: 559.98px) { .role-menu { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-width: none; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: var(--r-l); box-shadow: var(--e3); } }
+    /* no bottom bar to hold Menu and Search (a very short or zoomed window): the pathway's word gives its room to the page's name */
+    @media (max-width: 399.98px) { html:not([data-tabbar="on"]) .role-chip::before { content: none; } html:not([data-tabbar="on"]) .role-chip > .ui-icon:first-child { display: inline-block; } html:not([data-tabbar="on"]) .role-chip .role-caret { display: none; } }
+    .role-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 300px; max-width: calc(100vw - 24px); max-height: calc(100dvh - var(--top-h) - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 8px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--e2); }
+    @media (max-width: 559.98px) { .role-menu { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(8px + var(--tab-h)); width: auto; max-width: none; max-height: calc(100dvh - 16px - var(--tab-h)); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: var(--r-l); box-shadow: var(--e3); } }
     .role-menu[hidden] { display: none; }
     .role-menu-h { padding: 4px 8px 6px; font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .09em; color: var(--ink-3); }
+    .role-menu > * { flex: none; }
     .role-opt { display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: left; padding: 8px 10px; border: 1px solid transparent; border-radius: var(--r-s); background: none; color: var(--ink); cursor: pointer; font: inherit; }
     .role-opt:hover, .role-opt:focus-visible { background: var(--well); }
     .role-opt[aria-checked="true"] { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--tint); }
     .role-opt b { font-family: var(--font-d); font-size: calc(15px * var(--ts)); letter-spacing: .02em; }
     .role-opt .small { color: var(--ink-2); }
     .role-menu-foot { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding: 8px 8px 2px; border-top: 1px solid var(--line); }
-    .role-menu-foot .small { color: var(--ink-3); }
+    .role-menu-foot .small { color: var(--ink-3); } .role-menu-foot > a { display: flex; align-items: center; min-height: var(--row); }
     .side-path { color: var(--ink-3); line-height: 1.4; } .side-path b { color: var(--ink-2); font-weight: 600; }
   `);
   const roleChip = () => { const r = BL.role(), x = (BL.ROLES || []).find(y => y[0] === r); return x ? (x[2] || x[1]) : 'All'; };
@@ -51,10 +54,17 @@
     // open, it is a layer (BL.ui.layers): Escape closes it wherever the focus is, and does nothing else with that press
     let offLayer = null;
     const set = (on, focusFirst) => {
+      // on a phone the menu stands where the sheets stand, so an open sheet gives its place to it (a set-up list closes at any width)
+      if (on) {
+        const a = document.activeElement;
+        if (BL.ui.closeSheets) BL.ui.closeSheets();
+        if (BL.ui.layers) BL.ui.layers.closeAll('setup');
+        if (!focusFirst && document.activeElement !== a) btn.focus({ preventScroll: true });
+      }
       menu.hidden = !on; btn.setAttribute('aria-expanded', String(on));
       if (!on && offLayer) { const f = offLayer; offLayer = null; f(); }
       if (on && !offLayer && BL.ui.layers) offLayer = BL.ui.layers.push(menu, { kind: 'menu', close: why => { set(false); if (why === 'escape') btn.focus(); } });
-      if (on && focusFirst) { const f = menu.querySelector('[aria-checked="true"]') || menu.querySelector('.role-opt'); if (f && f.focus) f.focus(); }
+      if (on && focusFirst) { const f = menu.querySelector('[aria-checked="true"]') || menu.querySelector('.role-opt'); if (f && f.focus) { f.focus(); if (f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); } }
     };
     btn.addEventListener('click', ev => { ev.stopPropagation(); set(menu.hidden, ev.detail === 0); });
     btn.addEventListener('keydown', ev => {
@@ -71,10 +81,12 @@
     return wrapEl;
   }
   let openMenu = null;
+  // closes the pathway menu (a sheet that opens on a phone takes its place)
+  BL.ui.pathwayClose = () => { if (openMenu && openMenu.close) openMenu.close(); };
   document.addEventListener('click', ev => { if (openMenu && openMenu.close && !(openMenu.contains && openMenu.contains(ev.target))) openMenu.close(); });
   // The sidebar footer: help (its first row in the drawer, below 640 px, where the top bar has no help button), which pathway
-  // the sections follow, the switch that shows every section, and the way to Display and access (which holds Reduce motion,
-  // #side-motion, since version 4). Built once, then updated in place, so the switch keeps the focus when it is used.
+  // the sections follow, the switch that shows every section, and the way to Display and access (motion and every other display
+  // setting are there). Built once, then updated in place, so the switch keeps the focus when it is used.
   let sideAll = null, sidePath = null;
   function sideFoot() {
     const box = BL.$('side-foot'); if (!box) return;
@@ -104,10 +116,11 @@
     const list = BL.syllabus && BL.syllabus.visible ? BL.syllabus.visible() : BL.MODULES;
     if (!list || !list.length || !BL.moduleProgress) return;
     const v = list.reduce((s, m) => s + BL.moduleProgress(m).value, 0) / list.length;
-    const pb = h('span', { class: 'top-prog', 'aria-hidden': 'true' }, h('i')); pb.firstChild.style.width = Math.round(100 * v) + '%';
     // at 0 % the chip reads "Start"; its name begins with the words it shows (WCAG 2.5.3). Any work done shows at least 1 %, so
     // the first lesson (a share under 0.5 %) no longer reads "Start: none of the syllabus is done"
     const pc = v > 0 ? Math.max(1, Math.round(100 * v)) : 0;
+    // the bar is drawn as on Home (solid for done, an outline for the rest), and only once there is something in it
+    const pb = pc ? h('span', { class: 'top-prog', 'aria-hidden': 'true' }, h('i')) : null; if (pb) pb.firstChild.style.width = pc + '%';
     box.appendChild(h('a', { class: 'top-pill top-progress', href: '#home', id: 'top-progress', title: 'Share of the syllabus done on this device', 'aria-label': pc ? pc + '% done: the share of the syllabus done on this device' : 'Start: none of the syllabus is done on this device yet' },
       pb, pc ? pc + '%' : 'Start', pc ? h('span', { class: 'top-prog-word', text: ' done' }) : null));
   }
@@ -220,7 +233,7 @@
   // words for that card; key: the word on the button, Run on the phone's bar). The x-ray tube lab comes last: its button runs nothing.
   const TOUR_SIMS = { romp: ['tank', 'beams', 'tps', 'mlc', 'small', 'mu'], dimp: ['ct', 'iq', 'imaging', 'nm', 'xray'], hp: ['hpfield', 'shielding', 'hpdose', 'detectors'] };
   const TOUR_SETUP = { hpfield: 'slab', ct: 'water' };
-  const TOUR_RUN = { ct: { title: 'Take your first scan', text: key => 'Press ' + (key || 'Scan') + ' to image a water cylinder. Region mean, below, is its mean CT number. Water should read about 0 HU.', short: key => 'Press ' + (key || 'Scan') + '. Region mean, below, is the mean CT number.' } };
+  const TOUR_RUN = { ct: { title: 'Take your first scan', text: key => 'Press ' + key + ' to image a water cylinder. Region mean, below, is its mean CT number. Water should read about 0 HU.', short: key => 'Press ' + key + '. Region mean, below, is the mean CT number.' } };
   function tourSim() {
     const role = BL.role(), secs = BL.sections(null, true), feat = BL.syllabus && BL.syllabus.featured ? BL.syllabus.featured(role || 'romp', 12) : [];
     const ok = s => s && BL.views[s.id] && BL.sections(null).some(x => x.id === s.id), good = s => ok(s) && BL.missions && BL.missions.list(s.id).length && (BL.PRESETS[s.id] || []).length;
@@ -233,9 +246,15 @@
   const menuTarget = () => barOn() && visibleEl('#tab-menu') ? '#tab-menu' : drawerMode() ? '#top-menu' : '#nav';
   const switchTarget = () => ['#view [id$="-presets-open"]', '#view nav.ui-chips', '#view .wb-head'].find(s => visibleEl(s)) || '#view .wb-head';
   const runTarget = () => (barOn() && visibleEl('#tab-run') && document.querySelector('#tab-run').getAttribute('aria-disabled') !== 'true' ? '#tab-run' : (document.querySelector('#view .wb-toolbar .btn.primary') && visibleEl('#view .wb-toolbar .btn.primary') ? '#view .wb-toolbar .btn.primary' : null));
+  // the word on the button the last card points at ("Run", "Scan", "Run scan"); while a run is under way the button says Stop
+  const runWord = () => {
+    const b = document.querySelector(runTarget() || '#tour-none'); if (!b) return 'Run';
+    const w = b.querySelector('.tab-word, .btn-label'), t = String((w || b).textContent || '').replace(/\s+/g, ' ').trim();
+    return !t || /^(stop|pause)\b/i.test(t) ? 'Run' : t;
+  };
   function tourSteps() {
     const sim = tourSim(), at = sim ? sim.id : null, onSim = () => at && BL.route().name === at, go = at ? tourGoOf(at) : null;
-    const sidebar = () => menuTarget() === '#nav', own = TOUR_RUN[at] || null, key = () => (runTarget() === '#tab-run' ? 'Run' : '');
+    const sidebar = () => menuTarget() === '#nav', own = TOUR_RUN[at] || null;
     const steps = [
       { route: 'home', target: menuTarget, title: 'Every section, by area',
         text: () => sidebar() ? 'The sidebar lists every lab, lesson and question set, grouped by area. Inside a lab it folds to a rail.' : 'Open Menu to reach every lab, lesson and question set, grouped by area.',
@@ -244,7 +263,7 @@
         text: 'Set text size, theme, contrast and motion here. Changes apply to every lab and are kept on this device.', short: 'Text size, theme, contrast and motion.' }];
     if (at) steps.push(
       { route: at, go: go, target: switchTarget, title: 'Set-ups', text: 'Each lab opens on a ready-made set-up. Pick another and the controls and the picture change together.', short: 'Pick another ready-made set-up.' },
-      { route: at, go: go, target: runTarget, when: () => onSim() && !!runTarget(), final: true, title: own ? own.title : 'Take your first run', text: own ? () => own.text(key()) : 'Press Run. The picture draws and the numbers appear below it. Change one control, then run again.', short: own ? () => own.short(key()) : 'Press Run. The numbers appear below.' });
+      { route: at, go: go, target: runTarget, when: () => onSim() && !!runTarget(), final: true, title: own ? own.title : 'Take your first run', text: own ? () => own.text(runWord()) : () => 'Press ' + runWord() + '. The picture draws and the numbers appear below it. Change one control, then run again.', short: own ? () => own.short(runWord()) : () => 'Press ' + runWord() + '. The numbers appear below.' });
     return steps;
   }
   const tourText = (s, tight) => { const t = tight && s.short ? s.short : s.text; return typeof t === 'function' ? t() : t; };

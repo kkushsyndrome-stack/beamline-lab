@@ -4,7 +4,7 @@
 .ui-stars .ui-icon { vertical-align: 0; }
 /* celebrate: one soft ring (small); a ring in the star colour, a slight lift and a ring of sparks (big); a still outline with reduced motion */
 .ui-cel-still { outline: 2px solid var(--good); outline-offset: 2px; }
-.ui-sparks { position: fixed; z-index: 90; width: 0; height: 0; pointer-events: none; }
+.ui-sparks { position: fixed; z-index: var(--z-fx); width: 0; height: 0; pointer-events: none; }
 .ui-sparks i { position: absolute; left: -1px; top: -5px; width: 2px; height: 10px; border-radius: 1px; background: var(--star); opacity: 0; transform: rotate(var(--a)) translateY(-8px) scaleY(.4); }
 .ui-sparks i.alt { background: var(--accent); }
 /* predict: a number before the run, then how close it was on a small scale (the band is the tolerance round the measured value) */
@@ -13,7 +13,13 @@
 .ui-predict-kicker { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .09em; text-transform: uppercase; }
 .ui-predict-q { font-size: var(--t-m); line-height: var(--lh); color: var(--ink); }
 .ui-predict-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.ui-predict-row .ui-numbox { flex: 1 1 110px; min-width: 0; }
+.ui-predict-row .ui-numbox { flex: 1 1 110px; min-width: 0; max-width: calc(160px * var(--ts)); }
+#view[data-tier="compact"] .ui-predict-row .ui-numbox { max-width: none; }
+/* from the expanded tier up the box stands beside the question where the card has the room for both, else under it (a card in the dock) */
+#view:is([data-tier="expanded"], [data-tier="wide"], [data-tier="ultra"]) .ui-predict { flex-flow: row wrap; align-items: center; gap: var(--sp-2) var(--sp-5); }
+#view:is([data-tier="expanded"], [data-tier="wide"], [data-tier="ultra"]) .ui-predict > :is(.ui-predict-head, .ui-predict-out) { flex: 1 0 100%; }
+#view:is([data-tier="expanded"], [data-tier="wide"], [data-tier="ultra"]) .ui-predict > .ui-predict-q { flex: 1 1 calc(300px * var(--ts)); }
+#view:is([data-tier="expanded"], [data-tier="wide"], [data-tier="ultra"]) .ui-predict > .ui-predict-row { flex: 0 1 auto; }
 .ui-predict-row .ui-numbox .ui-num { width: 100%; min-width: 0; }
 .ui-predict:not([data-state="open"]) .ui-numbox { background: var(--surface-2); }
 .ui-predict-out { display: flex; flex-direction: column; gap: 8px; font-size: var(--t-s); line-height: var(--lh); color: var(--ink-2); min-width: 0; }
@@ -33,11 +39,14 @@
 .ui-predict-pin.at-l > em { transform: none; left: -6px; } .ui-predict-pin.at-r > em { transform: none; left: auto; right: -6px; }
 .ui-predict-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
 .ui-predict-hint { font-size: var(--t-xs); color: var(--ink-3); }
-/* the guide strip (SPEC section 5, look book part e): one line of at least 44 px between the head and the body while a mission or
+/* the guide strip: one line of at least 44 px between the head and the body while a mission or
    a tutorial step is under way or just done. The kind (a chip), the place in mono, the next step cut to one line (the whole
    text is in the layer), the steps as dots told apart by shape (done: a square, now: a ring), "Whole step" and a close. The
    line wraps when the text is large, so it grows rather than cuts. */
 .ms-dock { position: relative; min-width: 0; }
+/* the Missions button in the line over a page's title (a page with no picture): the line keeps the height of its words */
+.wb-eyebrow.has-tool { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.wb-eyebrow .btn.ms-tool { margin-block: -9px; text-transform: none; letter-spacing: 0; }
 .ms-dock[hidden] { display: none; }
 .ms-dock.guide { margin-top: var(--sp-2); border-radius: var(--r); background: var(--surface); box-shadow: var(--e0), inset 3px 0 0 var(--path); }
 .ms-dock.guide.is-done, .ms-dock.guide[data-state="done"] { box-shadow: var(--e0), inset 3px 0 0 var(--star); }
@@ -142,7 +151,7 @@ dialog.ms-sheet .ms-list, dialog.ms-sheet .ms-detail, dialog.ms-sheet .ms-comple
   dialog.ui-modal.is-sheet .ui-modal-in { max-height: calc(86vh - 2px - env(safe-area-inset-bottom, 0px)); }
 }
 /* the first-run tour (app.js): the page dimmed, a window round the thing being explained, a card beside it */
-.tour { position: fixed; inset: 0; z-index: 85; }
+.tour { position: fixed; inset: 0; z-index: var(--z-tour); }
 .tour-scrim { position: absolute; inset: 0; background: var(--overlay); }
 .tour.has-hole .tour-scrim { background: transparent; }
 .tour-hole { position: absolute; border-radius: var(--r); box-shadow: 0 0 0 9999px var(--overlay), 0 0 0 2px var(--accent); pointer-events: none; }

@@ -284,15 +284,20 @@ for (const [w, h, role] of [[1440, 900, 'dimp'], [1440, 900, 'hp'], [375, 812, '
       ok(c.i === i && c.n === 4, tag + ': card ' + (i + 1) + ' of 4 (the count does not change under the reader)', JSON.stringify({ i: c.i, n: c.n }));
       checkCard(c, tag, i);
       if (i === 3) {
+        // the card names the button it points at, in the word that button shows ("Run", "Scan", "Run scan")
+        const w4 = await s.J("(() => { const b = document.activeElement, e = b.querySelector('.tab-word, .btn-label') || b; return { on: e.textContent.replace(/\\s+/g, ' ').trim(), says: document.getElementById('tour-text').textContent }; })()");
+        ok(w4.on.length > 1 && (w4.says.indexOf('Press ' + w4.on + '.') >= 0 || w4.says.indexOf('Press ' + w4.on + ' to ') >= 0), tag + ': the last card says the word its button shows', JSON.stringify(w4));
         ok(c.final && c.live, tag + ': the last card is live on Run (' + c.route + ')');
         ok(/Step 4 of 4/.test(await s.J("document.querySelector('.tour-step').textContent")), tag + ': and reads Step 4 of 4');
       }
     }
     const lab4 = await s.J('BL.route().name'), btn4 = await s.J("(document.activeElement.textContent || '').trim()");
+    // a scan may be over in a moment: the page is watched from before the key press for a busy stage, a held main button or, on the
+    // CT simulator, which holds neither, its status line counting projections
+    await s.J("(() => { window.__ran = false; const f = () => { try { if (" + RAN + " || /^(Acquiring|Reconstructing): /.test((document.getElementById('ct-status') || {}).textContent || '')) window.__ran = true; } catch (e) { /* no workbench */ } }; const mo = new MutationObserver(f); mo.observe(document.getElementById('view'), { subtree: true, attributes: true, childList: true }); return true; })()");
     await s.press('Enter'); await s.wait(1000);
-    // the CT lab's Scan holds no button and marks no stage busy: its status line says that it acquires, reconstructs or is done
-    const ran4 = role === 'dimp' ? await s.J("/^(Acquiring|Reconstructing|Done)/.test((document.getElementById('ct-status') || {}).textContent || '')") : await s.J(RAN);
-    ok(!(await s.J('BL.ui.tour.isOpen()')) && (role !== 'dimp' || lab4 === 'ct') && ran4, tag + ': Enter on Run (' + lab4 + ': "' + btn4 + '") ends the tour and the run starts', JSON.stringify({ open: await s.J('BL.ui.tour.isOpen()'), ran: ran4 }));
+    const ran = await s.J('window.__ran') || (role === 'dimp' ? await s.J("/^(Acquiring|Reconstructing|Done)/.test((document.getElementById('ct-status') || {}).textContent || '')") : await s.J(RAN));
+    ok(!(await s.J('BL.ui.tour.isOpen()')) && (role !== 'dimp' || lab4 === 'ct') && ran, tag + ': Enter on Run (' + lab4 + ': "' + btn4 + '") ends the tour and the run starts', JSON.stringify({ open: await s.J('BL.ui.tour.isOpen()'), ran }));
     ok(!(await s.J(FOCUS)).lost, tag + ': and the focus is not lost', JSON.stringify(await s.J(FOCUS)));
     ok(s.errors().length === 0, tag + ': no console errors', JSON.stringify(s.errors().slice(0, 3)));
   } finally { await s.close(); }

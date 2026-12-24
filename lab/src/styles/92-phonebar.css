@@ -1,4 +1,4 @@
-/* ---------- the bottom bar for phones and tablets (nav#tabbar, src/mods/phonebar.js; specification section 3) ----------
+/* ---------- the bottom bar for phones and tablets (nav#tabbar, src/mods/phonebar.js) ----------
    Below 1024 px of window width with at least 480 px of height: five keys of equal width along the foot, each an icon over one
    word, at least 56 px plus the safe area, growing with the text. phonebar.js sets html[data-tabbar="on"] while it shows and
    writes its measured height into --tab-h on <html> (0px from the tokens while it is hidden); every height that leaves room
@@ -28,6 +28,8 @@ html[data-actionbar] #tabbar { display: none; }
 .tab-ic { display: grid; place-items: center; height: 22px; }
 .tab-ic .ui-icon { width: 22px; height: 22px; }
 .tab-word { display: block; white-space: nowrap; }
+/* on the narrowest phones with the largest text two long words side by side would all but touch */
+@media (max-width: 359.98px) { html[data-text="150"] .tab-word { letter-spacing: -.025em; } }
 .tab:hover { color: var(--ink); }
 .tab:hover .tab-key { background: var(--well); }
 .tab:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w)); border-radius: var(--r-s); }
@@ -60,7 +62,7 @@ html[data-tabbar="on"] .ui-sheet.side-bottom { bottom: var(--tab-h); max-height:
 html[data-tabbar="on"] .ui-sheet.side-right { bottom: var(--tab-h); }
 /* the bar holds the menu and search: the top bar drops them, so the page name has the room */
 html[data-tabbar="on"] #top-menu, html[data-tabbar="on"] #top-search { display: none; }
-/* at compact a long page name takes two lines rather than an ellipsis, as the look book draws it; the top bar keeps its height */
+/* at compact a long page name takes two lines rather than an ellipsis; the top bar keeps its height */
 @media (max-width: 599.98px) {
   html[data-tabbar="on"] .crumbs li.is-last > span, html[data-tabbar="on"] .crumbs li.is-last > a {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: break-word; line-height: var(--lh-head);
@@ -73,12 +75,17 @@ html[data-tabbar="on"] #top-menu, html[data-tabbar="on"] #top-search { display: 
 }
 /* help is the first row of the drawer's foot below 640 px (the top bar's Help shows from there) */
 @media (max-width: 639.98px) { .side-foot .side-help { order: -1; } }
-/* one accent Run a screen: while the bar shows, the toolbar's primary is quiet, stays where it is, and shows only its icon;
-   its words stay its own text, kept for speech (a lab renames it with setLabel). With words beside icons on, they show. */
-html[data-tabbar="on"] .wb-toolbar > .btn.primary,
-html[data-tabbar="on"] .wb-toolbar > .btn.primary:hover:not(:disabled) { background: var(--screen-3); border-color: var(--screen-ctl); color: var(--screen-ink); box-shadow: none; }
-html[data-tabbar="on"]:not([data-labels="on"]) .wb-toolbar > .btn.primary:has(> svg) { min-width: max(36px, var(--hit)); padding-inline: 0; justify-content: center; gap: 0; }
-html[data-tabbar="on"]:not([data-labels="on"]) .wb-toolbar > .btn.primary:has(> svg) > .btn-label {
+/* one accent Run a screen: while the bar shows its Run, the toolbar's primary is quiet, stays where it is, and shows only its icon;
+   its words stay its own text, kept for speech (a lab renames it with setLabel). With words beside icons on, they show. Where the
+   bar has no key for it (body[data-norun]) the button keeps its words and its colour. */
+html[data-tabbar="on"] body:not([data-norun]) .wb-toolbar > .btn.primary,
+html[data-tabbar="on"] body:not([data-norun]) .wb-toolbar > .btn.primary:hover:not(:disabled) { background: var(--screen-3); border-color: var(--screen-ctl); color: var(--screen-ink); box-shadow: none; }
+html[data-tabbar="on"] body[data-norun] .wb-toolbar > .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+html[data-tabbar="on"] body[data-norun] .wb-toolbar > .btn.primary:hover:not(:disabled) { background: var(--accent-2); border-color: var(--accent-2); color: var(--on-accent); }
+html[data-tabbar="on"] body[data-norun] .wb-toolbar > .btn.primary:not(.is-wordless) { padding: 0 var(--sp-3); }
+html[data-tabbar="on"] body[data-norun] .wb-toolbar > .btn.primary:not(.is-wordless) > .btn-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+html[data-tabbar="on"]:not([data-labels="on"]) body:not([data-norun]) .wb-toolbar > .btn.primary:has(> svg) { min-width: max(36px, var(--hit)); padding-inline: 0; justify-content: center; gap: 0; }
+html[data-tabbar="on"]:not([data-labels="on"]) body:not([data-norun]) .wb-toolbar > .btn.primary:has(> svg) > .btn-label {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 
@@ -96,5 +103,5 @@ html[data-tabbar="on"]:not([data-labels="on"]) .wb-toolbar > .btn.primary:has(> 
   .tab-run[aria-disabled="true"] .tab-key, .tab-run[aria-disabled="true"]:hover .tab-key { forced-color-adjust: none; background: Canvas; color: GrayText; box-shadow: inset 0 0 0 1px GrayText; }
   .tab:focus-visible { outline-color: Highlight; }
   .tab-run:focus-visible .tab-key, .tab-run:focus-visible:hover .tab-key { box-shadow: none; outline: var(--focus-w) solid CanvasText; outline-offset: 2px; }
-  html[data-tabbar="on"] .wb-toolbar > .btn.primary, html[data-tabbar="on"] .wb-toolbar > .btn.primary:hover:not(:disabled) { forced-color-adjust: auto; background: ButtonFace; color: ButtonText; border-color: ButtonText; }
+  html[data-tabbar="on"] body:not([data-norun]) .wb-toolbar > .btn.primary, html[data-tabbar="on"] body:not([data-norun]) .wb-toolbar > .btn.primary:hover:not(:disabled) { forced-color-adjust: auto; background: ButtonFace; color: ButtonText; border-color: ButtonText; }
 }

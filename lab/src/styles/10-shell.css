@@ -7,8 +7,7 @@
 /* the sidebar */
 .side { display: flex; flex-direction: column; min-width: 0; background: var(--surface); border-right: 1px solid var(--line); }
 @media (min-width: 1024px) { .side { position: sticky; top: 0; height: 100vh; height: 100dvh; } }
-/* the sidebar head matches the top bar from the first paint: .top-in is 52 px plus its 1 px rule until ui.js measures --top-h */
-.side-head { display: flex; align-items: center; gap: 8px; flex: none; min-height: max(var(--top-h), 53px); padding: 0 10px 0 18px; border-bottom: 1px solid var(--line); }
+.side-head { display: flex; align-items: center; gap: 8px; flex: none; padding: 0 10px 0 18px; border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; color: var(--ink); border-radius: var(--r-s); }
 .brand:hover { color: var(--ink); }
 .brand-mark { width: 26px; height: 26px; flex: none; }
@@ -37,17 +36,19 @@
 .side-ver { font-family: var(--font-m); font-size: var(--t-xs); color: var(--ink-3); }
 /* below 1024 px the sidebar is a drawer over the page */
 @media (max-width: 1023.98px) {
-  .side { position: fixed; z-index: 70; top: 0; bottom: 0; left: 0; width: min(304px, calc(100vw - 44px)); padding-left: env(safe-area-inset-left, 0px); box-shadow: var(--e3); transform: translateX(-105%); visibility: hidden; }
+  .side { position: fixed; z-index: var(--z-drawer); top: 0; bottom: 0; left: 0; width: min(304px, calc(100vw - 44px)); padding-left: env(safe-area-inset-left, 0px); box-shadow: var(--e3); transform: translateX(-105%); visibility: hidden; }
   .side.is-open { transform: none; visibility: visible; }
   /* the slide (94-motion.css) runs only while the drawer is being opened or closed (not when the window crosses 1024 px) */
-  .side-scrim { position: fixed; inset: 0; z-index: 65; background: var(--overlay); }
+  .side-scrim { position: fixed; inset: 0; z-index: var(--z-scrim); background: var(--overlay); }
 }
 @media (min-width: 1024px) { .side-close, .side-scrim, .top-menu, .brand-mini { display: none !important; } }
 html.drawer-open { overflow: hidden; }
 #view:focus { outline: none; }
 /* the top bar of the content column */
-.top { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
-.top-in { display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 7px max(var(--gutter), env(safe-area-inset-right, 0px)) 7px max(var(--gutter), env(safe-area-inset-left, 0px)); }
+/* while a lab's set-up list is open its head stands above the page; the top bar stays above the head, so nothing is drawn over it */
+body:has(.wb-head .setup-panel:not([hidden])) .top { z-index: calc(var(--z-menu) + 1); }
+.top { position: sticky; top: 0; z-index: var(--z-bar); background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in { display: flex; align-items: center; gap: 6px; padding: 0 max(var(--gutter), env(safe-area-inset-right, 0px)) 0 max(var(--gutter), env(safe-area-inset-left, 0px)); }
 .brand-mini { flex: none; padding: 2px; }
 .crumbs { flex: 1 1 auto; min-width: 0; padding-left: 4px; }
 .crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
@@ -77,8 +78,8 @@ html.drawer-open { overflow: hidden; }
 .side-group + .side-group { margin-top:5px; }
 .side-foot { background:var(--surface); }
 /* "Skip to main content": off screen until it has the keyboard focus, then at the top left above everything */
-.skip-link { position: absolute; left: 8px; top: 8px; z-index: 300; padding: 9px 14px; border: 2px solid var(--focus); border-radius: var(--r-s); background: var(--surface); color: var(--accent); font-family: var(--font-d); font-weight: 600; font-size: calc(15px * var(--ts)); text-decoration: none; transform: translateY(-200%); }
-.skip-link:focus, .skip-link:focus-visible { transform: none; outline: none; }
+.skip-link { position: absolute; left: 8px; top: 8px; z-index: var(--z-skip); padding: 9px 14px; border: 2px solid var(--focus); border-radius: var(--r-s); background: var(--surface); color: var(--accent); font-family: var(--font-d); font-weight: 600; font-size: calc(15px * var(--ts)); text-decoration: none; transform: translateY(-200%); }
+.skip-link:focus, .skip-link:focus-visible { transform: none; outline: var(--focus-w) solid transparent; outline-offset: 0; }      /* its own border is the ring; forced colours draw the outline */
 /* the boot frame (page.html): plain text where the navigation and the page head will be, shown from the first paint until
    core.js draws the navigation and builds the first view over it; hidden from speech, nothing in it takes the focus */
 .boot-groups { list-style: none; margin: 0; padding: 0; }

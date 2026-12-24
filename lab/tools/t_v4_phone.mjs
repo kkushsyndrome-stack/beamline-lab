@@ -243,14 +243,19 @@ try {
     p.setAttribute('aria-disabled', 'true'); fire({ id: 'x', wb: 'x', primary: p, busy: true }); await tick(); const b = k(); document.getElementById('tab-run').click(); const c2 = clicks;
     p.removeAttribute('aria-disabled'); fire({ id: 'x', wb: 'x', primary: p, busy: true }); await tick(); const c = k(); document.getElementById('tab-run').click(); const c3 = clicks;
     fire({ id: 'x', wb: 'x', primary: p, busy: false }); await tick(); const d = k();
+    // a primary that runs nothing: its own icon and the short word it carries, never "Run"; with no such word there is no key
+    const q = document.createElement('button'); q.className = 'btn primary'; q.innerHTML = '<svg data-icon="layers"></svg><span class="btn-label">Load a file of your own</span>'; q.addEventListener('click', () => clicks++); document.body.appendChild(q);
+    fire({ id: 'x', wb: 'x', primary: q, busy: false }); await tick(); const g = k(); q.setAttribute('data-short', 'Load'); await tick(); const g2 = k(); g2.icon = (document.querySelector('#tab-run svg[data-icon]') || { getAttribute() { return ''; } }).getAttribute('data-icon'); document.getElementById('tab-run').click(); const c4 = clicks; q.remove();
     fire({ id: 'y', wb: 'y', primary: null, busy: false }); await tick(); const e = k();
     fire({ id: 'y', wb: 'y', primary: null, busy: false, leaving: true }); await tick(); const f = k(); p.remove();
-    return { wb, a, c1, b, c2, c, c3, d, e, f }; })()`);
+    return { wb, a, c1, b, c2, c, c3, d, e, f, g, g2, c4 }; })()`);
   ok(!ev.wb, 'the event test runs with no workbench in the page');
   ok(ev.a.shown && ev.a.word === 'Run' && ev.a.name === 'Run: Measure' && ev.a.dis === null && ev.a.keys === 'tab-controls,tab-setups(void),tab-run,tab-results,tab-menu' && ev.c1 === 1, 'the event alone: Run shows in the middle (Set-ups keeps an empty slot: no switcher), its name adds the primary\'s label, a press presses the primary', JSON.stringify(ev.a) + ' clicks ' + ev.c1);
   ok(ev.b.word === 'Stop' && ev.b.busy === 'true' && ev.b.dis === 'true' && ev.c2 === 1, 'busy with the primary aria-disabled: Stop, aria-busy, aria-disabled, and a press does nothing', JSON.stringify(ev.b) + ' clicks ' + ev.c2);
   ok(ev.c.word === 'Stop' && ev.c.dis === null && ev.c3 === 2, 'busy with a live primary (a Run that became Stop): Stop, and a press still presses it', JSON.stringify(ev.c) + ' clicks ' + ev.c3);
   ok(ev.d.word === 'Run' && ev.d.busy === null, 'not busy again: Run', JSON.stringify(ev.d));
+  ok(!ev.g.shown && ev.g.norun, 'a primary that is no run and carries no short word: no key, body[data-norun]', JSON.stringify(ev.g));
+  ok(ev.g2.shown && !ev.g2.norun && ev.g2.word === 'Load' && ev.g2.name === 'Load: Load a file of your own' && ev.g2.icon === 'layers' && ev.c4 === 3, 'with data-short it lends the key its word and its icon, and a press presses it', JSON.stringify(ev.g2) + ' clicks ' + ev.c4);
   ok(!ev.e.shown && ev.e.norun && ev.e.keys === 'tab-controls,tab-setups(void),tab-results,tab-menu', 'a lab with no primary: four slots and no Run, body[data-norun], the other keys keep their order', JSON.stringify(ev.e));
   ok(ev.f.keys === 'tab-home,tab-labs,tab-next,tab-search,tab-menu' && !ev.f.norun, 'leaving: the page keys come back', JSON.stringify(ev.f));
 

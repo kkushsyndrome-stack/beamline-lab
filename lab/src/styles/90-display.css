@@ -1,9 +1,9 @@
-/* ---------- display and access (mods/display.js, SPEC section 10): one sheet beside the live page, never over it.
+/* ---------- display and access (mods/display.js): one sheet beside the live page, never over it.
    From 768 px it is a column at the right of the window, 360 px wide (400 px from 1280), and the page narrows beside it:
    the shell grid (10-shell.css, 11-nav.css) gains a last column while html[data-sheet="display"]. Below 768 px it is a sheet
    along the bottom, 60 % of the window (40 % with Smaller), above the bottom bar; display.js writes its height into --sheet-h
    and the page is padded by it, so nothing of the page is left under the sheet and a focused control scrolls clear of it.
-   Under 480 px of window height nothing is pinned (SPEC section 3): the sheet stands in the page's flow, after the page. */
+   Under 480 px of window height nothing is pinned: the sheet stands in the page's flow, after the page. */
 
 /* the column: a third (or, below 1024 px, a second) column of the shell grid */
 @media (min-width: 768px) and (max-width: 1023.98px) {
@@ -28,10 +28,7 @@
      the focus is in it (it keeps its room, so nothing moves when it shows) */
   .display .dsp-body { scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: transparent transparent; }
   .display .dsp-body:hover, .display .dsp-body:focus-within { scrollbar-color: var(--line-ctl) transparent; }
-  /* the toasts stay centred on the page, not on the window */
-  html[data-sheet="display"] #toasts { left: calc(50% - 180px); }
 }
-@media (min-width: 1280px) { html[data-sheet="display"] #toasts { left: calc(50% - 200px); } }
 
 /* the sheet below 768 px: above the bottom bar, the page padded by its height. The sheet scrolls as one, under its head (and, in
    a window 700 px high or more, above its foot), so its settings keep the room a short window leaves */
@@ -71,7 +68,6 @@
 .dsp-head { position: relative; display: flex; align-items: center; gap: var(--sp-1); flex: none; min-height: var(--top-h); padding: 0 var(--sp-2) 0 var(--sp-4); border-bottom: 1px solid var(--line); }
 .dsp-title { margin: 0 auto 0 0; font-family: var(--font-b); font-weight: var(--w-head); font-size: var(--t-l); line-height: var(--lh-head); letter-spacing: 0; }
 .dsp-title:focus { outline: none; }
-.dsp-title:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-off); border-radius: var(--r-xs); }
 /* buttons of the sheet follow the control size (Large: 44 px) */
 .display .btn { min-height: var(--row); }
 .display .btn.icon-only { min-width: var(--row); }
@@ -94,7 +90,7 @@
 .dsp-row .dsp-seg:has(> button:nth-child(4)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(calc(76px * var(--ts, 1)), calc((304px * var(--ts, 1) + 8px - 100%) * 999), calc(50% - 1px)), 1fr)); }
 .dsp-row .dsp-seg button[aria-checked="true"] { background: var(--tint); color: var(--ink); box-shadow: inset 0 0 0 2px var(--accent); }
 .dsp-row .dsp-seg button:disabled { cursor: not-allowed; }
-/* a touch screen: every choice is a 36 px target (SPEC section 1) */
+/* a touch screen: every choice is a 36 px target */
 @media (pointer: coarse) { .dsp-row .dsp-seg button { min-height: max(36px, calc(var(--row) - 6px)); } }
 
 /* a switch: a button with role switch, its state as a word beside a squared track */
@@ -113,8 +109,9 @@
   font-size: var(--t-xs); line-height: var(--lh); color: var(--ink-3); }
 .dsp-note { flex: 1 1 20ch; margin: 0; }
 
-/* ---------- control size on the whole page (SPEC section 10: --row and --hit are 44 px with Large, 32 px with Compact on a
-   fine pointer). Standard keeps the sizes of 25-controls.css and 60-kit.css; these rules weigh one attribute more. */
+/* ---------- control size on the whole page (--row and --hit are 44 px with Large, 32 px with Compact on a
+   fine pointer). Buttons and boxes read --row by themselves (25-controls.css); these rules hold the rest, and reach the small
+   buttons, the chips and the controls a page has given a size of its own, so they weigh one attribute more. */
 html[data-size="large"] :is(.btn, .btn.small, .top-search, .ui-chip, .ui-chips-more, .ui-chips-open, .ui-menu-item, input.input, select.input) { min-height: var(--row); }
 html[data-size="large"] :is(.btn.icon-only, .btn.small.icon-only) { width: auto; min-width: var(--row); }
 html[data-size="large"] .top-btn { width: auto; height: auto; min-width: var(--row); min-height: var(--row); }
@@ -126,9 +123,8 @@ html[data-size="large"] :is(.ui-toggle, .check) { min-height: var(--hit); }
 html[data-size="large"] button.ui-help { width: var(--hit); height: var(--hit); min-width: var(--hit); min-height: var(--hit); }
 html[data-size="large"] :is(.wb-more, .lab-jump) { display: inline-flex; align-items: center; min-height: var(--hit); }
 @media (pointer: fine) {
-  html[data-size="compact"] :is(.btn:not(.small), .top-search, input.input, select.input) { min-height: var(--row); }
+  html[data-size="compact"] .top-search { min-height: var(--row); }
   html[data-size="compact"] :is(.btn:not(.small), input.input, select.input) { padding-block: 3px; }
-  html[data-size="compact"] .btn.icon-only:not(.small) { width: var(--row); }
   html[data-size="compact"] .top-btn { width: var(--row); height: var(--row); }
   html[data-size="compact"] .ui-numbox.wide { height: var(--row); }
   html[data-size="compact"] :is(.seg button, .tabs.sub button, .tabs.sub a) { min-height: calc(var(--row) - 6px); }
@@ -142,7 +138,7 @@ html[data-size="large"] :is(.wb-more, .lab-jump) { display: inline-flex; align-i
   html[data-labels="on"] #top-display:has(.top-display-word)::after { content: none; }
 }
 #top-display[aria-expanded="true"] { background: var(--tint); color: var(--ink); box-shadow: inset 0 0 0 1px var(--accent); }
-/* below 768 px the theme button gives its room to the page's name (SPEC section 3): Theme is the first row of Display and access */
+/* below 768 px the theme button gives its room to the page's name: Theme is the first row of Display and access */
 @media (max-width: 767.98px) { #top-theme { display: none; } }
 
 /* the top bar beside the column: it takes the forms of a narrower window from the width the page has left (the rules of
@@ -194,7 +190,6 @@ html[data-size="large"] :is(.wb-more, .lab-jump) { display: inline-flex; align-i
 .keys-word { font-size: var(--t-xs); color: var(--ink-3); white-space: pre; }
 .keys-off { grid-column: 1 / -1; column-span: all; margin: 0 0 var(--sp-4); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-2); border-radius: var(--r-s); background: var(--well); font-size: var(--t-s); line-height: var(--lh); }
 .keys-off .keys-on { margin-left: var(--sp-1); }
-dialog#keys .ui-modal-in { max-height: calc(min(86vh, 900px) - 2px); }
 @media (min-width: 1280px) {
   dialog#keys.ui-modal.wide { width: min(1200px, calc(100vw - 48px)); }
   #keys-list.keys { display: block; column-count: 3; column-gap: var(--sp-6); }

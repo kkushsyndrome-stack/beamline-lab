@@ -1,5 +1,5 @@
 /* Motion: every keyframe and every timed transition of the style sheet, and only here (tools/t_v4_cascade.mjs checks it).
-   SPEC section 12: six transitions and no others (press, page change, panel/sheet/menu/fly-out, run in progress, results
+   Six transitions and no others (press, page change, panel/sheet/menu/fly-out, run in progress, results
    landing, mission done), each with a still form. Components time nothing in script: they set a state (:active; data-state="enter"
    and "exit" on layers; data-run on the stage; data-state="land" on the tiles; data-state="done" on the guide strip; the page
    change on #view, in core.js) and this file animates it. Every duration is a motion token of 00-tokens.css (--t-press to
@@ -64,7 +64,7 @@ dialog.ui-modal[open] { animation: ui-pop-in var(--t-enter) var(--ease-out); }
 .tour-card { transition: left var(--t-mid) var(--ease), top var(--t-mid) var(--ease); animation: ui-pop-in var(--t-enter) var(--ease-out); }
 .tour-dots i { transition: width var(--t-mid) var(--ease), background-color var(--t-mid) var(--ease); }
 
-/* ================================================================ the six transitions of SPEC section 12 */
+/* ================================================================ the six transitions */
 
 /* 1. Press: 1 px down in --t-press; the still form is the pressed look (a wash of the text colour), which shows with no movement */
 .btn:active:not(:disabled):not([aria-disabled="true"]), .seg button:active:not(:disabled), .top-btn:active:not(:disabled), .ui-chip:active:not(:disabled) { transform: translateY(1px); }
