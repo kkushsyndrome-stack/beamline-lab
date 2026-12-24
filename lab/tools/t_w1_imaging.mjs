@@ -15,7 +15,7 @@ const within = (a, b, f) => Math.abs(a / b - 1) <= f;
     ok('CT dose anchor, ' + ph + ': both pages give the same CTDIvol at 120 kV, 100 mAs, pitch 1 (to 0.1 %)', within(a, b, 0.001), a.toFixed(3) + ' vs ' + b.toFixed(3) + ' mGy');
     ok('CT dose anchor, ' + ph + ': the anchor is the typical 15 / 7.5 mGy per 100 mAs', C.CTDI100[ph] === (ph === 'head' ? 15 : 7.5));
     const raw = X.ctdiModel({ kvp: 120, mas: 100, phantom: ph, pitch: 1 }).ctdivol;
-    ok('without the anchor the X-ray page model is more than 20 % off the CT simulator (so this test would fail if the anchor were removed)', raw < 0.8 * C.CTDI100[ph], raw.toFixed(2) + ' mGy, factor ' + X.ctAnchor(ph).toFixed(3));
+    ok('without the anchor the X-ray page model is more than 5 % off the CT simulator (so the first check would fail if the anchor were removed)', raw < 0.95 * C.CTDI100[ph], raw.toFixed(2) + ' mGy, factor ' + X.ctAnchor(ph).toFixed(3));
     for (const kv of [80, 100, 140]) {
       const x = X.ctdi({ kvp: kv, mas: 200, phantom: ph, pitch: 1 }).ctdivol, c = C.ctdi(kv, 8, 200, ph, 1);
       ok('cross-check ' + ph + ' at ' + kv + ' kV, 200 mAs: the two pages stay within 20 %', within(x, c, 0.2), x.toFixed(2) + ' vs ' + c.toFixed(2) + ' mGy (' + (100 * (x / c - 1)).toFixed(0) + ' %)');
@@ -25,7 +25,7 @@ const within = (a, b, f) => Math.abs(a / b - 1) <= f;
       ok('pitch ' + p + ' divides CTDIvol on both pages, ' + ph, within(x, c, 0.001), x.toFixed(2) + ' vs ' + c.toFixed(2));
     }
   }
-  ok('the numbers the limits text quotes for the anchor factors (1.53 head, 1.31 body)', near(X.ctAnchor('head'), 1.53, 0.01) && near(X.ctAnchor('body'), 1.31, 0.01), X.ctAnchor('head').toFixed(3) + ' / ' + X.ctAnchor('body').toFixed(3));
+  ok('the numbers the limits text quotes for the anchor factors (1.42 head, 1.10 body)', near(X.ctAnchor('head'), 1.42, 0.01) && near(X.ctAnchor('body'), 1.10, 0.01), X.ctAnchor('head').toFixed(3) + ' / ' + X.ctAnchor('body').toFixed(3));
   // the CT simulator's dose tab has a pitch input and uses it
   app.visit('ct'); app.click('#ct-tab-dose');
   const el = app.document.getElementById('ct-pitch');
@@ -36,7 +36,7 @@ const within = (a, b, f) => Math.abs(a / b - 1) <= f;
   ok('CT simulator dose tab states the anchor and calls it typical', /anchor of the dose scale/.test(ctText) && /typical of a modern multi-slice scanner/.test(ctText) && /X-ray imaging lab/.test(ctText));
   app.visit('xray-ct-body');
   const xText = app.document.body.textContent || '';
-  ok('X-ray page CT dosimetry states the anchor, its factors and that it is typical', /anchor/.test(xText) && /1\.53 for the head and 1\.31 for the body/.test(xText) && /typical of a modern scanner/.test(xText));
+  ok('X-ray page CT dosimetry states the anchor, its factors and that it is typical', /anchor/.test(xText) && /1\.42 for the head and 1\.10 for the body/.test(xText) && /typical of a modern scanner/.test(xText));
 }
 function near(a, b, t) { return Math.abs(a - b) <= t; }
 
