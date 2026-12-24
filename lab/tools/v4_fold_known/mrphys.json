@@ -1,15 +1,4 @@
 {
   "section": "mrphys",
-  "known": [
-    {
-      "route": "mrphys",
-      "size": "1440x900",
-      "reason": "the section does not open a ui.workbench page (its own frame); the mrphys sweep moves it onto the workbench"
-    },
-    {
-      "route": "mrphys",
-      "size": "375x812",
-      "reason": "the section does not open a ui.workbench page (its own frame); the mrphys sweep moves it onto the workbench"
-    }
-  ]
+  "known": []
 }

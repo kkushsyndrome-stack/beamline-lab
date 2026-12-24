@@ -211,22 +211,10 @@
   BL.addMission({ id: 'mrphys-encoding-trim', section: 'mrphys', title: 'Trim the field of view', level: 3, preset: 'encoding-phase',
     goal: 'The phase field of view is generous. Shrink it until the head just fits: no fold-over, and as little empty margin as you can leave.',
     steps: ['Raise the phase-encode step or its duration', 'Stop before the head folds', 'Leave a margin of 3 percent or less'],
-    hint: 'The phase field of view is 1 / (proton frequency per mT/m x step x duration). Watch the right-hand image for the first sign of fold-over.',
+    hint: 'The phase field of view is 1 / (proton frequency per mT/m × step × duration). Watch the image for the first sign of fold-over.',
     learn: 'A phase field of view smaller than the object folds it over; a much larger one wastes lines on empty space.',
     stars: ['Head fits, margin 15 percent or less', 'Margin 7.5 percent or less', 'Margin 3 percent or less'] });
 
-  // the object: a head slice over 240 mm, built a row at a time (cached for the session)
-  let MASTER = null;
-  function withMaster(ctx, done) {
-    if (MASTER) { done(MASTER); return null; }
-    const mr = BL.mr, ph = mr.phantom('head', 8), sig = {}, M = 256, data = new Float32Array(M * M);
-    let mx = 0;
-    for (const t of mr.tissues(1.5)) { sig[t.key] = mr.se(t, 500, 20); if (sig[t.key] > mx) mx = sig[t.key]; }
-    const val = ph.keys.map(k => (sig[k] || 0) / (mx || 1));
-    let row = 0;
-    return ctx.work(() => { for (let i = 0; i < M; i++) data[row * M + i] = val[ph.labelAt(2 * (i + 0.5) / M - 1, 1 - 2 * (row + 0.5) / M)]; row++; return row >= M; },
-      { budget: 8, onDone() { MASTER = { data: data, n: M, fov: ph.fov }; done(MASTER); } });
-  }
   const GBT = () => fmt.fix(BL.mr.GAMMA_BAR, 2) + ' MHz/T';
   const sliderOf = (id, label, min, max, step, value, unit, onChange, o) => BL.ui.slider(Object.assign({ id: id, label: label, min: min, max: max, step: step, value: value, unit: unit, onChange: onChange }, o));
   function chartIn(ctx, wb, id, title, o, panelOpts) {
@@ -235,57 +223,48 @@
     return c;
   }
   const tileOf = (wb, id, label, unit, o) => { const t = BL.ui.tile(Object.assign({ id: ID + '-tile-' + id, label: label, unit: unit || '' }, o)); wb.tiles.appendChild(t); return t; };
-  function predictBlock(ctx, wb, id, prompt, unit, actual, o) {
-    const p = BL.ui.predict(Object.assign({ id: ID + '-predict-' + id, prompt: prompt, unit: unit, relative: true, tolerance: 0.05 }, o));
-    const btn = BL.ui.button({ id: ID + '-reveal-' + id, label: 'Show the answer', size: 'small', icon: 'eye', onClick: () => { p.reveal(actual()); } });
-    wb.rail.appendChild(BL.ui.group('Predict first', [p.el, btn]));
-    return p;
-  }
-  const duo = () => h('div', { class: 'mrphys-duo' });
   function seqPanel(ctx, wb, name, hi, o) {
     const sd = ctx.own(BL.mrphys.seqDiagram(null, { id: ID + '-seq', label: 'Pulse sequence: ' + name }));
     sd.set(BL.mrphys.seq.gradientEcho(Object.assign({ TE: 6, TR: 15 }, o))); sd.highlight(hi);
     wb.panels.appendChild(BL.ui.panel('The sequence, with ' + name + ' highlighted', sd.el, { id: ID + '-seqp', span: 'all' }));
-    return sd;
   }
 
   // ================================================================ set-up 1: slice selection
-  function drawSlice(c, s, st, info) {
-    const dim = BL.css('--screen-dim') || '#8a97a8', acc = BL.css('--ss3') || '#4fd1c5', ZM = 100;
+  function drawSlice(c, s, info) {
+    const dim = BL.css('--screen-dim'), acc = BL.css('--screen-accent'), ZM = 100;
     c.save();
     c.beginPath(); for (let q = 0; q <= 72; q++) { const a = 2 * Math.PI * q / 72, p = s.toScreen(40 + 82 * Math.cos(a), 106 * Math.sin(a)); if (q) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }
     c.closePath(); c.globalAlpha = 0.22; c.fillStyle = BL.mrphys.tissueColor('wm'); c.fill(); c.globalAlpha = 1; c.lineWidth = 1.5; c.strokeStyle = dim; c.stroke();
     // the frequency ramp: one strip per few millimetres, brighter where the proton frequency is higher
     for (let q = 0; q < 40; q++) {
       const a = s.toScreen(-140, -ZM + q * 2 * ZM / 40), b = s.toScreen(-124, -ZM + (q + 1) * 2 * ZM / 40);
-      c.globalAlpha = 0.12 + 0.78 * q / 39; c.fillStyle = BL.css('--ss2') || '#f08a4b'; c.fillRect(a[0], Math.min(a[1], b[1]), b[0] - a[0], Math.abs(a[1] - b[1]) + 0.5);
+      c.globalAlpha = 0.12 + 0.78 * q / 39; c.fillStyle = BL.css('--ss1'); c.fillRect(a[0], Math.min(a[1], b[1]), b[0] - a[0], Math.abs(a[1] - b[1]) + 0.5);
     }
     c.globalAlpha = 1;
-    for (const z of [-100, -50, 0, 50, 100]) { const p = s.toScreen(-143, z); s.text(String(z), p[0] - 3, p[1], { size: 11, align: 'right', baseline: 'middle', color: dim, halo: false }); }
-    const zt = s.toScreen(-140, ZM + 14); s.text('Position along the gradient (mm)', zt[0], zt[1], { size: 12, color: dim, halo: false });
+    for (const z of [-100, -50, 0, 50, 100]) { const p = s.toScreen(-143, z); s.text(String(z), p[0] - 3, p[1], { align: 'right', baseline: 'middle', color: dim, halo: false }); }
+    const zt = s.toScreen(-140, ZM + 14); s.text('Position along the gradient (mm)', 8, zt[1], { color: dim, halo: false });
     // the slice: where the pulse frequency matches the proton frequency
     const top = info.zc + info.t / 2, bot = info.zc - info.t / 2, yT = s.toScreen(0, top)[1], yB = s.toScreen(0, bot)[1], mid = (yT + yB) / 2, hh = Math.max(Math.abs(yB - yT), 3), x0 = s.toScreen(-140, 0)[0], x1 = s.toScreen(148, 0)[0];
     c.globalAlpha = 0.38; c.fillStyle = acc; c.fillRect(x0, mid - hh / 2, x1 - x0, hh); c.globalAlpha = 1;
     c.strokeStyle = acc; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x0, mid - hh / 2); c.lineTo(x1, mid - hh / 2); c.moveTo(x0, mid + hh / 2); c.lineTo(x1, mid + hh / 2); c.stroke();
     c.setLineDash([4, 4]); c.strokeStyle = dim; c.lineWidth = 1; const y0 = s.toScreen(0, 0)[1]; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.stroke(); c.setLineDash([]);
-    s.text('Isocentre', s.toScreen(-120, 0)[0], y0 - 5, { size: 11, color: dim });
-    s.text('Slice: ' + fmt.sig(info.t, 3) + ' mm thick, centred ' + fmt.fix(info.zc, 1) + ' mm from the isocentre', x0, s.h - 26, { size: 12, color: BL.css('--screen-ink') || '#dfe7f3' });
-    s.text('RF band: ' + fmt.sig(info.bw, 3) + ' Hz wide, ' + fmt.fix(info.df, 0) + ' Hz from the centre frequency', x0, s.h - 8, { size: 12, color: dim, halo: false });
+    s.text('Isocentre', s.toScreen(-120, 0)[0], y0 - 5, { color: dim });
     c.restore();
   }
 
   function enterSlice(wb, ctx) {
-    const ui = BL.ui, mr = BL.mr, MID = 'mrphys-encoding-slice3';
-    const st = { kind: 'sinc', lobes: 2, dur: 4, G: 10, df: 0, flip: 10, rephase: 1 };
-    const cv = h('canvas', { id: ID + '-slice-canvas', role: 'img', 'aria-label': 'Slice selection: a gradient makes the proton frequency depend on position; the pulse band picks one slab' });
-    const info = { t: 0, zc: 0, bw: 0, df: 0 };
-    wb.stage.appendChild(h('div', { class: 'mrphys-pic' }, cv));
-    const stage = ctx.own(ui.stage(cv, { world: { x0: -150, x1: 150, y0: -118, y1: 128 }, yUp: true, aspect: 0.62, minH: 220, maxH: 420, zoom: false, pad: 4, draw: (c, s) => drawSlice(c, s, st, info) }));
-    const prof = chartIn(ctx, wb, ID + '-profile', 'Slice profile', { aspect: 0.5 });
+    const ui = BL.ui, M = BL.mrphys, MID = 'mrphys-encoding-slice3';
+    const st = ctx.keep({ kind: 'sinc', lobes: 2, dur: 4, G: 10, df: 0, flip: 10, rephase: 1 });
+    const cv = h('canvas', { class: 'mrphys-canvas', id: ID + '-slice-canvas' }), info = { t: 0, zc: 0, bw: 0, df: 0 };
+    const stage = ctx.own(ui.stage(cv, { world: { x0: -165, x1: 150, y0: -112, y1: 124 }, yUp: true, aspect: 0.95, minH: 180, maxH: 760, zoom: false, pad: 4, label: 'Slice selection: a gradient makes the proton frequency depend on position, and the pulse band picks one slab',
+      describe: () => 'The slice is ' + fmt.sig(info.t, 3) + ' mm thick and centred ' + fmt.fix(info.zc, 1) + ' mm from the isocentre; the RF band is ' + fmt.sig(info.bw, 3) + ' Hz wide.', draw: (c, s) => drawSlice(c, s, info) }));
+    const prof = M.chart(ctx, ID + '-profile');
+    M.panes(wb, [{ id: 'slice', title: 'The slice in the head', short: 'Slice', el: cv }, { id: 'profile', title: 'Slice profile', short: 'Profile', chart: prof }]);
+    wb.trace({ chart: prof });
     const envc = chartIn(ctx, wb, ID + '-env', 'The RF pulse envelope', { aspect: 0.4, maxH: 240 });
     const rep = chartIn(ctx, wb, ID + '-rephase', 'Signal left after the rephasing lobe (small flip angle)', { aspect: 0.4, maxH: 240 });
-    const sd = seqPanel(ctx, wb, 'slice selection', ['rf90', 'ss', 'ssr']);
-    const tThick = tileOf(wb, 'thick', 'Slice thickness', 'mm', { help: 'RF bandwidth / (gamma-bar x gradient), where gamma-bar is the proton frequency per tesla, ' + GBT() + '.' }), tBw = tileOf(wb, 'bw', 'RF bandwidth', 'Hz'), tPos = tileOf(wb, 'pos', 'Slice centre', 'mm', { help: 'Frequency offset of the pulse / (gamma-bar x gradient).' }),
+    seqPanel(ctx, wb, 'slice selection', ['rf90', 'ss', 'ssr']);
+    const tThick = tileOf(wb, 'thick', 'Slice thickness', 'mm', { help: 'RF bandwidth / (gamma-bar × gradient), where gamma-bar is the proton frequency per tesla, ' + GBT() + '.' }), tBw = tileOf(wb, 'bw', 'RF bandwidth', 'Hz'), tPos = tileOf(wb, 'pos', 'Slice centre', 'mm', { help: 'Frequency offset of the pulse / (gamma-bar × gradient).' }),
       tFt = tileOf(wb, 'ft', 'Profile width from the pulse envelope', 'mm'), tBl = tileOf(wb, 'bloch', 'Profile width from the Bloch simulation', 'mm'),
       t90 = tileOf(wb, 'd90', 'Bloch against envelope at a 90 degree flip', '%'), tCoh = tileOf(wb, 'coh', 'Phase coherence across the slice', '%');
     const shape = ui.seg({ id: ID + '-rf', label: 'Pulse shape', items: E.RF_KINDS.map(k => [k, E.RF_NAMES[k]]), value: st.kind, onChange: v => { st.kind = v; lobes.setDisabled(v !== 'sinc' && v !== 'hann'); update(); } });
@@ -295,12 +274,13 @@
     const off = sliderOf(ID + '-offset', 'Pulse frequency offset', -6000, 6000, 10, st.df, 'Hz', v => { st.df = v; update(); });
     const flip = sliderOf(ID + '-flip', 'Flip angle for the Bloch check', 2, 90, 1, st.flip, 'degrees', v => { st.flip = v; update(); });
     const rp = sliderOf(ID + '-rephaseamt', 'Rephasing lobe area', 0, 2, 0.05, st.rephase, 'x half the select area', v => { st.rephase = v; update(); });
-    lobes.setDisabled(false);
+    lobes.setDisabled(st.kind !== 'sinc' && st.kind !== 'hann');
     wb.rail.appendChild(ui.group('Radio-frequency pulse', [shape, lobes, dur]));
     wb.rail.appendChild(ui.group('Gradient and slice position', [grad, off]));
     wb.rail.appendChild(ui.group('Cross-check and rephasing', [flip, rp]));
     const SC = { bw: 1500, G: 12 };
-    predictBlock(ctx, wb, 'thick', 'A pulse with a bandwidth of ' + fmt.sig(SC.bw / 1000, 2) + ' kHz is played in a gradient of ' + SC.G + ' mT/m. What slice thickness does it cut?', 'mm', () => E.sliceThickness(SC.bw, SC.G));
+    M.predict(wb, ID, 'thick', { prompt: 'A pulse with a bandwidth of ' + fmt.sig(SC.bw / 1000, 2) + ' kHz is played in a gradient of ' + SC.G + ' mT/m. What slice thickness does it cut?', unit: 'mm', actual: () => E.sliceThickness(SC.bw, SC.G) });
+    M.strip(wb, tThick);
     let cache = { key: '', v: null };
     function update(initial) {
       const bw = E.rfBandwidthOf(st.kind, st.dur, st.lobes), thick = E.sliceThickness(bw, st.G), zc = E.sliceOffset(st.df, st.G);
@@ -310,21 +290,20 @@
       const key = [st.kind, st.lobes, st.dur, st.G].join('|');
       if (cache.key !== key) cache = { key: key, v: E.profileCompare(st.kind, st.dur, st.G, [90], o)[0] };
       info.t = thick; info.zc = zc; info.bw = bw; info.df = st.df; stage.redraw();
-      cv.setAttribute('aria-label', 'Slice selection: the slice is ' + fmt.sig(thick, 3) + ' mm thick and centred ' + fmt.fix(zc, 1) + ' mm from the isocentre; the RF band is ' + fmt.sig(bw, 3) + ' Hz wide.');
+      wb.status('RF band ' + fmt.sig(bw, 3) + ' Hz wide, ' + fmt.fix(st.df, 0) + ' Hz from the centre frequency: a slice ' + fmt.sig(thick, 3) + ' mm thick, ' + fmt.fix(zc, 1) + ' mm from the isocentre.');
       const pts = (p, f) => { const a = []; for (let j = 0; j < p.z.length; j++) a.push([p.z[j] + zc, f ? f(j) : p.mag[j]]); return a; };
       prof.set({ x: { label: 'Position along the gradient', unit: 'mm' }, y: { label: 'Relative transverse magnetisation', min: 0, max: 1.25 },
-        series: [{ name: 'Envelope transform (small flip angle)', color: '--s1', pts: pts(ft) }, { name: 'Bloch simulation, ' + st.flip + ' degree flip', color: '--s2', pts: pts(blNoRp), dash: [5, 3] }],
+        series: [{ name: 'Envelope transform (small flip angle)', color: '--s1', pts: pts(ft) }, { name: 'Bloch simulation, ' + st.flip + ' degree flip', color: '--s2', pts: pts(blNoRp) }],
         marks: [{ x: zc - thick / 2, label: 'edge' }, { x: zc + thick / 2, label: 'edge' }], legendAlways: true, label: 'Slice profile: relative transverse magnetisation against position, from the pulse envelope transform and from a Bloch simulation.' });
       const ev = E.envelope(st.kind, 96, { lobes: st.lobes }), ep = []; for (let k = 0; k < ev.length; k++) ep.push([(k + 0.5) * st.dur / ev.length, ev[k]]);
       envc.set({ x: { label: 'Time', unit: 'ms' }, y: { label: 'Relative RF amplitude' }, series: [{ name: E.RF_NAMES[st.kind], color: '--s1', pts: ep }], label: 'The envelope of the RF pulse against time.' });
       const rpts = []; for (let q = 0; q <= 100; q++) { const f = 2 * q / 100; rpts.push([f, E.rephaseSignal(st.kind, f, st.lobes)]); }
       rep.set({ x: { label: 'Rephasing lobe area (1 = half the select area)', min: 0, max: 2 }, y: { label: 'Signal relative to the lobe area of 1' }, series: [{ name: 'Small-flip prediction', color: '--s1', pts: rpts }],
         marks: [{ x: st.rephase, label: 'now' }], label: 'Signal after the rephasing lobe against the lobe area: the pulse envelope read backwards from its end.' });
-      tThick.update({ value: thick, sub: 'Nominal, from the RF bandwidth and the gradient' }); tBw.update({ value: bw, sub: E.RF_NAMES[st.kind] }); tPos.update({ value: zc, sub: 'Offset / (gamma-bar x gradient)' });
+      tThick.update({ value: thick, sub: 'Nominal, from the RF bandwidth and the gradient' }); tBw.update({ value: bw, sub: E.RF_NAMES[st.kind] }); tPos.update({ value: zc, sub: 'Offset / (gamma-bar × gradient)' });
       tFt.update({ value: ft.fwhmMm, sub: 'Full width at half height' }); tBl.update({ value: bl.fwhmMm, sub: fmt.fix(100 * (blNoRp.fwhmMm - ft.fwhmMm) / ft.fwhmMm, 1) + ' % from the envelope estimate at ' + st.flip + ' degrees' });
       t90.update({ value: cache.v.diffPct, sub: 'Wider at large flip angles: the profile saturates', state: Math.abs(cache.v.diffPct) < 5 ? 'good' : 'warn' });
       tCoh.update({ value: 100 * bl.coherence, sub: 'Sum of the slice signals over their sum in size', state: bl.coherence >= 0.9 ? 'good' : bl.coherence >= 0.5 ? 'warn' : 'bad' });
-      sd.cursor(null);
       if (!initial) {
         const okT = Math.abs(thick - 3) <= 0.1, okP = Math.abs(zc - 10) <= 1, okC = bl.coherence >= 0.9;
         if (okT) MS.step(MID, 0); if (okT && okP) MS.step(MID, 1); if (okT && okP && okC) MS.step(MID, 2);
@@ -337,14 +316,15 @@
 
   // ================================================================ set-up 2: frequency encoding
   function enterRead(wb, ctx) {
-    const ui = BL.ui, MID = 'mrphys-encoding-fatshift', REF = 32000;
-    const st = { B0: 1.5, G: 3.1, bwk: 32, n: 128, width: 120, fat: true };
-    const sig = chartIn(ctx, wb, ID + '-signal', 'The signal during the read-out', { aspect: 0.4, maxH: 260 });
-    const rec = chartIn(ctx, wb, ID + '-recon', 'The reconstructed profile (the spectrum of the signal)', { aspect: 0.5 }, { span: 'all' });
-    const sd = seqPanel(ctx, wb, 'the read gradient', ['ro', 'rop', 'adc', 'echo']);
+    const ui = BL.ui, M = BL.mrphys, MID = 'mrphys-encoding-fatshift', REF = 32000;
+    const st = ctx.keep({ B0: 1.5, G: 3.1, bwk: 32, n: 128, width: 120, fat: true });
+    const sig = M.chart(ctx, ID + '-signal'), rec = M.chart(ctx, ID + '-recon');
+    M.panes(wb, [{ id: 'recon', title: 'The profile, rebuilt from the signal', short: 'Profile', chart: rec }, { id: 'signal', title: 'The signal during the read-out', short: 'Signal', chart: sig }]);
+    wb.trace({ chart: rec });
+    seqPanel(ctx, wb, 'the read gradient', ['ro', 'rop', 'adc', 'echo']);
     const note = h('p', { id: ID + '-shiftnote' });
     wb.panels.appendChild(ui.panel('Chemical shift', note, { id: ID + '-shiftpanel' }));
-    const tFov = tileOf(wb, 'fov', 'Field of view', 'mm', { help: 'Receiver bandwidth / (gamma-bar x read gradient), where gamma-bar is ' + GBT() + '.' }), tPix = tileOf(wb, 'pix', 'Pixel size', 'mm'), tBpp = tileOf(wb, 'bpp', 'Bandwidth per pixel', 'Hz'),
+    const tFov = tileOf(wb, 'fov', 'Field of view', 'mm', { help: 'Receiver bandwidth / (gamma-bar × read gradient), where gamma-bar is ' + GBT() + '.' }), tPix = tileOf(wb, 'pix', 'Pixel size', 'mm'), tBpp = tileOf(wb, 'bpp', 'Bandwidth per pixel', 'Hz'),
       tShift = tileOf(wb, 'shift', 'Fat shift', 'pixels'), tShiftMm = tileOf(wb, 'shiftmm', 'Fat shift', 'mm'), tNoise = tileOf(wb, 'snr', 'Signal-to-noise against 32 kHz', ''), tTime = tileOf(wb, 'time', 'Read-out time', 'ms');
     const field = ui.seg({ id: ID + '-b0', label: 'Field strength', items: [[1.5, '1.5 T'], [3, '3 T']], value: st.B0, onChange: v => { st.B0 = +v; update(); } });
     const grad = sliderOf(ID + '-readgrad', 'Read gradient', 1, 25, 0.05, st.G, 'mT/m', v => { st.G = v; update(); });
@@ -355,7 +335,8 @@
     wb.rail.appendChild(ui.group('Scanner', [field, grad, bw, mat]));
     wb.rail.appendChild(ui.group('Object', [wid, fat]));
     const SC = { bw: 32000, G: 4 };
-    predictBlock(ctx, wb, 'fov', 'A receiver bandwidth of ' + SC.bw / 1000 + ' kHz is used with a read gradient of ' + SC.G + ' mT/m. What field of view does the read direction cover?', 'mm', () => E.readFOV(SC.bw, SC.G));
+    M.predict(wb, ID, 'fov', { prompt: 'A receiver bandwidth of ' + SC.bw / 1000 + ' kHz is used with a read gradient of ' + SC.G + ' mT/m. What field of view does the read direction cover?', unit: 'mm', actual: () => E.readFOV(SC.bw, SC.G) });
+    M.strip(wb, tShift);
     function segments() {
       const w = st.width, a = [{ x0: -w / 2, x1: w / 2, rho: 1, df: 0 }, { x0: -25, x1: -5, rho: -0.6, df: 0 }, { x0: 20, x1: 26, rho: 0.5, df: 0 }];
       if (st.fat) { const d = -E.fatShiftHz(st.B0); a.push({ x0: -w / 2 - 10, x1: -w / 2, rho: 0.9, df: d }, { x0: w / 2, x1: w / 2 + 10, rho: 0.9, df: d }); }
@@ -368,15 +349,16 @@
       const sre = [], sim = [], rp = [], tp = [], step = Math.max(1, Math.floor(n / 256));
       for (let k = 0; k < n; k += step) { sre.push([S.t[k], S.re[k]]); sim.push([S.t[k], S.im[k]]); }
       for (let m = 0; m < n; m++) { rp.push([R.x[m], R.mag[m]]); tp.push([R.x[m], Math.max(0, truth[m])]); }
-      sig.set({ x: { label: 'Time from the centre of the echo', unit: 'ms' }, y: { label: 'Signal (arbitrary units)' }, series: [{ name: 'Real part', color: '--s1', pts: sre }, { name: 'Imaginary part', color: '--s2', pts: sim, dash: [5, 3] }], legendAlways: true, label: 'The sampled read-out signal against time.' });
-      rec.set({ x: { label: 'Position along the read gradient', unit: 'mm', min: -fov / 2, max: fov / 2 }, y: { label: 'Reconstructed magnitude (density)', min: 0 }, series: [{ name: 'Reconstructed', color: '--s1', pts: rp }, { name: 'Object, no chemical shift', color: '--s2', pts: tp, dash: [5, 3] }], legendAlways: true,
+      sig.set({ x: { label: 'Time from the centre of the echo', unit: 'ms' }, y: { label: 'Signal (arbitrary units)' }, series: [{ name: 'Real part', color: '--s1', pts: sre }, { name: 'Imaginary part', color: '--s2', pts: sim }], legendAlways: true, label: 'The sampled read-out signal against time.' });
+      rec.set({ x: { label: 'Position along the read gradient', unit: 'mm', min: -fov / 2, max: fov / 2 }, y: { label: 'Reconstructed magnitude (density)', min: 0 }, series: [{ name: 'Reconstructed', color: '--s1', pts: rp }, { name: 'Object, no chemical shift', color: '--s2', pts: tp }], legendAlways: true,
         label: 'The profile obtained by Fourier transform of the signal, beside the true object.' });
       const extent = st.width + (st.fat ? 20 : 0), folds = extent > fov;
-      tFov.update({ value: fov, sub: folds ? 'The object is wider than this and folds over' : 'The object fits', state: folds ? 'bad' : 'good' }); tPix.update({ value: fov / n }); tBpp.update({ value: bpp, sub: 'Total bandwidth / samples' });
-      tShift.update({ value: shiftPx, sub: 'Fat-water difference ' + fmt.fix(E.fatShiftHz(st.B0), 0) + ' Hz (typical) / bandwidth per pixel', state: shiftPx <= 1 ? 'good' : shiftPx <= 2 ? 'warn' : 'bad' });
+      tFov.update({ value: fov, sub: folds ? 'The object is wider than this and folds over' : 'The object fits', state: folds ? 'bad' : 'good' }); tPix.update({ value: fov / n, sub: 'Field of view / samples' }); tBpp.update({ value: bpp, sub: 'Total bandwidth / samples' });
+      tShift.update({ value: shiftPx, sub: 'Fat-water difference ' + fmt.fix(E.fatShiftHz(st.B0), 0) + ' Hz (typical) / bandwidth', state: shiftPx <= 1 ? 'good' : shiftPx <= 2 ? 'warn' : 'bad' });
+      wb.status(folds ? 'The object is wider than the field of view, so its ends fold over.' : 'Fat is drawn ' + fmt.sig(shiftPx, 3) + ' pixels (' + fmt.sig(shiftMm, 3) + ' mm) towards the low-frequency end.');
       BL.clear(note); note.appendChild(h('span', { text: 'Fat resonates ' + fmt.fix(E.fatShiftHz(st.B0), 0) + ' Hz below water at ' + st.B0 + ' T (' + BL.mr.FAT_WATER_PPM + ' ppm of ' + fmt.fix(BL.mr.larmor(st.B0), 1) + ' MHz), ' })); note.appendChild(BL.mrphys.typical());
       note.appendChild(h('span', { text: '. In the image it is drawn that many pixels towards the low-frequency end of the read gradient, over its neighbour on one side and leaving a gap on the other.' }));
-      tShiftMm.update({ value: shiftMm, sub: 'Towards the low-frequency end' }); tNoise.update({ value: rel, sub: 'Falls as the square root of the bandwidth rises' }); tTime.update({ value: E.readoutTime(bw, n) });
+      tShiftMm.update({ value: shiftMm, sub: 'Towards the low-frequency end' }); tNoise.update({ value: rel, sub: 'Falls as the square root of the bandwidth rises' }); tTime.update({ value: E.readoutTime(bw, n), sub: 'Samples / receiver bandwidth' });
       if (!initial) {
         const okB = st.B0 === 3, okF = fov >= 220 && fov <= 260, okS1 = shiftPx <= 1, okS2 = shiftPx <= 0.5, okN = rel >= 0.7;
         if (okB) MS.step(MID, 0); if (okB && okF && okS1) MS.step(MID, 1); if (okB && okF && okS2) MS.step(MID, 2);
@@ -389,15 +371,15 @@
 
   // ================================================================ set-up 3: phase encoding
   function enterPhase(wb, ctx) {
-    const ui = BL.ui, MID = 'mrphys-encoding-trim', NX = 128;
-    const st = { dG: 0.08, T: 1, ny: 128, p: 12 };
-    const row = duo(); wb.stage.appendChild(row);
-    const vA = ctx.own(BL.mrphys.imageView(row, { id: ID + '-weighted', label: 'The object multiplied by the phase pattern of this step', unit: 'a.u.', maxH: 380 }));
-    const vB = ctx.own(BL.mrphys.imageView(row, { id: ID + '-folded', label: 'Image with this phase field of view', unit: 'a.u.', maxH: 380 }));
-    wb.stage.appendChild(h('p', { class: 'mrphys-cap', id: ID + '-cap' }, 'Left: what one phase-encode step does to the object. Right: the image the whole set of steps gives with this phase field of view.'));
-    const pc = chartIn(ctx, wb, ID + '-phasechart', 'Phase of the spins along the phase direction, this step', { aspect: 0.4, maxH: 260 });
-    const sd = seqPanel(ctx, wb, 'the phase-encode gradient', ['pe']);
-    const tFov = tileOf(wb, 'pefov', 'Phase field of view', 'mm', { help: '1 / (gamma-bar x gradient step x duration of the gradient), where gamma-bar is ' + GBT() + '.' }), tPix = tileOf(wb, 'pepix', 'Pixel size along the phase direction', 'mm'), tG = tileOf(wb, 'pegrad', 'Gradient of this step', 'mT/m'),
+    const ui = BL.ui, M = BL.mrphys, MID = 'mrphys-encoding-trim', NX = 128, DG0 = 0.08, T0 = 1;
+    const st = ctx.keep({ dG: DG0, T: T0, ny: 128, p: 12 });
+    const vA = ctx.own(M.imageView(null, { id: ID + '-weighted', label: 'The object multiplied by the phase pattern of this step', unit: 'a.u.' }));
+    const vB = ctx.own(M.imageView(null, { id: ID + '-folded', label: 'Image with this phase field of view', unit: 'a.u.' }));
+    const pc = M.chart(ctx, ID + '-phasechart');
+    M.panes(wb, [{ id: 'folded', title: 'The image', short: 'Image', pic: vB }, { id: 'weighted', title: 'The object under one phase step', short: 'One step', pic: vA }, { id: 'phase', title: 'Phase along the phase direction', short: 'Phase', chart: pc }]);
+    wb.trace({ chart: pc });
+    seqPanel(ctx, wb, 'the phase-encode gradient', ['pe']);
+    const tFov = tileOf(wb, 'pefov', 'Phase field of view', 'mm', { help: '1 / (gamma-bar × gradient step × duration of the gradient), where gamma-bar is ' + GBT() + '.' }), tPix = tileOf(wb, 'pepix', 'Pixel size along the phase direction', 'mm'), tG = tileOf(wb, 'pegrad', 'Gradient of this step', 'mT/m'),
       tCyc = tileOf(wb, 'pecycles', 'Turns of phase across the head', ''), tPer = tileOf(wb, 'perpix', 'Phase change between neighbouring pixels', 'degrees'), tFold = tileOf(wb, 'fold', 'Fold-over', 'mm');
     const dG = sliderOf(ID + '-dg', 'Gradient step between repetitions', 0.02, 0.6, 0.005, st.dG, 'mT/m', v => { st.dG = v; update(); }, { decimals: 3 });
     const T = sliderOf(ID + '-dur', 'Duration of each phase-encode gradient', 0.5, 4, 0.1, st.T, 'ms', v => { st.T = v; update(); });
@@ -406,9 +388,10 @@
     wb.rail.appendChild(ui.group('Phase-encode gradient', [dG, T, ny]));
     wb.rail.appendChild(ui.group('One step', [pstep]));
     const SC = { dG: 0.2, T: 1 };
-    predictBlock(ctx, wb, 'fov', 'The phase-encode gradient changes by ' + SC.dG + ' mT/m from one repetition to the next, and each lasts ' + SC.T + ' ms. What phase field of view results?', 'mm', () => E.phaseFOV(SC.dG, SC.T));
+    M.predict(wb, ID, 'fov', { prompt: 'The phase-encode gradient changes by ' + SC.dG + ' mT/m from one repetition to the next, and each lasts ' + SC.T + ' ms. What phase field of view results?', unit: 'mm', actual: () => E.phaseFOV(SC.dG, SC.T) });
+    M.strip(wb, tFov);
     let master = null, ext = null;
-    const fov0 = E.phaseFOV(st.dG, st.T);
+    const fov0 = E.phaseFOV(DG0, T0);
     function update(initial) {
       if (!master) return null;
       const n = st.ny, p = Math.max(-n / 2, Math.min(n / 2 - 1, st.p)); if (p !== st.p) { st.p = p; pstep.set(p, false); }
@@ -422,10 +405,10 @@
       pc.set({ x: { label: 'Position along the phase direction', unit: 'mm', min: -fov / 2, max: fov / 2 }, y: { label: 'Phase', unit: 'degrees', min: -180, max: 180 }, series: [{ name: 'Step ' + p, color: '--s1', pts: pts }],
         marks: [{ x: -ext.y / 2, label: 'head' }, { x: ext.y / 2, label: 'head' }], label: 'The phase of spins along the phase direction for the chosen step, wrapped to plus and minus 180 degrees.' });
       const overlap = Math.max(0, ext.y - fov);
-      tFov.update({ value: fov, sub: 'The head is ' + fmt.fix(ext.y, 0) + ' mm tall' }); tPix.update({ value: dy }); tG.update({ value: G, sub: 'Step number x gradient step' });
-      tCyc.update({ value: p * ext.y / fov, sub: 'Whole turns of 360 degrees from the top to the bottom of the head' }); tPer.update({ value: 360 * p / n });
+      tFov.update({ value: fov, sub: 'The head is ' + fmt.fix(ext.y, 0) + ' mm tall' }); tPix.update({ value: dy, sub: 'Field of view / lines' }); tG.update({ value: G, sub: 'Step number × gradient step' });
+      tCyc.update({ value: p * ext.y / fov, sub: 'of 360 degrees, top to bottom' }); tPer.update({ value: 360 * p / n, sub: 'Step number × 360 degrees / lines' });
       tFold.update({ value: overlap, sub: overlap > 0 ? 'The ends of the head fold over each other' : 'No overlap', state: overlap > 0 ? 'bad' : 'good' });
-      sd.cursor(null);
+      wb.status(overlap > 0 ? 'The head is taller than the phase field of view: ' + fmt.fix(overlap, 0) + ' mm of it folds over.' : 'The head fits. Step ' + p + ' puts ' + fmt.sig(Math.abs(p * ext.y / fov), 3) + ' turns of phase across it.');
       if (!initial) {
         const ratio = fov / ext.y, ok1 = ratio >= 1 && ratio <= 1.15, ok2 = ratio <= 1.075, ok3 = ratio <= 1.03;
         if (fov < 0.95 * fov0) MS.step(MID, 0); if (ratio >= 1 && ratio <= 1.15) MS.step(MID, 1); if (ok3) MS.step(MID, 2);
@@ -433,35 +416,30 @@
       }
       return { fov: fov };
     }
-    withMaster(ctx, m => { master = m; ext = E.objectExtent(m); update(true); });
+    M.headSlice(ctx, m => { master = m; ext = E.objectExtent(m); update(true); });
   }
 
   // ================================================================ set-up 4: an image, line by line
   function enterBuild(wb, ctx) {
-    const ui = BL.ui;
+    const ui = BL.ui, M = BL.mrphys;
     let FOV = 240;                                             // the field of view of the phantom, taken from it once it is built
-    const st = { n: 128, count: 0, TR: 500, rate: 40, playing: false };
-    const row = duo(); wb.stage.appendChild(row);
-    const vi = ctx.own(BL.mrphys.imageView(row, { id: ID + '-build-img', label: 'The image so far', unit: 'a.u.', maxH: 380 }));
-    const kv = ctx.own(BL.mrphys.kspaceView(row, { id: ID + '-build-k', label: 'k-space, with the lines acquired so far', maxH: 380 }));
-    const sd = seqPanel(ctx, wb, 'the phase-encode gradient', ['pe']);
+    const st = ctx.keep({ n: 128, count: 72, TR: 500, rate: 40 });         // it opens part-way, just past the centre of k-space; Clear takes every line away
+    const vi = ctx.own(M.imageView(null, { id: ID + '-build-img', label: 'The image so far', unit: 'a.u.' }));
+    const kv = ctx.own(M.kspaceView(null, { id: ID + '-build-k', label: 'k-space, with the lines acquired so far' }));
+    M.panes(wb, [{ id: 'img', title: 'The image so far', short: 'Image', pic: vi }, { id: 'k', title: 'k-space', short: 'k-space', pic: kv }]);
+    seqPanel(ctx, wb, 'the phase-encode gradient', ['pe']);
     const tLines = tileOf(wb, 'lines', 'Phase-encode lines acquired', ''), tTime = tileOf(wb, 'scan', 'Scan time so far', 's'), tG = tileOf(wb, 'buildgrad', 'Phase-encode gradient of the latest line', 'mT/m'), tSim = tileOf(wb, 'sim', 'Likeness to the finished image', '%');
-    let master = null, k = null, final = null, last = 0;
+    let master = null, k = null, final = null;
     const T = 1;
-    const status = h('span', { class: 'wb-status' }, h('span', { class: 'lamp', id: ID + '-lamp' }, h('i'), 'Ready'));
-    const play = ui.button({ id: ID + '-play', label: 'Play', icon: 'play', kind: 'primary', onClick: () => toggle() });
-    const stepB = ui.button({ id: ID + '-stepline', label: 'One line', icon: 'step', onClick: () => { stop(); setCount(st.count + 1); } });
-    const step8 = ui.button({ id: ID + '-step8', label: 'Eight lines', icon: 'chevrons-right', onClick: () => { stop(); setCount(st.count + 8); } });
-    const reset = ui.button({ id: ID + '-reset', label: 'Reset', icon: 'reset', kind: 'quiet', onClick: () => { stop(); setCount(0); } });
-    wb.toolbar.appendChild(play); wb.toolbar.appendChild(stepB); wb.toolbar.appendChild(step8); wb.toolbar.appendChild(reset); wb.toolbar.appendChild(h('span', { class: 'sep' })); wb.toolbar.appendChild(status);
-    const lines = sliderOf(ID + '-lines', 'Share of the lines acquired', 0, 100, 1, 0, '%', v => { stop(); setCount(Math.round(st.n * v / 100)); });
+    const play = M.transport(wb, ctx, { id: ID, total: () => st.n, count: () => st.count, set: v => setCount(v), rate: () => st.rate, hint: 'Lines arrive from the most negative phase-encode step; the image makes sense once the centre of k-space is in.',
+      say: () => 'Every line acquired in ' + fmt.sig(st.n * st.TR / 1000, 3) + ' seconds of scan time.' });
+    const lines = sliderOf(ID + '-lines', 'Share of the lines acquired', 0, 100, 1, Math.round(100 * st.count / st.n), '%', v => { play.stop(); setCount(Math.round(st.n * v / 100)); });
     const rate = sliderOf(ID + '-rate', 'Speed', 5, 200, 5, st.rate, 'lines per second', v => { st.rate = v; });
     const tr = sliderOf(ID + '-tr', 'Repetition time', 100, 3000, 50, st.TR, 'ms', v => { st.TR = v; show(); });
-    const mat = ui.seg({ id: ID + '-buildn', label: 'Phase-encode lines', items: [[64, '64'], [128, '128']], value: st.n, onChange: v => { stop(); st.n = +v; rebuild(); } });
+    const mat = ui.seg({ id: ID + '-buildn', label: 'Phase-encode lines', items: [[64, '64'], [128, '128']], value: st.n, onChange: v => { play.stop(); st.n = +v; rebuild(); } });
     wb.rail.appendChild(ui.group('Acquisition', [mat, tr]));
     wb.rail.appendChild(ui.group('Playback', [lines, rate]));
-    wb.stage.appendChild(h('p', { class: 'mrphys-cap', id: ID + '-buildcap' }, ctx.reduced() ? 'Motion is off: use One line or Eight lines, or drag the Lines acquired slider.' : 'Press Play. Lines arrive in order from the most negative phase-encode step; the image makes sense once the centre of k-space is in.'));
-    if (ctx.reduced()) play.disabled = true;
+    M.strip(wb, tSim);
     function rebuild() {
       if (!master) return;
       FOV = master.fov; const n = st.n, img = E.acquireGrid(master, FOV, FOV, n, n);
@@ -478,27 +456,11 @@
       if (first) { let mx = 0; for (let i = 0; i < final.length; i++) if (final[i] > mx) mx = final[i]; vi.setWindow(0, mx); }
       kv.mask(r.mask); kv.rows(c > 0 ? [c - 1] : []);
       const dG = E.phaseStep(FOV, T), gl = c > 0 ? (c - 1 - n / 2) * dG : 0;
-      tLines.update({ value: c + ' of ' + n }); tTime.update({ value: c * st.TR / 1000, sub: 'Lines x repetition time' }); tG.update({ value: gl, sub: c > 0 ? 'Line ' + (c - 1 - n / 2) + ' from the centre' : 'Nothing acquired yet' });
+      tLines.update({ value: c + ' of ' + n, sub: 'From the most negative step upwards' }); tTime.update({ value: c * st.TR / 1000, sub: 'Lines × repetition time' }); tG.update({ value: gl, sub: c > 0 ? 'Line ' + (c - 1 - n / 2) + ' from the centre' : 'Nothing acquired yet' });
       tSim.update({ value: c ? 100 * corr(r.mag, final) : 0, sub: 'Correlation with the image from every line' });
-      sd.cursor(null);
     }
-    function setCount(v) { st.count = Math.max(0, Math.min(st.n, Math.round(v))); lines.set(Math.round(100 * st.count / st.n), false); show(); if (st.count >= st.n) stop(); }
-    function stop() { st.playing = false; last = 0; play.setLabel && play.setLabel('Play'); const l = status.querySelector('.lamp'); if (l) l.classList.remove('on'); }
-    function toggle() {
-      if (st.playing) { stop(); return; }
-      if (st.count >= st.n) setCount(0);
-      st.playing = true; play.setLabel && play.setLabel('Pause'); const l = status.querySelector('.lamp'); if (l) l.classList.add('on'); last = 0; carry = 0; tick();
-    }
-    let carry = 0;
-    function tick() {
-      ctx.frame(ts => {
-        if (!st.playing) return;
-        if (last) { carry += (ts - last) / 1000 * st.rate; const whole = Math.floor(carry); if (whole > 0) { carry -= whole; setCount(st.count + whole); } }
-        last = ts;
-        if (st.playing) tick();
-      });
-    }
-    withMaster(ctx, m => { master = m; rebuild(); });
+    function setCount(v) { st.count = Math.max(0, Math.min(st.n, Math.round(v))); lines.set(Math.round(100 * st.count / st.n), false); show(); }
+    M.headSlice(ctx, m => { master = m; rebuild(); });
   }
 
   // ================================================================ the part
@@ -508,7 +470,7 @@
     purpose: 'Build an image in the order the scanner does. A gradient makes the proton frequency depend on position: with an RF pulse it picks a slice, during the read-out it turns position into frequency, and stepped between repetitions it turns position into phase.',
     limits: 'Gradients are perfectly linear and switch instantly, with no eddy currents, concomitant fields or timing errors. The slice profiles come from the Fourier transform of the pulse envelope and from the engine’s Bloch simulation without relaxation. The read-out signal is that of a one-dimensional object of constant pieces, with fat as a chemical-shift offset from water (a typical value, from the engine). The 2D image uses a head-slice phantom with typical tissue values, averaged into pixels; fold-over is the image-domain repeat, and a scanner would also sample the read direction faster and filter it, which is not modelled.',
     about() {
-      return [h('p', null, 'Three gradient roles share one idea: a gradient G adds a frequency of gamma-bar x G x position to every proton, where gamma-bar is the proton frequency per tesla (' + fmt.fix(BL.mr.GAMMA_BAR, 2) + ' MHz/T, which is the same number as Hz per mT/m per mm). Slice selection uses it while the RF pulse is on, so only a slab is in resonance. Frequency encoding uses it while the signal is read, so position becomes frequency. Phase encoding uses it for a short time before the read-out, with a different strength on every repetition, so position becomes a phase that steps from line to line.'),
+      return [h('p', null, 'Three gradient roles share one idea: a gradient G adds a frequency of gamma-bar × G × position to every proton, where gamma-bar is the proton frequency per tesla (' + fmt.fix(BL.mr.GAMMA_BAR, 2) + ' MHz/T, which is the same number as Hz per mT/m per mm). Slice selection uses it while the RF pulse is on, so only a slab is in resonance. Frequency encoding uses it while the signal is read, so position becomes frequency. Phase encoding uses it for a short time before the read-out, with a different strength on every repetition, so position becomes a phase that steps from line to line.'),
         h('p', null, 'The same pulse is shown two ways in the slice set-up. For small flip angles the slice profile is the Fourier transform of the pulse envelope. A Bloch simulation of the same pulse agrees at small flip angles and departs from it as the flip angle grows, because the magnetisation saturates. The rephasing curve shows that the signal left after a rephasing lobe is the pulse envelope read at the moment the gradient area still to come equals the lobe area.'),
         h('p', null, 'For a book that follows the same order, see the recommended reading on the overview page. Other pages: ', h('a', { href: '#imaging-kspace' }, 'k-space editing'), ' and ', h('a', { href: '#imaging-distortion' }, 'geometric distortion and chemical shift'), '.')];
     },
@@ -520,6 +482,4 @@
       return function leave() { /* helpers handed to ctx.own are destroyed by the shell */ };
     },
   });
-  BL.addStyle('mrphys-encoding', '.mrphys-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--sp-2,8px);padding:var(--sp-2,8px)}' +
-    '.mrphys-cap{margin:0;padding:0 var(--sp-3,12px) var(--sp-3,12px);color:var(--screen-dim);font-size:var(--t-xs,12px)}');
 })();

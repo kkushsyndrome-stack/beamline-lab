@@ -517,8 +517,8 @@
       return { img: img, ref: ref, nx: n, ny: n, dx: p, info: { ext: ext, over: Math.max(0, ext - P.fov * P.os), score: A.foldScore(img, ref) } };
     },
     measure: (P, R) => check([{ key: 'score', label: 'Fold-over: share of the picture changed', value: R.info.score, thr: 0.02, format: v => pctf(v), unit: '%' }]),
-    tiles: (P, R) => [{ key: 'ext', label: 'Head size along the phase direction', value: R.info.ext, unit: 'mm' }, { key: 'fov', label: 'Field of view that is sampled', value: P.fov * P.os, unit: 'mm' },
-      { key: 'over', label: 'Part outside the field of view', value: R.info.over, unit: 'mm', sub: R.info.over > 0 ? 'It folds in from the opposite edge' : 'Nothing to fold in' }],
+    tiles: (P, R) => [{ key: 'ext', label: 'Head size along the phase direction', value: R.info.ext, unit: 'mm', sub: 'Has to fit the field of view' }, { key: 'fov', label: 'Field of view that is sampled', value: P.fov * P.os, unit: 'mm', sub: 'With the oversampling included' },
+      { key: 'over', label: 'Part outside the field of view', value: R.info.over, unit: 'mm', sub: R.info.over > 0 ? 'Folds in from the opposite edge' : 'Nothing to fold in' }],
     fixes: [
       { id: 'fov', label: 'Enlarge the field of view', item: 'score', apply: (P, R) => Object.assign(copy(P), { fov: Math.min(300, Math.ceil((A.extent(A.scene('head'), P.pe) + 4) / 5) * 5) }) },
       { id: 'os', label: 'Switch on phase oversampling', item: 'score', apply: P => Object.assign(copy(P), { os: 2 }) },
@@ -701,7 +701,7 @@
     },
     measure: (P, R) => check([{ key: 'ratio', label: 'Ghost signal in the background, share of the object signal', value: R.info.ratio, thr: 0.03, format: v => pctf(v), unit: '%' }]),
     tiles: (P, R) => [{ key: 'spacing', label: 'Ghost spacing', value: R.info.spacing, unit: 'pixels', sub: fmt.sig(R.info.spacingMm, 3) + ' mm, TR × averages × lines × frequency = ' + fmt.sig(R.info.raw, 4) + ', modulo 128' },
-      { key: 'period', label: 'Motion period', value: R.info.period, unit: 's' }],
+      { key: 'period', label: 'Motion period', value: R.info.period, unit: 's', sub: '1 ÷ the motion frequency' }],
     fixes: [{ id: 'trigger', label: 'Trigger the acquisition on the motion', item: 'ratio', apply: P => Object.assign(copy(P), { trigger: true }) },
       { id: 'fatsat', label: 'Suppress the moving fat', item: 'ratio', apply: P => Object.assign(copy(P), { fatsat: true }) }],
     wrong: [{ id: 'swap', label: 'Swap the phase and read directions', why: 'Motion along the new read axis still smears the edges between lines. In this model it roughly halves the ghosts with the default settings but leaves them well above the limit.' },
@@ -735,7 +735,7 @@
     },
     measure: (P, R) => check([{ key: 'amp', label: 'Stripe strength, share of the object signal', value: R.info.amp, thr: 0.02, format: v => pctf(v), unit: '%' }]),
     tiles: (P, R) => [{ key: 'bw', label: 'Receive bandwidth', value: R.info.bw / 1000, unit: 'kHz', sub: fmt.sig(P.bwpp, 3) + ' Hz per pixel × 128' }, { key: 'pix', label: 'Pixel column of the interference', value: R.info.inBand ? R.info.pixel : 'outside the band', unit: R.info.inBand ? 'column' : '', sub: 'centre + frequency / bandwidth per pixel' },
-      { key: 'found', label: 'Column with most stripe energy', value: R.info.amp > 0.0005 ? R.info.col : '–', unit: R.info.amp > 0.0005 ? 'column' : '' }],
+      { key: 'found', label: 'Column with most stripe energy', value: R.info.amp > 0.0005 ? R.info.col : '–', unit: R.info.amp > 0.0005 ? 'column' : '', sub: 'Measured in the picture' }],
     fixes: [{ id: 'shield', label: 'Close and seal the room shield', item: 'amp', apply: P => Object.assign(copy(P), { door: true }) },
       { id: 'narrow', label: 'Narrow the bandwidth until the interference is outside it', item: 'amp', apply: P => Object.assign(copy(P), { bwpp: Math.max(80, Math.floor(2 * Math.abs(P.f * 1000) * 0.9 / NN / 10) * 10) }) }],
     wrong: [{ id: 'os', label: 'Switch on phase oversampling', why: 'The stripe is at a fixed read frequency in every line. Oversampling the phase direction does not move it.' },
@@ -792,25 +792,29 @@
   }
 
   // ---------------------------------------------------------------- the gallery: one artefact at a time, cause on a slider, a fix, its costs
+  // the third picture of the cases that have one: k-space, or a map the case computes
+  const AUX = { trunc: { k: true, title: 'k-space (log magnitude)' }, par: { title: 'g-factor map', unit: 'g' }, susc: { title: 'Field error map', unit: 'µT' }, zip: { k: true, title: 'k-space (log magnitude)' } };
   function enterGallery(wb, G, gk, ctx) {
     const ui = BL.ui, MP = BL.mrphys;
-    const pickBox = h('div', { class: 'mrphys-art-pick' }), railBox = h('div', { class: 'mrphys-art-rail' }), stageBox = h('div', { class: 'mrphys-art-stage' });
+    const railBox = h('div', { class: 'mrphys-art-rail' });
+    // which artefact is open and its settings: kept for Back; choosing another artefact starts it from its own cause
+    const KP = ctx.keep({ id: G.cases[0], P: null });
     let cur = null;
-    const pick = ui.seg({ id: PRE + 'pick', label: 'Artefact', items: G.cases.map(id => [id, CASES[id].tab]), value: G.cases[0], block: true, onChange: v => mount(v) });
+    const pick = ui.seg({ id: PRE + 'pick', label: 'Artefact', items: G.cases.map(id => [id, CASES[id].tab]), value: KP.id, block: true, onChange: v => { KP.id = v; KP.P = null; mount(v); } });
     wb.rail.appendChild(ui.group('Which artefact', [pick]));
-    wb.rail.appendChild(railBox); wb.stage.appendChild(stageBox);
+    wb.rail.appendChild(railBox);
     ctx.onLeave(() => { unmount(); LIVE = null; });
 
     function unmount() {
       if (!cur) return;
       for (const x of cur.own) { try { x.destroy(); } catch (e) { console.error(e); } }
       if (cur.job) cur.job.stop();
-      cur = null; BL.clear(railBox); BL.clear(stageBox); BL.clear(wb.tiles); BL.clear(wb.panels);
+      cur = null; BL.clear(railBox); wb.panes(null); wb.strip.clear(); wb.predictSlot(null); BL.clear(wb.panels);
     }
     function mount(id) {
       unmount();
-      const C = CASES[id], S = { id: id, C: C, P: copy(C.defaults), R: null, M: null, ctl: {}, tiles: {}, own: [], pend: false, undo: null, pred: null, seenBad: false, revealed: false, predLevel: null };
-      cur = S; LIVE = S;
+      const C = CASES[id], S = { id: id, C: C, P: Object.assign(copy(C.defaults), KP.P), R: null, M: null, ctl: {}, tiles: {}, own: [], pend: false, undo: null, pred: null, seenBad: false, revealed: false, predLevel: null };
+      cur = S; LIVE = S; KP.P = S.P;
       const cid = PRE + id + '-';
       const mk = c => {
         const o = { id: cid + c.key, label: c.label, value: S.P[c.key], onChange: v => { S.P[c.key] = c.num ? +v : v; S.undo = null; S.fixNote.textContent = ''; request(S, 'user'); } };
@@ -820,39 +824,37 @@
       };
       const cause = [], other = [];
       for (const c of C.controls) { S.ctl[c.key] = mk(c); (c.cause ? cause : other).push(S.ctl[c.key]); }
-      railBox.appendChild(ui.group('The cause', cause));
-      if (other.length) railBox.appendChild(ui.group('Scan settings', other));
+      railBox.appendChild(ui.group('The cause', cause, { collapsible: true, open: true }));
+      if (other.length) railBox.appendChild(ui.group('Scan settings', other, { collapsible: true, open: false }));
       // the fix
-      S.fixNote = h('p', { class: 'mrphys-art-fixnote', id: cid + 'fixnote', role: 'status', 'aria-live': 'polite' });
-      const fixBtns = C.fixes.map(f => ui.button({ id: cid + 'fix-' + f.id, label: f.label, kind: 'primary', size: 'small', onClick: () => applyFix(S, f) }));
-      const undo = ui.button({ id: cid + 'unfix', label: 'Undo the fix', size: 'small', icon: 'repeat', onClick: () => { if (S.undo) { setP(S, S.undo); S.undo = null; S.fixNote.textContent = 'Fix undone.'; request(S, 'user'); } } });
-      const reset = ui.button({ id: cid + 'reset', label: 'Back to the starting cause', size: 'small', kind: 'quiet', onClick: () => { setP(S, copy(C.defaults)); S.undo = null; S.fixNote.textContent = ''; request(S, 'user'); } });
-      railBox.appendChild(ui.group('Fix it', [h('div', { class: 'mrphys-art-btns' }, fixBtns), h('div', { class: 'mrphys-art-btns' }, undo, reset), S.fixNote]));
+      S.fixNote = h('p', { class: 'mrphys-text', id: cid + 'fixnote' });
+      const fixBtns = C.fixes.map(f => ui.button({ id: cid + 'fix-' + f.id, label: f.label, onClick: () => applyFix(S, f) }));
+      const undo = ui.button({ id: cid + 'unfix', label: 'Undo the fix', kind: 'quiet', icon: 'repeat', onClick: () => { if (S.undo) { setP(S, S.undo); S.undo = null; S.fixNote.textContent = 'Fix undone.'; ui.announce('Fix undone.'); request(S, 'user'); } } });
+      const reset = ui.button({ id: cid + 'reset', label: 'Back to the starting cause', kind: 'quiet', onClick: () => { setP(S, copy(C.defaults)); S.undo = null; S.fixNote.textContent = ''; request(S, 'user'); } });
+      railBox.appendChild(ui.group('Fix it', [h('div', { class: 'mrphys-stack' }, fixBtns, h('div', { class: 'mrphys-row' }, undo, reset), S.fixNote)], { collapsible: true, open: true }));
       if (C.predict) {
         S.pred = ui.predict({ id: cid + 'pred', prompt: C.predict.prompt, unit: C.predict.unit, tolerance: C.predict.tolerance, relative: !!C.predict.relative });
-        const rv = ui.button({ id: cid + 'reveal', label: 'Reveal the measured value', size: 'small', icon: 'target', onClick: () => reveal(S) });
-        railBox.appendChild(ui.group('Predict first', [S.pred.el, rv]));
+        const rv = ui.button({ id: cid + 'reveal', label: 'Reveal the measured value', icon: 'eye', onClick: () => reveal(S) });
+        wb.predictSlot(h('div', { class: 'mrphys-stack' }, S.pred.el, rv));
       }
       // the pictures
-      const mkView = (vid, label, host) => { const v = MP.imageView(host, { id: cid + vid, label: label, unit: 'a.u.' }); S.own.push(v); return v; };
-      const hostA = h('div', { class: 'mrphys-art-cell' }), hostB = h('div', { class: 'mrphys-art-cell' }), hostC = h('div', { class: 'mrphys-art-cell' });
-      const capA = h('div', { class: 'mrphys-art-cap', text: 'With the artefact' }), capB = h('div', { class: 'mrphys-art-cap', text: 'Without it (reference)' }), capC = h('div', { class: 'mrphys-art-cap', text: '' });
-      S.capA = capA; S.vA = mkView('img', 'Image with the artefact', hostA); S.vB = mkView('ref', 'Reference image without the artefact', hostB);
-      S.auxBox = h('div', { id: cid + 'auxbox' }, capC, hostC); S.capC = capC; S.hostC = hostC;
-      stageBox.appendChild(h('div', { class: 'mrphys-art-pair' }, h('div', null, capA, hostA), h('div', null, capB, hostB), S.auxBox));
+      const own = v => { S.own.push(v); return v; }, X = AUX[id];
+      S.vA = own(MP.imageView(null, { id: cid + 'img', label: 'Image with the artefact', unit: 'a.u.' })); S.vB = own(MP.imageView(null, { id: cid + 'ref', label: 'Reference image without the artefact', unit: 'a.u.' }));
+      if (X) S.vC = own(X.k ? MP.kspaceView(null, { id: cid + 'aux', label: 'k-space of the image with the artefact, log magnitude' }) : MP.imageView(null, { id: cid + 'aux', label: X.title, unit: X.unit }));
+      MP.panes(wb, [{ id: 'img', title: 'With the artefact', short: 'Artefact', pic: S.vA }, { id: 'ref', title: 'Without it (reference)', short: 'Reference', pic: S.vB }, X ? { id: 'aux', title: X.title, short: X.kind === 'k' ? 'k-space' : 'Map', pic: S.vC } : null]);
       railBox.appendChild(ui.group('Display', [S.vA.controls({ idPrefix: cid + 'img' })], { collapsible: true, open: false }));
       // the physics, the costs of each fix, and the pointers to the older page
-      wb.panels.appendChild(ui.panel('The physics', h('p', { class: 'mrphys-art-physics', id: cid + 'physics', text: C.physics }), { id: cid + 'physics-panel' }));
+      wb.panels.appendChild(ui.panel('The physics', h('p', { id: cid + 'physics', text: C.physics }), { id: cid + 'physics-panel' }));
       S.cost = ui.table({ id: cid + 'costs', columns: [{ key: 'fix', label: 'Fix' }, { key: 'does', label: 'What it does to the measure from here' }, { key: 'cost', label: 'What it costs' }], rows: [], empty: 'Press the button to work out what each fix would do from the settings now on the page.' });
-      const cmp = ui.button({ id: cid + 'compare', label: 'Work out each fix from here', size: 'small', icon: 'chart', onClick: () => compare(S) });
-      wb.panels.appendChild(ui.panel('What each fix does and what it costs', [cmp, S.cost], { id: cid + 'costs-panel', span: 'all' }));
+      const cmp = ui.button({ id: cid + 'compare', label: 'Work out each fix from here', icon: 'chart', onClick: () => compare(S) });
+      wb.panels.appendChild(ui.panel('What each fix does and what it costs', h('div', { class: 'mrphys-stack' }, cmp, h('div', { class: 'wide' }, S.cost)), { id: cid + 'costs-panel', span: 'all' }));
       const links = [['imaging-kspace', 'the k-space tab (aliasing, ringing, a spike, phase-shift ghosts)'], ['imaging-distortion', 'the distortion tab (chemical shift and field-error calculator)']];
-      wb.panels.appendChild(ui.panel('Older page with related tools', h('p', { class: 'mrphys-art-note' }, 'The "MR and PET" page has a simpler version of some of these: ', links.map((l, i) => [i ? '; ' : '', h('a', { href: '#' + l[0], id: cid + 'link-' + l[0], text: l[1] })]), '. This page differs by simulating each cause and by showing what each fix costs.'), { id: cid + 'links' }));
+      wb.panels.appendChild(ui.panel('Simpler versions of these tools', h('p', { class: 'mrphys-text' }, 'The MR and PET page has a simpler version of some of these: ', links.map((l, i) => [i ? '; ' : '', h('a', { href: '#' + l[0], id: cid + 'link-' + l[0], text: l[1] })]), '. This page differs by simulating each cause and by showing what each fix costs.'), { id: cid + 'links' }));
       update(S, 'init');
     }
     function setP(S, P2) {
       for (const c of S.C.controls) { if (P2[c.key] !== undefined && S.ctl[c.key]) S.ctl[c.key].value = P2[c.key]; }
-      S.P = copy(P2);
+      S.P = copy(P2); KP.P = S.P;
     }
     function request(S, evt) {
       S.evt = evt;
@@ -863,7 +865,7 @@
     function applyFix(S, f) {
       const before = copy(S.P), P2 = f.apply(S.P, S.R);
       S.undo = before; setP(S, P2);
-      S.fixNote.textContent = f.label + '. What it costs: ' + A.costText(S.id, before, P2);
+      S.fixNote.textContent = f.label + '. What it costs: ' + A.costText(S.id, before, P2); ui.announce(S.fixNote.textContent);
       update(S, 'fix:' + f.id);
     }
     function reveal(S) {
@@ -890,13 +892,13 @@
     // the picture is worked out in slices (the case's generator), so a slider never holds the page for long
     function update(S, evt) {
       if (S.job && !S.job.done) S.job.stop();
-      S.busy = true; S.capA.textContent = 'With the artefact (working it out)'; S.auxBox.setAttribute('aria-busy', 'true');
+      S.busy = true; wb.status('Working out the picture.');
       const gen = S.C.renderGen(S.P);
       S.job = ctx.work(() => { const r = gen.next(); if (!r.done) return false; finish(S, r.value, evt); return true; }, { budget: 8 });
     }
     function finish(S, R, evt) {
       const C = S.C, cid = PRE + S.id + '-', M = C.measure(S.P, R);
-      S.R = R; S.M = M; S.busy = false; S.capA.textContent = 'With the artefact'; S.auxBox.removeAttribute('aria-busy');
+      S.R = R; S.M = M; S.busy = false;
       if (!S.win) { S.vB.set({ data: R.ref, nx: R.nx, ny: R.ny, dx: R.dx }); S.win = S.vB.window(); }
       S.vB.set({ data: R.ref, nx: R.nx, ny: R.ny, dx: R.dx, keepWindow: true }); S.vB.setWindow(S.win.lo, S.win.hi);
       S.vA.set({ data: R.img, nx: R.nx, ny: R.ny, dx: R.dx, keepWindow: true }); S.vA.setWindow(S.win.lo, S.win.hi);
@@ -908,23 +910,20 @@
       specs.push({ id: 'cost-time', label: 'Scan time', value: c.time, unit: 's', sub: 'Starting scan: ' + fmt.sig(c0.time, 3) + ' s' });
       specs.push({ id: 'cost-snr', label: 'Relative signal-to-noise', value: c.snr, unit: '×', sub: 'Against the starting scan (pixel, samples and bandwidth only)' });
       specs.push({ id: 'cost-pixel', label: 'Pixel size', value: c.pixel, unit: 'mm', sub: Math.abs(c.pixelY - c.pixel) > 1e-9 ? 'Phase direction ' + fmt.sig(c.pixelY, 3) + ' mm' : 'Starting scan: ' + fmt.sig(c0.pixel, 3) + ' mm' });
+      const w = M.items.slice().sort((a, b) => b.value / b.thr - a.value / a.thr)[0];
+      wb.status(w.label + ' is ' + w.format(w.value) + (w.unit ? ' ' + w.unit : '') + (w.value <= w.thr ? ', under' : ', above') + ' the limit of ' + w.format(w.thr) + (w.unit ? ' ' + w.unit : '') + '.');
+      const fresh = !Object.keys(S.tiles).length;
       for (const sp of specs) {
         let t = S.tiles[sp.id];
         if (!t) { t = ui.tile({ id: cid + sp.id, label: sp.label }); S.tiles[sp.id] = t; wb.tiles.appendChild(t); }
         t.update({ value: sp.value, unit: sp.unit || '', sub: sp.sub || '', state: sp.state || '' });
       }
+      if (fresh) MP.strip(wb, S.tiles['m-' + M.items[0].key]);
       S.vA.stage.redraw();
       missionTick(S, evt);
     }
     function auxUpdate(S, R) {
-      const ax = R.aux, cid = PRE + S.id + '-';
-      if (!ax) { S.auxBox.style.display = 'none'; return; }
-      S.auxBox.style.display = '';
-      if (!S.vC) {
-        S.vC = ax.kind === 'k' ? MP.kspaceView(S.hostC, { id: cid + 'aux', label: 'k-space of the image with the artefact, log magnitude' }) : MP.imageView(S.hostC, { id: cid + 'aux', label: ax.label, unit: ax.unit || '' });
-        S.own.push(S.vC);
-      }
-      S.capC.textContent = ax.kind === 'k' ? 'k-space (log magnitude)' : ax.label;
+      const ax = R.aux; if (!ax || !S.vC) return;
       if (ax.kind === 'k') { S.vC.set(ax.k, R.nx, R.ny); S.vC.mask(ax.mask || null); }
       else { S.vC.set({ data: ax.data, nx: R.nx, ny: R.ny, dx: R.dx }); if (ax.lo !== undefined) S.vC.setWindow(ax.lo, ax.hi); }
     }
@@ -957,7 +956,7 @@
         }
       }
     }
-    mount(G.cases[0]);
+    mount(KP.id);
     return function leave() { unmount(); LIVE = null; };
   }
 
@@ -970,29 +969,31 @@
     const nameItems = [['', 'Choose a cause']].concat(A.ORDER.map(id => [id, CASES[id].kindName]));
     const seedBox = ui.number({ id: PRE + 'seed', label: 'Case number (seed)', value: S.seed, min: 1, max: 99999, step: 1, onChange: v => { if (!inMission()) { S.seed = Math.round(v); ctx.set('seed', S.seed); load(S.seed); } } });
     const guess = ui.select({ id: PRE + 'guess', label: 'The cause of this artefact', items: nameItems, value: '' });
-    const nameBtn = ui.button({ id: PRE + 'name', label: 'Name it', kind: 'primary', icon: 'check', onClick: () => doName() });
-    const hintK = ui.button({ id: PRE + 'hint-k', label: 'Show k-space (a hint)', size: 'small', icon: 'grid', onClick: () => hint('k') });
-    const hintC = ui.button({ id: PRE + 'hint-clue', label: 'Show a clue (a hint)', size: 'small', icon: 'help', onClick: () => hint('clue') });
+    const nameBtn = ui.button({ id: PRE + 'name', label: 'Name it', icon: 'check', onClick: () => doName() });
+    const hintK = ui.button({ id: PRE + 'hint-k', label: 'Show k-space (a hint)', icon: 'grid', onClick: () => hint('k') });
+    const hintC = ui.button({ id: PRE + 'hint-clue', label: 'Show a clue (a hint)', icon: 'help', onClick: () => hint('clue') });
     const fixSel = ui.select({ id: PRE + 'fixpick', label: 'Which fix will you apply?', items: [['', 'Name the artefact first']], value: '' });
-    const fixBtn = ui.button({ id: PRE + 'fixgo', label: 'Apply the fix', kind: 'primary', icon: 'bolt', onClick: () => doFix() });
-    const giveBtn = ui.button({ id: PRE + 'giveup', label: 'Show me the answer', size: 'small', kind: 'quiet', onClick: () => giveUp() });
+    const fixBtn = ui.button({ id: PRE + 'fixgo', label: 'Apply the fix', icon: 'bolt', onClick: () => doFix() });
+    const giveBtn = ui.button({ id: PRE + 'giveup', label: 'Show me the answer', kind: 'quiet', onClick: () => giveUp() });
     const nextBtn = ui.button({ id: PRE + 'next', label: 'Next case', icon: 'arrow-right', onClick: () => next() });
-    const replayBtn = ui.button({ id: PRE + 'replay', label: 'Replay this case', size: 'small', kind: 'quiet', icon: 'repeat', onClick: () => load(S.seed) });
-    wb.rail.appendChild(ui.group('The case', [seedBox, h('div', { class: 'mrphys-art-btns' }, nextBtn, replayBtn)]));
-    wb.rail.appendChild(ui.group('Step 1: name the cause', [guess, nameBtn, h('div', { class: 'mrphys-art-btns' }, hintK, hintC)]));
-    wb.rail.appendChild(ui.group('Step 2: fix it', [fixSel, fixBtn, giveBtn]));
-    const msg = h('div', { class: 'mrphys-art-msg', id: PRE + 'msg', role: 'status', 'aria-live': 'polite' });
-    const hostA = h('div', { class: 'mrphys-art-cell' }), hostB = h('div', { class: 'mrphys-art-cell' }), hostK = h('div', { class: 'mrphys-art-cell' });
-    const vA = ctx.own(MP.imageView(hostA, { id: PRE + 'case-img', label: 'The picture to diagnose', unit: 'a.u.' })), vB = ctx.own(MP.imageView(hostB, { id: PRE + 'case-fixed', label: 'The picture after your fix', unit: 'a.u.' }));
-    const vK = ctx.own(MP.kspaceView(hostK, { id: PRE + 'case-k', label: 'k-space of the picture, log magnitude' }));
-    const cell = (t, host, id) => h('div', { id: id, class: 'mrphys-art-boxed' }, h('div', { class: 'mrphys-art-cap', text: t }), host);
-    const boxB = cell('After your fix', hostB, PRE + 'box-fixed'), boxK = cell('k-space (a hint)', hostK, PRE + 'box-k');
-    boxB.style.display = 'none'; boxK.style.display = 'none';
-    wb.stage.appendChild(h('div', { class: 'mrphys-art-pair' }, cell('The picture to diagnose', hostA, PRE + 'box-case'), boxB, boxK));
-    wb.stage.appendChild(msg);
-    const tCase = ui.tile({ id: PRE + 't-case', label: 'Case', value: '–' }), tSolved = ui.tile({ id: PRE + 't-solved', label: 'Cases solved', value: 0 }), tNamed = ui.tile({ id: PRE + 't-named', label: 'Named at the first try', value: 0 }),
-      tFixed = ui.tile({ id: PRE + 't-fixed', label: 'Fixed at the first try', value: 0 }), tMeasure = ui.tile({ id: PRE + 't-measure', label: 'Artefact after the fix', value: '–', sub: 'Compared with its limit' });
-    for (const t of [tCase, tSolved, tNamed, tFixed, tMeasure]) wb.tiles.appendChild(t);
+    const replayBtn = ui.button({ id: PRE + 'replay', label: 'Replay this case', kind: 'quiet', icon: 'repeat', onClick: () => load(S.seed) });
+    const msg = h('div', { id: PRE + 'msg' });
+    wb.own(nextBtn); wb.own(replayBtn);
+    wb.rail.appendChild(ui.group('Step 1: name the cause', [h('div', { class: 'mrphys-stack' }, guess, nameBtn, h('div', { class: 'mrphys-row' }, hintK, hintC), h('div', { class: 'wide' }, msg))]));
+    wb.rail.appendChild(ui.group('Step 2: fix it', [h('div', { class: 'mrphys-stack' }, fixSel, h('div', { class: 'mrphys-row' }, fixBtn, giveBtn))], { collapsible: true, open: true }));
+    wb.rail.appendChild(ui.group('The case', [seedBox], { collapsible: true, open: true }));
+    const vA = ctx.own(MP.imageView(null, { id: PRE + 'case-img', label: 'The picture to diagnose', unit: 'a.u.' })), vB = ctx.own(MP.imageView(null, { id: PRE + 'case-fixed', label: 'The picture after your fix', unit: 'a.u.' }));
+    const vK = ctx.own(MP.kspaceView(null, { id: PRE + 'case-k', label: 'k-space of the picture, log magnitude' }));
+    // the picture alone, until a fix or the k-space hint puts another beside it
+    let shown = '';
+    const show = (fixed, k) => {
+      const key = (fixed ? 'f' : '') + (k ? 'k' : '') || 'c'; S.hasK = k; S.hasFix = fixed; if (key === shown) return; shown = key;
+      MP.panes(wb, [{ id: 'case', title: 'The picture to diagnose', short: 'Picture', pic: vA }, fixed ? { id: 'fixed', title: 'After your fix', short: 'Fixed', pic: vB } : null, k ? { id: 'k', title: 'k-space (a hint)', short: 'k-space', pic: vK } : null]);
+    };
+    show(false, false);
+    const tCase = ui.tile({ id: PRE + 't-case', label: 'Case', value: '–' }), tSolved = ui.tile({ id: PRE + 't-solved', label: 'Cases solved', value: 0, sub: 'Named and fixed' }), tNamed = ui.tile({ id: PRE + 't-named', label: 'Named at the first try', value: 0, sub: 'With no wrong name before it' }),
+      tFixed = ui.tile({ id: PRE + 't-fixed', label: 'Fixed at the first try', value: 0, sub: 'With no wrong fix before it' }), tMeasure = ui.tile({ id: PRE + 't-measure', label: 'Artefact after the fix', value: '–', sub: 'Compared with its limit' });
+    wb.strip.set([tSolved, tNamed, tFixed, tMeasure, tCase], { lead: 0 });
     const how = h('div', { id: PRE + 'how' }, h('p', { text: 'Each case is drawn from its seed: the same number always gives the same artefact and the same settings. Look at the picture, name the cause, then choose the fix. Hints are allowed but counted.' }),
       h('p', { text: 'Wrong guesses are not punished with a lost case, but the stars in the mission count first-try answers.' }));
     wb.panels.appendChild(ui.panel('How the game works', how, { id: PRE + 'how-panel' }));
@@ -1001,7 +1002,7 @@
     LIVE = S;
     S.nameDone = false; S.guesses = 0; S.fixTries = 0; S.solvedNow = false;
 
-    function say(kind, text) { BL.clear(msg); msg.appendChild(ui.callout(kind, text)); }
+    function say(kind, text, quiet) { BL.clear(msg); msg.appendChild(ui.callout(kind, text)); if (!quiet) { ui.announce(text); wb.status(text); } }
     // the case is worked out in slices, like the gallery pictures
     function renderAsync(c, P, cb) {
       if (S.job && !S.job.done) S.job.stop();
@@ -1014,21 +1015,21 @@
       S.seed = seed; S.g = { seed: seed, id: d.id, P: d.P, R: null, measure: null }; S.nameDone = false; S.guesses = 0; S.fixTries = 0; S.solvedNow = false; S.hintUsed = false;
       S.id = d.id; S.P = d.P; S.R = null; S.M = null;
       guess.value = ''; fixSel.setItems([['', 'Name the artefact first']]); fixSel.value = '';
-      boxB.style.display = 'none'; boxK.style.display = 'none'; BL.clear(learn);
+      show(false, false); BL.clear(learn); wb.status('Working out the picture of case ' + seed + '.');
       tCase.update({ value: '#' + seed, sub: inMission() ? 'Mission case ' + (S.round + 1) + ' of ' + MISSION_SEEDS.length : 'Free play' });
       tMeasure.update({ value: '–', state: '', sub: 'Compared with its limit' });
-      say('note', 'Working out the picture...');
+      say('note', 'Working out the picture.', true);
       if (seedBox.value !== seed) seedBox.value = seed;
       renderAsync(C, d.P, R => {
         S.g.R = R; S.g.measure = C.measure(d.P, R); S.R = R; S.M = S.g.measure;
         vA.set({ data: R.img, nx: R.nx, ny: R.ny, dx: R.dx });
-        say('note', 'Look at the picture and name the cause. Choose a cause from the list, then press "Name it".');
+        say('note', 'Look at the picture and name the cause. Choose a cause from the list, then press "Name it".', true); wb.status('Case ' + seed + ': look at the picture and name its cause.');
       });
     }
     function hint(kind) {
       if (S.busy || !S.g || !S.g.R) { say('note', 'The picture is still being worked out.'); return; }
       S.hints++; S.hintUsed = true;
-      if (kind === 'k') { const R = S.g.R; vK.set(E().toKspace(R.img, R.nx, R.ny), R.nx, R.ny); boxK.style.display = ''; say('note', 'This is k-space of the picture. Look for a bright line or isolated points away from the centre, rows that are missing, or a centre that looks ordinary.'); }
+      if (kind === 'k') { const R = S.g.R; vK.set(E().toKspace(R.img, R.nx, R.ny), R.nx, R.ny); show(S.hasFix, true); say('note', 'This is k-space of the picture. Look for a bright line or isolated points away from the centre, rows that are missing, or a centre that looks ordinary.'); }
       else say('note', 'A clue: ' + CASES[S.g.id].clue);
     }
     function doName() {
@@ -1054,12 +1055,13 @@
       const C = CASES[S.g.id], f = C.fixes.find(x => x.id === id), w = C.wrong.find(x => x.id === id);
       if (w) { S.fixTries++; say('warn', 'That does not remove this artefact. ' + w.why); return; }
       const P2 = f.apply(S.g.P, S.g.R);
-      say('note', 'Applying the fix...');
+      say('note', 'Applying the fix.', true);
       renderAsync(C, P2, R2 => {
         const M2 = C.measure(P2, R2), worst = M2.items.slice().sort((a, b) => b.value / b.thr - a.value / a.thr)[0];
-        vB.set({ data: R2.img, nx: R2.nx, ny: R2.ny, dx: R2.dx, keepWindow: false }); boxB.style.display = '';
+        vB.set({ data: R2.img, nx: R2.nx, ny: R2.ny, dx: R2.dx, keepWindow: false }); show(true, S.hasK);
         tMeasure.update({ value: worst.format(worst.value), unit: worst.unit, state: M2.ok ? 'good' : 'bad', sub: 'Limit ' + worst.format(worst.thr) + (worst.unit ? ' ' + worst.unit : '') });
         if (M2.ok) {
+          wb.status('Case ' + S.seed + ' solved: ' + C.kindName + '.');
           S.solvedNow = true; const first = S.fixTries === 0; if (first) { stats.fixed1++; S.fixed1 += inMission() ? 1 : 0; }
           stats.cases++; S.solved += inMission() ? 1 : 0;
           tSolved.update({ value: inMission() ? S.solved : stats.cases }); tNamed.update({ value: inMission() ? S.named1 : stats.named1 }); tFixed.update({ value: inMission() ? S.fixed1 : stats.fixed1 });
@@ -1092,7 +1094,7 @@
   // ---------------------------------------------------------------- registration: the part, its missions and its styles
   const about = () => [h('p', { text: 'Seven artefacts, each made by simulating its cause on a phantom and on k-space, not by painting it on: fold-over, truncation ringing, noise amplification in parallel imaging, chemical shift with the opposed-phase boundary, susceptibility, ghosts from periodic motion, and an RF-interference zipper.' }),
     h('p', { text: 'Each has its cause on a slider, one paragraph of physics, tiles with the numbers that explain it, and fix-it buttons that remove it and show what the fix costs in scan time, signal-to-noise, pixel size or another artefact. The thresholds on the tiles are teaching thresholds chosen for this page, not limits from a standard.' }),
-    h('p', null, 'The "MR and PET" page already has simpler k-space ghosts, aliasing and ringing tools (', h('a', { href: '#imaging-kspace', text: 'k-space tab' }), ') and a distortion calculator (', h('a', { href: '#imaging-distortion', text: 'distortion tab' }), '). This part differs in simulating each cause and in the fixes and their costs.'),
+    h('p', null, 'The MR and PET page has simpler k-space ghost, aliasing and ringing tools (', h('a', { href: '#imaging-kspace', text: 'k-space tab' }), ') and a distortion calculator (', h('a', { href: '#imaging-distortion', text: 'distortion tab' }), '). This part differs in simulating each cause and in the fixes and their costs.'),
     h('p', { text: 'Ghost spacing assumes the averages of each line are taken back to back, so successive phase-encode lines are TR × averages apart; with one average, the spacing in pixels is TR × lines × motion frequency, folded into the matrix.' })];
   (BL.MRPARTS = BL.MRPARTS || []).push({
     id: 'artefacts', order: 5, title: 'Artefacts', tab: 'Artefacts',
@@ -1124,12 +1126,5 @@
     hint: 'Look for the direction of the problem: along the read axis, along the phase axis, or both. A hint costs nothing but it is counted.',
     learn: 'Telling artefacts apart is mostly a matter of direction and dependence: what changes when the echo time, bandwidth, field of view or phase direction changes.',
     stars: ['Four artefacts named and fixed', 'At least three named at the first try', 'All four fixed at the first try'] });
-
-  BL.addStyle('mrphys-artefacts', '.mrphys-art-pair{display:grid;gap:var(--sp-3,12px);grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));padding:var(--sp-3,12px)}' +
-    '.mrphys-art-cap{color:var(--screen-dim);font-size:var(--t-xs,12px);padding:2px 4px 6px;font-family:var(--font-d)}' +
-    '.mrphys-art-btns{display:flex;flex-wrap:wrap;gap:var(--sp-2,8px);margin:var(--sp-2,8px) 0}' +
-    '.mrphys-art-fixnote{font-size:var(--t-s,13px);color:var(--ink-2);margin:var(--sp-2,8px) 0 0;overflow-wrap:anywhere}' +
-    '.mrphys-art-msg{padding:0 var(--sp-3,12px) var(--sp-3,12px)}.mrphys-art-physics{max-width:68ch}.mrphys-art-note{margin:0;color:var(--ink-2);font-size:var(--t-s,13px)}' +
-    '.mrphys-art-cell{min-width:0}');
 
 })();

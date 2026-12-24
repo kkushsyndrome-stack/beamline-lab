@@ -202,12 +202,14 @@
   function enter(wb, presetId, ctx) {
     const ui = U(), mr = MR(), kind = SP.KINDS[presetId] || 'fid';
     const saved = ctx.get('view', {}) || {};
-    V = { ctx: ctx, wb: wb, kind: kind, cfg: SP.defaults(kind), run: null, clock: null, ready: false, job: null, seq: 0, t: 0, p: 0, playing: false, lastTs: 0,
+    V = { ctx: ctx, wb: wb, kind: kind, cfg: ctx.keep(SP.defaults(kind)), run: null, clock: null, ready: false, job: null, seq: 0, t: 0, p: 0, playing: false, forced: false, loop: null, lastTs: 0,
       view: { frame: saved.frame === 'lab' ? 'lab' : 'rot', show: [8, 16, 32].indexOf(saved.show) >= 0 ? saved.show : 16, trace: saved.trace !== false, speed: [0.25, 1, 4].indexOf(saved.speed) >= 0 ? saved.speed : 1 },
       values: {}, passed: {}, echoLog: [], frames: 0, lastSlow: 0, gl: null, st2: null, disp: null, ctrl: {}, tiles: {}, pred: null };
-    V.start = Object.assign({}, V.cfg);                                    // the set-up the page opened with (the null mission reads it)
+    V.start = SP.defaults(kind);                                           // the set-up the page opened with (the null mission reads it)
     if (kind === 'echo' && BL.missions && BL.missions.active() === M_MYST) setMystery(ctx.get('seed', 1));
-    ctx.onLeave(() => { if (V && V.ctx === ctx) V = null; });
+    ctx.onLeave(() => { if (V && V.ctx === ctx) { stopLoop(); V = null; } });
+    // motion switched off while it plays: it stops where it is, and Play then moves from one moment of interest to the next
+    ctx.own(ui.onMotion(() => { if (V && V.ctx === ctx) { if (V.playing && !V.forced && still()) pause(); if (V.run) render(true); } }));
 
     // ---------------------------------------------------------- toolbar
     V.playBtn = ui.button({ id: P + '-play', label: 'Play', icon: 'play', kind: 'primary', onClick: togglePlay });
@@ -216,62 +218,62 @@
     const rew = ui.button({ id: P + '-rewind', icon: 'reset', kind: 'quiet', size: 'small', ariaLabel: 'Back to the start', onClick: () => { pause(); seekP(0); } });
     const speed = ui.seg({ id: P + '-speed', ariaLabel: 'Playback speed', size: 'small', items: [[0.25, '¼×', 'Slow'], [1, '1×', 'Normal'], [4, '4×', 'Fast']], value: V.view.speed,
       onChange: v => { V.view.speed = +v; saveView(); } });
-    V.lampEl = h('span', { class: 'lamp', id: P + '-lamp' }, h('i'), V.statusEl = h('span', { id: P + '-status', text: 'Computing' }));
-    wb.toolbar.appendChild(V.playBtn); wb.toolbar.appendChild(back); wb.toolbar.appendChild(fwd); wb.toolbar.appendChild(rew);
-    wb.toolbar.appendChild(h('span', { class: 'mrphys-spins-speedbox' }, speed)); wb.toolbar.appendChild(h('span', { class: 'wb-status' }, V.lampEl)); wb.toolbar.appendChild(h('span', { class: 'sep' }));
+    for (const b of [V.playBtn, back, fwd, rew]) wb.own(b);
 
     // ---------------------------------------------------------- the view: 3D, or the 2D fallback
     const holder = h('div', { class: 'mrphys-spins-view', id: P + '-view' });
-    wb.stage.appendChild(holder);
     V.gl = make3d(holder);
-    if (V.gl) { ctx.own(V.gl.v); for (const b of V.gl.v.tools(P + '-3d', 'spins-and-signal.png')) wb.toolbar.appendChild(b); }
+    let note = null;
+    if (V.gl) { ctx.own(V.gl.v); const hear = () => { if (V && V.gl) V.gl.v.redraw(); }; document.addEventListener('bl:stagebudget', hear); ctx.own(() => document.removeEventListener('bl:stagebudget', hear)); }
     else {
-      if (BL.gl) holder.appendChild(BL.gl.note('This browser does not offer WebGL 2, so the magnetisation is drawn in 2D: an oblique view of the three axes and, beside it, the transverse plane seen from above along B0.', { id: P + '-glnote' }));
-      const cv = h('canvas', { id: P + '-2d', role: 'img', 'aria-label': 'Magnetisation in 2D' });
+      if (BL.gl) note = BL.gl.note('This browser does not offer WebGL 2, so the magnetisation is drawn in 2D: an oblique view of the three axes and, beside it, the transverse plane seen from above along B0.', { id: P + '-glnote' });
+      const cv = h('canvas', { class: 'mrphys-canvas', id: P + '-2d' });
       holder.appendChild(cv);
-      V.st2 = ctx.own(ui.stage(cv, { zoom: false, pad: 0, height: w => (w >= 560 ? w * 0.5 : w * 1.02), minH: 260, maxH: 560, draw: draw2d }));
+      V.st2 = ctx.own(ui.stage(cv, { zoom: false, pad: 0, height: w => (w >= 560 ? w * 0.5 : w * 1.02), minH: 240, maxH: 760, label: 'Magnetisation in 2D', describe: () => V && V.words || 'Computing the simulation.', draw: draw2d }));
     }
-    // the timeline: the sequence, the chart and the scrub control, all on one time cursor
-    const tl = h('div', { class: 'mrphys-spins-timeline', id: P + '-timeline' });
-    wb.stage.appendChild(tl);
-    V.sd = ctx.own(SH().seqDiagram(tl, { id: P + '-seq', rows: ['rf', 'gro'], names: { gro: 'Gradient' }, label: 'Timing of the RF pulses and gradients', height: 134 }));
-    const chartBox = h('div', { class: 'mrphys-spins-chart', id: P + '-chart' });
-    tl.appendChild(chartBox);
-    V.chart = ctx.own(new BL.Chart(chartBox, { aspect: 0.32, maxH: 240, minH: 150, screen: true }));
-    V.scrubBox = h('div', { class: 'mrphys-spins-scrub', id: P + '-scrub-box' });
-    tl.appendChild(V.scrubBox);
-    V.foot = h('div', { class: 'wb-stage-foot', id: P + '-foot', 'aria-live': 'polite' });
-    wb.stageEl.appendChild(V.foot);
+    // the chart and the sequence share one time cursor with the picture; the Time control stands first in the dock
+    V.chart = ctx.own(new BL.Chart(h('div', { class: 'mrphys-chart', id: P + '-chart' }), { aspect: 0.62, minH: 180, maxH: 760, fill: true }));
+    const seqEl = h('div', { class: 'mrphys-seqhost', id: P + '-timeline' });
+    V.sd = ctx.own(SH().seqDiagram(seqEl, { id: P + '-seq', rows: ['rf', 'gro'], names: { gro: 'Gradient' }, label: 'Timing of the RF pulses and gradients', fill: true }));
+    const panes = SH().panes(wb, [{ id: 'view', title: 'Magnetisation', short: 'Spins', el: holder, caption: note }, { id: 'chart', title: 'Mz and |Mxy|', short: 'Signal', chart: V.chart }, { id: 'seq', title: 'RF and gradients', short: 'Pulses', el: seqEl }]);
+    // the 3D picture's own tools (its viewpoints, save as an image) stand in its title band, so the toolbar keeps the time and the pictures
+    const band = V.gl && panes && panes.panes[0] ? panes.panes[0].querySelector('.wb-pane-title') : null;
+    if (V.gl) { const tools = V.gl.v.tools(P + '-3d', 'spins-and-signal.png'); if (band) band.appendChild(h('div', { class: 'wb-pane-tools' }, tools)); else for (const b of tools) wb.own(b); }
+    V.foot = h('span', { id: P + '-foot', text: 'Computing the simulation.' });
+    wb.status(V.foot);
+    V.scrubBox = h('div', { id: P + '-scrub-box' });
+    wb.rail.appendChild(ui.group('Time', [V.scrubBox, h('div', { class: 'mrphys-row' }, h('span', { class: 'mrphys-text', text: 'Playback speed' }), speed)], { id: P + '-g-time' }));
 
     // ---------------------------------------------------------- rail
     buildRail(wb, ctx);
     // ---------------------------------------------------------- tiles
     const T = V.tiles;
     T.time = ui.tile({ id: P + '-tile-time', label: 'Time', unit: 'ms', format: x => fmt.sig(x, 4) });
-    T.mz = ui.tile({ id: P + '-tile-mz', label: 'Mz', unit: 'M0', format: x => fmt.fix(x, 3) });
-    T.mxy = ui.tile({ id: P + '-tile-mxy', label: '|Mxy|, the signal', unit: 'M0', format: x => fmt.fix(x, 3) });
-    T.phase = ui.tile({ id: P + '-tile-phase', label: 'Phase of Mxy', unit: '°', format: x => fmt.fix(x, 0), help: 'The angle of the net transverse magnetisation from the x′ axis in the rotating frame, as a receiver would demodulate it.' });
+    T.mz = ui.tile({ id: P + '-tile-mz', label: SH().sym('{Mz}'), unit: 'M0', format: x => fmt.fix(x, 3) });
+    T.mxy = ui.tile({ id: P + '-tile-mxy', label: SH().sym('{|Mxy|}, the signal'), unit: 'M0', format: x => fmt.fix(x, 3) });
+    T.phase = ui.tile({ id: P + '-tile-phase', label: SH().sym('Phase of {Mxy}'), unit: '°', format: x => fmt.fix(x, 0), help: 'The angle of the net transverse magnetisation from the x′ axis in the rotating frame, as a receiver would demodulate it.' });
     if (kind === 'fid') {
-      T.flip = ui.tile({ id: P + '-tile-flip', label: 'Flip angle, γ B1 τ', unit: '°', format: x => fmt.fix(x, 1) });
-      T.after = ui.tile({ id: P + '-tile-after', label: '|Mxy| just after the pulse', unit: 'M0', format: x => fmt.fix(x, 4) });
+      T.flip = ui.tile({ id: P + '-tile-flip', label: SH().sym('Flip angle, {γ B1 τ}'), unit: '°', format: x => fmt.fix(x, 1) });
+      T.after = ui.tile({ id: P + '-tile-after', label: SH().sym('{|Mxy|} just after the pulse'), unit: 'M0', format: x => fmt.fix(x, 4) });
     } else if (kind === 'inversion') {
-      T.zero = ui.tile({ id: P + '-tile-zero', label: 'Mz passes through zero', unit: 'ms', format: x => fmt.fix(x, 1) });
+      T.zero = ui.tile({ id: P + '-tile-zero', label: SH().sym('{Mz} passes through zero'), unit: 'ms', format: x => fmt.fix(x, 1) });
       T.read = ui.tile({ id: P + '-tile-read', label: 'Signal after the readout', unit: 'M0', format: x => fmt.fix(x, 4) });
     } else if (kind === 'echo' || kind === 'gre') {
       T.echo = ui.tile({ id: P + '-tile-echo', label: 'Echo amplitude at TE', unit: 'M0', format: x => fmt.fix(x, 4) });
     } else {
-      T.steady = ui.tile({ id: P + '-tile-steady', label: '|Mxy| after the last pulse', unit: 'M0', format: x => fmt.fix(x, 4) });
+      T.steady = ui.tile({ id: P + '-tile-steady', label: SH().sym('{|Mxy|} after the last pulse'), unit: 'M0', format: x => fmt.fix(x, 4) });
       T.approach = ui.tile({ id: P + '-tile-approach', label: 'Pulses to within 1 % of the steady state', format: x => fmt.int(x) });
       T.ernst = ui.tile({ id: P + '-tile-ernst', label: 'Ernst angle', unit: '°', format: x => fmt.fix(x, 1) });
     }
     for (const k of Object.keys(T)) wb.tiles.appendChild(T[k]);
+    SH().strip(wb, T.mxy);
     // ---------------------------------------------------------- panels
     wb.panels.appendChild(ui.panel('What you are seeing', [h('p', { id: P + '-explain', text: TEXT[kind] }),
-      h('p', { class: 'small dim', text: 'Blue lines: individual isochromats (a sample of those simulated). Amber: their mean, the net magnetisation. Aqua: the path of its tip. Orange: B1 while a pulse of finite length is on.' })], { id: P + '-explain-panel' }));
+      h('p', { class: 'mrphys-text', text: 'Blue lines: individual isochromats (a sample of those simulated). White: their mean, the net magnetisation. Green: the path of its tip. Orange: B1 while a pulse of finite length is on.' })], { id: P + '-explain-panel' }));
     if (kind === 'echo') buildLog(wb);
     applyConfigToControls();
     compute(false);
-    return function leave() { V = null; };
+    return function leave() { stopLoop(); V = null; };
   }
 
   // ---------------------------------------------------------------- rail controls
@@ -318,7 +320,7 @@
       steady: { prompt: 'Once the train settles, what will |Mxy| be just after each pulse?', unit: 'M0', tolerance: 0.1, relative: true, format: v => fmt.fix(v, 4) },
     }[k];
     V.pred = ui.predict(Object.assign({ id: P + '-predict' }, pr));
-    wb.rail.appendChild(ui.group('Predict first', [V.pred.el], { id: P + '-g-predict' }));
+    wb.predictSlot(V.pred.el);
     // view
     K.frame = ui.seg({ id: P + '-frame', label: 'Frame', items: [['rot', 'Rotating'], ['lab', 'Laboratory']], value: V.view.frame, onChange: v => { V.view.frame = v; saveView(); render(true); } });
     K.show = ui.seg({ id: P + '-show', label: 'Isochromats drawn', items: [[8, '8'], [16, '16'], [32, '32']], value: V.view.show, onChange: v => { V.view.show = +v; saveView(); compute(true); } });
@@ -374,7 +376,7 @@
     const rec = () => { const a = new Float32Array(3 * m); for (let k = 0; k < m; k++) { const i = idx[k]; a[3 * k] = ens.mx[i]; a[3 * k + 1] = ens.my[i]; a[3 * k + 2] = ens.mz[i]; } sub.push(a); };
     rec();
     const seq = ++V.seq, tKeep = V.t;
-    V.ready = false; status('Computing', true);
+    V.ready = false; V.foot.textContent = 'Computing the simulation.';
     V.job = ctx.work(() => {
       for (let k = 0; k < 10 && !R.done; k++) { const n0 = R.history.t.length; R.next(); if (R.history.t.length > n0) rec(); }
       return R.done;
@@ -399,7 +401,6 @@
     const T = V.tiles, ex = SP.expected(cfg);
     if (T.flip) T.flip.update({ value: ex.flip, sub: 'B1 ' + fmt.sig(cfg.b1, 3) + ' µT for ' + fmt.sig(cfg.tau, 3) + ' ms' });
     if (T.ernst) T.ernst.update({ value: ex.ernst, sub: 'cos α = exp(−TR/T1)' });
-    status('Ready', false);
     render(true);
   }
   // the timing diagram from the simulated events (RF and gradient rows)
@@ -416,8 +417,23 @@
   }
 
   // ---------------------------------------------------------------- playback
-  function status(text, on) { if (!V) return; V.statusEl.textContent = text; V.lampEl.classList.toggle('on', !!on); }
-  function pause() { if (!V) return; V.playing = false; if (V.playBtn) { V.playBtn.setLabel('Play'); V.playBtn.setPressed(false); } }
+  // It plays through ui.loop: it rests while the page is hidden, the stage is out of view or a dialog covers it. A clip
+  // (V.forced) is a run the trainee asked for, so it goes on in all of those and under reduced motion.
+  const still = () => U().reduced() || U().motionPaused();
+  function stopLoop() { if (V && V.loop) { V.loop.off(); V.loop = null; } }
+  function pause(done) {
+    if (!V) return;
+    const was = V.playing; V.playing = false; V.forced = false; stopLoop();
+    if (V.playBtn) SH().playLook(V.playBtn, false);
+    if (was) V.wb.busy(false, { done: done === true, say: done === true ? 'The run has ended. ' + (V.words || '') : undefined });
+  }
+  function play(forced) {
+    if (V.p >= V.clock.total - 1e-9) seekP(0);
+    V.playing = true; V.forced = !!forced; V.lastTs = 0; SH().playLook(V.playBtn, true);
+    V.wb.busy(true, { label: 'Playing the run', value: V.p, max: V.clock.total, stop: true });
+    U().animates(); stopLoop();
+    V.loop = U().loop(tick, { host: V.wb.stageEl, busy: () => !!(V && V.playing && V.forced) });
+  }
   function keyTimes() {
     const r = V.run, ts = new Set([r.duration]);
     for (const e of r.timeline) { ts.add(e.t0); ts.add(e.t1); }
@@ -426,25 +442,23 @@
   }
   function togglePlay() {
     if (!V || !V.ready) return;
-    if (V.ctx.reduced()) {                     // stills: Play moves to the next moment of interest
+    if (still()) {                     // stills: Play moves to the next moment of interest
       const next = keyTimes().find(x => x > V.t + 1e-9);
       seekT(next === undefined ? 0 : next);
       return;
     }
     if (V.playing) { pause(); render(true); return; }
-    if (V.p >= V.clock.total - 1e-9) seekP(0);
-    V.playing = true; V.lastTs = 0; V.playBtn.setLabel('Pause'); V.playBtn.setPressed(true);
-    V.ctx.frame(tick);
+    play(false);
   }
-  function tick(ts) {
-    if (!V || !V.playing) return;
+  function tick(ts, f) {
+    if (!V || !V.playing || (f && f.still)) return;
     // playback follows the clock on the wall, so a slow frame makes the motion coarser, not the run longer (at most 0.5 s a frame)
     const dt = V.lastTs ? clamp((ts - V.lastTs) / 1000, 0, 0.5) : 0; V.lastTs = ts;
     let p = V.p + dt * V.view.speed;
-    if (p >= V.clock.total) { p = V.clock.total; pause(); }
+    const end = p >= V.clock.total; if (end) p = V.clock.total;
     V.p = p; V.t = V.clock.tOf(p);
-    render(!V.playing);
-    if (V.playing) V.ctx.frame(tick);
+    render(end);
+    if (end) pause(true); else V.wb.busy(true, { value: p, max: V.clock.total });
   }
   function step(dir) {
     if (!V || !V.ready) return;
@@ -482,8 +496,8 @@
     if (V.gl) { try { update3d(V.disp); } catch (e) { console.error(e); V.gl = null; } } else if (V.st2) V.st2.redraw();
     // tiles
     const T = V.tiles, mxy = Math.hypot(st.net[0], st.net[1]);
-    T.time.update({ value: t }); T.mz.update({ value: st.net[2] }); T.mxy.update({ value: mxy });
-    T.phase.update({ value: mxy > 1e-3 ? Math.atan2(st.net[1], st.net[0]) / D2R : null, sub: mxy > 1e-3 ? '' : 'No signal to measure' });
+    T.time.update({ value: t, sub: 'of ' + fmt.sig(r.duration, 4) + ' ms' }); T.mz.update({ value: st.net[2], sub: 'Along B0; 1 is equilibrium' }); T.mxy.update({ value: mxy, sub: 'Length of the transverse part' });
+    T.phase.update({ value: mxy > 1e-3 ? Math.atan2(st.net[1], st.net[0]) / D2R : null, sub: mxy > 1e-3 ? 'From x′, as a receiver sees it' : 'No signal to measure' });
     passing();
     // the slower parts: chart, diagram, scrub, words
     const now = (window.performance && performance.now) ? performance.now() : Date.now();
@@ -496,9 +510,10 @@
       if (V.scrub) V.scrub.value = t;
       const e = ev >= 0 ? r.timeline[ev] : null;
       V.foot.textContent = 't = ' + fmt.sig(t, 4) + ' ms of ' + fmt.sig(r.duration, 4) + ' ms. ' + (e && e.label ? e.label + '. ' : '') + (lab ? 'Laboratory frame (precession slowed).' : 'Rotating frame.') +
-        (V.ctx.reduced() ? ' Reduced motion: Play moves to the next moment of interest.' : '');
+        (still() ? ' Motion is off: Play moves to the next moment of interest.' : '');
       const label = 'Net magnetisation at ' + fmt.sig(t, 4) + ' ms: Mz ' + fmt.fix(st.net[2], 3) + ', |Mxy| ' + fmt.fix(mxy, 3) + '; ' + r.m + ' isochromats drawn; ' + (lab ? 'laboratory' : 'rotating') + ' frame.';
-      if (V.gl) V.gl.v.setLabel(label); else if (V.st2) V.st2.canvas.setAttribute('aria-label', label);
+      V.words = label;
+      if (V.gl) V.gl.v.setLabel(label); else if (V.st2 && V.st2.say) V.st2.say();
     }
   }
   function chart(st) {
@@ -506,8 +521,8 @@
     const mz = pts(r.mz), mxy = pts(r.mxy);
     if (st.f) { mz.push([V.t, st.net[2]]); mxy.push([V.t, Math.hypot(st.net[0], st.net[1])]); }
     const series = [{ name: 'Mz', color: '--s1', pts: mz, width: 2 }, { name: '|Mxy|', color: '--s2', pts: mxy, width: 2 }];
-    if (V.kind === 'steady') series.push({ name: 'Steady state (closed form)', color: '--s3', dash: [5, 4], pts: [[0, V.env.ss[0]], [r.duration, V.env.ss[0]]] });
-    else if (cfg.tissue !== 'mystery') { series.push({ name: 'T2 envelope', color: '--s3', dash: [6, 4], pts: envPts(V.env.t2) }); series.push({ name: 'T2* envelope', color: '--s4', dash: [2, 3], pts: envPts(V.env.t2s) }); }
+    if (V.kind === 'steady') series.push({ name: 'Steady state (closed form)', color: '--s3', pts: [[0, V.env.ss[0]], [r.duration, V.env.ss[0]]] });
+    else if (cfg.tissue !== 'mystery') { series.push({ name: 'T2 envelope', color: '--s3', pts: envPts(V.env.t2) }); series.push({ name: 'T2* envelope', color: '--s4', pts: envPts(V.env.t2s) }); }
     const marks = [{ x: V.t, label: '' }];
     if (r.ev.echoT !== null && V.passed.echo) marks.push({ x: r.ev.echoT, label: 'Echo' });
     if (r.ev.zero !== null && V.passed.zero) marks.push({ x: r.ev.zero, label: 'Mz = 0' });
@@ -556,7 +571,7 @@
         T.approach.update({ value: ev.approach, sub: ev.approach ? 'of ' + cfg.n + ' pulses' : 'Not reached: add pulses' });
         V.pred.reveal(ev.steady);
       }
-      if (!P0.steady) { T.steady.update({ value: null, sub: 'Play the train to its last pulse' }); T.approach.update({ value: null, sub: '' }); }
+      if (!P0.steady) { T.steady.update({ value: null, sub: 'Play the train to its last pulse' }); T.approach.update({ value: null, sub: 'Play the train to its last pulse' }); }
     }
   }
 
@@ -566,13 +581,13 @@
     L.table = ui.table({ id: P + '-log', columns: [{ key: 'te', label: 'TE (ms)', num: true, format: x => fmt.sig(x, 4) }, { key: 'amp', label: 'Echo amplitude (M0)', num: true, format: x => fmt.fix(x, 4) }],
       rows: [], empty: 'No echoes yet: play a run through its echo.' });
     L.myt2 = ui.number({ id: P + '-myt2', label: 'Your T2', unit: 'ms', min: 1, max: 5000, step: 1, value: null, empty: true });
-    L.out = h('p', { id: P + '-myout', role: 'status', 'aria-live': 'polite' });
+    L.out = h('p', { class: 'mrphys-text', id: P + '-myout' }); L.say = t => { L.out.textContent = t; ui.announce(t); };
     const check = ui.button({ id: P + '-check', label: 'Check my T2', icon: 'check', onClick: checkT2 });
     const fresh = ui.button({ id: P + '-newsample', label: 'New mystery sample', icon: 'repeat', kind: 'quiet', onClick: () => {
-      const s = (V.ctx.get('seed', 1) % 97) + 1; V.ctx.set('seed', s); V.echoLog = []; L.table.setRows([]); setMystery(s); applyConfigToControls(); L.out.textContent = 'A new sample is loaded. Its values are hidden.'; changed('tissue'); } });
-    L.box = h('div', { class: 'mrphys-spins-log', id: P + '-logbox' }, L.table,
-      h('p', { class: 'small dim', text: 'Each echo you play through is listed here (the latest at each TE). With the mystery sample chosen, work out T2 from two of them and check it.' }),
-      h('div', { class: 'row mrphys-spins-checkrow' }, L.myt2, check, fresh), L.out);
+      const s = (V.ctx.get('seed', 1) % 97) + 1; V.ctx.set('seed', s); V.echoLog = []; L.table.setRows([]); setMystery(s); applyConfigToControls(); L.say('A new sample is loaded. Its values are hidden.'); changed('tissue'); } });
+    L.box = h('div', { class: 'mrphys-stack', id: P + '-logbox' }, L.table,
+      h('p', { class: 'mrphys-text', text: 'Each echo you play through is listed here (the latest at each TE). With the mystery sample chosen, work out T2 from two of them and check it.' }),
+      L.myt2, h('div', { class: 'mrphys-row' }, check, fresh), L.out);
     wb.panels.appendChild(ui.panel('Echo log', L.box, { id: P + '-log-panel' }));
   }
   function logEcho(te, amp) {
@@ -585,23 +600,25 @@
   }
   function checkT2() {
     const L = V.log, C = V.cfg, v = L.myt2.value;
-    if (C.tissue !== 'mystery') { L.out.textContent = 'Choose the mystery sample as the tissue first: for the others T2 is on the slider.'; return; }
-    if (V.echoLog.length < 2) { L.out.textContent = 'Make echoes at two different echo times first.'; return; }
-    if (!(v > 0)) { L.out.textContent = 'Type your T2 in milliseconds.'; return; }
+    if (C.tissue !== 'mystery') { L.say('Choose the mystery sample as the tissue first: for the others T2 is on the slider.'); return; }
+    if (V.echoLog.length < 2) { L.say('Make echoes at two different echo times first.'); return; }
+    if (!(v > 0)) { L.say('Type your T2 in milliseconds.'); return; }
     const err = Math.abs(v - C.t2) / C.t2;
     if (BL.missions) BL.missions.step(M_MYST, 2);
     if (err <= 0.10) {
-      L.out.textContent = 'Well measured: the sample’s T2 is ' + fmt.fix(C.t2, 0) + ' ms; you were ' + fmt.sig(100 * err, 2) + ' % away.';
+      L.say('Well measured: the sample’s T2 is ' + fmt.fix(C.t2, 0) + ' ms; you were ' + fmt.sig(100 * err, 2) + ' % away.');
       if (BL.missions) BL.missions.complete(M_MYST, { stars: err <= 0.02 ? 3 : err <= 0.05 ? 2 : 1, value: +(100 * err).toFixed(1), unit: '% from the true T2' });
-    } else L.out.textContent = 'Not yet: your T2 is more than 10 % from the sample’s. Check which echo amplitudes you used, and that you took the logarithm of their ratio.';
+    } else L.say('Not yet: your T2 is more than 10 % from the sample’s. Check which echo amplitudes you used, and that you took the logarithm of their ratio.');
   }
 
   // ---------------------------------------------------------------- the 3D view (WebGL 2)
   const G3 = q => [q[0], q[2], -q[1]];               // physics (x, y, z with z along B0) to the view's axes (y up)
+  // the 3D view keeps the height the workbench gives its pane (--stage-h, written in pixels on a pane), at most `want`
+  function stageOf(el, want) { let b = NaN; try { b = parseFloat(getComputedStyle(el).getPropertyValue('--stage-h')); } catch (e) { /* not in the page */ } return isFinite(b) && b > 0 ? b : want; }
   function make3d(holder) {
     const G = BL.gl;
     if (!G || !G.supported()) return null;
-    const v = G.view(holder, { id: P + '-3d', aspect: 0.72, minH: 260, maxH: 520, dprMax: 2, radius: 1.7, label: 'Magnetisation in 3D',
+    const v = G.view(holder, { id: P + '-3d', height: cw => stageOf(holder, cw * 0.72), minH: 160, maxH: 760, dprMax: 2, radius: 1.7, label: 'Magnetisation in 3D',
       // yaw 120: x' comes towards the viewer and to the left, y' goes to the right, z (B0) is up, as in the 2D view
       camera: { target: [0, 0.05, 0], dist: 4.6, yaw: 120, pitch: 20, fov: 36, minDist: 2, maxDist: 10, minPitch: -60, maxPitch: 89 } });
     if (!v) return null;
@@ -618,10 +635,10 @@
     const pk = (id, name) => ({ id: id, name: name });
     const g = { v: v, fan: v.lines(empty(), { pick: pk('fan', 'Isochromat fan') }), trace: v.lines(empty(), { pick: pk('trace', 'Path of the tip') }), net: v.lines(empty(), { pick: pk('net', 'Net magnetisation') }), b1: v.lines(empty(), { pick: pk('b1', 'B1 field') }),
       tips: v.points(G.pts().add([0, 0, 0], [0, 0, 0], 0, 1).done(), {}),
-      head: v.mesh(geo.cone(0.06, 0.17, 20), { color: '--lamp', emit: '--lamp', emitK: 0.3, spec: [0.3, 30], pick: pk('net', 'Net magnetisation') }),
+      head: v.mesh(geo.cone(0.06, 0.17, 20), { color: '--screen-ink', emit: '--screen-ink', emitK: 0.3, spec: [0.3, 30], pick: pk('net', 'Net magnetisation') }),
       b1head: v.mesh(geo.cone(0.05, 0.14, 16), { color: '--ss2', emit: '--ss2', emitK: 0.3, pick: pk('b1', 'B1 field') }),
       lx: v.label('x′', G3([1.4, 0, 0]), { class: 'dim' }), ly: v.label('y′', G3([0, 1.4, 0]), { class: 'dim' }), lz: v.label('z, along B0', G3([0, 0, 1.5]), { class: 'dim' }),
-      lm: v.label('M', [0, 1, 0], { class: 'lamp' }) };
+      lm: v.label('M', [0, 1, 0]) };
     for (const k of ['fan', 'trace', 'net', 'b1']) g[k].show(false);
     g.b1head.show(false);
     access3d(v, g);
@@ -653,7 +670,7 @@
       { id: 'top', label: 'Top', sub: 'Down B0, the transverse plane', title: 'Look down B0 at the transverse plane, as the 2D view shows it', camera: () => Object.assign(home(), { yaw: 0, pitch: 89 }) }]);
     // the clip is Play from the start to the end of the sequence, at the speed set; it runs even under reduced motion because the person asked for it
     v.clipSource({ seconds: 90, fps: 30, file: 'spins-and-signal', title: 'Record Play from the start to the end and save it', check: () => (V && V.ready ? null : 'The simulation is still being computed.'),
-      start: () => { pause(); seekP(0); V.playing = true; V.lastTs = 0; V.playBtn.setLabel('Pause'); V.playBtn.setPressed(true); V.ctx.frame(tick); }, isDone: () => !V || !V.playing, stop: () => { if (V && V.playing) pause(); } });
+      start: () => { pause(); seekP(0); play(true); }, isDone: () => !V || !V.playing, stop: () => { if (V && V.playing) pause(); } });
     v.enableObjects({ frame: false, format: mf, axes: 'This view has no lengths. Positions are the magnetisation as a fraction of its equilibrium value: Mx′, My′ in the rotating frame (Mx, My in the laboratory frame), Mz along B0, as in the 2D transverse plane. Isochromats are picked by their lines, the net magnetisation by its arrow.' });
   }
   function headM(tip, len) {
@@ -661,7 +678,7 @@
     return m4.frame(a, d, b, v3.sub(tip, v3.scale(d, len / 2)));
   }
   function update3d(D) {
-    const G = BL.gl, g = V.gl, cI = G.col('--ss1'), cN = G.col('--lamp'), cT = G.col('--ss3'), cB = G.col('--ss2'), o = [0, 0, 0];
+    const G = BL.gl, g = V.gl, cI = G.col('--ss1'), cN = G.col('--screen-ink'), cT = G.col('--ss3'), cB = G.col('--ss2'), o = [0, 0, 0];
     const fan = G.segs(), tips = G.pts();
     for (const q of D.iso) { const p = G3(q); fan.add(o, p, cI, 0.7, 1.5); tips.add(p, cI, 0.9, 6); }
     if (!D.iso.length) fan.add(o, [0, 0, 1e-6], cI, 0, 1);
@@ -685,7 +702,7 @@
   // ---------------------------------------------------------------- the 2D view (no WebGL 2): an oblique view and the transverse plane
   function draw2d(c, s) {
     if (!V) return;
-    const D = V.disp, ink = BL.css('--screen-ink'), dim = BL.css('--screen-dim'), lamp = BL.css('--lamp'), c1 = BL.css('--ss1'), c2 = BL.css('--ss2'), c3 = BL.css('--ss3'), line = BL.css('--screen-line');
+    const D = V.disp, ink = BL.css('--screen-ink'), dim = BL.css('--screen-dim'), netC = BL.css('--screen-ink'), c1 = BL.css('--ss1'), c2 = BL.css('--ss2'), c3 = BL.css('--ss3'), line = BL.css('--screen-line');
     if (!D) { s.text(V.ready ? '' : 'Computing the simulation…', s.w / 2, s.h / 2, { align: 'center', baseline: 'middle', color: dim }); return; }
     const wide = s.w >= 560, A = wide ? { x: 0, y: 0, w: s.w * 0.6, h: s.h } : { x: 0, y: 0, w: s.w, h: s.h * 0.56 }, B = wide ? { x: s.w * 0.6, y: 0, w: s.w * 0.4, h: s.h } : { x: 0, y: s.h * 0.56, w: s.w, h: s.h * 0.44 };
     const xl = D.lab ? 'x' : 'x′', yl = D.lab ? 'y' : 'y′';
@@ -698,26 +715,26 @@
     poly(ring(a => pr([Math.cos(a), 0, Math.sin(a)])), line, 1, 0.5, true);
     for (const [q0, q1, lab] of [[[-1.2, 0, 0], [1.25, 0, 0], xl], [[0, -1.2, 0], [0, 1.25, 0], yl], [[0, 0, -1.15], [0, 0, 1.3], 'z, B0']]) {
       const a = pr(q0), b = pr(q1); poly([a, b], dim, 1, 0.8);
-      s.text(lab, b[0] + 4, b[1] - 4, { size: 12, color: dim });
+      s.text(lab, b[0] + 4, b[1] - 4, { color: dim });
     }
     if (D.trace.length > 1) poly(D.trace.map(pr), c3, 1.6, 0.9);
     const o = pr([0, 0, 0]);
     for (const q of D.iso) { const p = pr(q); poly([o, p], c1, 1.2, 0.6); c.save(); c.fillStyle = c1; c.globalAlpha = 0.85; c.beginPath(); c.arc(p[0], p[1], 2.2, 0, 2 * Math.PI); c.fill(); c.restore(); }
     if (D.b1) { const p = pr([D.b1[0] * 1.2, D.b1[1] * 1.2, 0]); s.arrow(o[0], o[1], p[0], p[1], { color: c2, width: 2 }); s.text('B1', p[0] + 4, p[1] + 12, { size: 12, color: c2 }); }
-    const n = pr(D.net); if (Math.hypot(n[0] - o[0], n[1] - o[1]) > 2) s.arrow(o[0], o[1], n[0], n[1], { color: lamp, width: 3.2, head: 9 });
-    s.text('M', n[0] + 6, n[1] - 6, { size: 13, color: lamp, weight: 600 });
-    s.text(D.lab ? 'Laboratory frame, oblique view' : 'Rotating frame, oblique view', A.x + 10, A.y + 18, { size: 12, color: dim });
+    const n = pr(D.net); if (Math.hypot(n[0] - o[0], n[1] - o[1]) > 2) s.arrow(o[0], o[1], n[0], n[1], { color: netC, width: 3.2, head: 9 });
+    s.text('M', n[0] + 6, n[1] - 6, { size: 13, color: netC, weight: 600 });
+    s.text(D.lab ? 'Laboratory frame, oblique view' : 'Rotating frame, oblique view', A.x + 10, A.y + 18, { color: dim });
     // the transverse plane seen from +z: x to the right, y up; precession is clockwise here
     const RB = Math.min(B.w, B.h) * 0.36, bx = B.x + B.w / 2, by = B.y + B.h * 0.55, tp = q => [bx + q[0] * RB, by - q[1] * RB];
     poly(ring(a => tp([Math.cos(a), Math.sin(a)])), line, 1.2, 1, true);
     poly([tp([-1.15, 0]), tp([1.15, 0])], dim, 1, 0.8); poly([tp([0, -1.15]), tp([0, 1.15])], dim, 1, 0.8);
-    s.text(xl, tp([1.18, 0])[0] + 2, tp([1.18, 0])[1] + 4, { size: 12, color: dim }); s.text(yl, tp([0, 1.2])[0] + 4, tp([0, 1.2])[1], { size: 12, color: dim });
+    s.text(xl, tp([1.18, 0])[0] + 2, tp([1.18, 0])[1] + 4, { color: dim }); s.text(yl, tp([0, 1.2])[0] + 4, tp([0, 1.2])[1], { color: dim });
     if (D.trace.length > 1) poly(D.trace.map(tp), c3, 1.4, 0.8);
     const ob = tp([0, 0]);
     for (const q of D.iso) { const p = tp(q); poly([ob, p], c1, 1.2, 0.6); }
     if (D.b1) { const p = tp([D.b1[0] * 1.1, D.b1[1] * 1.1]); s.arrow(ob[0], ob[1], p[0], p[1], { color: c2, width: 2 }); }
-    const nb = tp(D.net); if (Math.hypot(nb[0] - ob[0], nb[1] - ob[1]) > 2) s.arrow(ob[0], ob[1], nb[0], nb[1], { color: lamp, width: 3.2, head: 9 });
-    s.text('Transverse plane, seen from above (along B0)', B.x + 10, B.y + 18, { size: 12, color: dim });
+    const nb = tp(D.net); if (Math.hypot(nb[0] - ob[0], nb[1] - ob[1]) > 2) s.arrow(ob[0], ob[1], nb[0], nb[1], { color: netC, width: 3.2, head: 9 });
+    s.text('Transverse plane, seen from above (along B0)', B.x + 10, B.y + 18, { color: dim });
     s.text('|Mxy| ' + fmt.fix(Math.hypot(D.net[0], D.net[1]), 3) + '   Mz ' + fmt.fix(D.net[2], 3), B.x + 10, B.y + B.h - 12, { size: 12, color: ink, mono: true });
   }
 
@@ -738,9 +755,4 @@
     enter: enter,
   });
 
-  BL.addStyle('mrphys-spins', '.mrphys-spins-view{position:relative}.mrphys-spins-view canvas{display:block;width:100%}.mrphys-spins-view .gl-note{margin:6px 10px;color:var(--screen-dim)}' +
-    '.mrphys-spins-timeline{display:flex;flex-direction:column;gap:6px;padding:6px 8px 4px;border-top:1px solid var(--screen-line)}.mrphys-spins-chart{min-width:0}' +
-    '.mrphys-spins-scrub{padding:2px 6px 6px}.screen .mrphys-spins-scrub .ui-label,.screen .mrphys-spins-scrub .ui-unit,.screen .mrphys-spins-scrub .ui-scale{color:var(--screen-dim)}' +
-    '.screen .mrphys-spins-scrub .ui-num{background:var(--screen-3);color:var(--screen-ink);border-color:var(--screen-line)}.screen .mrphys-spins-speedbox .ui-seg{margin:0}' +
-    '.mrphys-spins-checkrow{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.mrphys-spins-checkrow .ui-field{flex:1 1 140px;min-width:0}');
 })();

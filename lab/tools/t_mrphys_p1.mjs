@@ -125,19 +125,23 @@ for (const id of ['contrast-t1w', 'contrast-t2w', 'contrast-flair', 'contrast-st
     check(w.x0 === m.range.trMin && w.x1 === m.range.trMax && w.y0 === m.range.teMin && w.y1 === m.range.teMax && inside(op[0], op[1]) && inside(bp[0], bp[1]) && inside(lo[0], lo[1]) && inside(hi[0], hi[1]) && hi[0] > lo[0] && hi[1] < lo[1], id + ': the contrast map stage world equals its TR and TE range, and the operating point and the best point map inside the canvas', 'op ' + op.map(v => v.toFixed(0)) + ' best ' + bp.map(v => v.toFixed(0)) + ' canvas ' + S0.w + 'x' + S0.h);
   }
   const ir = /flair|stir/.test(id);
-  check($('#mrphys-contrast-imgreal').hidden === !ir, id + ': the real image is shown only for inversion recovery');
+  check((!!$('#mrphys-contrast-imgreal') && !!$('#mrphys-lab-pane-real')) === ir, id + ': the real image is shown only for inversion recovery');
 }
 {
-  app.visit('mrphys-contrast-t1w');
-  check(val('mrphys-contrast-t-weight-value') === 'T1 weighted' && /^115/.test(val('mrphys-contrast-t-time-value')), 'T1-weighted set-up: tile says T1 weighted; scan time 450 x 128 x 2 = 115 s', val('mrphys-contrast-t-time-value'));
+  app.visit('mrphys-contrast-t1w'); app.pump(4);
+  check(val('mrphys-contrast-t-weight-value') === 'T1-weighted' && /^115/.test(val('mrphys-contrast-t-time-value')), 'T1-weighted set-up: tile says T1 weighted; scan time 450 x 128 x 2 = 115 s', val('mrphys-contrast-t-time-value'));
   const c0 = C.current(), nowSig = c0.signals;
   app.input('#mrphys-contrast-tr', '4000'); app.input('#mrphys-contrast-te', '15');
   const s = C.current().signals, set = C.tissueSet(1.5), ref = C.signals(set, { kind: 'se', TR: 4000, TE: 15 });
-  check(near(s.wm, ref.wm, 1e-12) && near(s.csf, ref.csf, 1e-12) && val('mrphys-contrast-t-weight-value') === 'Proton density weighted', 'typing TR = 4000 ms and TE = 15 ms changes the signals to the engine\'s and the weighting to proton density', 'wm ' + s.wm.toFixed(4));
+  check(near(s.wm, ref.wm, 1e-12) && near(s.csf, ref.csf, 1e-12) && val('mrphys-contrast-t-weight-value') === 'Proton density-weighted', 'typing TR = 4000 ms and TE = 15 ms changes the signals to the engine\'s and the weighting to proton density', 'wm ' + s.wm.toFixed(4));
   app.click('#mrphys-contrast-quick-t2w');
-  check(C.current().S.TR === 4000 && C.current().S.TE === 100 && val('mrphys-contrast-t-weight-value') === 'T2 weighted', 'quick-set T2 weighted sets TR 4000 ms and TE 100 ms');
+  check(C.current().S.TR === 4000 && C.current().S.TE === 100 && val('mrphys-contrast-t-weight-value') === 'T2-weighted', 'quick-set T2 weighted sets TR 4000 ms and TE 100 ms');
   app.click('#mrphys-contrast-quick-t1w');
   check(C.current().S.TR === 450 && C.current().S.TE === 12, 'quick-set T1 weighted sets TR 450 ms and TE 12 ms');
+  // the page's main action: the same three quick sets in turn, each named before it is pressed
+  { const next = $('#mrphys-contrast-next'), seen = []; for (let i = 0; i < 3; i++) { const said = next.textContent.trim(); app.click('#mrphys-contrast-next'); seen.push(said + ' > ' + C.current().S.TR + '/' + C.current().S.TE + ' ' + val('mrphys-contrast-t-weight-value')); }
+    check(seen.join('; ') === 'Show T2-weighted > 4000/100 T2-weighted; Show proton density > 4000/12 Proton density-weighted; Show T1-weighted > 450/12 T1-weighted', 'the main action walks through the three weightings, and its label names the one that comes', seen.join('; ')); }
+  check($('#mrphys-contrast-open-basic').getAttribute('href') === '#imaging-contrast' && !!$('#mrphys-contrast-open-basic').closest('#mrphys-contrast-tissue-panel'), 'the link to the MR and PET page stands at the end of the Tissues panel');
   app.click('#mrphys-contrast-b0-b3');
   const s3 = C.signals(C.tissueSet(3), { kind: 'se', TR: 450, TE: 12 });
   check(near(C.current().signals.wm, s3.wm, 1e-12) && C.current().S.B0 === 3, 'choosing 3 T switches the tissue table (engine values at 3 T)');
@@ -149,7 +153,7 @@ for (const id of ['contrast-t1w', 'contrast-t2w', 'contrast-flair', 'contrast-st
   check(val('mrphys-contrast-t-time-value') === '3 min 50 s', 'four averages double the scan time to 450 x 128 x 4 = 230 s (3 min 50 s)', val('mrphys-contrast-t-time-value'));
   const a = Number(val('mrphys-contrast-t-perTime-value')); app.input('#mrphys-contrast-nex', '1'); const b = Number(val('mrphys-contrast-t-perTime-value'));
   check(a > 0 && near(a, b, 1e-9 + 1e-3 * a), 'the contrast-per-unit-time tile does not change with the averages', a + ' and ' + b);
-  app.click('#mrphys-contrast-reset');
+  app.click('#mrphys-lab-setup-reset'); app.pump(8);
   check(C.current().S.TR === 450 && C.current().S.nex === 2 && C.current().S.B0 === 1.5, 'Reset set-up restores the set-up values');
   // chart tissue limit
   app.click('#mrphys-contrast-shown-fat'); app.click('#mrphys-contrast-shown-muscle');
@@ -166,14 +170,14 @@ for (const id of ['contrast-t1w', 'contrast-t2w', 'contrast-flair', 'contrast-st
   // the fluid-nulled set-up: prediction, null, real against magnitude
   app.visit('mrphys-contrast-flair');
   const tiN = mr.tiNull(C.tissueSet(1.5).csf.t1, 9000), tiN6 = mr.tiNull(C.tissueSet(1.5).csf.t1, 6000);
-  check(C.current().S.TI === Math.round(tiN) && Math.abs(C.current().mag.csf) < 2e-3 && /cerebrospinal fluid nulled/.test(val('mrphys-contrast-t-weight-value')), 'the fluid-nulled set-up opens at the null computed from the table (TI ' + C.current().S.TI + ' ms): fluid signal ' + C.current().mag.csf.toExponential(1));
+  check(C.current().S.TI === Math.round(tiN) && Math.abs(C.current().mag.csf) < 2e-3 && /CSF nulled/.test(val('mrphys-contrast-t-weight-value')), 'the fluid-nulled set-up opens at the null computed from the table (TI ' + C.current().S.TI + ' ms): fluid signal ' + C.current().mag.csf.toExponential(1));
   const nullRow = Number(val('mrphys-contrast-null-csf').replace(/[^0-9.]/g, ''));
   check(near(nullRow, tiN, 1.5), 'the null-point table lists the fluid null time (' + val('mrphys-contrast-null-csf') + ')');
   const promptBefore = val('mrphys-contrast-pred-prompt');
   app.input('#mrphys-contrast-pred-input', String(Math.round(tiN6 * 1.2))); app.click('#mrphys-contrast-pred-lock'); app.click('#mrphys-contrast-pred-show');
   check(/Some way off|Close|Well judged/.test(val('mrphys-contrast-pred-result')) && C.current().S.TR === 6000 && C.current().S.TI === Math.round(tiN6) && /changed to 6000/.test(promptBefore), 'the prediction is about TR changing to 6000 ms; it is scored and TR and TI move to the new null (' + Math.round(tiN6) + ' ms)', val('mrphys-contrast-pred-result').slice(0, 80));
   const cur = C.current();
-  check(Math.abs(cur.mag.csf) < 2e-3 && /cerebrospinal fluid nulled/.test(val('mrphys-contrast-t-weight-value')), 'at that TI the fluid signal is about zero and the weighting tile says it is nulled', 'S = ' + cur.mag.csf.toExponential(2));
+  check(Math.abs(cur.mag.csf) < 2e-3 && /CSF nulled/.test(val('mrphys-contrast-t-weight-value')), 'at that TI the fluid signal is about zero and the weighting tile says it is nulled', 'S = ' + cur.mag.csf.toExponential(2));
   // the real image has negative values before the null and the magnitude image none
   app.input('#mrphys-contrast-ti', '1000');
   const c2 = C.current(); let mn = 0, mnm = 0; for (let i = 0; i < c2.imgReal.length; i++) { mn = Math.min(mn, c2.imgReal[i]); } for (let i = 0; i < c2.img.length; i++) mnm = Math.min(mnm, c2.img[i]);
@@ -190,7 +194,7 @@ console.log('\n-- part 1: the contrast map by keyboard');
   const key = (k, o) => app.fire('#mrphys-contrast-map-canvas', 'keydown', Object.assign({ key: k, code: k }, o || {}));
   app.visit('mrphys-contrast-t1w');
   const cv = $('#mrphys-contrast-map-canvas');
-  check(cv.getAttribute('tabindex') === '0' && /arrow keys move the operating point/i.test(cv.getAttribute('aria-label') || '') && !!$('#mrphys-contrast-tr') && !!$('#mrphys-contrast-te'), 'map: the picture can be focused (tabindex 0), its name says the arrow keys move the point, and the TR and TE boxes beside it set the same two values', cv.getAttribute('aria-label'));
+  check(cv.getAttribute('tabindex') === '0' && /arrow keys move the operating point/i.test(cv.getAttribute('aria-label') || '') && /Operating point TR 450 ms, TE 12 ms/.test(val('mrphys-contrast-map-canvas-state')) && !!$('#mrphys-contrast-tr') && !!$('#mrphys-contrast-te'), 'map: the picture can be focused (tabindex 0), its name says the arrow keys move the point, and the TR and TE boxes beside it set the same two values', cv.getAttribute('aria-label'));
   check(C.current().S.TR === 450 && C.current().S.TE === 12, 'map: the T1-weighted set-up opens at TR 450 ms, TE 12 ms');
   key('ArrowRight'); check(C.current().S.TR === 470 && C.current().S.TE === 12, 'map: ArrowRight raises TR by 5 % (rounded to 10 ms: 450 to 470)', 'TR ' + C.current().S.TR);
   key('ArrowLeft'); key('ArrowLeft'); check(C.current().S.TR === 430, 'map: ArrowLeft lowers TR (470 to 450 to 430)', 'TR ' + C.current().S.TR);
@@ -201,7 +205,7 @@ console.log('\n-- part 1: the contrast map by keyboard');
   check(stuck === 30 && C.current().S.TR === 40, 'map: at the shortest TR the arrow keys still move it (20, 30, 40 ms: a step is never less than 10 ms)', 'TR ' + stuck + ', ' + C.current().S.TR);
   app.input('#mrphys-contrast-tr', '450'); app.input('#mrphys-contrast-te', '12');
   key('ArrowRight'); await app.sleep(300);          // the verdict just said is kept 150 ms first
-  check(/TR 470 ms, TE 12 ms\. Contrast [0-9.]+ between white matter and cerebrospinal fluid\./i.test(say()), 'map: a key press says the new point and the contrast through the live region', say());
+  check(/TR 470 ms, TE 12 ms\. Contrast [0-9.]+ between white matter and (CSF|cerebrospinal fluid)\./i.test(say()), 'map: a key press says the new point and the contrast through the live region', say());
   const n0 = say(); app.fire('#mrphys-contrast-map-canvas', 'keydown', { key: 'a', code: 'KeyA' }); app.fire('#mrphys-contrast-map-canvas', 'keydown', { key: 'ArrowUp', ctrlKey: true });
   check(C.current().S.TE === 12 && C.current().S.TR === 470, 'map: other keys, and an arrow with Ctrl, do nothing');
 }
@@ -223,7 +227,7 @@ console.log('\n-- part 1: missions');
   check(BL.missions.state('mrphys-contrast-reverse').steps.join() === 'true,true,false', 'reverse: TE 40 ms ticks the second step; the weighting tile does not read T1 weighted yet', BL.missions.state('mrphys-contrast-reverse').steps.join() + ' / ' + val('mrphys-contrast-t-weight-value'));
   app.click('#mrphys-contrast-quick-t1w');
   const s = BL.missions.state('mrphys-contrast-reverse');
-  check(s.steps.join() === 'true,true,true' && val('mrphys-contrast-t-weight-value') === 'T1 weighted', 'reverse: the T1 quick-set ticks the third step (the tile reads T1 weighted)', s.steps.join());
+  check(s.steps.join() === 'true,true,true' && val('mrphys-contrast-t-weight-value') === 'T1-weighted', 'reverse: the T1 quick-set ticks the third step (the tile reads T1 weighted)', s.steps.join());
   check(s.done && s.stars === 3, 'mission "Turn the fluid dark": the T1 quick-set, 450 x 128 x 1 = 58 s, earns three stars', 'stars ' + s.stars + ', ' + (s.result && s.result.note));
   BL.missions.stop();
   // the fluid null mission
@@ -400,7 +404,7 @@ const ready = async () => { await done(() => { const c = F.current(); return c &
   check(F.current().psf.ratio < 1.5 && /cerebrospinal/.test(val('mrphys-fast-t-fwhm-sub')), 'fluid, with its very long T2, blurs far less than grey matter on the same train', F.current().psf.ratio.toFixed(2));
   app.input('#mrphys-fast-pred-input', '30'); app.click('#mrphys-fast-pred-lock'); app.click('#mrphys-fast-pred-show');
   check(/Well judged|Close|Some way off/.test(val('mrphys-fast-pred-result')), 'the scan-time prediction is scored', val('mrphys-fast-pred-result').slice(0, 70));
-  app.click('#mrphys-fast-reset'); await ready();
+  app.pump(8); app.click('#mrphys-lab-setup-reset'); app.pump(8); await ready();
   check(F.current().S.nCentre === 1 && F.current().S.etl === 16 && F.current().S.nex === 2, 'Reset set-up restores the turbo set-up');
 }
 {
@@ -422,7 +426,7 @@ const ready = async () => { await done(() => { const c = F.current(); return c &
   app.input('#mrphys-fast-cor-deg', '60'); await ready();
   check(F.current().ghostRatio < 1e-9, 'a matching correction removes it');
   const imgE = F.current().image; let gy = 0, mx = 0; // the object is at the centre: look for the ghost row away from the object
-  app.click('#mrphys-fast-reset'); await ready();
+  app.pump(8); app.click('#mrphys-lab-setup-reset'); app.pump(8); await ready();
   app.input('#mrphys-fast-pred-input', '7'); app.click('#mrphys-fast-pred-lock'); app.click('#mrphys-fast-pred-show');
   check(/Well judged|Close|Some way off/.test(val('mrphys-fast-pred-result')), 'the displacement prediction is scored', val('mrphys-fast-pred-result').slice(0, 70));
   check(near(F.current().epsRes, F.timingToPixels(6, 0.6, 128), 1e-9) && F.current().phiRes === 15, 'the residual errors are cause minus correction (6 us = 1.6 pixels; 15 degrees)');
@@ -442,7 +446,7 @@ const ready = async () => { await done(() => { const c = F.current(); return c &
   check(F.current().info.lines === 96 && near(F.current().info.ms, 48000, 1e-9), 'partial Fourier 0.75 on top: 96 lines, 48 s');
   app.input('#mrphys-fast-kind', 'gre3d');
   check(F.current().S.nz === 160 && near(F.current().info.ms, 6 * Math.ceil(256 * 0.75 / 2) * 160, 1e-6), 'switching to 3D gradient echo loads its protocol: 6 ms x 96 lines x 160 partitions = 92.16 s', mmss(F.current().info.ms));
-  app.click('#mrphys-fast-reset');
+  app.pump(8); app.click('#mrphys-lab-setup-reset'); app.pump(8);
   app.input('#mrphys-fast-pred-input', '128'); app.click('#mrphys-fast-pred-lock'); app.click('#mrphys-fast-pred-show');
   check(/Well judged/.test(val('mrphys-fast-pred-result')), 'a correct prediction of the scan time is Well judged', val('mrphys-fast-pred-result').slice(0, 60));
   check(!!$('#mrphys-fast-k-canvas') && /lines/.test(val('mrphys-fast-k-note')), 'the k-space picture shows which lines are acquired');
@@ -516,5 +520,19 @@ console.log('\n-- part 6: missions');
     check(near(rel(128, 4) / rel(128, 1), B.fast.snrFactor({ nex: 4, ny: 128 }), 1e-12), 'and four averages agree with it (2)');
   } else check(false, 'BL.mr.artefacts.snrRel is available for the cross-check');
 }
+
+// ---------------------------------------------------------------- the page's main action never answers for the trainee
+{
+  const W = app.window || globalThis, B = W.BL || BL, d = W.document || document, ms = B.missions;
+  for (const part of B.MRPARTS || []) for (const q of part.presets) {
+    ms.reset(); const own = ms.list('mrphys', true).filter(m => m.preset === q.id).map(m => m.id); if (own.length) { app.visit('mrphys'); ms.start(own[0], { go: false }); }
+    app.visit('mrphys-' + q.id); app.pump(20); const b = ['.wb-toolbar', '.wb-stage', '.wb-rail'].map(c => d.querySelector('#mrphys-lab ' + c + ' .btn.primary')).find(Boolean), word = b ? b.textContent.trim() : '';
+    if (b && !/^Load/.test(word)) { b.click(); app.pump(3); }
+    const st = own.map(id => ms.state(id));
+    check(!/check|mark|record|name it|diagnos|answer|peaks/i.test(word) && st.every(s => !s.done && !s.stars), q.id + ': the main action' + (word ? ' ("' + word + '")' : ' (none)') + ' is not an answer and scores nothing', st.map(s => (s.done ? 'done' : 'open')).join());
+  }
+  ms.reset();
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

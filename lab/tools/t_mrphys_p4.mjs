@@ -206,7 +206,7 @@ function pageChecks(route, what) {
 }
 for (const part of parts) for (const p of part.presets) {
   noNewErrors(() => app.visit('mrphys-' + p.id), 'opens #mrphys-' + p.id);
-  check(!!$('#mrphys-' + part.id) && $('#mrphys-preset-' + p.id).getAttribute('aria-current') === 'true' && !!$('#mrphys-' + part.id + '-limits') && app.$$('.ui-tile').length >= 3 && !!$('#mrphys-missions'), p.id + ': workbench, current set-up chip, limits paragraph, tiles and mission dock', app.$$('.ui-tile').length + ' tiles');
+  check($('#mrphys-lab').getAttribute('data-part') === part.id && $('#mrphys-preset-' + p.id).getAttribute('aria-current') === 'true' && !!$('#mrphys-' + part.id + '-limits') && app.$$('.ui-tile').length >= 3 && !!$('#mrphys-missions'), p.id + ': workbench, current set-up chip, limits paragraph, tiles and mission dock', app.$$('.ui-tile').length + ' tiles');
 }
 app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
 
@@ -242,7 +242,7 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
   const st = mstate(MS);
   check(st.done && st.stars === 3 && st.steps.join() === 'true,true,true', 'bvalue mission: completed through the page with three stars; the three steps taken are a change to the pulse width or spacing, b of 500 or more under 40 mT/m, and b within 3 % of 1,000 (a completion ticks no step, only the trainee\'s own changes do)', 'b ' + T('mrphys-diffusion-tile-b-value') + ', stars ' + st.stars + ', steps ' + st.steps.join());
   noNewErrors(() => { app.input('#mrphys-diffusion-tissue', 'csf'); app.click('#mrphys-diffusion-hi-grad'); }, 'bvalue: tissue and highlight controls work');
-  check(!!$('#mrphys-diffusion-chart-b') && !!$('#mrphys-diffusion-seq-canvas') && /Source:/.test(T('mrphys-diffusion-ref-panel')) && near(num('mrphys-diffusion-limit-iceWater'), 1.1, 1e-9), 'bvalue: chart, sequence diagram and the ice-water value with its citation are on the page', T('mrphys-diffusion-limit-iceWater').slice(0, 70));
+  check(!!$('#mrphys-diffusion-chart-b-box') && !!$('#mrphys-diffusion-seq-canvas') && /Source:/.test(T('mrphys-diffusion-ref-panel')) && near(num('mrphys-diffusion-limit-iceWater'), 1.1, 1e-9), 'bvalue: chart, sequence diagram and the ice-water value with its citation are on the page', T('mrphys-diffusion-limit-iceWater').slice(0, 70));
   pageChecks('mrphys-diffusion-bvalue', 'bvalue page');
   BL.missions.reset();
 }
@@ -254,7 +254,7 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
   const fit = num('mrphys-diffusion-tile-fit-value'), tru = num('mrphys-diffusion-tile-true-value');
   check(near(tru, 1.1, 1e-6) && near(fit, 1.1, 0.06) && /Source:/.test(T('mrphys-diffusion-tile-true-sub')), 'adc: the ice-water vial is fitted to about its true 1.10e-3 mm2/s, with the source beside the true value', 'fit ' + fit + ', true ' + tru);
   // choose another region, then the head, field strength and noise
-  app.input('#mrphys-diffusion-roi', 'v5'); check(near(num('mrphys-diffusion-tile-true-value'), 2.3, 1e-6) && /typical/.test(T('mrphys-diffusion-tile-true-sub')), 'adc: the other vials are labelled typical', T('mrphys-diffusion-tile-true-sub'));
+  app.input('#mrphys-diffusion-roi', 'v5'); check(near(num('mrphys-diffusion-tile-true-value'), 2.3, 1e-6) && /typical/i.test(T('mrphys-diffusion-tile-true-sub')), 'adc: the other vials are labelled typical', T('mrphys-diffusion-tile-true-sub'));
   app.click('#mrphys-diffusion-object-head'); const ok1 = await ready();
   check(ok1 && app.$$('#mrphys-diffusion-roitable tbody tr').length === 5 && /White matter/.test(T('mrphys-diffusion-roitable')), 'adc: the head slice gives a table with white matter, grey matter, CSF, lesion and muscle', 'ready ' + ok1);
   app.input('#mrphys-diffusion-roi', 'wm'); await app.until(() => num('mrphys-diffusion-tile-true-value') === 0.7, 2000);
@@ -275,6 +275,7 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
   BL.missions.reset();
   // own data: a table through the real importer dialog
   const own = $('#mrphys-diffusion-own'); check(!!own && !!$('#mrphys-diffusion-own .imp-privacy') && /phantom/.test(own.textContent) && !!$('#imp-clear-mrphys-diffusion'), 'own data: the panel shows the privacy note, says only phantom data belongs and has Clear my data');
+  check($('#mrphys-diffusion-object-mine').hidden, 'own data: "My images" is not offered before images are loaded');
   app.click('#mrphys-diffusion-own-table-load');
   check(!!$('#imp-dialog') && !!$('#imp-sample') && !!$('#imp-privacy') === false, 'own data: Load a table opens the importer with a sample button');
   app.click('#imp-sample'); await app.sleep(5); app.pump(2);
@@ -287,7 +288,7 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
   app.input('#mrphys-diffusion-own-b', '0'); app.click('#mrphys-diffusion-own-image-load'); app.click('#imp-sample'); await app.sleep(5); app.pump(2); app.click('#imp-use'); app.pump(2);
   check(D.own.images.length === 1 && D.own.images[0].b === 0 && D.own.images[0].nx === 64, 'own data: an image is added with the b-value typed for it', D.own.images.length + ' image');
   app.input('#mrphys-diffusion-own-b', '1000'); app.click('#mrphys-diffusion-own-image-load'); app.click('#imp-sample'); await app.sleep(5); app.pump(2); app.click('#imp-use'); app.pump(2);
-  check(D.own.images.length === 2 && !app.$('#mrphys-diffusion-object-mine').disabled, 'own data: two images of the same size enable "My images"');
+  check(D.own.images.length === 2 && !app.$('#mrphys-diffusion-object-mine').disabled && !app.$('#mrphys-diffusion-object-mine').hidden, 'own data: two images of the same size enable "My images"');
   app.click('#mrphys-diffusion-object-mine'); await app.until(() => $('#mrphys-diffusion-status').getAttribute('data-ready') === '1', 3000);
   check(near(num('mrphys-diffusion-tile-fit-value'), 1.1, 0.12) && /Your 2 images/.test(T('mrphys-diffusion-status')), 'own data: the ADC map of the two synthetic images reads about 1.10e-3 in the centre vial, with the fit that was typed', T('mrphys-diffusion-tile-fit-value'));
   app.input('#mrphys-diffusion-own-x', '16'); app.input('#mrphys-diffusion-own-y', '-14'); await app.until(() => $('#mrphys-diffusion-status').getAttribute('data-ready') === '1', 3000);
@@ -305,7 +306,7 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
   app.visit('mrphys-diffusion-shine'); const ok = await ready();
   const types = D.caseOrder(1);
   check(ok && types.slice().sort().join() === 'facilitated,restricted,shine', 'shine: three cases, one of each kind, in an order from the seed', types.join(', '));
-  check(T('mrphys-diffusion-tile-ra-value').trim().length <= 2 && /hidden/.test(T('mrphys-diffusion-shine-capa')), 'shine: the ADC map and its ratio are hidden until the answer is asked for');
+  check(T('mrphys-diffusion-tile-ra-value').trim().length <= 2 && /hidden/.test(T('mrphys-diffusion-shine-capa')) && !$('#mrphys-diffusion-shine-adcmap-canvas'), 'shine: the ADC map and its ratio are hidden until the answer is asked for');
   app.click('#mrphys-diffusion-dx-go'); check(/Open the ADC map first/.test(T('mrphys-diffusion-dx-feedback')), 'shine: a diagnosis before opening the ADC map is refused with a reason');
   const MS = 'mrphys-diffusion-shine'; BL.missions.reset(); app.visit('mrphys'); BL.missions.start(MS, { go: false }); app.visit('mrphys-diffusion-shine'); await ready();
   check(mstate(MS).active && !mstate(MS).done, 'shine mission: active at the default page with no stars');
@@ -336,7 +337,7 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
   app.input('#mrphys-diffusion-grad', '120'); check(near(num('mrphys-diffusion-tile-ad-value'), 0.4, 1e-9), 'aniso: a gradient across the fibre reads the middle eigenvalue', T('mrphys-diffusion-tile-ad-value'));
   app.input('#mrphys-diffusion-pred-fa-input', '0.74'); app.click('#mrphys-diffusion-pred-fa-lock'); app.click('#mrphys-diffusion-pred-fa-reveal');
   check(/Well judged/.test(T('mrphys-diffusion-pred-fa-result')), 'aniso: a prediction of 0.74 against 0.763 is well judged (tolerance 0.05)', T('mrphys-diffusion-pred-fa-result').slice(0, 40));
-  check(/Filled|ellipsoid/.test($('#mrphys-diffusion-ellipsoid-canvas').getAttribute('aria-label')) && /fractional anisotropy/i.test($('#mrphys-diffusion-ellipsoid-canvas').getAttribute('aria-label')), 'aniso: the drawing has an aria-label with the numbers');
+  check(/ellipsoid/.test($('#mrphys-diffusion-ellipsoid-canvas').getAttribute('aria-label')) && /fractional anisotropy \d/i.test(T('mrphys-diffusion-ellipsoid-canvas-state')), 'aniso: the drawing has a name and a sentence with the numbers');
   pageChecks('mrphys-diffusion-aniso', 'aniso page');
 }
 
@@ -345,8 +346,9 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
   const MS = 'mrphys-safety-pull';
   BL.missions.reset(); app.visit('mrphys'); BL.missions.start(MS, { go: false }); app.visit('mrphys-safety-field');
   check(mstate(MS).active && !mstate(MS).done, 'field: mission active at the default page, no stars');
-  check(near(num('mrphys-safety-tile-peak-value'), S.peakAxial('shielded', 'saturated'), 0.0006) && near(num('mrphys-safety-tile-d05-value'), S.contourDistance('shielded', 1.5, 0.5e-3).axial, 0.006) && near(num('mrphys-safety-tile-d09-value'), S.contourDistance('shielded', 1.5, 0.9e-3).axial, 0.006), 'field: the peak distance and the two fringe lines on the axis are read from the model', T('mrphys-safety-tile-peak-value') + ', ' + T('mrphys-safety-tile-d05-value') + ', ' + T('mrphys-safety-tile-d09-value'));
-  check(T('mrphys-safety-tile-room-value') === 'No' && /axial/.test(T('mrphys-safety-tile-room-sub')), 'field: the default room does not contain the 0.5 mT line', T('mrphys-safety-tile-room-sub'));
+  check(!/\d/.test(T('mrphys-safety-tile-peak-value')) && /predict first/i.test(T('mrphys-safety-tile-peak-sub')), 'field: the peak is not given away before the prediction: a dash and what to do', T('mrphys-safety-tile-peak-sub'));
+  check(near(num('mrphys-safety-tile-d05-value'), S.contourDistance('shielded', 1.5, 0.5e-3).axial, 0.006) && near(num('mrphys-safety-tile-d09-value'), S.contourDistance('shielded', 1.5, 0.9e-3).axial, 0.006), 'field: the two fringe lines on the axis are read from the model', T('mrphys-safety-tile-d05-value') + ', ' + T('mrphys-safety-tile-d09-value'));
+  check(T('mrphys-safety-tile-room-value') === 'No' && /axial/i.test(T('mrphys-safety-tile-room-sub')), 'field: the default room does not contain the 0.5 mT line', T('mrphys-safety-tile-room-sub'));
   app.input('#mrphys-safety-room-l', '8'); app.input('#mrphys-safety-room-w', '6'); check(T('mrphys-safety-tile-room-value') === 'Yes', 'field: a bigger room contains it'); app.input('#mrphys-safety-room-l', '6'); app.input('#mrphys-safety-room-w', '4.5');
   // marking: a wrong place first, then the saturated peak, then the unsaturated one
   app.input('#mrphys-safety-probe', '2'); app.click('#mrphys-safety-mark');
@@ -354,9 +356,11 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
   app.input('#mrphys-safety-probe', '0'); check(num('mrphys-safety-tile-pull-value') === 0 && near(num('mrphys-safety-tile-torque-value'), 100, 1e-9) && near(num('mrphys-safety-tile-b-value'), 1500, 0.5), 'field: at the isocentre the pull is zero, the torque is at its largest and the field is 1.5 T', T('mrphys-safety-tile-pull-value') + ' / ' + T('mrphys-safety-tile-torque-value'));
   app.input('#mrphys-safety-probe', String(S.peakAxial('shielded', 'saturated').toFixed(2))); check(near(num('mrphys-safety-tile-rel-value'), 100, 0.5), 'field: at the peak the relative pull reads 100 %', T('mrphys-safety-tile-rel-value'));
   app.click('#mrphys-safety-mark'); check(mstate(MS).steps[0] === true && !mstate(MS).steps[1] && !mstate(MS).done, 'field: marking the saturated peak ticks the first step and the mission waits for the second');
+  check(near(num('mrphys-safety-tile-peak-value'), S.peakAxial('shielded', 'saturated'), 0.0006), 'field: once it is found, the peak distance is read from the model', T('mrphys-safety-tile-peak-value'));
   app.click('#mrphys-safety-mode-unsaturated'); app.input('#mrphys-safety-probe', String(S.peakAxial('shielded', 'unsaturated').toFixed(2)));
-  check(near(num('mrphys-safety-tile-peak-value'), S.peakAxial('shielded', 'unsaturated'), 0.0006), 'field: for the unsaturated object the page names the nearer peak', T('mrphys-safety-tile-peak-value'));
+  check(!/\d/.test(T('mrphys-safety-tile-peak-value')), 'field: the peak for the unsaturated object is not given away before it is marked');
   app.click('#mrphys-safety-mark');
+  check(near(num('mrphys-safety-tile-peak-value'), S.peakAxial('shielded', 'unsaturated'), 0.0006), 'field: for the unsaturated object the page names the nearer peak', T('mrphys-safety-tile-peak-value'));
   check(mstate(MS).done && mstate(MS).stars === 3 && mstate(MS).steps.every(Boolean), 'field mission: both peaks found through the page in three marks: three stars', 'stars ' + mstate(MS).stars);
   BL.missions.reset();
   // prediction, fringe table, zones, helium
@@ -423,15 +427,19 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
 {
   const MS = 'mrphys-safety-implant';
   BL.missions.reset(); app.visit('mrphys'); BL.missions.start(MS, { go: false }); app.visit('mrphys-safety-device');
-  check(/Made-up example/.test(T('mrphys-safety-made-up')) && /May be scanned/.test(T('mrphys-safety-tile-verdict-value')) && mstate(MS).active && !mstate(MS).done, 'device: card A is marked made-up, passes at the default scan, and the active mission has no stars');
+  const noVerdict = () => !/May/.test(T('mrphys-safety-tile-verdict-value')) && !/Within|Not met/.test(T('mrphys-safety-cards')) && !/within|not met/.test(T('mrphys-safety-compare-canvas-state')) && /then decide/.test(T('mrphys-lab-statusline'));
+  check(/Made-up example/.test(T('mrphys-safety-made-up')) && noVerdict() && mstate(MS).active && !mstate(MS).done, 'device: card A is marked made-up, no verdict is given before the decision (tiles, table, picture, status), and the active mission has no stars');
+  app.click('#mrphys-safety-dec-go'); check(/Choose first/.test(T('mrphys-safety-dec-feedback')) && !/May/.test(T('mrphys-safety-tile-verdict-value')) && !mstate(MS).progress && !$('#mrphys-safety-dec [aria-checked="true"]'), 'device: no answer is chosen beforehand, and recording without one asks for it and scores nothing');
   const decide = (card, ans, why) => { app.click('#mrphys-safety-card-' + card); app.click('#mrphys-safety-dec-' + ans); if (why) app.click('#mrphys-safety-dec-why-' + why); app.click('#mrphys-safety-dec-go'); };
+  const noVerdictAfterWrong = () => !/May/.test(T('mrphys-safety-tile-verdict-value'));
   const expect = { B: 'b0', C: 'gradient', D: 'sar', E: 'b1' };
-  for (const c of ['B', 'C', 'D', 'E']) { app.click('#mrphys-safety-card-' + c); check(/May not/.test(T('mrphys-safety-tile-verdict-value')) && T('mrphys-safety-tile-fail-value').indexOf(S.CHECKS.find(x => x[0] === expect[c])[1]) === 0, 'device: card ' + c + ' is refused and the failing condition named', T('mrphys-safety-tile-fail-value')); }
+  const verdictOf = c => { check(/May not/.test(T('mrphys-safety-tile-verdict-value')) && T('mrphys-safety-tile-fail-value').indexOf(S.CHECKS.find(x => x[0] === expect[c])[1]) === 0, 'device: after the decision card ' + c + ' is refused and the failing condition named', T('mrphys-safety-tile-fail-value')); };
   decide('A', 'no', 'b0'); check(/may be scanned/.test(T('mrphys-safety-dec-feedback')) && !mstate(MS).done, 'device: refusing a card that passes is corrected without the mission completing');
-  decide('A', 'yes'); decide('B', 'no', 'gradient'); decide('B', 'no', 'b0'); decide('C', 'no', 'gradient'); decide('D', 'no', 'sar'); decide('E', 'no', 'b1');
+  decide('A', 'yes'); check(/May be scanned/.test(T('mrphys-safety-tile-verdict-value')) && /Within/.test(T('mrphys-safety-cards')), 'device: after the right decision card A shows its verdict, condition by condition');
+  decide('B', 'no', 'gradient'); check(noVerdictAfterWrong(), 'device: one wrong try does not give the answer away'); decide('B', 'no', 'b0'); verdictOf('B'); decide('C', 'no', 'gradient'); verdictOf('C'); decide('D', 'no', 'sar'); verdictOf('D'); decide('E', 'no', 'b1'); verdictOf('E');
   check(mstate(MS).done && mstate(MS).stars === 2 && /Correct/.test(T('mrphys-safety-dec-feedback')), 'device mission: five decisions through the page, two wrong tries, two stars', 'stars ' + mstate(MS).stars);
   BL.missions.reset();
-  app.click('#mrphys-safety-card-A'); app.click('#mrphys-safety-scan-field-3'); check(/May not/.test(T('mrphys-safety-tile-verdict-value')) && /Static field strength/.test(T('mrphys-safety-tile-fail-value')) && /Spatial field gradient/.test(T('mrphys-safety-tile-fail-value')), 'device: moving to 3 T makes card A fail on field and gradient', T('mrphys-safety-tile-fail-value'));
+  app.click('#mrphys-safety-card-A'); app.click('#mrphys-safety-scan-field-3'); check(noVerdict(), 'device: another scan condition is a new question'); decide('A', 'no', 'b0'); check(/May not/.test(T('mrphys-safety-tile-verdict-value')) && /Static field strength/.test(T('mrphys-safety-tile-fail-value')) && /Spatial field gradient/.test(T('mrphys-safety-tile-fail-value')), 'device: moving to 3 T makes card A fail on field and gradient', T('mrphys-safety-tile-fail-value'));
   check(/MR Conditional/.test(T('mrphys-safety-cond-text')) && /Source:/.test(T('mrphys-safety-labels-panel')), 'device: the meaning of MR Conditional is explained with its sources');
   pageChecks('mrphys-safety-device', 'device page');
 }
@@ -439,6 +447,19 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
 // ---------------------------------------------------------------- leave hygiene
 noNewErrors(() => { app.visit('mrphys-diffusion-adc'); app.visit('mrphys-safety-field'); app.visit('mrphys-diffusion-shine'); app.visit('mrphys'); app.pump(5); }, 'leaving a part cancels its work: moving between parts raises no errors');
 check(app.$$('#mrphys-diffusion-status').length === 0, 'the diffusion page is gone after leaving it');
+
+// ---------------------------------------------------------------- the page's main action never answers for the trainee
+{
+  const W = app.window || globalThis, B = W.BL || BL, d = W.document || document, ms = B.missions;
+  for (const part of B.MRPARTS || []) for (const q of part.presets) {
+    ms.reset(); const own = ms.list('mrphys', true).filter(m => m.preset === q.id).map(m => m.id); if (own.length) { app.visit('mrphys'); ms.start(own[0], { go: false }); }
+    app.visit('mrphys-' + q.id); app.pump(20); const b = ['.wb-toolbar', '.wb-stage', '.wb-rail'].map(c => d.querySelector('#mrphys-lab ' + c + ' .btn.primary')).find(Boolean), word = b ? b.textContent.trim() : '';
+    if (b && !/^Load/.test(word)) { b.click(); app.pump(3); }
+    const st = own.map(id => ms.state(id));
+    check(!/check|mark|record|name it|diagnos|answer|peaks/i.test(word) && st.every(s => !s.done && !s.stars), q.id + ': the main action' + (word ? ' ("' + word + '")' : ' (none)') + ' is not an answer and scores nothing', st.map(s => (s.done ? 'done' : 'open')).join());
+  }
+  ms.reset();
+}
 
 console.log('\n' + pass + ' checks passed, ' + fail + ' failed.');
 process.exit(fail ? 1 : 0);

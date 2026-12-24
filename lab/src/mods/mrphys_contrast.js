@@ -150,7 +150,7 @@
   const MIS = [
     { id: 'mrphys-contrast-reverse', title: 'Turn the fluid dark', level: 1, preset: 'contrast-t2w',
       goal: 'Start with the T2-weighted image, where cerebrospinal fluid is the brightest tissue, and change TR and TE until the fluid is darker than white matter.',
-      steps: ['Shorten TR to under 3000 ms', 'Shorten TE to under 60 ms', 'See the weighting tile read T1 weighted'],
+      steps: ['Shorten TR to under 3000 ms', 'Shorten TE to under 60 ms', 'See the weighting tile read T1-weighted'],
       hint: 'T1 weighting needs a TR shorter than the T1 of the tissues and a short TE. The quick-set buttons show where to start.',
       learn: 'Fluid has a very long T1, so with a short TR it recovers little between excitations and gives little signal. With a long TR and a long TE the fluid is bright because its T2 is also very long.',
       stars: ['Fluid darker than white matter', 'Fluid at least 40 % darker than white matter', 'Also under 90 seconds of scan time'] },
@@ -191,7 +191,7 @@
         h('p', {}, 'The null time TI = T1 ln(2 / (1 + exp(-TR/T1))) falls to T1 ln 2 when TR is long. A magnitude image shows |S|, which loses the sign; a real (phase-sensitive) image keeps it. With noise the magnitude of a nulled tissue is not zero but about 1.25 times the noise standard deviation.'),
         h('p', {}, 'With the typical values for living brain in the tissue table, white matter has the shorter T1, so it is clearly brighter than grey matter in a short-TR spin echo, at 1.5 T and at 3 T; fluid is darkest. With a long TR and a long TE the order reverses and fluid is brightest.'),
         h('p', {}, 'Contrast per unit time is the contrast-to-noise ratio divided by the square root of the scan time. Averaging n times multiplies contrast-to-noise by the square root of n and the time by n, so this ratio is the same for any number of averages, and it is the fair way to compare a short TR with a long one.'),
-        h('p', {}, 'The existing MR and PET page covers the basic weighting. Open ', h('a', { href: '#imaging-contrast', id: ID + '-link-imaging' }, 'MR contrast in brief'), ' for a one-screen version; this part adds the null point, the contrast map, the magnitude pitfall and the efficiency measure.'),
+        h('p', {}, 'The MR and PET page covers the basic weighting. Open ', h('a', { href: '#imaging-contrast', id: ID + '-link-imaging' }, 'MR contrast in brief'), ' for a one-screen version; this part adds the null point, the contrast map, the magnitude pitfall and the efficiency measure.'),
       ];
     },
     presets: [
@@ -207,41 +207,38 @@
     const ui = BL.ui, M = BL.mrphys, MS = BL.missions;
     const key = (presetId || 'contrast-t1w').replace(/^contrast-/, '');
     const base = C.SETUPS[key] || C.SETUPS.t1w;
-    const S = Object.assign({ B0: ctx.get('B0', 1.5), shown: ['wm', 'gm', 'csf', 'lesion'], metric: 'diff', lesion: null }, base);
+    const B0 = ctx.get('B0', 1.5), les0 = BL.mr.tissue('lesion', B0), startTI = b => (base.nullTissue ? Math.round(BL.mr.tiNull(BL.mr.tissue(base.nullTissue, b).t1, base.TR)) : base.TI);
+    // the values of this set-up: its own at a first visit and after Reset set-up, the trainee's own on Back
+    const S = ctx.keep(Object.assign({ B0: B0, shown: ['wm', 'gm', 'csf', 'lesion'], metric: 'diff', lesion: { t1: les0.t1, t2: les0.t2, pd: les0.pd } }, base, { TI: startTI(B0) }));
     const ph = BL.mr.phantom('head', 128);
-    const startTI = () => (base.nullTissue ? Math.round(BL.mr.tiNull(BL.mr.tissue(base.nullTissue, S.B0).t1, S.TR)) : S.TI);
-    S.TI = startTI();
-    let lesionDefault = BL.mr.tissue('lesion', S.B0), dirtyAmb = true;
-    S.lesion = { t1: lesionDefault.t1, t2: lesionDefault.t2, pd: lesionDefault.pd };
-    const ctl = {};
-    const NAMES = {}; for (const r of BL.mr.tissues(S.B0)) NAMES[r.key] = r.name;
+    const ctl = {}; let stageIR = null;
+    // the names used on this page: CSF in one short form (the tissue table and the legend give it in full), T1-weighted with its hyphen
+    const NAMES = {}; for (const r of BL.mr.tissues(S.B0)) NAMES[r.key] = r.key === 'csf' ? 'CSF' : r.name;
+    const low = k => (k === 'csf' ? 'CSF' : (NAMES[k] || k).toLowerCase()), words = t => t.replace('T1 and T2 weighted', 'T1- and T2-weighted').replace(/(T1|T2\*?|roton density) weighted/g, '$1-weighted').replace(/cerebrospinal fluid/g, 'CSF'), au = v => (Math.abs(v) < 0.0005 ? '0.000' : fmt.sig(v, 3));
     const tissueItems = BL.mr.TISSUE_KEYS.map(k => [k, NAMES[k]]);
 
-    // ---------------------------------------------------------------- the pictures
-    const pair = h('div', { class: 'mrphys-contrast-pair', id: ID + '-pair' });
-    wb.stage.appendChild(pair);
-    const viewMag = ctx.own(M.imageView(pair, { id: ID + '-img', label: 'Head slice, magnitude image', unit: 'a.u.', maxH: 420 }));
-    const viewReal = ctx.own(M.imageView(pair, { id: ID + '-imgreal', label: 'Head slice, real (signed) image', unit: 'a.u.', maxH: 420 }));
-    const capMag = h('div', { class: 'mrphys-contrast-cap', id: ID + '-cap-mag' }), capReal = h('div', { class: 'mrphys-contrast-cap', id: ID + '-cap-real' });
-    viewMag.el.insertBefore(capMag, viewMag.el.firstChild); viewReal.el.insertBefore(capReal, viewReal.el.firstChild);
-    const seqHost = h('div', { class: 'mrphys-contrast-seqhost' });
+    // ---------------------------------------------------------------- the pictures: the image, for inversion recovery the signed image
+    // beside it, and the contrast map, on which TR and TE can be picked
+    const viewMag = ctx.own(M.imageView(null, { id: ID + '-img', label: 'Head slice, magnitude image', unit: 'a.u.' }));
+    const viewReal = ctx.own(M.imageView(null, { id: ID + '-imgreal', label: 'Head slice, real (signed) image', unit: 'a.u.' }));
+    const seqHost = h('div', { class: 'mrphys-seqhost' });
     const sd = ctx.own(M.seqDiagram(seqHost, { id: ID + '-seq', rows: ['rf', 'gss', 'gpe', 'gro', 'sig'], label: 'Pulse sequence timing' }));
 
     // ---------------------------------------------------------------- controls
     const mk = (id, label, unit, min, max, step, val, fn, extra) => ui.slider(Object.assign({ id: ID + '-' + id, label: label, unit: unit, min: min, max: max, step: step, value: val, onChange: fn }, extra || {}));
-    ctl.kind = ui.seg({ id: ID + '-kind', label: 'Sequence', value: S.kind, items: [['se', 'Spin echo'], ['ir', 'Inversion recovery'], ['gre', 'Gradient echo']], onChange: v => { S.kind = v; if (v !== 'ir' && S.sweep === 'TI') { S.sweep = 'TR'; ctl.sweep.set('TR', false); } paintVisibility(); update(true); } });
+    ctl.kind = ui.seg({ id: ID + '-kind', label: 'Sequence', value: S.kind, items: [['se', 'Spin echo'], ['ir', 'Inversion recovery'], ['gre', 'Spoiled gradient echo']], onChange: v => { S.kind = v; if (v !== 'ir' && S.sweep === 'TI') { S.sweep = 'TR'; ctl.sweep.set('TR', false); } paintVisibility(); update(true); } });
     ctl.b0 = ui.seg({ id: ID + '-b0', label: 'Field strength', value: S.B0 === 3 ? 'b3' : 'b15', items: [['b15', '1.5 T'], ['b3', '3 T']], onChange: v => {
       S.B0 = v === 'b3' ? 3 : 1.5; ctx.set('B0', S.B0);
-      lesionDefault = BL.mr.tissue('lesion', S.B0); S.lesion = { t1: lesionDefault.t1, t2: lesionDefault.t2, pd: lesionDefault.pd };
+      const d = BL.mr.tissue('lesion', S.B0); S.lesion = { t1: d.t1, t2: d.t2, pd: d.pd };
       ctl.lt1.set(S.lesion.t1, false); ctl.lt2.set(S.lesion.t2, false); ctl.lpd.set(S.lesion.pd, false); update(true); } });
     ctl.tr = mk('tr', 'Repetition time, TR', 'ms', 20, 12000, 10, S.TR, v => { S.TR = v; update(true); }, { log: true });
     ctl.te = mk('te', 'Echo time, TE', 'ms', 1, 250, 1, S.TE, v => { S.TE = v; update(true); });
     ctl.ti = mk('ti', 'Inversion time, TI', 'ms', 10, 4500, 1, S.TI, v => { S.TI = v; update(true); });
     ctl.flip = mk('flip', 'Flip angle', 'degrees', 2, 90, 1, S.flip, v => { S.flip = v; update(true); });
-    const quick = h('div', { class: 'mrphys-contrast-quick', id: ID + '-quick' },
-      ui.button({ id: ID + '-quick-t1w', label: 'T1 weighted', size: 'small', onClick: () => quickSet('t1w') }),
-      ui.button({ id: ID + '-quick-pdw', label: 'Proton density', size: 'small', onClick: () => quickSet('pdw') }),
-      ui.button({ id: ID + '-quick-t2w', label: 'T2 weighted', size: 'small', onClick: () => quickSet('t2w') }));
+    const quick = h('div', { class: 'mrphys-row', id: ID + '-quick' },
+      ui.button({ id: ID + '-quick-t1w', label: 'T1-weighted', onClick: () => quickSet('t1w') }),
+      ui.button({ id: ID + '-quick-pdw', label: 'Proton density', onClick: () => quickSet('pdw') }),
+      ui.button({ id: ID + '-quick-t2w', label: 'T2-weighted', onClick: () => quickSet('t2w') }));
     function quickSet(q) { S.kind = 'se'; ctl.kind.set('se', false); S.TR = QUICK[q][0]; S.TE = QUICK[q][1]; ctl.tr.set(S.TR, false); ctl.te.set(S.TE, false); if (S.sweep === 'TI') { S.sweep = 'TR'; ctl.sweep.set('TR', false); } paintVisibility(); update(true); }
     ctl.nex = ui.stepper({ id: ID + '-nex', label: 'Averages', min: 1, max: 8, step: 1, value: S.nex, onChange: v => { S.nex = v; update(true); } });
     ctl.ny = ui.select({ id: ID + '-ny', label: 'Phase-encode lines', items: [[64, '64'], [128, '128'], [192, '192'], [256, '256']], value: S.ny, numeric: true, onChange: v => { S.ny = v; update(true); } });
@@ -258,10 +255,12 @@
       while (list.length > 4) { const drop = list.find(x => !info || x !== info.clicked); list.splice(list.indexOf(drop), 1); }
       S.shown = list; ctl.shown.set(list, false); update(false); } });
     ctl.metric = ui.seg({ id: ID + '-metric', label: 'Contrast map shows', value: S.metric, items: [['diff', 'Signal difference'], ['eff', 'Per unit time']], onChange: v => { S.metric = v; update(false); } });
-    ctl.reset = ui.button({ id: ID + '-reset', label: 'Reset set-up', icon: 'reset', kind: 'quiet', onClick: () => resetState() });
-    wb.toolbar.appendChild(ctl.reset);
-    wb.toolbar.appendChild(h('span', { class: 'sep' }));
-    wb.toolbar.appendChild(h('a', { class: 'btn quiet', id: ID + '-open-basic', href: '#imaging-contrast' }, ui.icon('arrow-right', { size: 16 }), h('span', { class: 'btn-label', text: 'Basic contrast page' })));
+    // the page's main action walks a spin echo through the three weightings, and its label names the one that comes next; a set-up that
+    // opens as an inversion recovery is about its null and has no such walk
+    const WALK = ['t1w', 't2w', 'pdw'], WNAME = { t1w: 'T1-weighted', t2w: 'T2-weighted', pdw: 'proton density' };
+    const nextQ = () => WALK[(WALK.findIndex(q => S.kind === 'se' && QUICK[q][0] === S.TR && QUICK[q][1] === S.TE) + 1) % 3];
+    const next = base.kind === 'ir' ? null : ui.button({ id: ID + '-next', label: 'Show ' + WNAME[nextQ()], icon: 'contrast', kind: 'primary', onClick: () => quickSet(nextQ()) });
+    if (next) wb.own(next);
     const gSeq = ui.group('Sequence', [ctl.kind, ctl.b0, ctl.tr, ctl.te, ctl.ti, ctl.flip, quick]);
     const gScan = ui.group('Scan', [ctl.nex, ctl.ny, ctl.noise]);
     const gLes = ui.group('Lesion (edit the tissue)', [ctl.lt1, ctl.lt2, ctl.lpd], { collapsible: true, open: false });
@@ -273,9 +272,14 @@
     function paintVisibility() {
       const ir = S.kind === 'ir', gre = S.kind === 'gre';
       for (const [el, on] of [[ctl.ti, ir], [ctl.flip, gre], [ctl.irmode, ir]]) { const f = el; f.hidden = !on; if (el.setDisabled) el.setDisabled(!on); }
-      viewReal.el.hidden = !ir; pair.classList.toggle('is-single', !ir);
-      const tiBtn = ctl.sweep.button ? ctl.sweep.button('TI') : null; if (tiBtn) tiBtn.disabled = !ir;
-      predPanel.hidden = !ir; ambPanel.hidden = !ir;
+      const tiBtn = ctl.sweep.button ? ctl.sweep.button('TI') : null; if (tiBtn) { tiBtn.disabled = !ir; tiBtn.hidden = !ir; }
+      nullPanel.hidden = !ir; ambPanel.hidden = !ir;
+      if (stageIR === ir) return;
+      // the pictures and the question under the read-outs follow the kind of sequence
+      stageIR = ir;
+      const map = { id: 'map', title: 'Contrast map over TR and TE', short: 'Map', el: mapCanvas, caption: mapCap };
+      M.panes(wb, ir ? [{ id: 'mag', title: 'Magnitude image', short: 'Magnitude', pic: viewMag }, { id: 'real', title: 'Real (signed) image, zero is mid grey', short: 'Real', pic: viewReal }, map] : [{ id: 'mag', title: 'Image', short: 'Image', pic: viewMag }, map]);
+      wb.predictSlot(ir ? predBox : brightBox); brightHost.appendChild(ir ? brightBox : h('span', { hidden: true })); pBright.hidden = !ir;
     }
 
     // ---------------------------------------------------------------- tiles
@@ -287,14 +291,15 @@
       tile('bright', 'Brightest tissue')]) wb.tiles.appendChild(t);
 
     // ---------------------------------------------------------------- chart, map, tables, predictions
-    const chartBox = h('div', { class: 'mrphys-contrast-chart', id: ID + '-chart' });
+    const chartBox = h('div', { class: 'mrphys-chart', id: ID + '-chart' });
     const chart = ctx.own(new BL.Chart(chartBox, { aspect: 0.5, maxH: 340, minH: 220 }));
-    const mapCanvas = h('canvas', { id: ID + '-map-canvas', role: 'img', tabindex: '0', 'aria-label': 'Contrast map over TR and TE' });
-    const mapCap = h('p', { class: 'mrphys-contrast-note', id: ID + '-map-note' });
-    let mapData = null, mapRange = null;
+    wb.trace({ chart: chart });
+    const mapCanvas = h('canvas', { class: 'mrphys-canvas', id: ID + '-map-canvas' });
+    const mapCap = h('span', { id: ID + '-map-note' });
+    let mapData = null, mapRange = null, mapWords = '';
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    const mapStage = ctx.own(ui.stage(mapCanvas, { world: { x0: 0, x1: 1, y0: 0, y1: 1 }, yUp: true, stretch: true, zoom: false, height: 280, minH: 220, maxH: 340, pad: { l: 52, r: 78, t: 16, b: 40 },
-      draw: (c, s) => drawMap(c, s), onPointer: (kind, w) => { if (!mapRange) return false; if (kind === 'down' || kind === 'move') { pickFromMap(w[0], w[1], kind === 'down'); return true; } return false; },
+    const mapStage = ctx.own(ui.stage(mapCanvas, { world: { x0: 0, x1: 1, y0: 0, y1: 1 }, yUp: true, stretch: true, zoom: false, aspect: 0.8, minH: 200, maxH: 760, pad: { get l() { return ui.px(38) + 14; }, get r() { return ui.px(50) + 28; }, get t() { return ui.px(12) + 14; }, get b() { return ui.px(30) + 14; } },
+      label: 'Contrast map over TR and TE', keys: 'Arrow keys move the operating point, Shift takes bigger steps.', describe: () => mapWords, draw: (c, s) => drawMap(c, s), onPointer: (kind, w) => { if (!mapRange) return false; if (kind === 'down' || kind === 'move') { pickFromMap(w[0], w[1], kind === 'down'); return true; } return false; },
       onKey: ev => { if (!mapRange || ev.ctrlKey || ev.metaKey || ev.altKey) return false; const f = MAP_KEYS[ev.key]; if (!f) return false; keyOnMap(f, !!ev.shiftKey); return true; } }));
     // The keyboard way to the contrast map (the pointer picks the same two values): the arrow keys on the focused map move the operating
     // point by one step in TR (left and right: 5 % of TR, never less than 10 ms, the least the TR box steps by) and in TE (up and down:
@@ -307,67 +312,71 @@
     }
     function pickFromMap(tr, te, say) {
       ctl.tr.set(clamp(Math.round(tr / 10) * 10, 20, 12000), true); ctl.te.set(clamp(Math.round(te), 1, 250), true);
-      if (say && CUR) { const sa = CUR.signals[S.a], sb = CUR.signals[S.b], A = CUR.set[S.a], B = CUR.set[S.b]; ui.announce('TR ' + fmt.sig(S.TR, 4) + ' ms, TE ' + fmt.sig(S.TE, 3) + ' ms. Contrast ' + fmt.sig(C.contrastValue(sa, sb), 3) + ' between ' + A.name.toLowerCase() + ' and ' + B.name.toLowerCase() + '.'); }
+      if (say && CUR) { const sa = CUR.signals[S.a], sb = CUR.signals[S.b]; ui.announce('TR ' + fmt.sig(S.TR, 4) + ' ms, TE ' + fmt.sig(S.TE, 3) + ' ms. Contrast ' + fmt.sig(C.contrastValue(sa, sb), 3) + ' between ' + low(S.a) + ' and ' + low(S.b) + '.'); }
     }
     function drawMap(c, s) {
       if (!mapData) return;
       const map = ui.colormap('dose'), r = mapRange;
       s.image(mapData, map, { min: 0, max: mapData.max || 1, smooth: false });
-      const dim = BL.css('--screen-dim') || '#8a97a8', ink = BL.css('--screen-ink') || '#dfe7f3';
-      s.axis({ edge: 'bottom', from: r.trMin, to: r.trMax, at: r.teMin, label: 'TR', unit: 'ms', color: dim });
+      const dim = BL.css('--screen-dim'), best = BL.css('--ss3');
+      const o = s.toScreen(r.trMin, r.teMin), x1 = s.toScreen(r.trMax, r.teMin)[0];
+      s.axis({ edge: 'bottom', from: r.trMin, to: r.trMax, box: { x: o[0], y: o[1], w: x1 - o[0], h: 0 }, label: 'TR', unit: 'ms', color: dim });
       s.axis({ edge: 'left', from: r.teMin, to: r.teMax, at: r.trMin, label: 'TE', unit: 'ms', color: dim });
       const p = s.toScreen(S.TR, S.TE);
-      c.save(); c.strokeStyle = ink; c.lineWidth = 1.5; c.beginPath(); c.arc(p[0], p[1], 6, 0, 2 * Math.PI); c.moveTo(p[0] - 11, p[1]); c.lineTo(p[0] + 11, p[1]); c.moveTo(p[0], p[1] - 11); c.lineTo(p[0], p[1] + 11); c.stroke(); c.restore();
-      if (isFinite(mapData.best.tr)) { const q = s.toScreen(mapData.best.tr, mapData.best.te); c.save(); c.strokeStyle = BL.css('--lamp') || '#f5b942'; c.lineWidth = 2; c.strokeRect(q[0] - 5, q[1] - 5, 10, 10); c.restore(); s.text('best', q[0] + 9, q[1] - 6, { size: 11, color: BL.css('--lamp') || '#f5b942' }); }
-      s.colorBar(map, { x: s.w - 66, y: 24, w: 12, h: s.h - 90, min: 0, max: mapData.max || 1, label: S.metric === 'eff' ? 'a.u./√s' : 'a.u.' });
+      M.outline(c, k => { k.arc(p[0], p[1], 6, 0, 2 * Math.PI); k.moveTo(p[0] - 11, p[1]); k.lineTo(p[0] + 11, p[1]); k.moveTo(p[0], p[1] - 11); k.lineTo(p[0], p[1] + 11); });
+      if (isFinite(mapData.best.tr)) { const q = s.toScreen(mapData.best.tr, mapData.best.te); M.outline(c, k => k.rect(q[0] - 5, q[1] - 5, 10, 10), { color: best, width: 2 }); const right = q[0] + 9 + s.textWidth('Best') < s.w - ui.px(50) - 28; s.text('Best', right ? q[0] + 9 : q[0] - 9, q[1] + 4, { align: right ? 'left' : 'right' }); }
+      s.colorBar(map, { x: s.w - ui.px(50) - 14, y: ui.px(12) + 14, w: 12, h: s.h - ui.px(42) - 28, min: 0, max: mapData.max || 1, label: S.metric === 'eff' ? 'a.u./√s' : 'a.u.' });
     }
     const nullTable = ui.table({ id: ID + '-null-table', caption: 'Inversion time that nulls each tissue', showCaption: false, dense: true, columns: [{ key: 'name', label: 'Tissue' }, { key: 't1', label: 'T1 (ms)', num: true, format: v => fmt.sig(v, 4) },
       { key: 'ti', label: 'Null TI (ms)', num: true, format: v => fmt.sig(v, 4), cellId: r => ID + '-null-' + r.key }, { key: 'res', label: 'Signal now, % of the brightest', num: true, format: v => fmt.sig(v, 3) }, { key: 'fits', label: 'Fits in TR' }], rows: [] });
-    const predBox = h('div', { class: 'mrphys-contrast-pred', id: ID + '-pred-box' });
+    const predBox = h('div', { class: 'mrphys-stack', id: ID + '-pred-box' });
     ctl.predTissue = ui.select({ id: ID + '-pred-tissue', label: 'Tissue to null', items: tissueItems, value: S.tissue, onChange: v => { S.tissue = v; pred.reset(); promptText(); update(false); } });
     const pred = ui.predict({ id: ID + '-pred', prompt: '', unit: 'ms', tolerance: 0.05, relative: true, label: 'Predict the null time first' });
-    const predShow = ui.button({ id: ID + '-pred-show', label: 'Show the calculated null and set TI there', kind: 'primary', size: 'small', onClick: () => showNull() });
-    const predNote = h('p', { class: 'mrphys-contrast-note', id: ID + '-pred-note', role: 'status' });
+    const predShow = ui.button({ id: ID + '-pred-show', label: 'Show the calculated null and set TI there', icon: 'eye', onClick: () => showNull() });
+    const predNote = h('p', { class: 'mrphys-text', id: ID + '-pred-note' });
     predBox.appendChild(ctl.predTissue); predBox.appendChild(pred.el); predBox.appendChild(predShow); predBox.appendChild(predNote);
     // the prediction is about a change: TR is about to move to predTR (set-ups with a null) or the null at the TR in use
     const predTR = () => (base.predTR && S.tissue === base.nullTissue ? base.predTR : S.TR);
-    function promptText() { const el = document.getElementById(ID + '-pred-prompt'), tr = predTR(); if (el) el.textContent = (tr !== S.TR ? 'TR is about to be changed to ' + fmt.sig(tr, 4) + ' ms. ' : 'At TR = ' + fmt.sig(tr, 4) + ' ms, ') + 'What inversion time TI removes the signal of ' + (NAMES[S.tissue] || S.tissue).toLowerCase() + ' then? Work it out from its T1 in the table, then lock it in.'; }
+    function promptText() { const el = document.getElementById(ID + '-pred-prompt'), tr = predTR(); if (el) el.textContent = (tr !== S.TR ? 'TR is about to be changed to ' + fmt.sig(tr, 4) + ' ms. ' : 'At TR = ' + fmt.sig(tr, 4) + ' ms, ') + 'What inversion time TI removes the signal of ' + low(S.tissue) + ' then? Work it out from its T1 in the table, then lock it in.'; }
     function showNull() {
       const set = C.tissueSet(S.B0, S.lesion), t = set[S.tissue], tr = predTR(), ti = BL.mr.tiNull(t.t1, tr);
-      if (!(ti + S.TE < tr)) { predNote.textContent = 'At this TR the null time (' + fmt.sig(ti, 4) + ' ms) does not fit before the excitation. Lengthen TR.'; pred.reveal(ti); return; }
+      if (!(ti + S.TE < tr)) { predNote.textContent = 'At this TR the null time (' + fmt.sig(ti, 4) + ' ms) does not fit before the excitation. Lengthen TR.'; pred.reveal(ti); ui.announce(predNote.textContent); return; }
       pred.reveal(ti);
-      predNote.textContent = 'T1 = ' + fmt.sig(t.t1, 4) + ' ms and TR = ' + fmt.sig(tr, 4) + ' ms give TI = T1 ln(2 / (1 + exp(-TR/T1))) = ' + fmt.sig(ti, 4) + ' ms. TR and TI are set to these values.';
+      predNote.textContent = 'T1 = ' + fmt.sig(t.t1, 4) + ' ms and TR = ' + fmt.sig(tr, 4) + ' ms give TI = T1 ln(2 / (1 + exp(-TR/T1))) = ' + fmt.sig(ti, 4) + ' ms. TR and TI are set to these values.'; ui.announce(predNote.textContent);
       S.TR = tr; ctl.tr.set(tr, false);
       S.TI = clamp(Math.round(ti), 10, 4500); ctl.ti.set(S.TI, true);
     }
-    const brightBox = h('div', { class: 'mrphys-contrast-bright', id: ID + '-bright-box' });
+    const brightBox = h('div', { class: 'mrphys-stack', id: ID + '-bright-box' });
     ctl.brightPick = ui.seg({ id: ID + '-bright-pick', label: 'Before you look: which tissue gives the most signal now?', value: null, items: tissueItems.filter(x => ['wm', 'gm', 'csf', 'fat', 'muscle', 'lesion'].indexOf(x[0]) >= 0) });
-    const brightCheck = ui.button({ id: ID + '-bright-check', label: 'Check my choice', size: 'small', onClick: () => {
+    const brightCheck = ui.button({ id: ID + '-bright-check', label: 'Check my choice', icon: 'eye', onClick: () => {
       const pick = ctl.brightPick.value, c = CUR;
-      if (!pick || !c) { brightRes.textContent = 'Choose a tissue first.'; return; }
+      if (!pick || !c) { brightRes.textContent = 'Choose a tissue first.'; ui.announce(brightRes.textContent); return; }
       const best = brightestOf(c.signals);
       brightRes.textContent = (pick === best ? 'Right: ' : 'Not quite: ') + NAMES[best] + ' gives the most signal (' + fmt.sig(Math.abs(c.signals[best]), 3) + ' a.u.). You chose ' + NAMES[pick] + ' (' + fmt.sig(Math.abs(c.signals[pick]), 3) + ' a.u.).';
+      ui.announce(brightRes.textContent);
       try { if (BL.activity) BL.activity.mark('predict'); } catch (e) { /* optional */ }
     } });
-    const brightRes = h('p', { class: 'mrphys-contrast-note', id: ID + '-bright-result', role: 'status' });
+    const brightRes = h('p', { class: 'mrphys-text', id: ID + '-bright-result' });
     brightBox.appendChild(ctl.brightPick); brightBox.appendChild(brightCheck); brightBox.appendChild(brightRes);
     const brightestOf = sg => Object.keys(sg).reduce((a, k) => (Math.abs(sg[k]) > Math.abs(sg[a]) ? k : a), Object.keys(sg)[0]);
 
-    const ambText = h('p', { id: ID + '-amb-text', role: 'status' }), ambList = h('p', { class: 'mrphys-contrast-note', id: ID + '-amb-list' });
-    const ambGo = ui.button({ id: ID + '-amb-go', label: 'Set TI to the first crossing', size: 'small', onClick: () => { const x = ambTimes[0]; if (x) { S.TI = clamp(Math.round(x), 10, 4500); ctl.ti.set(S.TI, true); } } });
+    const ambText = h('p', { id: ID + '-amb-text' }), ambList = h('p', { class: 'mrphys-text', id: ID + '-amb-list' });
+    const ambGo = ui.button({ id: ID + '-amb-go', label: 'Set TI to the first crossing', onClick: () => { const x = ambTimes[0]; if (x) { S.TI = clamp(Math.round(x), 10, 4500); ctl.ti.set(S.TI, true); } } });
     let ambTimes = [];
-    const tissueTable = ui.table({ id: ID + '-tissue-table', caption: 'Tissue values in use', dense: true, columns: [{ key: 'name', label: 'Tissue' }, { key: 'pd', label: 'Proton density', num: true }, { key: 't1', label: 'T1 (ms)', num: true }, { key: 't2', label: 'T2 (ms)', num: true }, { key: 'src', label: 'Source' }], rows: [] });
-    const srcNote = h('p', { class: 'mrphys-contrast-note', id: ID + '-src-note' });
+    const tissueTable = ui.table({ id: ID + '-tissue-table', caption: 'Tissue values in use', dense: true, columns: [{ key: 'name', label: 'Tissue' }, { key: 'pd', label: 'Proton density', num: true }, { key: 't1', label: 'T1 (ms)', num: true }, { key: 't2', label: 'T2 (ms)', num: true }, { key: 'src', label: 'Values' }], rows: [] });
+    const srcNote = h('p', { class: 'mrphys-text', id: ID + '-src-note' });
 
-    const pChart = ui.panel('Signal against ' + 'TR, TE or TI', chartBox, { id: ID + '-chart-panel' });
-    const mapBox = h('div', {}, mapCanvas, mapCap);
-    const pMap = ui.panel('Contrast map over TR and TE', mapBox, { id: ID + '-map-panel', help: 'The colour is the signal difference between tissue A and tissue B at each (TR, TE). Click the map, or focus it and use the arrow keys (Shift for bigger steps), to move the operating point. The TR and TE boxes set the same two values.' });
-    const pNull = ui.panel('Null points', [nullTable, predBox], { id: ID + '-null-panel', span: 'all' });
-    const predPanel = pNull; const ambPanel = ui.panel('Real or magnitude image', [h('p', { text: 'A magnitude image shows the absolute value of the signal. A tissue that has not yet reached its null is inverted (negative); one that has passed it is positive. Both can look equally bright.' }), ambText, ambList, ambGo], { id: ID + '-amb-panel' });
-    const pBright = ui.panel('Which is brightest?', brightBox, { id: ID + '-bright-panel' });
-    const pTis = ui.panel('Tissues', [M.legend(['wm', 'gm', 'csf', 'fat', 'muscle', 'lesion'], { id: ID + '-legend' }), tissueTable, srcNote], { id: ID + '-tissue-panel' });
+    const pChart = ui.panel('Signal against TR, TE or TI', chartBox, { id: ID + '-chart-panel' });
+    const nullPanel = ui.panel('Null points', nullTable, { id: ID + '-null-panel' });
+    const ambPanel = ui.panel('Real or magnitude image', [h('p', { text: 'A magnitude image shows the absolute value of the signal. A tissue that has not yet reached its null is inverted (negative); one that has passed it is positive. Both can look equally bright.' }), ambText, ambList, ambGo], { id: ID + '-amb-panel' });
+    const brightHost = h('div');
+    const pBright = ui.panel('Which is brightest?', brightHost, { id: ID + '-bright-panel' });
+    const pTis = ui.panel('Tissues', [M.legend(['wm', 'gm', 'csf', 'fat', 'muscle', 'lesion'], { id: ID + '-legend' }), tissueTable, srcNote, h('p', { class: 'mrphys-text' }, h('a', { class: 'link', id: ID + '-open-basic', href: '#imaging-contrast', text: 'The same contrast in brief: MR and PET' }))], { id: ID + '-tissue-panel' });
     const pSeq = ui.panel('Sequence', seqHost, { id: ID + '-seq-panel' });
-    for (const p of [pChart, pMap, pNull, ambPanel, pBright, pTis, pSeq]) wb.panels.appendChild(p);
+    for (const p of [pChart, nullPanel, ambPanel, pBright, pTis, pSeq]) wb.panels.appendChild(p);
+    // the weighting is a sentence for an inversion recovery: it stands after the numbers, where a second row has room for it
+    if (T.weight) wb.tiles.appendChild(T.weight);
+    M.strip(wb, T.contrast);
     ctx.own(() => { CUR = null; });
 
     // ---------------------------------------------------------------- the computation
@@ -383,20 +392,21 @@
       let imgMag = C.image(ph, set, seqM), imgReal = ir ? C.image(ph, set, seqR) : null;
       if (S.noise > 0) { const nz = C.noisy(ir ? imgReal : imgMag, S.noise / 100, 11); imgMag = nz.mag; if (ir) imgReal = nz.real; }
       viewMag.set({ data: imgMag, nx: 128, ny: 128, dx: ph.dx }); viewMag.setWindow(0, peak * 1.1);
-      capMag.textContent = ir ? 'Magnitude image' : 'Image';
-      if (ir) { viewReal.set({ data: imgReal, nx: 128, ny: 128, dx: ph.dx }); viewReal.setWindow(-peak * 1.1, peak * 1.1); capReal.textContent = 'Real (signed) image: zero is mid grey'; }
+      if (ir) { viewReal.set({ data: imgReal, nx: 128, ny: 128, dx: ph.dx }); viewReal.setWindow(-peak * 1.1, peak * 1.1); }
       CUR = { S: S, signals: sg, mag: sgMag, real: sgReal, img: imgMag, imgReal: imgReal, set: set };
       // tiles
       const a = set[S.a], b = set[S.b], sa = sg[S.a], sb = sg[S.b], tMs = C.scanTimeMs(S.TR, S.ny, S.nex), dS = C.contrastValue(sa, sb);
-      T.weight.update({ value: C.weighting(set, seqM).label });
-      T.contrast.update({ value: dS, sub: a.name + ' ' + fmt.sig(sa, 3) + ', ' + b.name + ' ' + fmt.sig(sb, 3) + '; relative ' + fmt.sig(100 * C.relContrast(sa, sb), 3) + ' % of the brighter' });
-      T.snr.update({ value: C.relSNR(sa, S.nex, S.ny), sub: 'one slice; noise reference typical' });
-      T.time.update({ value: mmss(tMs), sub: 'TR x lines x averages = ' + fmt.sig(S.TR, 4) + ' ms x ' + S.ny + ' x ' + S.nex });
-      T.perTime.update({ value: C.efficiency(dS, tMs, S.nex), sub: 'contrast-to-noise per root second; the same for any number of averages' });
+      const wt = words(C.weighting(set, seqM).label); T.weight.update({ value: wt, sub: 'From the TR, TE and TI in use' });
+      if (next) next.setLabel('Show ' + WNAME[nextQ()], 'contrast');
+      wb.status(wt + ': ' + low(S.a) + ' ' + au(sa) + ', ' + low(S.b) + ' ' + au(sb) + ' a.u.');
+      T.contrast.update({ value: dS, sub: NAMES[S.a] + ' ' + au(sa) + ', ' + low(S.b) + ' ' + au(sb) + '; relative ' + fmt.sig(100 * C.relContrast(sa, sb), 3) + ' % of the brighter' });
+      T.snr.update({ value: C.relSNR(sa, S.nex, S.ny), sub: 'one slice, typical noise' });
+      T.time.update({ value: mmss(tMs), sub: 'TR × lines × averages = ' + fmt.sig(S.TR, 4) + ' ms × ' + S.ny + ' × ' + S.nex });
+      T.perTime.update({ value: C.efficiency(dS, tMs, S.nex), sub: 'contrast-to-noise per root second' });
       const bk = brightestOf(sg); T.bright.update({ value: NAMES[bk], sub: fmt.sig(Math.abs(sg[bk]), 3) + ' a.u.' });
       // the tissue table
-      tissueTable.setRows(BL.mr.TISSUE_KEYS.map(k => { const t = set[k]; return { name: t.name, pd: fmt.sig(t.pd, 3), t1: fmt.sig(t.t1, 4), t2: fmt.sig(t.t2, 3), src: t.sources.t1 === 'typical' ? M.typical() : M.cite(t.sources.t1, 'Table 3') }; }));
-      srcNote.textContent = 'Proton density, T2* and diffusion values are typical teaching values. ' + set.wm.source;
+      tissueTable.setRows(BL.mr.TISSUE_KEYS.map(k => { const t = set[k]; return { name: t.name, pd: fmt.sig(t.pd, 3), t1: fmt.sig(t.t1, 4), t2: fmt.sig(t.t2, 3), src: t.sources.t1 === 'typical' ? 'typical' : 'cited' }; }));
+      srcNote.textContent = 'Typical: a teaching value. Cited: ' + set.wm.source + ' Proton density, T2* and diffusion values are typical teaching values.';
       // null table
       const nt = C.nullTable(set, S.TR, S.TE), top = Math.max.apply(null, Object.keys(sgMag).map(k => Math.abs(sgMag[k]))) || 1;
       nullTable.setRows(nt.map(r => ({ key: r.key, name: r.name, t1: r.t1, ti: r.ti, res: 100 * Math.abs(sgMag[r.key]) / top, fits: r.fits ? 'yes' : 'no' })));
@@ -408,15 +418,15 @@
       // the stage's world is the map's own range: TR along x and TE along y, so the image, axes and markers share one system
       mapStage.setWorld({ x0: rg.trMin, x1: rg.trMax, y0: rg.teMin, y1: rg.teMax });
       CUR.map = { stage: mapStage, range: rg, best: mapData.best };
-      mapCanvas.setAttribute('aria-label', 'Contrast map over TR and TE for ' + a.name + ' against ' + b.name + '. Operating point TR ' + fmt.sig(S.TR, 4) + ' ms, TE ' + fmt.sig(S.TE, 3) + ' ms. Best on the map: TR ' + fmt.sig(mapData.best.tr, 3) + ' ms, TE ' + fmt.sig(mapData.best.te, 3) + ' ms. The arrow keys move the operating point; Shift takes bigger steps.');
-      mapCap.textContent = 'Best on the map: TR ' + fmt.sig(mapData.best.tr, 3) + ' ms, TE ' + fmt.sig(mapData.best.te, 3) + ' ms, ' + (S.metric === 'eff' ? fmt.sig(mapData.best.value, 3) + ' a.u. per root second' : fmt.sig(mapData.best.value, 3) + ' a.u.') + (ir ? '. Inversion time held at ' + fmt.sig(S.TI, 4) + ' ms.' : '.');
+      mapWords = (NAMES[S.a] + ' against ' + NAMES[S.b] + '. Operating point TR ' + fmt.sig(S.TR, 4) + ' ms, TE ' + fmt.sig(S.TE, 3) + ' ms. Best on the map: TR ' + fmt.sig(mapData.best.tr, 3) + ' ms, TE ' + fmt.sig(mapData.best.te, 3) + ' ms.');
+      mapCap.textContent = 'Best on the map: TR ' + fmt.sig(mapData.best.tr, 3) + ' ms, TE ' + fmt.sig(mapData.best.te, 3) + ' ms, ' + (S.metric === 'eff' ? fmt.sig(mapData.best.value, 3) + ' a.u. per root second' : fmt.sig(mapData.best.value, 3) + ' a.u.') + (ir ? (S.metric === 'eff' ? '. ' : ' ') + 'Inversion time held at ' + fmt.sig(S.TI, 4) + ' ms.' : S.metric === 'eff' ? '.' : '');
       // real against magnitude
       if (ir) {
         ambTimes = C.irAmbiguity(a, b, S.TR, S.TE);
         const ra = BL.mr.ir(a, S.TR, S.TI, S.TE), rb = BL.mr.ir(b, S.TR, S.TI, S.TE);
-        ambText.textContent = a.name + ' real signal ' + fmt.sig(ra, 3) + ' (' + (ra < 0 ? 'inverted' : 'upright') + '), ' + b.name + ' ' + fmt.sig(rb, 3) + ' (' + (rb < 0 ? 'inverted' : 'upright') + '). In the magnitude image they show ' + fmt.sig(Math.abs(ra), 3) + ' and ' + fmt.sig(Math.abs(rb), 3) + '.';
+        ambText.textContent = NAMES[S.a] + ' real signal ' + fmt.sig(ra, 3) + ' (' + (ra < 0 ? 'inverted' : 'upright') + '), ' + NAMES[S.b] + ' ' + fmt.sig(rb, 3) + ' (' + (rb < 0 ? 'inverted' : 'upright') + '). In the magnitude image they show ' + fmt.sig(Math.abs(ra), 3) + ' and ' + fmt.sig(Math.abs(rb), 3) + '.';
         ambList.textContent = ambTimes.length ? 'Equal brightness with opposite signs at TI = ' + ambTimes.map(x => fmt.sig(x, 4)).join(', ') + ' ms (TR ' + fmt.sig(S.TR, 4) + ' ms, TE ' + fmt.sig(S.TE, 3) + ' ms).' : 'No inversion time gives these two tissues equal and opposite signals at this TR and TE.';
-        ambGo.disabled = !ambTimes.length;
+        ambGo.hidden = !ambTimes.length;
       }
       // sequence diagram
       sd.set(ir ? M.seq.inversionRecovery({ TI: S.TI, TE: S.TE, TR: S.TR }) : S.kind === 'gre' ? M.seq.gradientEcho({ TE: S.TE, TR: S.TR, flip: S.flip }) : M.seq.spinEcho({ TE: S.TE, TR: S.TR }));
@@ -433,23 +443,14 @@
           const sq = C.seqFor(Object.assign({}, S, { [v]: x }), real ? 'real' : 'mag');
           pts.push([x, BL.mr.signal(set[k], sq)]);
         }
-        return { name: set[k].name, color: '--s' + (n + 1), pts: pts, width: 2 };
+        return { name: NAMES[k], color: '--s' + (n + 1), pts: pts, width: 2 };
       });
       const marks = [{ x: S[v], label: v + ' now' }];
-      if (ir && v === 'TI') for (const k of S.shown.slice(0, 3)) { const ti = BL.mr.tiNull(set[k].t1, S.TR); if (ti < rg[1]) marks.push({ x: ti, label: 'null ' + set[k].name.toLowerCase() }); }
+      if (ir && v === 'TI') for (const k of S.shown.slice(0, 3)) { const ti = BL.mr.tiNull(set[k].t1, S.TR); if (ti < rg[1]) marks.push({ x: ti, label: 'null ' + low(k) }); }
       const unitName = { TR: 'Repetition time, TR', TE: 'Echo time, TE', TI: 'Inversion time, TI' }[v];
       return { x: { label: unitName, unit: 'ms', min: rg[0], max: rg[1], log: log }, y: { label: real ? 'Signal (signed)' : 'Signal', unit: 'a.u.' }, series: series, marks: marks, legendAlways: true,
         label: 'Signal of up to four tissues against ' + unitName + ' for ' + (S.kind === 'ir' ? (real ? 'real' : 'magnitude') + ' inversion recovery' : S.kind === 'gre' ? 'gradient echo' : 'spin echo') + '; operating point at ' + fmt.sig(S[v], 4) + ' ms.' };
     }
-    function resetState() {
-      Object.assign(S, base, { B0: S.B0, shown: ['wm', 'gm', 'csf', 'lesion'], metric: 'diff' }); S.TI = startTI();
-      lesionDefault = BL.mr.tissue('lesion', S.B0); S.lesion = { t1: lesionDefault.t1, t2: lesionDefault.t2, pd: lesionDefault.pd };
-      ctl.kind.set(S.kind, false); ctl.tr.set(S.TR, false); ctl.te.set(S.TE, false); ctl.ti.set(S.TI, false); ctl.flip.set(S.flip, false); ctl.nex.set(S.nex, false); ctl.ny.set(S.ny, false); ctl.noise.set(S.noise, false);
-      ctl.lt1.set(S.lesion.t1, false); ctl.lt2.set(S.lesion.t2, false); ctl.lpd.set(S.lesion.pd, false); ctl.a.set(S.a, false); ctl.b.set(S.b, false); ctl.irmode.set(S.irmode, false); ctl.sweep.set(S.sweep, false);
-      ctl.shown.set(S.shown.slice(), false); ctl.metric.set('diff', false); ctl.predTissue.set(S.tissue, false); pred.reset(); predNote.textContent = '';
-      paintVisibility(); update(false);
-    }
-
     // ---------------------------------------------------------------- missions (only the active one listens)
     // What the trainee now has to do (the starting set-up used to credit most of these steps, and part of the mission, on its own):
     //   reverse   the page opens at TR 4000 ms, TE 100 ms, so "shorten TR", "shorten TE" and "the weighting tile reads T1 weighted" are
@@ -457,7 +458,7 @@
     //   twins     the page opens with TI at the fat null (fat signal zero), so TI has to be moved, and the opposite-sign crossing
     //             and the real-image check are credited only after it has been. Re-entering the present TI is not a move.
     //   nullfluid unchanged (TR has to leave the starting value before anything is credited).
-    const START = { TR: S.TR, TE: S.TE, TI: S.TI };
+    const START = { TR: base.TR, TE: base.TE, TI: startTI(B0) };
     function checkMissions(set, sgMag, sgReal) {
       if (!MS || !MS.active) return;
       const id = MS.active();
@@ -495,13 +496,4 @@
     return function leave() { CUR = null; };
   }
 
-  BL.addStyle('mrphys_contrast',
-    '.mrphys-contrast-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3,12px)}.mrphys-contrast-pair.is-single{grid-template-columns:minmax(0,1fr)}' +
-    '@media (max-width:640px){.mrphys-contrast-pair{grid-template-columns:minmax(0,1fr)}}' +
-    '.mrphys-contrast-cap{font-size:var(--t-xs,12px);color:var(--screen-dim);padding:6px 8px 0}' +
-    '.mrphys-contrast-quick{display:flex;flex-wrap:wrap;gap:var(--sp-2,8px)}' +
-    '.mrphys-contrast-note{font-size:var(--t-s,13px);color:var(--ink-2);margin:var(--sp-2,8px) 0 0}' +
-    '.mrphys-contrast-chart{min-width:0}.mrphys-contrast-pred{display:flex;flex-direction:column;gap:var(--sp-3,12px);align-items:flex-start;margin-top:var(--sp-3,12px)}' +
-    '.mrphys-contrast-bright{display:flex;flex-direction:column;gap:var(--sp-3,12px);align-items:flex-start}' +
-    '#mrphys-contrast-map-canvas{display:block;width:100%}');
 })();

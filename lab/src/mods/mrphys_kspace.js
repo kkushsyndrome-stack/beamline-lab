@@ -269,7 +269,7 @@
   BL.addMission({ id: 'mrphys-kspace-grid', section: 'mrphys', title: 'Hit both k-space targets', level: 2, preset: 'kspace-grid',
     goal: 'Set the field of view and the matrix so that the lines of k-space are 6.25 per metre apart and k-space reaches plus or minus 400 per metre from its centre.',
     steps: ['Find the field of view that gives the line spacing', 'Find the matrix that gives the reach', 'Predict a number before it is shown'],
-    hint: 'Spacing is 1 / field of view. K-space reaches plus or minus 1 / (2 x pixel size) from its centre, and the pixel size is the field of view divided by the matrix.',
+    hint: 'Spacing is 1 / field of view. K-space reaches plus or minus 1 / (2 × pixel size) from its centre, and the pixel size is the field of view divided by the matrix.',
     learn: 'The field of view sets how finely k-space is sampled and the matrix sets how far it reaches: one controls fold-over, the other resolution.',
     stars: ['Line spacing 6.25 per metre', 'Reach of plus or minus 400 per metre as well', 'A well-judged prediction made first'] });
   BL.addMission({ id: 'mrphys-kspace-fourier', section: 'mrphys', title: 'Skip a third of the scan', level: 3, preset: 'kspace-partial',
@@ -279,17 +279,6 @@
     learn: 'Partial Fourier skips lines on one side of the centre. It works because k-space of a real image is symmetric, and it needs phase correction when the image is not real.',
     stars: ['At least 30 percent saved, error under 5 percent', 'At least 37.5 percent saved, error under 5 percent', 'At least 45 percent saved, error under 8 percent'] });
 
-  let MASTER = null;
-  function withMaster(ctx, done) {
-    if (MASTER) { done(MASTER); return null; }
-    const mr = BL.mr, ph = mr.phantom('head', 8), sig = {}, M = 256, data = new Float32Array(M * M);
-    let mx = 0;
-    for (const t of mr.tissues(1.5)) { sig[t.key] = mr.se(t, 500, 20); if (sig[t.key] > mx) mx = sig[t.key]; }
-    const val = ph.keys.map(k => (sig[k] || 0) / (mx || 1));
-    let row = 0;
-    return ctx.work(() => { for (let i = 0; i < M; i++) data[row * M + i] = val[ph.labelAt(2 * (i + 0.5) / M - 1, 1 - 2 * (row + 0.5) / M)]; row++; return row >= M; },
-      { budget: 8, onDone() { MASTER = { data: data, n: M, fov: ph.fov }; done(MASTER); } });
-  }
   const sliderOf = (id, label, min, max, step, value, unit, onChange, o) => BL.ui.slider(Object.assign({ id: id, label: label, min: min, max: max, step: step, value: value, unit: unit, onChange: onChange }, o));
   function chartIn(ctx, wb, id, title, o, panelOpts) {
     const box = h('div', { id: id + '-box' }), c = new BL.Chart(box, Object.assign({ aspect: 0.5, maxH: 300, minH: 190 }, o));
@@ -297,61 +286,42 @@
     return c;
   }
   const tileOf = (wb, id, label, unit, o) => { const t = BL.ui.tile(Object.assign({ id: ID + '-tile-' + id, label: label, unit: unit || '' }, o)); wb.tiles.appendChild(t); return t; };
-  function predictBlock(wb, id, prompt, unit, actual, o, after) {
-    const p = BL.ui.predict(Object.assign({ id: ID + '-predict-' + id, prompt: prompt, unit: unit, relative: true, tolerance: 0.05 }, o));
-    const btn = BL.ui.button({ id: ID + '-reveal-' + id, label: 'Show the answer', size: 'small', icon: 'eye', onClick: () => { const r = p.reveal(actual()); if (after) after(r); } });
-    wb.rail.appendChild(BL.ui.group('Predict first', [p.el, btn]));
-    return p;
-  }
-  const duo = () => h('div', { class: 'mrphys-duo' });
-  const toggleButtons = (wb, ctx, st, o) => {
-    const ui = BL.ui, status = h('span', { class: 'wb-status' }, h('span', { class: 'lamp', id: ID + '-lamp' }, h('i'), 'Ready')), lamp = status.querySelector('.lamp');
-    const play = ui.button({ id: ID + '-play', label: 'Play', icon: 'play', kind: 'primary', onClick: () => o.toggle() });
-    wb.toolbar.appendChild(play);
-    wb.toolbar.appendChild(ui.button({ id: ID + '-stepline', label: 'One line', icon: 'step', onClick: () => { o.stop(); o.setCount(st.count + 1); } }));
-    wb.toolbar.appendChild(ui.button({ id: ID + '-step8', label: 'Eight lines', icon: 'chevrons-right', onClick: () => { o.stop(); o.setCount(st.count + 8); } }));
-    wb.toolbar.appendChild(ui.button({ id: ID + '-reset', label: 'Reset', icon: 'reset', kind: 'quiet', onClick: () => { o.stop(); o.setCount(0); } }));
-    wb.toolbar.appendChild(h('span', { class: 'sep' })); wb.toolbar.appendChild(status);
-    if (ctx.reduced()) play.disabled = true;
-    return { play: play, lamp: lamp };
-  };
-
   // ================================================================ set-up 1: the order of filling
   function enterOrder(wb, ctx) {
-    const ui = BL.ui, mr = BL.mr, N = 128, MID = 'mrphys-kspace-order';
-    const st = { kind: 'sequential', train: false, tau: 60, es: 0.8, TR: 500, count: 0, rate: 40, playing: false };
-    const row = duo(); wb.stage.appendChild(row);
-    const trail = { order: null };
-    const vi = ctx.own(BL.mrphys.imageView(row, { id: ID + '-img', label: 'The image so far', unit: 'a.u.', maxH: 380 }));
-    const kv = ctx.own(BL.mrphys.kspaceView(row, { id: ID + '-k', label: 'k-space, with the lines acquired so far and the path of the latest ones', maxH: 380, overlay: (c, s) => drawTrail(c, s) }));
-    wb.stage.appendChild(h('p', { class: 'mrphys-cap', id: ID + '-cap' }, ctx.reduced() ? 'Motion is off: use One line or Eight lines, or drag the Share of the lines slider.' : 'Press Play to watch the lines arrive. The bright path in k-space shows where the latest lines were read.'));
+    const ui = BL.ui, M = BL.mrphys, mr = BL.mr, N = 128, MID = 'mrphys-kspace-order';
+    const st = ctx.keep({ kind: 'sequential', train: false, tau: 60, es: 0.8, TR: 500, count: 32, rate: 40 });         // it opens with a quarter of the lines in; Clear takes every line away
+    const vi = ctx.own(M.imageView(null, { id: ID + '-img', label: 'The image so far', unit: 'a.u.' }));
+    const kv = ctx.own(M.kspaceView(null, { id: ID + '-k', label: 'k-space, with the lines acquired so far and the path of the latest ones', overlay: (c, s) => drawTrail(c, s) }));
+    M.panes(wb, [{ id: 'img', title: 'The image so far', short: 'Image', pic: vi }, { id: 'k', title: 'k-space', short: 'k-space', pic: kv }]);
     const wc = chartIn(ctx, wb, ID + '-weights', 'Signal weight of each line (1 = no decay)', { aspect: 0.4, maxH: 240 });
     const pc = chartIn(ctx, wb, ID + '-psf', 'Point-spread function along the phase direction', { aspect: 0.4, maxH: 240 });
     const tLines = tileOf(wb, 'lines', 'Lines acquired', ''), tTime = tileOf(wb, 'time', 'Time so far', 's'), tLike = tileOf(wb, 'like', 'Likeness to the ideal image', '%'),
       tCentre = tileOf(wb, 'centre', 'Centre of k-space reached at', 's'), tW = tileOf(wb, 'wcentre', 'Signal weight at the centre of k-space', '%'), tPsf = tileOf(wb, 'psfw', 'Point-spread width, phase direction', 'lines');
-    let k = null, final = null, kw = null, order = null, lastTs = 0, carry = 0, curve = null, curveJob = null, FOV = 240;      // FOV is taken from the phantom once it is built
-    const ctl = toggleButtons(wb, ctx, st, { toggle: () => toggle(), stop: () => stop(), setCount: v => setCount(v) });
-    const kind = ui.seg({ id: ID + '-order', label: 'Order of filling', items: K.ORDERS.map(o => [o, K.ORDER_NAMES[o]]), value: st.kind, onChange: v => { stop(); st.kind = v; if (v === 'centric') MS.step(MID, 0); apply(); } });
+    let k = null, final = null, kw = null, order = null, curve = null, FOV = 240;      // FOV is taken from the phantom once it is built
+    const play = M.transport(wb, ctx, { id: ID, total: () => N, count: () => st.count, set: v => setCount(v), rate: () => st.rate, hint: 'Press Play to watch the lines arrive. The bright path in k-space shows where the latest lines were read.',
+      say: () => 'Every line acquired: ' + K.ORDER_NAMES[st.kind] + '.' });
+    const kind = ui.seg({ id: ID + '-order', label: 'Order of filling', items: K.ORDERS.map(o => [o, K.ORDER_NAMES[o]]), value: st.kind, onChange: v => { play.stop(); st.kind = v; if (v === 'centric') MS.step(MID, 0); apply(); } });
     const train = ui.toggle({ id: ID + '-train', label: 'All lines from one train, signal decaying', value: st.train, onChange: v => { st.train = !!v; apply(); } });
     const tau = sliderOf(ID + '-tau', 'Decay time constant', 10, 400, 5, st.tau, 'ms', v => { st.tau = v; apply(); });
     const es = sliderOf(ID + '-es', 'Time between lines in the train', 0.4, 5, 0.1, st.es, 'ms', v => { st.es = v; apply(); });
     const tr = sliderOf(ID + '-tr', 'Repetition time, one line per excitation', 100, 3000, 50, st.TR, 'ms', v => { st.TR = v; show(); });
-    const lines = sliderOf(ID + '-lines', 'Share of the lines acquired', 0, 100, 1, 0, '%', v => { stop(); setCount(Math.round(N * v / 100)); });
+    const lines = sliderOf(ID + '-lines', 'Share of the lines acquired', 0, 100, 1, Math.round(100 * st.count / N), '%', v => { play.stop(); setCount(Math.round(N * v / 100)); });
     const rate = sliderOf(ID + '-rate', 'Speed', 5, 200, 5, st.rate, 'lines per second', v => { st.rate = v; });
     wb.rail.appendChild(ui.group('Order', [kind, train]));
     wb.rail.appendChild(ui.group('Timing', [tau, es, tr]));
     wb.rail.appendChild(ui.group('Playback', [lines, rate]));
-    predictBlock(wb, 'centric', 'In the centric order, how many of the 128 lines does it take for the image to reach 90 percent likeness to the finished image?', 'lines', () => { const c = curve || centricCurve(); for (let m = 0; m < c.length; m++) if (c[m] >= 0.9) return m; return N; }, { relative: true, tolerance: 0.2 });
+    M.predict(wb, ID, 'centric', { prompt: 'In the centric order, how many of the 128 lines does it take for the image to reach 90 percent likeness to the finished image?', unit: 'lines', actual: () => { const c = curve || centricCurve(); for (let m = 0; m < c.length; m++) if (c[m] >= 0.9) return m; return N; }, relative: true, tolerance: 0.2 });
+    M.strip(wb, tLike);
     function centricCurve() { curve = K.likenessCurve(K.lineOrder('centric', N), k, N, N, final0); return curve; }
     function startCurve() {
       const T = K.incremental(k, N, N), ord = K.lineOrder('centric', N), c = new Float64Array(N + 1); let m = 0;
-      curveJob = ctx.work(() => { T.add(ord[m]); c[m + 1] = K.correlation(T.mag(), final0); m++; return m >= N; }, { budget: 6, onDone() { curve = c; } });
+      ctx.work(() => { T.add(ord[m]); c[m + 1] = K.correlation(T.mag(), final0); m++; return m >= N; }, { budget: 6, onDone() { curve = c; } });
     }
     let final0 = null;
     function weights() { return st.train ? K.decayWeights(st.kind, N, st.es, st.tau) : new Float64Array(N).fill(1); }
     function drawTrail(c, s) {
       if (!order || st.count < 1) return;
-      const lit = BL.css('--lamp') || '#f5b942', from = Math.max(0, st.count - 6);
+      const lit = BL.css('--screen-accent'), from = Math.max(0, st.count - 6);
       c.save(); c.strokeStyle = lit; c.fillStyle = lit; c.lineWidth = 1.5; c.lineJoin = 'round';
       for (let r = from; r < st.count; r++) {
         const j = order[r], back = st.kind === 'zigzag' && (r & 1), x0 = back ? N - 0.5 : 0.5, x1 = back ? 0.5 : N - 0.5, a = s.toScreen(x0, j + 0.5), b = s.toScreen(x1, j + 0.5);
@@ -373,9 +343,9 @@
       wc.set({ x: { label: 'Phase-encode step (0 is the centre of k-space)' }, y: { label: 'Signal weight', min: 0, max: 1.05 }, series: [{ name: K.ORDER_NAMES[st.kind], color: '--s1', pts: wd }], label: 'The signal weight of each phase-encode line.' });
       const p = K.psfOf(w, 8 * N), p0 = K.psfOf(new Float64Array(N).fill(1), 8 * N), a = [], b = [], span = 12, Np = p.mag.length;
       for (let q = Np / 2 - span * 8; q <= Np / 2 + span * 8; q++) { const x = (q - Np / 2) * N / Np; a.push([x, p.mag[q]]); b.push([x, p0.mag[q]]); }
-      pc.set({ x: { label: 'Position along the phase direction', unit: 'pixels', min: -span, max: span }, y: { label: 'Magnitude, relative to the peak', min: 0, max: 1.05 }, series: [{ name: K.ORDER_NAMES[st.kind] + (st.train ? ', with decay' : ''), color: '--s1', pts: a }, { name: 'Every line, no decay', color: '--s2', pts: b, dash: [5, 3] }], legendAlways: true, label: 'The point-spread function along the phase direction for the chosen order, beside the ideal one.' });
+      pc.set({ x: { label: 'Position along the phase direction', unit: 'pixels', min: -span, max: span }, y: { label: 'Magnitude, relative to the peak', min: 0, max: 1.05 }, series: [{ name: K.ORDER_NAMES[st.kind] + (st.train ? ', with decay' : ''), color: '--s1', pts: a }, { name: 'Every line, no decay', color: '--s2', pts: b }], legendAlways: true, label: 'The point-spread function along the phase direction for the chosen order, beside the ideal one.' });
       const wid = K.mainWidth(p, N), wid0 = K.mainWidth(p0, N);
-      tPsf.update({ value: wid, sub: fmt.fix(wid / wid0, 2) + ' x the ideal width of ' + fmt.fix(wid0, 2) + ' lines', state: wid / wid0 > 1.15 ? 'warn' : 'good' });
+      tPsf.update({ value: wid, sub: fmt.fix(wid / wid0, 2) + ' × the ideal width of ' + fmt.fix(wid0, 2) + ' lines', state: wid / wid0 > 1.15 ? 'warn' : 'good' });
       tW.update({ value: 100 * w[N >> 1], sub: 'Weight of the line through the centre' });
       const rank = Array.prototype.indexOf.call(order, N >> 1), t = st.train ? rank * st.es : rank * st.TR;
       tCentre.update({ value: st.train ? t : t / 1000, unit: st.train ? 'ms' : 's', sub: 'After ' + (rank + 1) + ' lines' });
@@ -396,26 +366,13 @@
     }
     function setCount(v, quiet) {
       st.count = Math.max(0, Math.min(N, Math.round(v))); lines.set(Math.round(100 * st.count / N), false);
-      const r = show(); if (st.count >= N) stop();
+      const r = show();
       if (!quiet && r && st.count > 0 && r.lk >= 0.9) {
         MS.step(MID, 1);
         if (st.count <= 32) MS.done(MID, st.count <= 23 ? 3 : st.count <= 26 ? 2 : 1, st.count, 'lines');
       }
     }
-    function stop() { st.playing = false; lastTs = 0; ctl.play.setLabel('Play'); ctl.lamp.classList.remove('on'); }
-    function toggle() {
-      if (st.playing) { stop(); return; }
-      if (st.count >= N) setCount(0);
-      st.playing = true; ctl.play.setLabel('Pause'); ctl.lamp.classList.add('on'); lastTs = 0; carry = 0; tick();
-    }
-    function tick() {
-      ctx.frame(ts => {
-        if (!st.playing) return;
-        if (lastTs) { carry += (ts - lastTs) / 1000 * st.rate; const whole = Math.floor(carry); if (whole > 0) { carry -= whole; setCount(st.count + whole); } }
-        lastTs = ts; if (st.playing) tick();
-      });
-    }
-    withMaster(ctx, m => {
+    M.headSlice(ctx, m => {
       FOV = m.fov; const img = K.acquireGrid(m, FOV, FOV, N, N); k = mr.toKspace(img, N, N); const f = mr.toImage(k, N, N); final0 = mr.magnitude(f.re, f.im);
       kv.set(k, N, N); kv.cols(false); vi.set({ data: final0, nx: N, ny: N, dx: FOV / N }); apply();
       let mx = 0; for (let i = 0; i < final0.length; i++) if (final0[i] > mx) mx = final0[i]; vi.setWindow(0, mx); show(); startCurve();
@@ -424,33 +381,33 @@
 
   // ================================================================ set-up 2: the grid
   function drawGrid(c, s, st, g) {
-    const dim = BL.css('--screen-dim') || '#8a97a8', lit = BL.css('--lamp') || '#f5b942', ink = BL.css('--screen-ink') || '#dfe7f3', n = st.n, cx = n / 2;
+    const lit = BL.css('--screen-accent'), ink = BL.css('--screen-ink'), n = st.n, cx = n / 2;
     c.save(); c.lineWidth = 1.5;
     const a = s.toScreen(cx + 0.5, 0.5), b = s.toScreen(cx + 1.5, 0.5);
     c.strokeStyle = lit; c.beginPath(); c.moveTo(a[0], a[1] - 6); c.lineTo(a[0], a[1] + 6); c.moveTo(b[0], b[1] - 6); c.lineTo(b[0], b[1] + 6); c.stroke();
-    s.text('spacing 1 / FOV = ' + fmt.sig(g.dk, 3) + ' per m', Math.min(s.w - 8, b[0] + 8), a[1] + 14, { size: 12, color: lit });
+    s.text('spacing 1 / FOV = ' + fmt.sig(g.dk, 3) + ' per m', Math.min(s.w - 8, b[0] + 8), a[1] + 6 + BL.ui.px(12), { color: lit });
     const m = s.toScreen(cx, cx), e = s.toScreen(n - 0.5, cx);
     s.arrow(m[0], m[1], e[0], e[1], { color: ink, width: 1.5, head: 7 });
-    s.text('reach +/- 1 / (2 x pixel) = ' + fmt.sig(g.kmax, 3) + ' per m', (m[0] + e[0]) / 2, m[1] - 8, { size: 12, align: 'center', color: ink });
+    s.text('reach ± 1 / (2 × pixel) = ' + fmt.sig(g.kmax, 3) + ' per m', (m[0] + e[0]) / 2, m[1] - 8, { align: 'center', color: ink });
     c.restore();
   }
   function enterGrid(wb, ctx) {
-    const ui = BL.ui, mr = BL.mr, MID = 'mrphys-kspace-grid';
-    const st = { fov: 240, n: 64, R: 1 }, g = { dk: 0, kmax: 0 };
-    const row = duo(); wb.stage.appendChild(row);
-    const vi = ctx.own(BL.mrphys.imageView(row, { id: ID + '-gridimg', label: 'The image on this grid', unit: 'a.u.', maxH: 380 }));
-    const kv = ctx.own(BL.mrphys.kspaceView(row, { id: ID + '-gridk', label: 'k-space on this grid', maxH: 380, overlay: (c, s) => drawGrid(c, s, st, g) }));
-    const cap = h('p', { class: 'mrphys-cap', id: ID + '-cap' }, 'Make the field of view smaller than the head and it folds back into the picture.'); wb.stage.appendChild(cap);
-    wb.panels.appendChild(ui.panel('The relations', h('ul', { class: 'mrphys-rel', id: ID + '-relations' }, h('li', null, 'Spacing between lines of k-space = 1 / field of view.'), h('li', null, 'Pixel size = field of view / matrix.'), h('li', null, 'K-space reaches plus or minus 1 / (2 x pixel size) = matrix / (2 x field of view) from its centre; its full width is 1 / pixel size.'), h('li', null, 'Keeping every Rth line moves the lines R times further apart, so the field of view of the data is the field of view / R.')), { id: ID + '-relpanel' }));
-    const tDk = tileOf(wb, 'dk', 'Line spacing in k-space, 1 / field of view', 'per m'), tKm = tileOf(wb, 'kmax', 'Reach of k-space from the centre, 1 / (2 x pixel)', 'per m'), tPix = tileOf(wb, 'pix', 'Pixel size', 'mm'),
+    const ui = BL.ui, M = BL.mrphys, mr = BL.mr, MID = 'mrphys-kspace-grid';
+    const st = ctx.keep({ fov: 240, n: 64, R: 1 }), g = { dk: 0, kmax: 0 };
+    const vi = ctx.own(M.imageView(null, { id: ID + '-gridimg', label: 'The image on this grid', unit: 'a.u.' }));
+    const kv = ctx.own(M.kspaceView(null, { id: ID + '-gridk', label: 'k-space on this grid', overlay: (c, s) => drawGrid(c, s, st, g) }));
+    M.panes(wb, [{ id: 'img', title: 'The image on this grid', short: 'Image', pic: vi }, { id: 'k', title: 'k-space on this grid', short: 'k-space', pic: kv }]);
+    wb.panels.appendChild(ui.panel('The relations', h('ul', { class: 'mrphys-lims', id: ID + '-relations' }, h('li', null, 'Spacing between lines of k-space = 1 / field of view.'), h('li', null, 'Pixel size = field of view / matrix.'), h('li', null, 'K-space reaches plus or minus 1 / (2 × pixel size) = matrix / (2 × field of view) from its centre; its full width is 1 / pixel size.'), h('li', null, 'Keeping every Rth line moves the lines R times further apart, so the field of view of the data is the field of view / R.')), { id: ID + '-relpanel' }));
+    const tDk = tileOf(wb, 'dk', 'Line spacing in k-space, 1 / field of view', 'per m'), tKm = tileOf(wb, 'kmax', 'Reach of k-space from the centre, 1 / (2 × pixel)', 'per m'), tPix = tileOf(wb, 'pix', 'Pixel size', 'mm'),
       tEff = tileOf(wb, 'eff', 'Field of view of the acquired lines', 'mm'), tLines = tileOf(wb, 'lines', 'Lines acquired', ''), tFold = tileOf(wb, 'fold', 'Fold-over', '');
     const fov = sliderOf(ID + '-fov', 'Field of view', 80, 400, 5, st.fov, 'mm', v => { st.fov = v; update(); });
     const mat = ui.seg({ id: ID + '-n', label: 'Matrix (lines in each direction)', items: [[32, '32'], [64, '64'], [128, '128']], value: st.n, onChange: v => { st.n = +v; update(); } });
     const rr = ui.seg({ id: ID + '-r', label: 'Keep every Rth phase-encode line', items: [[1, '1'], [2, '2'], [3, '3'], [4, '4']], value: st.R, onChange: v => { st.R = +v; update(); } });
     wb.rail.appendChild(ui.group('Grid', [fov, mat])); wb.rail.appendChild(ui.group('Skipped lines', [rr]));
     const SC = { n: 256, fov: 200 };
-    const pred = predictBlock(wb, 'kmax', 'A 256-sample line covers a field of view of ' + SC.fov + ' mm. How far does k-space reach from its centre (plus or minus), in cycles per metre?', 'per m', () => 1000 * K.gridRelations({ nx: SC.n, fovX: SC.fov }).kmaxX, null,
-      r => { if (r && r.level === 'good') { predicted = true; MS.step(MID, 2); update(); } });
+    M.predict(wb, ID, 'kmax', { prompt: 'A 256-sample line covers a field of view of ' + SC.fov + ' mm. How far does k-space reach from its centre (plus or minus), in cycles per metre?', unit: 'per m', actual: () => 1000 * K.gridRelations({ nx: SC.n, fovX: SC.fov }).kmaxX,
+      after: r => { if (r && r.level === 'good') { predicted = true; MS.step(MID, 2); update(); } } });
+    M.strip(wb, tDk);
     let master = null, predicted = false, ext = null;
     function update(initial) {
       if (!master) return;
@@ -459,8 +416,8 @@
       vi.set({ data: mr.magnitude(im.re, im.im), nx: n, ny: n, dx: st.fov / n, keepWindow: false }); kv.set(k, n, n); kv.cols(false); kv.mask(m); kv.rows([]);
       let lines = 0; for (let j = 0; j < n; j++) lines += m[j];
       const eff = st.fov / st.R, fold = Math.max(0, ext.x - st.fov, ext.y - eff);
-      tDk.update({ value: g.dk, sub: 'Between neighbouring lines' }); tKm.update({ value: g.kmax, sub: 'Plus or minus this; full width ' + fmt.sig(2 * g.kmax, 3) + ' per m' }); tPix.update({ value: rel.pixX, sub: st.fov + ' mm / ' + n });
-      tEff.update({ value: eff, sub: st.R > 1 ? 'Field of view / ' + st.R + ': the lines are ' + st.R + ' times further apart' : 'All lines kept' }); tLines.update({ value: lines + ' of ' + n });
+      tDk.update({ value: g.dk, sub: 'Between neighbouring lines' }); tKm.update({ value: g.kmax, sub: 'each way; ' + fmt.sig(2 * g.kmax, 3) + ' per m in all' }); tPix.update({ value: rel.pixX, sub: st.fov + ' mm / ' + n });
+      tEff.update({ value: eff, sub: st.R > 1 ? 'Field of view / ' + st.R + ': the lines are ' + st.R + ' times further apart' : 'All lines kept' }); tLines.update({ value: lines + ' of ' + n, sub: st.R > 1 ? 'Every ' + (st.R === 2 ? 'second' : st.R === 3 ? 'third' : 'fourth') + ' line' : 'Every line' });
       tFold.update({ value: fold > 0 ? 'Yes' : 'None', sub: fold > 0 ? 'About ' + fmt.fix(fold, 0) + ' mm of the head folds back' : 'The head fits in the field of view', state: fold > 0 ? 'bad' : 'good' });
       if (!initial) {
         const okF = Math.abs(1000 / st.fov - 6.25) <= 0.05, okK = okF && Math.abs(g.kmax - 400) <= 8 && st.R === 1;
@@ -468,26 +425,27 @@
         if (okF) MS.done(MID, okK ? (predicted ? 3 : 2) : 1, st.fov, 'mm');
       }
     }
-    withMaster(ctx, m => { master = m; ext = K.objectExtent(m); cap.textContent = 'The head is about ' + fmt.fix(ext.x, 0) + ' mm wide and ' + fmt.fix(ext.y, 0) + ' mm tall. Make the field of view smaller than that and it folds back into the picture.'; update(true); });
+    M.headSlice(ctx, m => { master = m; ext = K.objectExtent(m); wb.status('The head is about ' + fmt.fix(ext.x, 0) + ' mm wide and ' + fmt.fix(ext.y, 0) + ' mm tall. Make the field of view smaller than that and it folds back into the picture.'); update(true); });
   }
 
   // ================================================================ set-up 3: partial Fourier
   function enterPartial(wb, ctx) {
-    const ui = BL.ui, mr = BL.mr, N = 128, MID = 'mrphys-kspace-fourier';
-    const st = { frac: 0.625, method: 'zero', phase: 60 };
-    const row = duo(); wb.stage.appendChild(row);
-    const vi = ctx.own(BL.mrphys.imageView(row, { id: ID + '-pimg', label: 'The reconstructed image', unit: 'a.u.', maxH: 340 }));
-    const ve = ctx.own(BL.mrphys.imageView(row, { id: ID + '-perr', label: 'Four times the difference from the true image', unit: 'a.u.', maxH: 340 }));
-    const kv = ctx.own(BL.mrphys.kspaceView(row, { id: ID + '-pk', label: 'k-space as acquired', maxH: 340 }));
-    wb.stage.appendChild(h('p', { class: 'mrphys-cap', id: ID + '-cap' }, 'Lines are acquired from the most negative step up to a chosen fraction of all lines; the rest are missing.'));
+    const ui = BL.ui, M = BL.mrphys, mr = BL.mr, N = 128, MID = 'mrphys-kspace-fourier';
+    const st = ctx.keep({ frac: 0.625, method: 'zero', phase: 60 });
+    const vi = ctx.own(M.imageView(null, { id: ID + '-pimg', label: 'The reconstructed image', unit: 'a.u.' }));
+    const ve = ctx.own(M.imageView(null, { id: ID + '-perr', label: 'Four times the difference from the true image', unit: 'a.u.' }));
+    const kv = ctx.own(M.kspaceView(null, { id: ID + '-pk', label: 'k-space as acquired' }));
+    M.panes(wb, [{ id: 'img', title: 'The reconstructed image', short: 'Image', pic: vi }, { id: 'err', title: 'Error, four times', short: 'Error', pic: ve }, { id: 'k', title: 'k-space as acquired', short: 'k-space', pic: kv }]);
+    wb.status('Lines are acquired from the most negative step up to a chosen fraction of all lines; the rest are missing.');
     const pc = chartIn(ctx, wb, ID + '-ppsf', 'Point-spread function of the acquired lines alone', { aspect: 0.4, maxH: 240 });
     const tLines = tileOf(wb, 'lines', 'Lines acquired', ''), tSave = tileOf(wb, 'saved', 'Scan time saved', '%'), tErr = tileOf(wb, 'err', 'Error against the true image (rms)', '%'),
-      tW = tileOf(wb, 'wide', 'Point-spread width, zero filling alone', 'x full'), tSym = tileOf(wb, 'sym', 'Lines beyond the centre', '');
+      tW = tileOf(wb, 'wide', 'Point-spread width, zero filling alone', '× full'), tSym = tileOf(wb, 'sym', 'Lines beyond the centre', '');
     const frac = sliderOf(ID + '-frac', 'Fraction of the lines acquired', 0.525, 1, 0.025, st.frac, '', v => { st.frac = v; update(); }, { decimals: 3, hint: 'The lowest value keeps the centre line, which every reconstruction needs.' });
     const method = ui.seg({ id: ID + '-method', label: 'Reconstruction', items: [['zero', 'Zero fill'], ['conjugate', 'Conjugate symmetry'], ['homodyne', 'Homodyne']], value: st.method, onChange: v => { st.method = v; update(); } });
     const phase = sliderOf(ID + '-phase', 'Smooth phase error across the image', 0, 120, 5, st.phase, 'degrees', v => { st.phase = v; kcache = null; update(); });
     wb.rail.appendChild(ui.group('Acquisition', [frac, phase])); wb.rail.appendChild(ui.group('Reconstruction', [method]));
-    predictBlock(wb, 'widen', 'Only 62.5 percent of the phase-encode lines are acquired, and the gaps are filled with zeros. By what factor does the point-spread function widen along the phase direction?', 'x', () => K.psfWidth(K.pattern('partial', 64, { frac: 0.625 })) / K.psfWidth(K.pattern('full', 64)));
+    M.predict(wb, ID, 'widen', { prompt: 'Only 62.5 percent of the phase-encode lines are acquired, and the gaps are filled with zeros. By what factor does the point-spread function widen along the phase direction?', unit: 'x', actual: () => K.psfWidth(K.pattern('partial', 64, { frac: 0.625 })) / K.psfWidth(K.pattern('full', 64)) });
+    M.strip(wb, tErr);
     let master = null, img = null, kcache = null;
     function update(initial) {
       if (!master) return;
@@ -505,8 +463,8 @@
       let lines = 0; for (let j = 0; j < N; j++) lines += mask[j];
       const e = K.rmsError(out, img), saved = 1 - lines / N, w = K.pattern('partial', 64, { frac: st.frac }), w0 = K.pattern('full', 64), p = K.psfOf(w), p0 = K.psfOf(w0), a = [], b = [], Np = p.mag.length;
       for (let q = Np / 2 - 80; q <= Np / 2 + 80; q++) { const x = (q - Np / 2) * 64 / Np; a.push([x, p.mag[q]]); b.push([x, p0.mag[q]]); }
-      pc.set({ x: { label: 'Position along the phase direction', unit: 'pixels', min: -10, max: 10 }, y: { label: 'Magnitude, relative to the peak', min: 0, max: 1.05 }, series: [{ name: 'Lines acquired, gaps zero', color: '--s1', pts: a }, { name: 'Every line', color: '--s2', pts: b, dash: [5, 3] }], legendAlways: true, label: 'The point-spread function along the phase direction for the lines acquired, beside the full one.' });
-      tLines.update({ value: lines + ' of ' + N }); tSave.update({ value: 100 * saved }); tErr.update({ value: 100 * e, sub: st.method === 'conjugate' ? 'Assumes a real image' : st.method === 'homodyne' ? 'Phase measured from the symmetric centre' : 'Magnitude of the zero-filled data', state: e < 0.05 ? 'good' : e < 0.15 ? 'warn' : 'bad' });
+      pc.set({ x: { label: 'Position along the phase direction', unit: 'pixels', min: -10, max: 10 }, y: { label: 'Magnitude, relative to the peak', min: 0, max: 1.05 }, series: [{ name: 'Lines acquired, gaps zero', color: '--s1', pts: a }, { name: 'Every line', color: '--s2', pts: b }], legendAlways: true, label: 'The point-spread function along the phase direction for the lines acquired, beside the full one.' });
+      tLines.update({ value: lines + ' of ' + N, sub: 'From the most negative step upwards' }); tSave.update({ value: 100 * saved, sub: 'Share of the lines left out' }); tErr.update({ value: 100 * e, sub: st.method === 'conjugate' ? 'Assumes a real image' : st.method === 'homodyne' ? 'Phase measured from the symmetric centre' : 'Magnitude of the zero-filled data', state: e < 0.05 ? 'good' : e < 0.15 ? 'warn' : 'bad' });
       tW.update({ value: K.mainWidth(p, 64) / K.mainWidth(p0, 64), sub: 'Main lobe, about 1 / fraction' }); tSym.update({ value: Math.max(0, lines - (N >> 1) - 1), sub: 'Lines that have a partner on the other side' });
       if (!initial) {
         const okP = st.phase >= 60;
@@ -515,17 +473,17 @@
         else if (okP && saved >= 0.45 && e < 0.08) MS.done(MID, 3, 100 * saved, 'percent saved');
       }
     }
-    withMaster(ctx, m => { master = m; update(true); });
+    M.headSlice(ctx, m => { master = m; update(true); });
   }
 
   // ================================================================ set-up 4: zero filling and the point-spread function
   function enterResolution(wb, ctx) {
-    const ui = BL.ui, mr = BL.mr, FOV = 100, M = 256;
-    const st = { n: 32, f: 4, pat: 'full', frac: 0.5, R: 2 };
-    const row = duo(); wb.stage.appendChild(row);
-    const va = ctx.own(BL.mrphys.imageView(row, { id: ID + '-acq', label: 'The acquired pixels', unit: 'a.u.', maxH: 360 }));
-    const vz = ctx.own(BL.mrphys.imageView(row, { id: ID + '-zf', label: 'The same data, zero filled', unit: 'a.u.', maxH: 360 }));
-    wb.stage.appendChild(h('p', { class: 'mrphys-cap', id: ID + '-cap' }, 'Test bars over a 100 mm field of view: vertical bars in the top row, horizontal bars below, from 3 mm down to 1 mm wide. Zero filling makes the picture smoother, not sharper.'));
+    const ui = BL.ui, P = BL.mrphys, mr = BL.mr, FOV = 100, M = 256;
+    const st = ctx.keep({ n: 32, f: 4, pat: 'full', frac: 0.5, R: 2 });
+    const va = ctx.own(P.imageView(null, { id: ID + '-acq', label: 'The acquired pixels', unit: 'a.u.' }));
+    const vz = ctx.own(P.imageView(null, { id: ID + '-zf', label: 'The same data, zero filled', unit: 'a.u.' }));
+    P.panes(wb, [{ id: 'acq', title: 'The acquired pixels', short: 'Acquired', pic: va }, { id: 'zf', title: 'The same data, zero filled', short: 'Zero filled', pic: vz }]);
+    wb.status('Test bars over 100 mm, from 3 mm down to 1 mm wide. Zero filling makes the picture smoother, not sharper.');
     const pc = chartIn(ctx, wb, ID + '-pc', 'Point-spread function along the phase direction', { aspect: 0.4, maxH: 260 });
     const tW = tileOf(wb, 'psfmm', 'Point-spread width, phase direction', 'mm'), tPa = tileOf(wb, 'pixa', 'Pixel size as acquired', 'mm'), tPz = tileOf(wb, 'pixz', 'Pixel size after zero filling', 'mm'),
       tKeep = tileOf(wb, 'kept', 'Peak signal, share of the full scan', '%'), tY = tileOf(wb, 'resy', 'Narrowest bar group resolved, phase direction', 'mm'), tX = tileOf(wb, 'resx', 'Narrowest bar group resolved, read direction', 'mm');
@@ -535,7 +493,8 @@
     const frac = sliderOf(ID + '-share', 'Share of the lines (centre, edges, partial)', 0.1, 1, 0.025, st.frac, '', v => { st.frac = v; update(); }, { decimals: 3, live: false });
     const rr = ui.seg({ id: ID + '-reg', label: 'Every Rth line (regular)', items: [[2, '2'], [3, '3'], [4, '4']], value: st.R, onChange: v => { st.R = +v; update(); } });
     wb.rail.appendChild(ui.group('Acquisition', [mat, fac])); wb.rail.appendChild(ui.group('Which lines', [pat, frac, rr]));
-    predictBlock(wb, 'psf', 'Every one of 64 lines is acquired over a field of view of 200 mm. What is the width of the point-spread function at half height, in mm?', 'mm', () => K.psfWidthMm(K.pattern('full', 64), 200));
+    P.predict(wb, ID, 'psf', { prompt: 'Every one of 64 lines is acquired over a field of view of 200 mm. What is the width of the point-spread function at half height, in mm?', unit: 'mm', actual: () => K.psfWidthMm(K.pattern('full', 64), 200) });
+    P.strip(wb, tW);
     function fixFactor() { let f = st.f; while (st.n * f > M && f > 1) f /= 2; if (f !== st.f) { st.f = f; fac.set(f, false); } }
     let kb = null, target = null;
     function update() {
@@ -545,14 +504,14 @@
       va.set({ data: r.acquired, nx: n, ny: n, dx: FOV / n, keepWindow: true }); va.setWindow(0, 1.1); vz.set({ data: r.filled, nx: Nn, ny: Nn, dx: FOV / Nn, keepWindow: true }); vz.setWindow(0, 1.1);
       const p = K.psfOf(w, Math.max(8 * n, 256)), p0 = K.psfOf(new Float64Array(n).fill(1), Math.max(8 * n, 256)), Np = p.mag.length, a = [], b = [], span = Math.min(n / 2, 12);
       for (let q = Math.floor(Np / 2 - span * Np / n); q <= Np / 2 + span * Np / n; q++) { const x = (q - Np / 2) * FOV / Np; a.push([x, p.mag[q]]); b.push([x, p0.mag[q]]); }
-      pc.set({ x: { label: 'Position along the phase direction', unit: 'mm', min: -span * FOV / n, max: span * FOV / n }, y: { label: 'Magnitude, relative to the peak', min: 0, max: 1.05 }, series: [{ name: K.PATTERN_NAMES[st.pat], color: '--s1', pts: a }, { name: 'Every line', color: '--s2', pts: b, dash: [5, 3] }], legendAlways: true, label: 'The point-spread function along the phase direction for the chosen lines, beside the full one.' });
+      pc.set({ x: { label: 'Position along the phase direction', unit: 'mm', min: -span * FOV / n, max: span * FOV / n }, y: { label: 'Magnitude, relative to the peak', min: 0, max: 1.05 }, series: [{ name: K.PATTERN_NAMES[st.pat], color: '--s1', pts: a }, { name: 'Every line', color: '--s2', pts: b }], legendAlways: true, label: 'The point-spread function along the phase direction for the chosen lines, beside the full one.' });
       const fine = Nn >= Math.min(M, 4 * n) ? r : K.acquireImage(kb, M, n, w, Math.min(M, 4 * n)), Nf = fine.N;     // the bars are judged on a fine grid, so that the pixel grid does not hide what the data hold
       const narrow = o => { let best = null; for (const g of target.groups) { if (g.orient !== o) continue; if (K.barModulation(fine.filled, Nf, FOV, g) >= 0.2) best = g.label; else break; } return best; };
       const ry = narrow('y'), rx = narrow('x'), width = K.mainWidth(p, n) * FOV / n;
-      tW.update({ value: width, sub: fmt.fix(width / (FOV / n), 2) + ' acquired pixels' }); tPa.update({ value: FOV / n }); tPz.update({ value: FOV / Nn, sub: st.f > 1 ? 'Finer grid, same data' : 'No zero filling' });
+      tW.update({ value: width, sub: fmt.fix(width / (FOV / n), 2) + ' acquired pixels' }); tPa.update({ value: FOV / n, sub: 'Field of view / matrix' }); tPz.update({ value: FOV / Nn, sub: st.f > 1 ? 'Finer grid, same data' : 'No zero filling' });
       tKeep.update({ value: 100 * p.peak, sub: 'Sum of the line weights / lines' });
       tY.update({ value: ry === null ? 'None' : ry, sub: 'Modulation of at least 20 percent, judged on a fine grid' }); tX.update({ value: rx === null ? 'None' : rx, sub: 'Modulation of at least 20 percent, judged on a fine grid' });
-      frac.setDisabled(st.pat !== 'centre' && st.pat !== 'edges' && st.pat !== 'partial'); rr.group.querySelectorAll('button').forEach(b => { b.disabled = st.pat !== 'regular'; });
+      frac.setDisabled(st.pat !== 'centre' && st.pat !== 'edges' && st.pat !== 'partial'); rr.hidden = st.pat !== 'regular';
     }
     ctx.frame(() => { target = K.barTarget(M, FOV); kb = mr.toKspace(target.img, M, M); update(); });
   }
@@ -564,8 +523,8 @@
     purpose: 'Every point of k-space is one spatial frequency of the image. Watch lines arrive in different orders, tie the grid of k-space to the field of view and the matrix, skip half of it and put it back, and see what each sampling pattern does to the point-spread function.',
     limits: 'The object is a head-slice phantom with typical tissue values, sampled into pixels before it is transformed, so fold-over is the image-domain repeat and the point-spread functions are the transforms of the line weights. The decay in a train is one time constant for every tissue, and the echo-planar path is drawn without the timing errors that cause its ghosts. Partial Fourier uses a smooth, made-up phase error. This page leaves out noise, motion and coils. A teaching tool, not clinical advice.',
     about() {
-      return [h('p', null, 'Three grid facts do most of the work. The spacing between lines of k-space is 1 / field of view. K-space reaches plus or minus 1 / (2 x pixel size) from its centre (its full width is 1 / pixel size), and the pixel size is the field of view divided by the number of points. The image is the inverse Fourier transform of k-space, so every effect of what was sampled shows up as a convolution with the point-spread function of the sampling pattern.'),
-        h('p', null, 'The existing page ', h('a', { href: '#imaging-kspace' }, 'k-space, aliasing, ringing and ghosts'), ' removes the centre or the edges, skips lines, adds a spike and a motion ghost. This part adds the order of filling, the grid relations, partial Fourier, zero filling and the point-spread function of each pattern.'),
+      return [h('p', null, 'Three grid facts do most of the work. The spacing between lines of k-space is 1 / field of view. K-space reaches plus or minus 1 / (2 × pixel size) from its centre (its full width is 1 / pixel size), and the pixel size is the field of view divided by the number of points. The image is the inverse Fourier transform of k-space, so every effect of what was sampled shows up as a convolution with the point-spread function of the sampling pattern.'),
+        h('p', null, 'The page ', h('a', { href: '#imaging-kspace' }, 'k-space, aliasing, ringing and ghosts'), ' removes the centre or the edges, skips lines, adds a spike and a motion ghost. This part adds the order of filling, the grid relations, partial Fourier, zero filling and the point-spread function of each pattern.'),
         h('p', null, 'Zero filling pads k-space with zeros before the transform. The pixels get smaller and the picture looks smoother, but the data are the same, so the point-spread function in millimetres, and the smallest bar pattern that can be told apart, do not change.')];
     },
     presets: [{ id: 'kspace-order', title: 'Order of filling', hint: 'Sequential, centric and echo-planar zig-zag, with the image forming' }, { id: 'kspace-grid', title: 'Grid: field of view and matrix', hint: 'Line spacing, reach and fold-over' },
@@ -576,6 +535,4 @@
       return function leave() { /* helpers handed to ctx.own are destroyed by the shell */ };
     },
   });
-  BL.addStyle('mrphys-kspace', '.mrphys-rel{margin:0;padding-left:18px;font-size:var(--t-s,13px);color:var(--ink-2)}.mrphys-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--sp-2,8px);padding:var(--sp-2,8px)}' +
-    '.mrphys-cap{margin:0;padding:0 var(--sp-3,12px) var(--sp-3,12px);color:var(--screen-dim);font-size:var(--t-xs,12px)}');
 })();

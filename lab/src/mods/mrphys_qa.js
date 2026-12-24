@@ -431,7 +431,7 @@
         raw.snr1 = qa.snrSingle(im.uni, { phantom: ph });
         if (raw.piu) { add('uni', { type: 'circle', cx: raw.piu.cx, cy: raw.piu.cy, r: raw.piu.roiRadius, label: '200 cm²' }); const w = raw.piu.windowMm; add('uni', { type: 'rect', x0: raw.piu.highAt[0] - w[0] / 2, x1: raw.piu.highAt[0] + w[0] / 2, y0: raw.piu.highAt[1] - w[1] / 2, y1: raw.piu.highAt[1] + w[1] / 2, label: 'High' }); add('uni', { type: 'rect', x0: raw.piu.lowAt[0] - w[0] / 2, x1: raw.piu.lowAt[0] + w[0] / 2, y0: raw.piu.lowAt[1] - w[1] / 2, y1: raw.piu.lowAt[1] + w[1] / 2, label: 'Low' }); }
         if (raw.ghost) for (const k of ['top', 'bottom', 'left', 'right']) { const g = raw.ghost.regions[k]; add('uni', { type: 'rect', x0: g.x0, x1: g.x1, y0: g.y0, y1: g.y1, label: k === 'top' ? 'Ghost' : '' }); }
-        if (raw.snr1) { add('uni', { type: 'circle', cx: raw.snr1.roi.cx, cy: raw.snr1.roi.cy, r: raw.snr1.roi.r, label: 'Signal' }); for (const p of raw.snr1.patches) add('uni', { type: 'rect', x0: p.x0, x1: p.x1, y0: p.y0, y1: p.y1, label: '' }); }
+        if (raw.snr1) { add('uni', { type: 'circle', cx: raw.snr1.roi.cx, cy: raw.snr1.roi.cy, r: raw.snr1.roi.r, label: 'Signal', low: true }); for (const p of raw.snr1.patches) add('uni', { type: 'rect', x0: p.x0, x1: p.x1, y0: p.y0, y1: p.y1, label: '' }); }
         if (im.uni2) raw.snr2 = qa.snrDifference(im.uni, im.uni2, { phantom: ph });
       }
     }
@@ -803,7 +803,7 @@
   // ================================================================ the page
   qa.page = { runs: 0, last: null, own: { items: [], idx: 0 }, bracket: null };
   const NOTICE = 'A simulated phantom modelled on the published description of the ACR large phantom (148 mm long, 190 mm across). This program is not affiliated with or endorsed by the ACR.';
-  const noticeEl = () => h('p', { class: 'mrphys-qa-notice', id: 'mrphys-qa-notice', text: NOTICE });
+  const more = (title, els, o) => BL.ui.group(title, els, Object.assign({ collapsible: true, open: true }, o));
   const ASSUME = [
     'The image is a single-channel magnitude image: the 0.655 factor in the single-image method belongs to the noise of such an image. A combined multi-coil image has other noise statistics, so use the two-image method on it.',
     'Rows run top to bottom and columns left to right; the phase-encode direction is vertical, so ghosts fall above and below the phantom. Turn the image to match if yours does not.',
@@ -815,15 +815,15 @@
 
   function resultsTable(id, rows) {
     const ui = BL.ui, C0 = BL.mrphys;
-    const mk = r => ({ id: r.id, test: h('span', null, r.test), measured: h('span', { class: 'mrphys-qa-val' }, r.display || (r.note || '-')),
-      criterion: h('span', { class: 'mrphys-qa-crit' }, r.criterion + ' ', C0.cite(r.ref, r.where)), result: stateEl(r) });
+    const mk = r => ({ id: r.id, test: h('span', null, r.test), measured: h('span', { class: 'mrphys-legend-v' }, r.display || (r.note || '-')),
+      criterion: h('span', null, r.criterion + ' ', C0.cite(r.ref, r.where)), result: stateEl(r) });
     const t = ui.table({ id: id, caption: 'Results of each test beside its criterion', columns: [{ key: 'test', label: 'Test' }, { key: 'measured', label: 'Measured', cellId: r => id + '-val-' + r.id }, { key: 'criterion', label: 'Criterion and source' }, { key: 'result', label: 'Result', cellId: r => id + '-res-' + r.id }], rows: rows.map(mk), dense: true });
     t.update = rs => t.setRows(rs.map(mk));
     return t;
   }
   function stateEl(r) {
     const ui = BL.ui, st = qa.uiState(r.state);
-    return h('span', { class: 'mrphys-qa-state is-' + r.state, 'data-state': r.state }, st ? ui.badge(r.word, st) : h('span', { class: 'chip' }, r.word), r.note && r.state !== 'missing' ? h('span', { class: 'mrphys-qa-note', text: ' ' + r.note }) : null);
+    return h('span', { class: 'mrphys-row mrphys-qa-state is-' + r.state, 'data-state': r.state }, st ? ui.badge(r.word, st) : h('span', { class: 'chip' }, r.word), r.note && r.state !== 'missing' ? h('span', { class: 'mrphys-note', text: ' ' + r.note }) : null);
   }
   function aapmTable(id, list) {
     const ui = BL.ui;
@@ -838,14 +838,13 @@
       if (!isOn()) return;
       const list = getRegions(); if (!list || !list.length) return;
       const hx = V.nx * V.dx / 2, hy = V.ny * V.dy / 2, W = (x, y) => s.toScreen(x + hx, hy - y);
-      c.save(); c.lineWidth = 1.5; c.strokeStyle = BL.css('--lamp') || '#f5b942'; c.fillStyle = c.strokeStyle;
+      const hot = BL.css('--screen-accent'), line = path => BL.mrphys.outline(c, path);
       for (const r of list) {
-        if (r.type === 'circle') { const a = W(r.cx, r.cy), b = W(r.cx + r.r, r.cy); c.beginPath(); c.arc(a[0], a[1], Math.abs(b[0] - a[0]), 0, 2 * PI); c.stroke(); }
-        else if (r.type === 'rect') { const a = W(r.x0, r.y1), b = W(r.x1, r.y0); c.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); }
-        else if (r.type === 'line') { const a = W(r.x0, r.y0), b = W(r.x1, r.y1); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
-        if (r.label) { const a = r.type === 'rect' ? W(r.x0, r.y1) : r.type === 'circle' ? W(r.cx, r.cy + r.r) : W(r.x1, r.y1); s.text(r.label, a[0] + 3, a[1] - 3, { size: 11, color: BL.css('--lamp') || '#f5b942' }); }
+        if (r.type === 'circle') { const a = W(r.cx, r.cy), b = W(r.cx + r.r, r.cy); line(k => k.arc(a[0], a[1], Math.abs(b[0] - a[0]), 0, 2 * PI)); }
+        else if (r.type === 'rect') { const a = W(r.x0, r.y1), b = W(r.x1, r.y0); line(k => k.rect(a[0], a[1], b[0] - a[0], b[1] - a[1])); }
+        else if (r.type === 'line') { const a = W(r.x0, r.y0), b = W(r.x1, r.y1); line(k => { k.moveTo(a[0], a[1]); k.lineTo(b[0], b[1]); }); }
+        if (r.label) { const a = r.type === 'rect' ? W(r.x0, r.y1) : r.type === 'circle' ? W(r.cx, r.cy + r.r) : W(r.x1, r.y1); if (r.low) { const b = W(r.cx, r.cy - r.r); s.text(r.label, b[0], b[1] - 5, { color: hot, align: 'center' }); } else s.text(r.label, a[0] + 3, a[1] - 3, { color: hot }); }
       }
-      c.restore();
     };
   }
   const faultList = P => sim.FAULTS.filter(f => (f.param === 'thick' ? Math.abs(P.thick - 5) > 1e-9 : f.param === 'snrPct' ? P.snrPct < 100 - 1e-9 : Math.abs(P[f.param]) > 1e-9));
@@ -853,32 +852,31 @@
   // ---------------------------------------------------------------- set-up 1 and 2: the simulated phantom (free, and a hidden fault)
   function phantomPage(wb, preset, ctx) {
     const ui = BL.ui, mystery = preset === 'qa-mystery';
+    ctx.keep({}); if (ctx.fresh) ctx.set(mystery ? 'case' : 'faults', undefined);      // the settings are kept by the lab itself: Reset set-up forgets them
     const st = { P: Object.assign(sim.defaults(1.5), mystery ? {} : ctx.get('faults', {})), kind: 'uni', an: null, set: null, job: null, runId: 0, showRegions: true, hidden: null, caseNo: ctx.get('case', 1), streak: 0, seen: false };
     st.P.noise = true; st.P.N = 256; st.P.fov = 250;
     const hide = c => sim.hiddenCase(c);
     qa.page.bracket = null;
     if (mystery) { st.hidden = hide(st.caseNo); st.P = Object.assign({}, st.hidden.P, { noise: true, N: 256, fov: 250 }); }
-    const view = ctx.own(BL.mrphys.imageView(wb.stage, { id: 'mrphys-qa-view', label: 'Simulated phantom image', unit: 'a.u.', overlay: overlayFor(() => (st.an ? st.an.regions[st.kind] : null), () => st.showRegions) }));
-    wb.stageEl.appendChild(noticeEl());
-    const statusText = h('span', { id: 'mrphys-qa-status-text', text: 'Ready' }), lampEl = h('span', { class: 'lamp' }, h('i'), statusText), status = h('span', { class: 'wb-status', id: 'mrphys-qa-status' }, lampEl);
-    const setStatus = (t, on) => { lampEl.classList.toggle('on', !!on); statusText.textContent = t; };
+    const view = ctx.own(BL.mrphys.imageView(null, { id: 'mrphys-qa-view', label: 'Simulated phantom image', unit: 'a.u.', overlay: overlayFor(() => (st.an ? st.an.regions[st.kind] : null), () => st.showRegions) }));
+    BL.mrphys.panes(wb, [{ id: 'phantom', title: 'The simulated phantom', short: 'Phantom', pic: view }]);
+    wb.notice(h('p', { class: 'mrphys-text', id: 'mrphys-qa-notice', text: NOTICE }));
     const results = ctx.own(resultsTable('mrphys-qa-results', qa.rows({}, { B0: st.P.B0, weighting: st.P.weighting })));
     const aapm = aapmTable('mrphys-qa-aapm', qa.aapmRows({}, { B0: st.P.B0 }));
     const tiles = {
       geo: ui.tile({ id: 'mrphys-qa-tile-geo', label: 'Largest geometric error', unit: 'mm', value: null, format: x => fmt.fix(x, 2), sub: 'limit 3.0 mm' }),
-      piu: ui.tile({ id: 'mrphys-qa-tile-piu', label: 'Integral uniformity', unit: '%', value: null, format: x => fmt.fix(x, 1) }),
+      piu: ui.tile({ id: 'mrphys-qa-tile-piu', label: 'Integral uniformity', unit: '%', value: null, format: x => fmt.fix(x, 1), sub: 'over most of the phantom' }),
       ghost: ui.tile({ id: 'mrphys-qa-tile-ghost', label: 'Ghosting ratio', unit: '%', value: null, format: x => fmt.fix(x, 2), sub: 'fails above 3.0 %' }),
       snr: ui.tile({ id: 'mrphys-qa-tile-snr', label: 'Signal-to-noise (single image)', value: null, format: x => fmt.fix(x, 1), sub: 'no limit: use your baseline' }),
-      fails: ui.tile({ id: 'mrphys-qa-tile-fails', label: 'Tests failed', value: null, format: x => String(x) }),
+      fails: ui.tile({ id: 'mrphys-qa-tile-fails', label: 'Tests failed', value: null, format: x => String(x), sub: 'of the tests with a criterion' }),
     };
-    for (const k of Object.keys(tiles)) wb.tiles.appendChild(tiles[k]);
+    wb.strip.set([tiles.fails, tiles.geo, tiles.piu, tiles.ghost, tiles.snr], { lead: 0 });
 
     // ---- controls
     const dirty = () => { if (!mystery) ctx.set('faults', Object.assign({}, st.P, { noise: undefined })); if (pred && pred.reset && st.revealed) { pred.reset(); st.revealed = false; } };
     const sl = (id, label, unit, min, max, step, key, help) => ui.slider({ id: 'mrphys-qa-' + id, label: label, unit: unit, min: min, max: max, step: step, value: st.P[key], help: help, onChange: v => { st.P[key] = v; dirty(); } });
     const fieldSel = ui.select({ id: 'mrphys-qa-field', label: 'Field strength', numeric: true, items: [[1, '1.0 T'], [1.5, '1.5 T'], [3, '3.0 T']], value: st.P.B0, onChange: v => { st.P.B0 = v; dirty(); } });
     const wtSeg = ui.seg({ id: 'mrphys-qa-weighting', label: 'Series (sets the low-contrast criterion)', items: [['t1', 'T1-weighted'], ['t2', 'T2-weighted']], value: st.P.weighting, onChange: v => { st.P.weighting = v; dirty(); } });
-    if (!mystery) wb.rail.appendChild(ui.group('Scanner', [fieldSel, wtSeg], { id: 'mrphys-qa-g-scanner' }));
     const controls = {};
     if (!mystery) {
       controls.gscale = sl('gscale', 'Gradient miscalibration', '%', -5, 5, 0.05, 'gscale', 'Every distance in the image is scaled by 1 + this fraction.');
@@ -888,22 +886,24 @@
       controls.off = sl('off', 'Slice offset', 'mm', -8, 8, 0.1, 'off');
       controls.snrPct = sl('snr', 'Signal-to-noise, as a share of normal', '%', 10, 100, 1, 'snrPct');
       controls.blur = sl('blur', 'Loss of resolution (blur, full width at half maximum)', 'mm', 0, 3, 0.1, 'blur');
-      const clear = ui.button({ id: 'mrphys-qa-reset', label: 'Remove all faults', icon: 'reset', kind: 'quiet', size: 'small', onClick: () => { const keep = { B0: st.P.B0, weighting: st.P.weighting }; Object.assign(st.P, sim.defaults(keep.B0), keep, { noise: true, N: 256, fov: 250 }); for (const k of Object.keys(controls)) controls[k].set(st.P[k === 'snrPct' ? 'snrPct' : k], false); dirty(); } });
+      const clear = ui.button({ id: 'mrphys-qa-reset', label: 'Remove all faults', icon: 'reset', kind: 'quiet', onClick: () => { const keep = { B0: st.P.B0, weighting: st.P.weighting }; Object.assign(st.P, sim.defaults(keep.B0), keep, { noise: true, N: 256, fov: 250 }); for (const k of Object.keys(controls)) controls[k].set(st.P[k === 'snrPct' ? 'snrPct' : k], false); dirty(); } });
       wb.rail.appendChild(ui.group('Faults', [controls.gscale, controls.shade, controls.ghost, controls.thick, controls.off, controls.snrPct, controls.blur, clear], { id: 'mrphys-qa-g-faults', hint: 'Set one or more faults, then run the tests. Each fault has a test that moves first; the others that move with it are couplings of the physics.' }));
+      wb.rail.appendChild(more('Scanner', [fieldSel, wtSeg], { id: 'mrphys-qa-g-scanner', open: false }));
     } else {
       const caseNo = ui.number({ id: 'mrphys-qa-case', label: 'Case number', min: 1, max: 99, step: 1, value: st.caseNo, decimals: 0 });
-      const newCase = ui.button({ id: 'mrphys-qa-newcase', label: 'Next case', icon: 'repeat', kind: 'quiet', size: 'small', onClick: () => { caseNo.set(st.caseNo % 99 + 1, true); } });
-      const caseNote = h('p', { class: 'ui-hint', id: 'mrphys-qa-casenote' });
+      const newCase = ui.button({ id: 'mrphys-qa-newcase', label: 'Next case', icon: 'repeat', kind: 'quiet', onClick: () => { caseNo.set(st.caseNo % 99 + 1, true); } });
+      const caseNote = h('p', { class: 'mrphys-text', id: 'mrphys-qa-casenote' });
       const noteText = () => { caseNote.textContent = 'This case: ' + (st.P.B0 >= 3 ? '3 T' : '1.5 T') + ', ' + (st.P.weighting === 't2' ? 'T2' : 'T1') + '-weighted series. A fault is hidden; the sliders are not offered.'; };
       caseNo.onChange(v => { st.caseNo = Math.round(v); ctx.set('case', st.caseNo); st.hidden = hide(st.caseNo); st.P = Object.assign({}, st.hidden.P, { noise: true, N: 256, fov: 250 }); noteText(); BL.clear(fb); st.answered = false; guess.set('', false); runTests(false); });
       const guess = ui.select({ id: 'mrphys-qa-guess', label: 'Which fault is it?', items: [['', 'Choose a fault']].concat(sim.FAULTS.map(f => [f.id, f.name])), value: '' });
-      const fb = h('div', { id: 'mrphys-qa-feedback', role: 'status', 'aria-live': 'polite' });
-      const check = ui.button({ id: 'mrphys-qa-check', label: 'Check my answer', kind: 'primary', size: 'small', onClick: () => {
-        if (!guess.value) { fb.textContent = 'Choose a fault first.'; return; }
+      const fb = h('div', { id: 'mrphys-qa-feedback' }), tell = (box, t) => { if (box) box.textContent = t; ui.announce(t); wb.status(t); };
+      const check = ui.button({ id: 'mrphys-qa-check', label: 'Check my answer', icon: 'check', onClick: () => {
+        if (!guess.value) { tell(fb, 'Choose a fault first.'); return; }
         mis.step(MID.mystery, 0); mis.step(MID.mystery, 1);
         const ok = guess.value === st.hidden.fault, f = sim.FAULTS.find(x => x.id === st.hidden.fault);
         BL.clear(fb);
         fb.appendChild(ui.callout(ok ? 'good' : 'warn', ok ? 'Right. ' + f.text : 'Not that one. Look at which rows fail and which are expected to follow. The fault was: ' + f.name.toLowerCase() + '. ' + f.text, { title: ok ? 'Correct' : 'Not quite' }));
+        tell(null, ok ? 'Correct. ' + f.text : 'Not that one. The fault was: ' + f.name.toLowerCase() + '.');
         st.answered = true;
         if (ok) {
           st.solvedCases = st.solvedCases || new Set(); st.solvedCases.add(st.caseNo);        // each case counts once
@@ -913,18 +913,17 @@
       } });
       noteText();
       wb.rail.appendChild(ui.group('The case', [caseNo, newCase, caseNote], { id: 'mrphys-qa-g-case' }));
-      wb.rail.appendChild(ui.group('Your diagnosis', [guess, check, fb], { id: 'mrphys-qa-g-guess' }));
+      wb.rail.appendChild(more('Your diagnosis', [guess, check, h('div', { class: 'wide' }, fb)], { id: 'mrphys-qa-g-guess' }));
     }
     // ---- prediction (free set-up)
     let pred = null;
     if (!mystery) {
       pred = ui.predict({ id: 'mrphys-qa-pred', prompt: 'With the faults set as they are now, what will the largest of the four diameters measure on slice 5?', unit: 'mm', tolerance: 0.5, format: x => fmt.fix(x, 1), label: 'Predict the diameter' });
-      wb.rail.appendChild(ui.group('Predict first', [pred.el], { id: 'mrphys-qa-g-pred' }));
+      wb.predictSlot(h('div', { class: 'mrphys-stack', id: 'mrphys-qa-g-pred' }, pred.el, h('p', { class: 'mrphys-text', text: 'Run the tests to see how close you were.' })));
     }
-    wb.rail.appendChild(ui.group('Display', [view.controls()], { collapsible: true, open: false }));
     const kindSel = ui.select({ id: 'mrphys-qa-slice', label: 'Image shown', items: sim.KINDS.map(k => [k, sim.LABEL[k]]), value: st.kind, onChange: v => { st.kind = v; showImage(); } });
     const regTog = ui.toggle({ id: 'mrphys-qa-regions', label: 'Show the regions the tests use', value: true, onChange: v => { st.showRegions = v; view.redraw(); } });
-    wb.rail.appendChild(ui.group('Picture', [kindSel, regTog], { id: 'mrphys-qa-g-picture' }));
+    wb.rail.appendChild(more('Picture', [kindSel, regTog, view.controls()], { id: 'mrphys-qa-g-picture' }));
 
     function showImage() {
       const im = st.set && st.set.images[st.kind];
@@ -941,12 +940,15 @@
       tiles.snr.update({ value: raw.snr1 ? raw.snr1.snr : null });
       const nf = rows.filter(r => r.state === 'fail').length, nm = rows.filter(r => r.state === 'marginal').length;
       tiles.fails.update({ value: nf, state: nf ? 'bad' : nm ? 'warn' : 'good', stateLabel: nf ? 'Fail' : nm ? 'Check' : 'Pass', sub: nm ? nm + ' marginal' : 'of ' + rows.filter(r => r.state !== 'missing' && r.state !== 'none').length + ' with a criterion' });
+      const bad = rows.filter(r => r.state === 'fail').map(r => r.test.toLowerCase());
+      wb.status(nf ? 'Outside the criterion: ' + bad.join(', ') + '.' : 'Every test with a criterion is within it' + (nm ? ', ' + nm + ' of them marginally' : '') + '.');
       showImage();
     }
+    const failedText = n => (n === 0 ? 'No test failed.' : n + (n === 1 ? ' test' : ' tests') + ' failed.');
     function finish(set, user) {
       st.set = set; st.an = qa.analyse(set); st.runId++; qa.page.runs++;
       qa.page.last = { id: st.runId, P: Object.assign({}, st.P), set: set, an: st.an, rows: st.an.rows, preset: preset };
-      render(); setStatus('Done', false);
+      render(); wb.busy(false, { done: true, say: user ? failedText(st.an.rows.filter(r => r.state === 'fail').length) + ' The results are in the table below.' : undefined });
       if (user) tracking();
     }
     function tracking() {
@@ -972,30 +974,29 @@
     function runTests(user) {
       if (st.job) st.job.stop();
       const P = Object.assign({}, st.P), gen = sim.steps(P, sim.KINDS);
-      setStatus('Running', true);
+      wb.busy(true, { label: 'Running the tests', value: 0, max: sim.KINDS.length });
       st.job = ctx.work(() => {
         const r = gen.next();
         if (r.done) { finish(r.value, user !== false); return true; }
-        setStatus(r.value.label + ' (' + r.value.done + ' of ' + r.value.total + ')', true);
+        wb.busy(true, { label: 'Making ' + r.value.label.charAt(0).toLowerCase() + r.value.label.slice(1), value: r.value.done, max: r.value.total });
         return false;
       }, { budget: 9 });
     }
-    wb.toolbar.appendChild(ui.button({ id: 'mrphys-qa-run', label: 'Run the tests', icon: 'play', kind: 'primary', onClick: () => runTests(true) }));
-    wb.toolbar.appendChild(status);
-    wb.panels.appendChild(ui.panel('Results of each test beside its criterion', [results, h('p', { class: 'mrphys-qa-foot' }, 'Criteria are from the document dated 19 October 2022; check the current document and your site’s procedures before using any of them. ', BL.mrphys.cite(ACR, ''))], { id: 'mrphys-qa-results-panel', span: 'all' }));
-    wb.panels.appendChild(ui.panel('AAPM Report 100 acceptance targets', [aapm, h('p', { class: 'mrphys-qa-foot', text: 'These are the report’s targets at acceptance testing. They are stricter than the accreditation limits above and are shown apart from them.' })], { id: 'mrphys-qa-aapm-panel', span: 'all' }));
-    wb.panels.appendChild(ui.panel('What the tests assume', ui.disclosure('How each test is measured here', h('ul', { class: 'mrphys-qa-assume' }, [
+    wb.own(ui.button({ id: 'mrphys-qa-run', label: 'Run the tests', icon: 'play', kind: 'primary', onClick: () => runTests(true) }));
+    wb.panels.appendChild(ui.panel('Results of each test beside its criterion', [results, h('p', { class: 'mrphys-text' }, 'Criteria are from the document dated 19 October 2022; check the current document and your site’s procedures before using any of them. ', BL.mrphys.cite(ACR, ''))], { id: 'mrphys-qa-results-panel', span: 'all' }));
+    wb.panels.appendChild(ui.panel('AAPM Report 100 acceptance targets', [aapm, h('p', { class: 'mrphys-text', text: 'These are the report’s targets at acceptance testing. They are stricter than the accreditation limits above and are shown apart from them.' })], { id: 'mrphys-qa-aapm-panel', span: 'all' }));
+    wb.panels.appendChild(ui.panel('What the tests assume', ui.disclosure('How each test is measured here', h('ul', { class: 'mrphys-lims' }, [
       h('li', null, 'Geometric accuracy: four diameters on slice 5 (horizontal, vertical and both diagonals) and the length on the sagittal localiser, from half-height edges. The guidance also names slice 1 for lengths; this lab measures the length on the localiser.'),
-      h('li', null, 'Slice thickness: the lengths of the two crossed ramps at half height, thickness = 0.2 x top x bottom / (top + bottom). When the slice is tilted one ramp lengthens and the other shortens, and this form still gives the thickness.'),
+      h('li', null, 'Slice thickness: the lengths of the two crossed ramps at half height, thickness = 0.2 × top × bottom ÷ (top + bottom). When the slice is tilted one ramp lengthens and the other shortens, and this form still gives the thickness.'),
       h('li', null, 'Slice position: the lengths of the two bars on slices 1 and 11; their difference is twice the displacement.'),
       h('li', null, 'Uniformity: the 1 cm² window with the highest mean and the one with the lowest mean inside a 200 cm² region. Ghosting: four background regions of 10 cm², length to width 4 to 1, beside the phantom.'),
       h('li', null, 'Resolution: for each array of four by four holes the profile through the holes is sampled at the best alignment; the holes are separable when the dip between neighbours is at least 20 % of the liquid signal. The guidance describes a visual judgement; the 20 % is this lab’s rule. A hole smaller than the pixel cannot be resolved.'),
       h('li', null, 'Low contrast: ten spokes of three discs on each of slices 8 to 11. A disc counts as seen when its mean differs from the ring around it by at least four standard errors of the noise (this lab’s rule; the contrasts and sizes of the discs are also this lab’s own). A spoke is complete when all three are seen. It uses the known positions, so it is for the simulated phantom only.'),
       h('li', null, 'Normal signal-to-noise is set at about 110 at 1.5 T, rising in proportion to field strength, and the centre of the phantom is brightened by the receive profile (13 % per tesla of field): both are typical teaching values, not measurements.'),
-      h('li', null, 'Signal-to-noise: the single-image method divides the background standard deviation by 0.655; the difference method is √2 x mean / SD of the difference of two identical scans.')]), { id: 'mrphys-qa-assume-list' }), { id: 'mrphys-qa-assume' }));
+      h('li', null, 'Signal-to-noise: the single-image method divides the background standard deviation by 0.655; the difference method is √2 × mean ÷ SD of the difference of two identical scans.')]), { id: 'mrphys-qa-assume-list' }), { id: 'mrphys-qa-assume' }));
     wb.panels.appendChild(ui.panel('Which faults move which tests', h('div', null,
       h('p', { text: 'Each fault has a test of its own, and a few real couplings:' }),
-      h('ul', { id: 'mrphys-qa-couplings' }, [
+      h('ul', { class: 'mrphys-lims', id: 'mrphys-qa-couplings' }, [
         h('li', null, 'Gradient miscalibration moves both geometric tests. It leaves uniformity, ghosting and resolution alone.'),
         h('li', null, 'Coil non-uniformity moves uniformity first. It does not move ghosting; the single-image signal-to-noise is almost unchanged.'),
         h('li', null, 'Ghosting moves the ghosting ratio. The ghost overlaps the edges of the phantom, so uniformity falls by a little as well. In a magnitude image a small ghost reads low by about the noise floor (1.25 sigma divided by the signal), about 1 % at the normal signal-to-noise, so a 2 % ghost can read about 1.2 %.'),
@@ -1010,15 +1011,16 @@
   // ---------------------------------------------------------------- set-up 3: the weekly record
   function weeklyPage(wb, ctx) {
     const ui = BL.ui;
+    ctx.keep({}); if (ctx.fresh) { ctx.set('wq', undefined); ctx.set('wcase', undefined); }
     const q0 = ctx.get('wq', 'diameter'), st = { caseNo: ctx.get('wcase', 1), q: q0, rec: null, an: null, answered: false, fit: false, week: 26, fault: '' };
-    wb.stageEl.appendChild(noticeEl());
-    const chartBox = h('div', { class: 'mrphys-qa-chart', id: 'mrphys-qa-wchart' });
-    wb.stage.appendChild(chartBox);
-    const chart = ctx.own(new BL.Chart(chartBox, { aspect: 0.42, maxH: 380, minH: 220 }));
+    wb.notice(h('p', { class: 'mrphys-text', id: 'mrphys-qa-notice', text: NOTICE }));
+    const chart = BL.mrphys.chart(ctx, 'mrphys-qa-wchart');
+    BL.mrphys.panes(wb, [{ id: 'record', title: 'A year of weekly results', short: 'Record', chart: chart, caption: 'Shaded: the control limits, made from weeks 1 to 8.' }]);
+    wb.trace({ chart: chart });
     const tbl = ui.table({ id: 'mrphys-qa-wtable', caption: 'Each quantity against its baseline', columns: [{ key: 'q', label: 'Quantity' }, { key: 'base', label: 'Baseline (weeks 1 to 8)' }, { key: 'ctl', label: 'Control limits (± 3 SD)' }, { key: 'first', label: 'First week outside', cellId: r => 'mrphys-qa-wfirst-' + r.key }, { key: 'last', label: 'Latest week' }], dense: true });
-    const fb = h('div', { id: 'mrphys-qa-wfeedback', role: 'status', 'aria-live': 'polite' });
-    const tiles = { n: ui.tile({ id: 'mrphys-qa-wtile-out', label: 'Quantities outside control limits', value: null }), q: ui.tile({ id: 'mrphys-qa-wtile-first', label: 'First to leave its limits', value: null, sub: '' }), acc: ui.tile({ id: 'mrphys-qa-wtile-acc', label: 'Beyond an accreditation limit', value: null }) };
-    for (const k of Object.keys(tiles)) wb.tiles.appendChild(tiles[k]);
+    const fb = h('div', { id: 'mrphys-qa-wfeedback' }), tell = (box, t) => { if (box) box.textContent = t; ui.announce(t); wb.status(t); };
+    const tiles = { n: ui.tile({ id: 'mrphys-qa-wtile-out', label: 'Quantities outside control limits', value: null, sub: 'by the end of the year' }), q: ui.tile({ id: 'mrphys-qa-wtile-first', label: 'First to leave its limits', value: null, sub: 'and the week it did' }), acc: ui.tile({ id: 'mrphys-qa-wtile-acc', label: 'Beyond an accreditation limit', value: null, sub: 'by the end of the year' }) };
+    wb.strip.set([tiles.n, tiles.q, tiles.acc], { lead: 0 });
     function load() { st.rec = wk.generate(st.caseNo * 3 + 1); st.an = wk.analyse(st.rec); st.answered = false; BL.clear(fb); }
     function outside(q) { const d = st.rec.quantities[q.key]; for (let w = wk.BASE_WEEKS; w < wk.WEEKS; w++) if (d.values[w] < d.limits.lo || d.values[w] > d.limits.hi) return w + 1; return null; }
     function accBreach(q) { const d = st.rec.quantities[q.key]; return d.values.some(v => q.acc.some((a, i) => (q.acc.length === 2 ? (i === 0 ? v < a.y : v > a.y) : (q.key === 'piu' ? v < a.y : v > a.y)))); }
@@ -1028,29 +1030,35 @@
       const series = [{ name: q.label, color: '--s1', pts: pts, type: 'line', markers: true },
         { name: 'Baseline mean, with control limits', color: '--s2', dash: [5, 3], pts: flat(d.baseline.mean), band: [[1, d.limits.lo, d.limits.hi], [wk.WEEKS, d.limits.lo, d.limits.hi]] }];
       q.acc.slice(0, 2).forEach((a, i) => series.push({ name: i === 0 ? 'Accreditation limit' : 'Accreditation limit (other side)', color: '--s3', dash: [2, 3], pts: flat(a.y) }));
+      // the axis closes on the limits and the results: a control chart that starts at zero hides the change it is read for
+      const ys = d.values.concat([d.limits.lo, d.limits.hi], q.acc.slice(0, 2).map(a => a.y)), yLo = Math.min.apply(null, ys), yHi = Math.max.apply(null, ys);
       const marks = [];
       if (st.fit && st.an.found[q.key]) marks.push({ x: st.an.found[q.key].start, label: 'Change estimate', color: '--s4' });
-      if (st.answered) marks.push({ x: st.rec.week, label: 'Change began', color: '--ink' });
-      chart.set({ x: { label: 'Week', min: 1, max: wk.WEEKS }, y: { label: q.label, unit: q.unit }, series: series, marks: marks, legendAlways: true, label: 'Weekly ' + q.label.toLowerCase() + ' over a year, with the baseline and its control limits', empty: 'No data' });
+      if (st.answered) marks.push({ x: st.rec.week, label: 'Change began' });
+      chart.set({ x: { label: 'Week', min: 1, max: wk.WEEKS }, y: { label: q.label, unit: q.unit, min: Math.max(0, yLo - 0.15 * (yHi - yLo)) }, series: series, marks: marks, legendAlways: true, label: 'Weekly ' + q.label.toLowerCase() + ' over a year, with the baseline and its control limits', empty: 'No data' });
     }
     function table() {
       tbl.setRows(wk.QUANTITIES.map(q => { const d = st.rec.quantities[q.key], f = outside(q); return { key: q.key, q: h('span', null, q.label + (q.unit ? ' (' + q.unit + ')' : '')), base: f1(d.baseline.mean, q.digits) + ' ± ' + f1(d.baseline.sd, q.digits + 1), ctl: f1(d.limits.lo, q.digits) + ' to ' + f1(d.limits.hi, q.digits), first: f === null ? 'None' : 'Week ' + f, last: f1(d.values[wk.WEEKS - 1], q.digits) }; }));
       const outs = wk.QUANTITIES.map(q => [q, outside(q)]).filter(x => x[1] !== null).sort((a, b) => a[1] - b[1]);
       tiles.n.update({ value: outs.length, state: outs.length ? 'warn' : 'good', stateLabel: outs.length ? 'Check' : 'Pass', sub: 'of ' + wk.QUANTITIES.length });
-      tiles.q.update({ value: outs.length ? outs[0][0].label : 'None', sub: outs.length ? 'week ' + outs[0][1] : '' });
+      tiles.q.update({ value: outs.length ? outs[0][0].label : 'None', sub: outs.length ? 'week ' + outs[0][1] : 'every quantity stayed inside' });
       const nacc = wk.QUANTITIES.filter(q => q.acc.length && accBreach(q)).length;
       tiles.acc.update({ value: nacc, state: nacc ? 'bad' : 'good', stateLabel: nacc ? 'Fail' : 'Pass', sub: 'by week ' + wk.WEEKS });
     }
-    function refresh() { draw(); table(); qDesc.update(); }
+    function refresh() {
+      draw(); table(); qDesc.update();
+      const q = wk.QUANTITIES.find(x => x.key === st.q), f = outside(q);
+      wb.status(q.label + (f === null ? ' stays inside its control limits all year.' : ' first leaves its control limits in week ' + f + '.'));
+    }
     const caseNo = ui.number({ id: 'mrphys-qa-wcase', label: 'Case number (a different year each time)', min: 1, max: 99, step: 1, value: st.caseNo, decimals: 0, onChange: v => { st.caseNo = Math.round(v); ctx.set('wcase', st.caseNo); load(); refresh(); } });
     const qSel = ui.select({ id: 'mrphys-qa-wq', label: 'Quantity shown', items: wk.QUANTITIES.map(q => [q.key, q.label]), value: st.q, onChange: v => { st.q = v; ctx.set('wq', v); refresh(); if (v !== q0) mis.step(MID.weekly, 0); } });
     const qDesc = { update() { const q = wk.QUANTITIES.find(x => x.key === st.q); BL.clear(qCrit); qCrit.appendChild(h('span', null, 'Accreditation limit: ' + q.accText + '. ', BL.mrphys.cite(q.ref, q.where))); } };
-    const qCrit = h('p', { class: 'ui-hint', id: 'mrphys-qa-wcrit' });
+    const qCrit = h('p', { class: 'mrphys-text', id: 'mrphys-qa-wcrit' });
     const fitTog = ui.toggle({ id: 'mrphys-qa-wfit', label: 'Show the change-point estimate (a hint)', value: false, onChange: v => { st.fit = v; draw(); } });
     const weekIn = ui.number({ id: 'mrphys-qa-wweek', label: 'The week the scanner changed', min: 1, max: wk.WEEKS, step: 1, value: st.week, decimals: 0, onChange: v => { const w = Math.round(v), moved = w !== st.week; st.week = w; if (moved) mis.step(MID.weekly, 1); } });
     const faultSel = ui.select({ id: 'mrphys-qa-wfault', label: 'The fault', items: [['', 'Choose a fault']].concat(wk.FAULTS.map(f => [f.id, f.name])), value: '', onChange: v => { st.fault = v; if (v) mis.step(MID.weekly, 2); } });
-    const check = ui.button({ id: 'mrphys-qa-wcheck', label: 'Check my answer', kind: 'primary', size: 'small', onClick: () => {
-      if (!faultSel.value) { fb.textContent = 'Choose a fault first.'; return; }
+    const check = ui.button({ id: 'mrphys-qa-wcheck', label: 'Check my answer', icon: 'check', onClick: () => {
+      if (!faultSel.value) { tell(fb, 'Choose a fault first.'); return; }
       st.week = Math.round(weekIn.value); st.answered = true;
       const t = st.rec, f = wk.FAULTS.find(x => x.id === t.fault), okF = faultSel.value === t.fault, err = Math.abs(st.week - t.week);
       mis.step(MID.weekly, 1); mis.step(MID.weekly, 3);
@@ -1058,13 +1066,14 @@
       const stars = okF ? (err <= 1 ? 3 : err <= 3 ? 2 : 1) : 0;
       fb.appendChild(ui.callout(stars === 3 ? 'good' : stars ? 'tip' : 'warn',
         (okF ? 'The fault was ' + f.name.toLowerCase() + '. ' : 'The fault was ' + f.name.toLowerCase() + ', not what you chose. ') + (t.shape === 'drift' ? 'It crept in from week ' + t.week + ' over about ' + t.rampWeeks + ' weeks. ' : 'It began in week ' + t.week + '. ') + (err === 0 ? 'You found the week.' : 'You were ' + err + ' week' + (err > 1 ? 's' : '') + ' ' + (st.week > t.week ? 'late' : 'early') + '.') + ' ' + f.text, { title: stars === 3 ? 'Well found' : stars ? 'Close' : 'Not quite' }));
+      tell(null, 'The fault was ' + f.name.toLowerCase() + ', from week ' + t.week + '. ' + (okF ? 'You named it' : 'You chose another') + (err === 0 ? ' and found the week.' : ' and were ' + err + ' week' + (err > 1 ? 's' : '') + (st.week > t.week ? ' late.' : ' early.')));
       if (stars) { mis.done(MID.weekly, { stars: stars, value: err, unit: 'weeks', note: f.name + ', ' + err + ' week(s) out' }); if (stars === 3 && ctx.alive()) ui.celebrate(fb, 'big'); }
       draw();
     } });
     wb.rail.appendChild(ui.group('Which year', [caseNo, qSel, qCrit, fitTog], { id: 'mrphys-qa-wg-year' }));
-    wb.rail.appendChild(ui.group('Your answer', [weekIn, faultSel, check, fb], { id: 'mrphys-qa-wg-answer', hint: 'The record is 52 weeks of results from one phantom on one scanner at 1.5 T. The control limits are the mean and three standard deviations of weeks 1 to 8, a statistical choice made in this lab (typical), not a published criterion.' }));
-    wb.panels.appendChild(ui.panel('Each quantity against its baseline', [tbl, h('p', { class: 'mrphys-qa-foot' }, 'Control limits are made from the baseline weeks; the accreditation limits are drawn where the document gives one. ', BL.mrphys.cite(ACR, ''), ' ', BL.mrphys.cite(AAPM, ''))], { id: 'mrphys-qa-wtable-panel', span: 'all' }));
-    wb.panels.appendChild(ui.panel('How to read the record', h('ul', null, [
+    wb.rail.appendChild(more('Your answer', [weekIn, faultSel, check, h('div', { class: 'wide' }, fb)], { id: 'mrphys-qa-wg-answer', hint: 'The record is 52 weeks of results from one phantom on one scanner at 1.5 T. The control limits are the mean and three standard deviations of weeks 1 to 8, a statistical choice made in this lab (typical), not a published criterion.' }));
+    wb.panels.appendChild(ui.panel('Each quantity against its baseline', [tbl, h('p', { class: 'mrphys-text' }, 'Control limits are made from the baseline weeks; the accreditation limits are drawn where the document gives one. ', BL.mrphys.cite(ACR, ''), ' ', BL.mrphys.cite(AAPM, ''))], { id: 'mrphys-qa-wtable-panel', span: 'all' }));
+    wb.panels.appendChild(ui.panel('How to read the record', h('ul', { class: 'mrphys-lims' }, [
       h('li', null, 'A single point outside the control limits is a prompt to repeat the test. A run of points on one side of the baseline is a change.'),
       h('li', null, 'The change usually shows first in one quantity. Check which others move with it: signal-to-noise follows thickness, and uniformity and signal fall together with a coil.'),
       h('li', null, 'A drift crosses the control limits long before it crosses the accreditation limit. That is the reason for baselines.'),
@@ -1077,16 +1086,23 @@
   const OWN_TYPES = [['uni', 'Uniform section'], ['uni2', 'Repeat of the uniform section (same settings)'], ['s5', 'Geometry section (slice 5, diameters)'], ['sag', 'Sagittal localiser (length)'], ['s1', 'Slice 1 (ramps, bars, resolution)'], ['s11', 'Slice 11 (bars)']];
   function ownPage(wb, ctx) {
     const ui = BL.ui, imp = BL.importer, own = qa.page.own;
-    const st = { B0: 1.5, weighting: 't1', cx: null, cy: null, r: null, ox: 0, oy: 0, an: null, sel: 0, job: null };
-    const view = ctx.own(BL.mrphys.imageView(wb.stage, { id: 'mrphys-qa-own-view', label: 'Your phantom image', unit: 'a.u.', overlay: overlayFor(() => (st.an && own.items[st.sel] ? st.an.regions[kindOf(own.items[st.sel])] || [] : []), () => true) }));
-    wb.stageEl.appendChild(noticeEl());
+    const st = ctx.keep({ B0: 1.5, weighting: 't1', cx: null, cy: null, r: null, ox: 0, oy: 0, an: null, sel: 0, job: null }, { an: null, job: null });
+    const view = ctx.own(BL.mrphys.imageView(null, { id: 'mrphys-qa-own-view', label: 'Your phantom image', unit: 'a.u.', empty: 'Load phantom images, or a sample set.', overlay: (c, s, V) => { if (own.items.length) marks(c, s, V); } }));
+    const marks = overlayFor(() => (st.an && own.items[st.sel] ? st.an.regions[kindOf(own.items[st.sel])] || [] : []), () => true);
+    BL.mrphys.panes(wb, [{ id: 'own', title: 'Your phantom image', short: 'Image', pic: view }]);
+    wb.notice(h('p', { class: 'mrphys-text', id: 'mrphys-qa-notice', text: NOTICE }));
     const kindOf = it => ({ uni: 'uni', uni2: 'uni2', s5: 's5', sag: 'sag', s1: 's1', s11: 's11' }[it.type]);
     const results = ctx.own(resultsTable('mrphys-qa-own-results', qa.rows({}, { B0: st.B0, weighting: st.weighting })));
     const aapm = aapmTable('mrphys-qa-own-aapm', qa.aapmRows({}, { B0: st.B0 }));
-    const listBox = h('div', { id: 'mrphys-qa-own-list', class: 'mrphys-qa-own-list' });
-    const info = h('p', { class: 'mrphys-qa-notice', id: 'mrphys-qa-own-info', text: 'No image loaded.' });
+    const listBox = h('div', { id: 'mrphys-qa-own-list', class: 'mrphys-fields' });
+    const info = h('span', { id: 'mrphys-qa-own-info', text: 'No image loaded.' }), tFail = ui.tile({ id: 'mrphys-qa-own-tile-fails', label: 'Tests failed', value: null, format: x => String(x), sub: 'load an image first' }), tDone = ui.tile({ id: 'mrphys-qa-own-tile-done', label: 'Tests your images allow', value: 0, format: x => String(x), sub: 'of ' + qa.rows({}, { B0: 1.5, weighting: 't1' }).length }), tImgs = ui.tile({ id: 'mrphys-qa-own-tile-images', label: 'Images loaded', value: 0, format: x => String(x), sub: 'held in this browser only' });
     const drop = h('div', { id: 'mrphys-qa-own-drop' });
-    wb.stage.appendChild(info);
+    wb.status(info); wb.strip.set([tFail, tDone, tImgs], { lead: 0 });
+    function count(rows) {
+      const done = rows.filter(r => r.state !== 'missing'), bad = done.filter(r => r.state === 'fail').length, graded = done.filter(r => r.state !== 'none').length;
+      tImgs.update({ value: own.items.length }); tDone.update({ value: done.length });
+      tFail.update({ value: graded ? bad : null, state: graded ? (bad ? 'bad' : 'good') : '', stateLabel: bad ? 'Fail' : 'Pass', sub: graded ? 'of ' + graded + ' with a criterion' : 'load an image first' });
+    }
     function toImg(it) { const dx = it.dx || 1; return { data: it.res.data, nx: it.res.width, ny: it.res.height, dx: dx, dy: it.dy || dx }; }
     function analyse() {
       const images = {};
@@ -1094,22 +1110,22 @@
       const centre = { cx: st.cx, cy: st.cy, r: st.r };
       st.an = qa.analyse({ images: images, B0: st.B0, weighting: st.weighting, sim: false }, { centre: centre, offset: { x: st.ox, y: st.oy } });
       results.update(st.an.rows); aapm.update(qa.aapmRows(st.an.raw, { B0: st.B0 }));
-      qa.page.last = { id: ++qa.page.runs, own: true, an: st.an, rows: st.an.rows }; showSel();
+      qa.page.last = { id: ++qa.page.runs, own: true, an: st.an, rows: st.an.rows }; count(st.an.rows); showSel();
     }
     function showSel() {
       const it = own.items[st.sel];
-      if (!it) { info.textContent = 'No image loaded.'; view.set({ data: new Float32Array(4), nx: 2, ny: 2, dx: 1 }); return; }
+      if (!it) { info.textContent = 'No image loaded.'; view.clear(); return; }
       const im = toImg(it); view.set(im);
-      info.textContent = it.name + ': ' + im.nx + ' x ' + im.ny + ' pixels of ' + f1(im.dx, 3) + ' mm' + (it.sample ? ' (a simulated sample)' : '') + '.';
+      info.textContent = it.name + ': ' + im.nx + ' × ' + im.ny + ' pixels of ' + f1(im.dx, 3) + ' mm' + (it.sample ? ' (a simulated sample)' : '') + '.';
     }
     function list() {
       BL.clear(listBox);
       own.items.forEach((it, i) => {
-        const row = h('div', { class: 'mrphys-qa-own-row', id: 'mrphys-qa-own-row-' + i });
+        const row = h('div', { class: 'mrphys-stack', id: 'mrphys-qa-own-row-' + i });
         const sel = ui.select({ id: 'mrphys-qa-own-type-' + i, label: (i + 1) + '. ' + it.name, items: OWN_TYPES, value: it.type, onChange: v => { it.type = v; analyse(); } });
         row.appendChild(sel);
         if (!it.res.spacing) row.appendChild(ui.number({ id: 'mrphys-qa-own-px-' + i, label: 'Pixel size (the file gives none)', unit: 'mm', min: 0.05, max: 5, step: 0.05, value: it.dx || 1, decimals: 2, onChange: v => { it.dx = v; it.dy = v; analyse(); } }));
-        row.appendChild(ui.button({ id: 'mrphys-qa-own-show-' + i, label: 'Show', kind: 'quiet', size: 'small', onClick: () => { st.sel = i; showSel(); } }));
+        row.appendChild(ui.button({ id: 'mrphys-qa-own-show-' + i, label: 'Show', kind: 'quiet', onClick: () => { st.sel = i; showSel(); } }));
         listBox.appendChild(row);
       });
     }
@@ -1122,37 +1138,38 @@
       st.sel = own.items.length - 1; try { imp.remember('mrqa', res, false); } catch (e) { /* kept for the session only */ }
       list(); analyse();
     }
-    function clearAll() { own.items.length = 0; st.sel = 0; st.an = null; try { imp.forget('mrqa'); } catch (e) { /* none */ } list(); results.update(qa.rows({}, { B0: st.B0, weighting: st.weighting })); aapm.update(qa.aapmRows({}, { B0: st.B0 })); showSel(); }
+    function clearAll() { own.items.length = 0; st.sel = 0; st.an = null; try { imp.forget('mrqa'); } catch (e) { /* none */ } list(); results.update(qa.rows({}, { B0: st.B0, weighting: st.weighting })); aapm.update(qa.aapmRows({}, { B0: st.B0 })); count([]); showSel(); }
     imp.dropZone(drop, { accept: ['image'], multiple: true, hint: 'Drop phantom images here, or press Enter to choose files', onData: r => add(r) });
     const sampleImg = () => { const P = Object.assign(sim.defaults(1.5), { N: 128, fov: 250, seed: 4242 }); const im = sim.slice('uni', P); return { kind: 'image', name: 'Sample uniform phantom (simulated)', width: im.nx, height: im.ny, data: im.data, spacing: [im.dx, im.dy], meta: { format: 'synthetic', sample: true }, privacy: { identifiers: false, count: 0 } }; };
-    const loadBtn = ui.button({ id: 'mrphys-qa-own-load', label: 'Load images', icon: 'image', kind: 'primary', size: 'small', onClick: () => imp.open({ accept: ['image'], title: 'Load phantom images', help: 'Use images of a phantom only. Load the uniform section, a repeat of it, and any of the other sections; say what each is afterwards.', sample: sampleImg, onData: r => add(r, { sample: !!r.fromSample }) }) });
+    const loadBtn = ui.button({ id: 'mrphys-qa-own-load', label: 'Load images', icon: 'image', kind: 'primary', onClick: () => imp.open({ accept: ['image'], title: 'Load phantom images', help: 'Use images of a phantom only. Load the uniform section, a repeat of it, and any of the other sections; say what each is afterwards.', sample: sampleImg, onData: r => add(r, { sample: !!r.fromSample }) }) });
     const sampleSet = (name, faults) => () => {
       if (st.job) st.job.stop();
       const P = Object.assign(sim.defaults(1.5), faults, { seed: 31337, N: 256, fov: 250 }), gen = sim.steps(P, ['uni', 'uni2', 's5', 'sag', 's1', 'lc11']);
       clearAll();
       st.job = ctx.work(() => {
         const r = gen.next();
-        if (!r.done) { info.textContent = 'Making the sample: ' + r.value.label; return false; }
+        if (!r.done) { info.textContent = 'Making the sample: ' + r.value.label + '.'; return false; }
         const types = { uni: 'uni', uni2: 'uni2', s5: 's5', sag: 'sag', s1: 's1', lc11: 's11' };
         for (const k of Object.keys(r.value.images)) { const im = r.value.images[k]; add({ kind: 'image', name: name + ': ' + sim.LABEL[k], width: im.nx, height: im.ny, data: im.data, spacing: [im.dx, im.dy], privacy: { identifiers: false, count: 0 } }, { type: types[k], sample: true }); }
         st.sel = 0; showSel(); return true;
       }, { budget: 9 });
     };
-    const sampleA = ui.button({ id: 'mrphys-qa-own-sample-a', label: 'Sample set A: a healthy scanner', kind: 'quiet', size: 'small', onClick: sampleSet('Sample A', {}) });
-    const sampleB = ui.button({ id: 'mrphys-qa-own-sample-b', label: 'Sample set B: ghosting and a tilted coil', kind: 'quiet', size: 'small', onClick: sampleSet('Sample B', { ghost: 4, shade: 20, gscale: 1.0 }) });
+    const sampleA = ui.button({ id: 'mrphys-qa-own-sample-a', label: 'Sample set A: a healthy scanner', kind: 'quiet', onClick: sampleSet('Sample A', {}) });
+    const sampleB = ui.button({ id: 'mrphys-qa-own-sample-b', label: 'Sample set B: ghosting and a tilted coil', kind: 'quiet', onClick: sampleSet('Sample B', { ghost: 4, shade: 20, gscale: 1.0 }) });
     const clearBtn = imp.clearButton('mrqa', () => clearAll());
     clearBtn.id = 'mrphys-qa-own-clear';
     const numF = (id, label, unit, min, max, step, key, empty) => ui.number({ id: 'mrphys-qa-own-' + id, label: label, unit: unit, min: min, max: max, step: step, value: st[key], decimals: 1, empty: empty, onChange: v => { st[key] = isFinite(v) ? v : null; analyse(); } });
     const fieldSel = ui.select({ id: 'mrphys-qa-own-field', label: 'Field strength of your scanner', numeric: true, items: [[1, 'Under 1.5 T'], [1.5, '1.5 T to under 3 T'], [3, '3 T']], value: st.B0, onChange: v => { st.B0 = v; analyse(); } });
     const wtSeg = ui.seg({ id: 'mrphys-qa-own-weighting', label: 'Series', items: [['t1', 'T1-weighted'], ['t2', 'T2-weighted']], value: st.weighting, onChange: v => { st.weighting = v; analyse(); } });
-    const auto = ui.button({ id: 'mrphys-qa-own-auto', label: 'Find the phantom again (automatic)', kind: 'quiet', size: 'small', onClick: () => { st.cx = st.cy = st.r = null; st.ox = st.oy = 0; for (const k of ['cx', 'cy', 'r', 'ox', 'oy']) { const e = document.getElementById('mrphys-qa-own-' + k); if (e) e.value = ''; } analyse(); } });
-    wb.rail.appendChild(ui.group('Your images', [h('div', { class: 'row' }, loadBtn, clearBtn), drop, h('div', { class: 'row' }, sampleA, sampleB), listBox, imp.privacyNote(), h('p', { class: 'small', id: 'mrphys-qa-own-only', text: 'Only phantom images belong here. Do not load images of a person.' })], { id: 'mrphys-qa-og-images' }));
-    wb.rail.appendChild(ui.group('Criteria to apply', [fieldSel, wtSeg], { id: 'mrphys-qa-og-criteria' }));
+    const auto = ui.button({ id: 'mrphys-qa-own-auto', label: 'Find the phantom again (automatic)', kind: 'quiet', onClick: () => { st.cx = st.cy = st.r = null; st.ox = st.oy = 0; for (const k of ['cx', 'cy', 'r', 'ox', 'oy']) { const e = document.getElementById('mrphys-qa-own-' + k); if (e) e.value = ''; } analyse(); } });
+    wb.own(loadBtn);
+    wb.rail.appendChild(ui.group('Your images', [drop, h('div', { class: 'mrphys-stack' }, sampleA, sampleB, clearBtn), listBox, imp.privacyNote(), h('p', { class: 'mrphys-text', id: 'mrphys-qa-own-only', text: 'Only phantom images belong here. Do not load images of a person.' })], { id: 'mrphys-qa-og-images' }));
+    wb.rail.appendChild(more('Criteria to apply', [fieldSel, wtSeg], { id: 'mrphys-qa-og-criteria' }));
     wb.rail.appendChild(ui.group('Adjust the regions', [numF('cx', 'Phantom centre, x', 'mm', -500, 500, 0.5, 'cx', 'auto'), numF('cy', 'Phantom centre, y', 'mm', -500, 500, 0.5, 'cy', 'auto'), numF('r', 'Phantom radius', 'mm', 10, 500, 0.5, 'r', 'auto'), numF('ox', 'Shift of the feature regions, x', 'mm', -100, 100, 0.5, 'ox'), numF('oy', 'Shift of the feature regions, y', 'mm', -100, 100, 0.5, 'oy'), auto], { id: 'mrphys-qa-og-regions', collapsible: true, open: false }));
     wb.rail.appendChild(ui.group('Display', [view.controls()], { collapsible: true, open: false }));
     wb.panels.appendChild(ui.panel('Before you load anything', [ui.callout('note', h('div', null, h('p', null, 'Load phantom images only. They stay in this browser and nothing is uploaded; "Clear my data" removes them. ', imp.privacyNote()),
-      h('p', null, 'The older page ', h('a', { href: '#imaging-own', id: 'mrphys-qa-own-link' }, 'Your own MR phantom images'), ' measures uniformity, signal-to-noise and the distortion of a grid phantom. This page runs the accreditation-style tests; for a grid phantom’s distortion use that page.')), { title: 'Phantom images only' }), ui.disclosure('What the analysis assumes', h('ul', { id: 'mrphys-qa-own-assume-list' }, ASSUME.map(t => h('li', { text: t }))), { id: 'mrphys-qa-own-assume', open: true })], { id: 'mrphys-qa-own-notes', span: 'all' }));
-    wb.panels.appendChild(ui.panel('Results of each test beside its criterion', [results, h('p', { class: 'mrphys-qa-foot' }, 'A test that needs an image you have not loaded says so. Low-contrast detectability is for the simulated phantom only. ', BL.mrphys.cite(ACR, ''))], { id: 'mrphys-qa-own-results-panel', span: 'all' }));
+      h('p', null, 'The page ', h('a', { href: '#imaging-own', id: 'mrphys-qa-own-link' }, 'Your own MR phantom images'), ' measures uniformity, signal-to-noise and the distortion of a grid phantom. This page runs the accreditation-style tests; for a grid phantom’s distortion use that page.')), { title: 'Phantom images only' }), ui.disclosure('What the analysis assumes', h('ul', { class: 'mrphys-lims', id: 'mrphys-qa-own-assume-list' }, ASSUME.map(t => h('li', { text: t }))), { id: 'mrphys-qa-own-assume', open: true })], { id: 'mrphys-qa-own-notes', span: 'all' }));
+    wb.panels.appendChild(ui.panel('Results of each test beside its criterion', [results, h('p', { class: 'mrphys-text' }, 'A test that needs an image you have not loaded says so. Low-contrast detectability is for the simulated phantom only. ', BL.mrphys.cite(ACR, ''))], { id: 'mrphys-qa-own-results-panel', span: 'all' }));
     wb.panels.appendChild(ui.panel('AAPM Report 100 acceptance targets', aapm, { id: 'mrphys-qa-own-aapm-panel', span: 'all' }));
     list(); if (own.items.length) analyse(); else showSel();
     return function leave() { if (st.job) st.job.stop(); };
@@ -1182,9 +1199,4 @@
     },
   });
 
-  BL.addStyle('mrphysqa', '.mrphys-qa-notice{margin:0;padding:6px 10px 8px;font-size:var(--t-xs,12px);color:var(--screen-dim)}' +
-    '.mrphys-qa-state{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}.mrphys-qa-note{font-size:var(--t-xs,12px);color:var(--ink-3)}' +
-    '.mrphys-qa-val{font-family:var(--font-m);font-size:var(--t-s,13px)}.mrphys-qa-crit{font-size:var(--t-s,13px)}.mrphys-qa-foot{font-size:var(--t-xs,12px);color:var(--ink-3);margin:8px 0 0}' +
-    '.mrphys-qa-chart{background:var(--surface);padding:8px}.mrphys-qa-own-list{display:flex;flex-direction:column;gap:12px}.mrphys-qa-own-row{display:flex;flex-direction:column;gap:6px}' +
-    '.mrphys-qa-assume li,#mrphys-qa-couplings li{margin:4px 0}');
 })();

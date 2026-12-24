@@ -264,12 +264,12 @@
     id: 'fast', order: 6, title: 'Fast imaging', tab: 'Fast imaging',
     blurb: 'Turbo spin echo and echo planar imaging: how one excitation can fill many lines of k-space, and what that costs in blur, distortion and ghosts.',
     purpose: 'Fill k-space faster and see the bill: T2 decay along a turbo echo train blurs the image and sets the effective TE; echo planar imaging has very low bandwidth in the phase direction, so off-resonant regions move and odd and even lines make a ghost. A scan-time calculator ties the levers together.',
-    limits: 'The turbo model uses ideal refocusing pulses, so the echo n of a tissue is exp(-n x spacing / T2) with no stimulated echoes and no magnetisation transfer; k-space is cut into blocks with the nearest echoes next to the centre block, and the image is the sum of one k-space per tissue (a linear model). The echo planar model has one Gaussian field error, a distortion by forward mapping along the phase direction, a T2* weighting of k-space around TE, and an odd and even line error made of a constant phase and a linear phase; it ignores eddy-current terms, partial Fourier and ramp sampling. Tissue T2 and T2* values are typical teaching values except where the tissue table cites its source. The calculator ignores gradient limits, dead time and the specific absorption rate, which in practice cap the echo train; parallel imaging is counted with a noise amplification of 1.',
+    limits: 'The turbo model uses ideal refocusing pulses, so the echo n of a tissue is exp(-n × spacing / T2) with no stimulated echoes and no magnetisation transfer; k-space is cut into blocks with the nearest echoes next to the centre block, and the image is the sum of one k-space per tissue (a linear model). The echo planar model has one Gaussian field error, a distortion by forward mapping along the phase direction, a T2* weighting of k-space around TE, and an odd and even line error made of a constant phase and a linear phase; it ignores eddy-current terms, partial Fourier and ramp sampling. Tissue T2 and T2* values are typical teaching values except where the tissue table cites its source. The calculator ignores gradient limits, dead time and the specific absorption rate, which in practice cap the echo train; parallel imaging is counted with a noise amplification of 1.',
     about() {
       return [
-        h('p', {}, 'In a turbo spin echo one excitation is followed by a train of refocusing pulses, and each echo gets its own phase-encode step. With echo spacing ESP, the n-th echo arrives at n ESP and has decayed by exp(-n ESP / T2). The echo that fills the line through the centre of k-space sets the contrast, and is called the effective TE. Scan time = TR x phase-encode lines x averages / echo train length.'),
+        h('p', {}, 'In a turbo spin echo one excitation is followed by a train of refocusing pulses, and each echo gets its own phase-encode step. With echo spacing ESP, the n-th echo arrives at n ESP and has decayed by exp(-n ESP / T2). The echo that fills the line through the centre of k-space sets the contrast, and is called the effective TE. Scan time = TR × phase-encode lines × averages / echo train length.'),
         h('p', {}, 'Because the outer lines carry later echoes that have decayed more, k-space is multiplied by a decaying weight. The Fourier transform of that weight is the point-spread function, and its width in pixels is the blur. Tissues with short T2 blur more than fluid, which barely decays over the train.'),
-        h('p', {}, 'Echo planar imaging reads all the lines after one excitation, with an echo spacing of about half a millisecond. The phase-encode direction has a bandwidth per pixel of 1 / (lines x ESP), about ten to twenty hertz for 128 lines at the default spacing (the tile shows the value for the current settings), so a region that is off resonance by df hertz moves df x lines x ESP pixels. Parallel imaging reduces the lines read and so the displacement. Alternate lines are read in opposite directions, and a mismatch between them modulates k-space at the highest phase frequency, which copies the object half a field of view away.'),
+        h('p', {}, 'Echo planar imaging reads all the lines after one excitation, with an echo spacing of about half a millisecond. The phase-encode direction has a bandwidth per pixel of 1 / (lines × ESP), about ten to twenty hertz for 128 lines at the default spacing (the tile shows the value for the current settings), so a region that is off resonance by df hertz moves df × lines × ESP pixels. Parallel imaging reduces the lines read and so the displacement. Alternate lines are read in opposite directions, and a mismatch between them modulates k-space at the highest phase frequency, which copies the object half a field of view away.'),
       ];
     },
     presets: [
@@ -298,24 +298,15 @@
   }
   const mmss = ms => { const s = ms / 1000; return s >= 120 ? Math.floor(s / 60) + ' min ' + String(Math.round(s % 60)).padStart(2, '0') + ' s' : fmt.sig(s, 3) + ' s'; };
   F.timeText = mmss;
-  const imgPair = (host, M, ctx, a, b) => {
-    const pair = h('div', { class: 'mrphys-fast-pair' });
-    host.appendChild(pair);
-    const va = ctx.own(M.imageView(pair, a)), vb = ctx.own(M.imageView(pair, b));
-    return { va: va, vb: vb, pair: pair };
-  };
   const peakOf = a => { let m = 0; for (let i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; return m || 1; };
 
   // ================================================================ turbo spin echo page
   function enterTse(wb, ctx) {
     const H = helpers(wb, ctx), ui = H.ui, M = H.M, MS = BL.missions;
-    const S = Object.assign({}, F.SETUPS.tse), T = {};
+    const S = ctx.keep(Object.assign({}, F.SETUPS.tse)), T = {};
     const ph = BL.mr.phantom('head', 128), NY = ph.ny;
-    const { va, vb } = imgPair(wb.stage, M, ctx, { id: ID + '-img', label: 'Turbo spin echo image', unit: 'a.u.', maxH: 400 }, { id: ID + '-imgdiff', label: 'Difference from the ideal spin echo image', unit: 'a.u.', maxH: 400 });
-    const capA = h('div', { class: 'mrphys-fast-cap', id: ID + '-cap-a' }, 'Turbo spin echo image'), capB = h('div', { class: 'mrphys-fast-cap', id: ID + '-cap-b' }, 'Difference from an ideal spin echo at the same effective TE (x4)');
-    va.el.insertBefore(capA, va.el.firstChild); vb.el.insertBefore(capB, vb.el.firstChild);
-    const status = h('div', { class: 'wb-stage-foot', id: ID + '-status', role: 'status' }, 'Computing the image');
-    wb.stageEl.appendChild(status);
+    const va = ctx.own(M.imageView(null, { id: ID + '-img', label: 'Turbo spin echo image', unit: 'a.u.' })), vb = ctx.own(M.imageView(null, { id: ID + '-imgdiff', label: 'Difference from the ideal spin echo image', unit: 'a.u.' }));
+    M.panes(wb, [{ id: 'img', title: 'Turbo spin echo image', short: 'Image', pic: va }, { id: 'diff', title: 'Difference from an ideal spin echo at the same effective TE (×4)', short: 'Difference', pic: vb }]);
     const ctl = {};
     ctl.b0 = ui.seg({ id: ID + '-b0', label: 'Field strength', value: S.B0 === 3 ? 'b3' : 'b15', items: [['b15', '1.5 T'], ['b3', '3 T']], onChange: v => { S.B0 = v === 'b3' ? 3 : 1.5; update(true); } });
     ctl.tr = H.mkSlider('tr', 'Repetition time, TR', 'ms', 500, 12000, 50, S.TR, v => { S.TR = v; update(true); }, { log: true });
@@ -326,22 +317,23 @@
     ctl.nex = ui.stepper({ id: ID + '-nex', label: 'Averages', min: 1, max: 8, step: 1, value: S.nex, onChange: v => { S.nex = v; update(true); } });
     const names = {}; for (const r of BL.mr.tissues(1.5)) names[r.key] = r.name;
     ctl.tissue = ui.select({ id: ID + '-tissue', label: 'Tissue for the point-spread function', items: BL.mr.TISSUE_KEYS.map(k => [k, names[k]]), value: S.tissue, onChange: v => { S.tissue = v; update(false); } });
-    for (const g of [ui.group('Sequence', [ctl.b0, ctl.tr, ctl.etl, ctl.esp, ctl.nc, ctl.nex]), ui.group('Look at', [ctl.tissue]), ui.group('Display', [va.controls({ idPrefix: ID + '-win' })], { collapsible: true, open: false })]) wb.rail.appendChild(g);
-    wb.toolbar.appendChild(ui.button({ id: ID + '-reset', label: 'Reset set-up', icon: 'reset', kind: 'quiet', onClick: () => { Object.assign(S, F.SETUPS.tse); ctl.b0.set('b15', false); ctl.tr.set(S.TR, false); ctl.etl.set(S.etl, false); ctl.esp.set(S.esp, false); ctl.nc.set(S.nCentre, false); ctl.nex.set(S.nex, false); ctl.tissue.set(S.tissue, false); pred.reset(); update(false); } }));
+    for (const g of [ui.group('Sequence', [ctl.b0, ctl.tr, ctl.etl, ctl.esp, ctl.nc, ctl.nex]), ui.group('Look at', [ctl.tissue], { collapsible: true, open: true }), ui.group('Display', [va.controls({ idPrefix: ID + '-win' })], { collapsible: true, open: false })]) wb.rail.appendChild(g);
     const mkT = (id, label, unit, help) => H.mkTile(T, id, label, unit, help);
     mkT('te', 'Effective TE', 'ms', 'The echo time of the echo that fills the line through the centre of k-space.');
-    mkT('time', 'Scan time (one slice)', '', 'TR x phase-encode lines x averages / echo train length.');
+    mkT('time', 'Scan time (one slice)', '', 'TR × phase-encode lines × averages ÷ echo train length.');
     mkT('train', 'Echo train duration', 'ms');
     mkT('fwhm', 'Point-spread width', 'pixels', 'Full width at half maximum along the phase-encode direction. An unblurred image has the width of the sampling alone.');
     mkT('sig', 'Centre-line signal of the tissue', 'a.u.');
+    M.strip(wb, T.time);
 
     // charts and the point-spread function
     const decayBox = h('div', { id: ID + '-decay' }), psfBox = h('div', { id: ID + '-psf' });
     const chDecay = ctx.own(new BL.Chart(decayBox, { aspect: 0.5, maxH: 320, minH: 220 })), chPsf = ctx.own(new BL.Chart(psfBox, { aspect: 0.5, maxH: 320, minH: 220 }));
+    wb.trace({ chart: chDecay });
     const sd = ctx.own(M.seqDiagram(null, { id: ID + '-seq', label: 'Turbo spin echo timing' }));
-    const pred = ui.predict({ id: ID + '-pred', prompt: 'How long will this scan take for one slice? Use TR x lines x averages / echo train length, with the lines set by the 128-line image.', unit: 's', tolerance: 0.05, relative: true, label: 'Predict the scan time' });
-    const predShow = ui.button({ id: ID + '-pred-show', label: 'Show the scan time', size: 'small', kind: 'primary', onClick: () => { pred.reveal(F.scanTime({ TR: S.TR, ny: NY, nex: S.nex, etl: S.etl }) / 1000); } });
-    wb.panels.appendChild(ui.panel('Predict', [pred.el, predShow], { id: ID + '-pred-panel' }));
+    const pred = ui.predict({ id: ID + '-pred', prompt: 'How long will this scan take for one slice? Use TR × lines × averages ÷ echo train length, with the lines set by the 128-line image.', unit: 's', tolerance: 0.05, relative: true, label: 'Predict the scan time' });
+    const predShow = ui.button({ id: ID + '-pred-show', label: 'Show the scan time', icon: 'eye', onClick: () => { pred.reveal(F.scanTime({ TR: S.TR, ny: NY, nex: S.nex, etl: S.etl }) / 1000); } });
+    wb.predictSlot(h('div', { class: 'mrphys-stack', id: ID + '-pred-panel' }, pred.el, predShow));
     wb.panels.appendChild(ui.panel('Signal along the echo train', decayBox, { id: ID + '-decay-panel', help: 'Each tissue decays as exp(-t / T2) along the train. The line marks the echo that fills the centre of k-space.' }));
     wb.panels.appendChild(ui.panel('Point-spread function', psfBox, { id: ID + '-psf-panel', help: 'The response of the image to a single point, along the phase-encode direction. A wider peak is a blurrier image.' }));
     wb.panels.appendChild(ui.panel('Sequence timing', sd.el, { id: ID + '-seq-panel' }));
@@ -354,8 +346,8 @@
       order = F.tseOrder(NY, S.etl, S.nCentre);
       const te = order.centreEcho * S.esp, tr = S.TR, info = F.scanInfo({ TR: tr, ny: NY, nex: S.nex, etl: S.etl }), t = set[S.tissue];
       const psf = F.tsePsf(NY, S.etl, S.esp, t.t2, S.nCentre);
-      T.te.update({ value: te, sub: 'echo ' + order.centreEcho + ' of ' + S.etl + ' x ' + fmt.sig(S.esp, 3) + ' ms' });
-      T.time.update({ value: mmss(info.ms), sub: fmt.sig(tr, 4) + ' ms x ' + info.shots + ' shots x ' + S.nex + (S.etl > 1 ? '; ' + fmt.sig(NY / info.shots, 3) + ' times faster than spin echo' : '') });
+      T.te.update({ value: te, sub: 'echo ' + order.centreEcho + ' of ' + S.etl + ' × ' + fmt.sig(S.esp, 3) + ' ms' });
+      T.time.update({ value: mmss(info.ms), sub: fmt.sig(tr, 4) + ' ms × ' + info.shots + ' shots × ' + S.nex + (S.etl > 1 ? '; ' + fmt.sig(NY / info.shots, 3) + ' times faster than spin echo' : '') });
       T.train.update({ value: S.etl * S.esp, sub: S.etl + ' echoes' });
       T.fwhm.update({ value: psf.fwhm, sub: fmt.sig(psf.ratio, 3) + ' times the unblurred width (' + fmt.sig(psf.fwhm0, 3) + ' pixels) for ' + t.name.toLowerCase() });
       T.sig.update({ value: tseAmp(set, tr)[S.tissue] * Math.exp(-te / t.t2), sub: 'equals the spin echo signal at TE = ' + fmt.sig(te, 3) + ' ms' });
@@ -380,7 +372,7 @@
       sd.set({ duration: duration, items: items, spans: [{ t0: 0, t1: Math.min(duration - 0.3 * esp, order.centreEcho <= m ? order.centreEcho * esp : m * esp), label: 'effective TE' + (order.centreEcho > m ? ' (off the right edge, ' + fmt.sig(te, 3) + ' ms)' : '') }], axis: false, note: 'First ' + m + ' of ' + S.etl + ' echoes' });
       sd.highlight(order.centreEcho <= m ? ['centre'] : []);
       // the image: the sum of one k-space per tissue, over a few frames
-      const my = ++version; status.textContent = 'Computing the image'; status.hidden = false;
+      const my = ++version; wb.status('Working out the image.');
       const job = F.tseImageJob(ph, set, { TR: tr, etl: S.etl, esp: S.esp, nCentre: S.nCentre });
       CUR = { S: S, set: set, order: order, te: te, info: info, psf: psf, image: null, ideal: null, done: false };
       H.run(job, () => {
@@ -389,7 +381,8 @@
         for (let i = 0; i < diff.length; i++) diff[i] = 4 * (job.mag[i] - ideal[i]);
         va.set({ data: job.mag, nx: NY, ny: NY, dx: ph.dx }); va.setWindow(0, peak * 1.1);
         vb.set({ data: diff, nx: NY, ny: NY, dx: ph.dx }); vb.setWindow(-peak * 0.5, peak * 0.5);
-        CUR.image = job.mag; CUR.ideal = ideal; CUR.diff = diff; CUR.done = true; status.hidden = true;
+        CUR.image = job.mag; CUR.ideal = ideal; CUR.diff = diff; CUR.done = true;
+        wb.status('Echo ' + order.centreEcho + ' of ' + S.etl + ' fills the centre of k-space: effective TE ' + fmt.sig(te, 3) + ' ms, scan time ' + mmss(info.ms) + '.');
         if (user) checkMissions();
       });
     }
@@ -415,39 +408,37 @@
   // ================================================================ echo planar page
   function enterEpi(wb, ctx) {
     const H = helpers(wb, ctx), ui = H.ui, M = H.M, MS = BL.missions;
-    const S = Object.assign({}, F.SETUPS.epi), T = {};
+    const S = ctx.keep(Object.assign({}, F.SETUPS.epi)), T = {};
     const ph = BL.mr.phantom('head', 128), NX = ph.nx, NY = ph.ny;
-    const { va, vb } = imgPair(wb.stage, M, ctx, { id: ID + '-img', label: 'Echo planar image', unit: 'a.u.', maxH: 400 }, { id: ID + '-imgref', label: 'Reference image with no field error, blur or ghost', unit: 'a.u.', maxH: 400 });
-    const capA = h('div', { class: 'mrphys-fast-cap', id: ID + '-cap-a' }, 'Echo planar image'), capB = h('div', { class: 'mrphys-fast-cap', id: ID + '-cap-b' }, 'Reference: no field error, blur or ghost');
-    va.el.insertBefore(capA, va.el.firstChild); vb.el.insertBefore(capB, vb.el.firstChild);
-    const status = h('div', { class: 'wb-stage-foot', id: ID + '-status', role: 'status' }, 'Computing the image');
-    wb.stageEl.appendChild(status);
+    const va = ctx.own(M.imageView(null, { id: ID + '-img', label: 'Echo planar image', unit: 'a.u.' })), vb = ctx.own(M.imageView(null, { id: ID + '-imgref', label: 'Reference image with no field error, blur or ghost', unit: 'a.u.' }));
+    M.panes(wb, [{ id: 'img', title: 'Echo planar image', short: 'Image', pic: va }, { id: 'ref', title: 'Reference: no field error, blur or ghost', short: 'Reference', pic: vb }]);
     const ctl = {};
     ctl.b0 = ui.seg({ id: ID + '-b0', label: 'Field strength', value: S.B0 === 3 ? 'b3' : 'b15', items: [['b15', '1.5 T'], ['b3', '3 T']], onChange: v => { S.B0 = v === 'b3' ? 3 : 1.5; update(true, 'full'); } });
     ctl.ppm = H.mkSlider('ppm', 'Field error near the sinuses', 'ppm', 0, 4, 0.1, S.ppm, v => { S.ppm = v; update(true, 'full'); });
     ctl.esp = H.mkSlider('esp', 'Echo spacing', 'ms', 0.3, 1.2, 0.05, S.esp, v => { S.esp = v; update(true, 'full'); });
     ctl.R = ui.seg({ id: ID + '-r', label: 'Parallel imaging factor', value: String(S.R), items: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], onChange: v => { S.R = +v; update(true, 'full'); } });
     ctl.te = H.mkSlider('te', 'Echo time, TE', 'ms', 20, 120, 1, S.TE, v => { S.TE = v; update(true, 'full'); });
-    ctl.errUs = H.mkSlider('err-us', 'Timing error between odd and even lines', 'us', 0, 40, 0.5, S.errUs, v => { S.errUs = v; update(true, 'ghost'); });
+    ctl.errUs = H.mkSlider('err-us', 'Timing error between odd and even lines', 'µs', 0, 40, 0.5, S.errUs, v => { S.errUs = v; update(true, 'ghost'); });
     ctl.errDeg = H.mkSlider('err-deg', 'Phase error between odd and even lines', 'degrees', 0, 90, 1, S.errDeg, v => { S.errDeg = v; update(true, 'ghost'); });
-    ctl.corUs = H.mkSlider('cor-us', 'Timing correction', 'us', 0, 40, 0.5, S.corUs, v => { S.corUs = v; update(true, 'ghost'); });
+    ctl.corUs = H.mkSlider('cor-us', 'Timing correction', 'µs', 0, 40, 0.5, S.corUs, v => { S.corUs = v; update(true, 'ghost'); });
     ctl.corDeg = H.mkSlider('cor-deg', 'Phase correction', 'degrees', 0, 90, 1, S.corDeg, v => { S.corDeg = v; update(true, 'ghost'); });
-    for (const g of [ui.group('Read-out and field', [ctl.b0, ctl.ppm, ctl.esp, ctl.R, ctl.te]), ui.group('Cause of the ghost (the scanner)', [ctl.errUs, ctl.errDeg], { collapsible: true, open: false }), ui.group('Correction applied (the calibration)', [ctl.corUs, ctl.corDeg]), ui.group('Display', [va.controls({ idPrefix: ID + '-win' })], { collapsible: true, open: false })]) wb.rail.appendChild(g);
-    wb.toolbar.appendChild(ui.button({ id: ID + '-reset', label: 'Reset set-up', icon: 'reset', kind: 'quiet', onClick: () => { Object.assign(S, F.SETUPS.epi); ctl.b0.set('b15', false); ctl.ppm.set(S.ppm, false); ctl.esp.set(S.esp, false); ctl.R.set('1', false); ctl.te.set(S.TE, false); ctl.errUs.set(S.errUs, false); ctl.errDeg.set(S.errDeg, false); ctl.corUs.set(0, false); ctl.corDeg.set(0, false); pred.reset(); update(false, 'full'); } }));
+    for (const g of [ui.group('Read-out and field', [ctl.b0, ctl.ppm, ctl.esp, ctl.R, ctl.te]), ui.group('Cause of the ghost (the scanner)', [ctl.errUs, ctl.errDeg], { collapsible: true, open: false }), ui.group('Correction applied (the calibration)', [ctl.corUs, ctl.corDeg], { collapsible: true, open: true }), ui.group('Display', [va.controls({ idPrefix: ID + '-win' })], { collapsible: true, open: false })]) wb.rail.appendChild(g);
     const mkT = (id, label, unit, help) => H.mkTile(T, id, label, unit, help);
-    mkT('bw', 'Bandwidth per pixel, phase direction', 'Hz', '1 / (lines x echo spacing), multiplied by the parallel imaging factor.');
+    mkT('bw', 'Bandwidth per pixel, phase direction', 'Hz', '1 / (lines × echo spacing), multiplied by the parallel imaging factor.');
     mkT('shift', 'Displacement at the field error', 'pixels', 'The peak off-resonance divided by the bandwidth per pixel.');
     mkT('off', 'Peak off-resonance', 'Hz', 'The field error in ppm times the Larmor frequency at this field strength.');
     mkT('train', 'Echo train duration', 'ms');
     mkT('blur', 'T2* blur, white matter', 'pixels', 'Width of the point-spread function along the phase direction.');
     mkT('ghost', 'Ghost level', '%', 'The rms of the ghost relative to the rms of the main image.');
     mkT('where', 'Ghost position', 'pixels', 'Half the field of view from the object.');
+    M.strip(wb, T.ghost);
     const pred = ui.predict({ id: ID + '-pred', prompt: 'How many pixels does the most off-resonant region move along the phase-encode direction with the settings now?', unit: 'pixels', tolerance: 0.5, label: 'Predict the displacement' });
-    const predShow = ui.button({ id: ID + '-pred-show', label: 'Show the displacement', size: 'small', kind: 'primary', onClick: () => { pred.reveal(F.epiShiftPixels(CUR ? CUR.peakHz : 0, NY, S.esp, S.R)); } });
-    wb.panels.appendChild(ui.panel('Predict', [pred.el, predShow], { id: ID + '-pred-panel' }));
+    const predShow = ui.button({ id: ID + '-pred-show', label: 'Show the displacement', icon: 'eye', onClick: () => { pred.reveal(F.epiShiftPixels(CUR ? CUR.peakHz : 0, NY, S.esp, S.R)); } });
+    wb.predictSlot(h('div', { class: 'mrphys-stack', id: ID + '-pred-panel' }, pred.el, predShow));
     const shiftBox = h('div', { id: ID + '-shift-chart' }), chShift = ctx.own(new BL.Chart(shiftBox, { aspect: 0.5, maxH: 320, minH: 220 }));
-    wb.panels.appendChild(ui.panel('Displacement against field error', shiftBox, { id: ID + '-shift-panel', help: 'Displacement in pixels = off-resonance x lines x echo spacing / parallel imaging factor. The mark is the field error now.' }));
-    const dwellP = h('p', { id: ID + '-dwell', class: 'mrphys-fast-note' });
+    wb.trace({ chart: chShift });
+    wb.panels.appendChild(ui.panel('Displacement against field error', shiftBox, { id: ID + '-shift-panel', help: 'Displacement in pixels = off-resonance × lines × echo spacing ÷ parallel imaging factor. The mark is the field error now.' }));
+    const dwellP = h('p', { id: ID + '-dwell', class: 'mrphys-text' });
     wb.panels.appendChild(ui.panel('The odd and even line error', [h('p', { text: 'The read-out gradient runs one way on odd lines and the other on even lines. A timing error of t microseconds shifts the odd lines by t / dwell pixels along the read direction, which is a phase ramp across k-space; a constant phase error adds to it. The residual after the correction is what makes the ghost.' }), dwellP], { id: ID + '-ghost-panel' }));
 
     let version = 0, K = null, Kvalid = false;
@@ -459,18 +450,18 @@
       const psfWM = F.epiPsf(NY, S.esp, set.wm.t2s, S.R);
       T.bw.update({ value: bw, sub: 'for ' + NY + ' lines, spacing ' + fmt.sig(S.esp, 3) + ' ms' + (S.R > 1 ? ', factor ' + S.R : '') });
       T.off.update({ value: peakHz, sub: fmt.sig(S.ppm, 2) + ' ppm at ' + S.B0 + ' T' });
-      T.shift.update({ value: shift, sub: 'peak off-resonance over the bandwidth per pixel' });
+      T.shift.update({ value: shift, sub: 'off-resonance / bandwidth' });
       T.train.update({ value: F.epiTrainMs(NY, S.esp, S.R, 1), sub: F.linesAcquired(NY, S.R, 1) + ' lines read' });
       T.blur.update({ value: psfWM.fwhm, sub: fmt.sig(psfWM.ratio, 3) + ' times the unblurred width; T2* ' + fmt.sig(set.wm.t2s, 3) + ' ms (typical)' });
       T.where.update({ value: NY / 2, sub: fmt.sig(NY / 2 * ph.dx, 3) + ' mm: half of the ' + fmt.sig(ph.fov, 3) + ' mm field of view' });
-      dwellP.textContent = 'Read dwell time ' + fmt.sig(F.epiDwellUs(S.esp, NX), 3) + ' us (a typical read-out fraction of ' + F.EPI_READ_FRACTION + ' of the spacing, over ' + NX + ' points). Residual timing error ' + fmt.sig(S.errUs - S.corUs, 3) + ' us = ' + fmt.sig(epsRes, 3) + ' pixel shift of the odd lines; residual phase error ' + fmt.sig(phiRes, 3) + ' degrees.';
+      dwellP.textContent = 'Read dwell time ' + fmt.sig(F.epiDwellUs(S.esp, NX), 3) + ' µs (a typical read-out fraction of ' + F.EPI_READ_FRACTION + ' of the spacing, over ' + NX + ' points). Residual timing error ' + fmt.sig(S.errUs - S.corUs, 3) + ' µs = ' + fmt.sig(epsRes, 3) + ' pixel shift of the odd lines; residual phase error ' + fmt.sig(phiRes, 3) + ' degrees.';
       // chart: displacement against field error, one line per parallel imaging factor
       const pp = [], max = 4; const mkS = R => { const a = []; for (let i = 0; i <= 20; i++) { const ppm = max * i / 20; a.push([ppm, F.epiShiftPixels(ppm * BL.mr.larmor(B0), NY, S.esp, R)]); } return a; };
       chShift.set({ x: { label: 'Field error', unit: 'ppm', min: 0, max: max }, y: { label: 'Displacement', unit: 'pixels', min: 0 }, series: [1, 2, 3, 4].map((R, i) => ({ name: 'Parallel imaging factor ' + R, color: '--s' + (i + 1), pts: mkS(R), width: 2 })),
         marks: [{ x: S.ppm, label: 'now' }], legendAlways: true, label: 'Displacement in pixels against field error for four parallel imaging factors at ' + S.B0 + ' T' });
       const my = ++version, ghostOnly = what === 'ghost' && K && Kvalid;
       if (!ghostOnly) Kvalid = false;
-      status.textContent = 'Computing the image'; status.hidden = false;
+      wb.status('Working out the image.');
       CUR = { S: S, peakHz: peakHz, shift: shift, bw: bw, ghostRatio: NaN, image: null, ref: null, done: false, psfWM: psfWM, epsRes: epsRes, phiRes: phiRes };
       const finishGhost = () => {
         const gj = F.ghostJob(K, NX, NY, { epsPx: epsRes, phiDeg: phiRes });
@@ -479,7 +470,8 @@
           const mag = F.magnitudeOf(gj.total), ref = BL.mr.render(ph, k => (A[k] === undefined ? 0 : A[k])), peak = peakOf(ref);
           va.set({ data: mag, nx: NX, ny: NY, dx: ph.dx }); va.setWindow(0, peak * 1.1);
           vb.set({ data: ref, nx: NX, ny: NY, dx: ph.dx }); vb.setWindow(0, peak * 1.1);
-          CUR.image = mag; CUR.ref = ref; CUR.ghostRatio = gj.ratio; CUR.done = true; status.hidden = true;
+          CUR.image = mag; CUR.ref = ref; CUR.ghostRatio = gj.ratio; CUR.done = true;
+          wb.status('The ghost is ' + fmt.sig(100 * gj.ratio, 3) + ' % of the main image, and the field error moves its region by ' + fmt.sig(shift, 3) + ' pixels.');
           T.ghost.update({ value: 100 * gj.ratio, sub: 'ghost at line offset ' + NY / 2 + ' (half the field of view)', state: gj.ratio < 0.02 ? 'good' : gj.ratio < 0.05 ? 'warn' : 'bad' });
           if (user) checkMissions();
         });
@@ -507,14 +499,14 @@
   // ================================================================ scan-time calculator page
   function enterTime(wb, ctx) {
     const H = helpers(wb, ctx), ui = H.ui, M = H.M, MS = BL.missions;
-    const S = Object.assign({}, F.SETUPS.time, F.KINDS.tse), T = {};
-    const start = Object.assign({}, S);
-    let startMs = null;                                              // the scan time the page opens with (the first update)
+    const start = Object.assign({}, F.SETUPS.time, F.KINDS.tse), S = ctx.keep(Object.assign({}, start)), T = {};
+    let startMs = null;                                              // the scan time of the set-up's own values
     const ph = BL.mr.phantom('head', 128), img = BL.mr.render(ph, { wm: 0.7, gm: 0.8, csf: 1, fat: 0.9, muscle: 0.6, lesion: 0.85 });
-    const kv = ctx.own(M.kspaceView(wb.stage, { id: ID + '-k', label: 'k-space lines acquired', maxH: 380 }));
+    const kv = ctx.own(M.kspaceView(null, { id: ID + '-k', label: 'k-space lines acquired' }));
     kv.set(BL.mr.toKspace(img, 128, 128), 128, 128);
-    const capK = h('p', { class: 'mrphys-fast-note', id: ID + '-k-note' });
-    wb.stage.appendChild(capK);
+    const capK = h('span', { id: ID + '-k-note' }), chEtl = M.chart(ctx, ID + '-etl-chart');
+    M.panes(wb, [{ id: 'k', title: 'k-space lines acquired', short: 'k-space', pic: kv, caption: capK }, { id: 'etl', title: 'Scan time against echo train length', short: 'Scan time', chart: chEtl }]);
+    wb.trace({ chart: chEtl });
     const ctl = {}, KE = Object.keys(F.KINDS);
     ctl.kind = ui.select({ id: ID + '-kind', label: 'Sequence', items: KE.map(k => [k, F.KINDS[k].name]), value: S.kind, onChange: v => { applyKind(v); update(true); } });
     const sl = (id, label, unit, min, max, step, key, extra) => (ctl[id] = H.mkSlider('c-' + id, label, unit, min, max, step, S[key], v => { S[key] = v; update(true); }, extra));
@@ -528,23 +520,21 @@
     ctl.pf = ui.seg({ id: ID + '-c-pf', label: 'Partial Fourier fraction', value: String(S.pf), items: [['1', '1'], ['0.75', '0.75'], ['0.625', '0.625'], ['0.5', '0.5']], onChange: v => { S.pf = +v; update(true); } });
     ctl.slices = ui.stepper({ id: ID + '-c-slices', label: '2D slices', min: 1, max: 60, step: 1, value: S.slices, onChange: v => { S.slices = v; update(true); } });
     ctl.nz = ui.stepper({ id: ID + '-c-nz', label: '3D partitions (1 for 2D)', min: 1, max: 256, step: 1, value: S.nz, onChange: v => { S.nz = v; update(true); } });
-    for (const g of [ui.group('Sequence', [ctl.kind, ctl.tr, ctl.etl, ctl.esp, ctl.nc]), ui.group('Matrix and coverage', [ctl.ny, ctl.nex, ctl.slices, ctl.nz]), ui.group('Acceleration', [ctl.R, ctl.pf]), ui.group('Display', [kv.controls({ idPrefix: ID + '-win' })], { collapsible: true, open: false })]) wb.rail.appendChild(g);
-    wb.toolbar.appendChild(ui.button({ id: ID + '-reset', label: 'Reset set-up', icon: 'reset', kind: 'quiet', onClick: () => { Object.assign(S, F.SETUPS.time, F.KINDS.tse); applyKind('tse', true); ctl.R.set('1', false); ctl.pf.set('1', false); pred.reset(); update(false); } }));
+    for (const g of [ui.group('Sequence', [ctl.kind, ctl.tr, ctl.etl, ctl.esp, ctl.nc]), ui.group('Matrix and coverage', [ctl.ny, ctl.nex, ctl.slices, ctl.nz], { collapsible: true, open: true }), ui.group('Acceleration', [ctl.R, ctl.pf], { collapsible: true, open: true }), ui.group('Display', [kv.controls({ idPrefix: ID + '-win' })], { collapsible: true, open: false })]) wb.rail.appendChild(g);
     const mkT = (id, label, unit, help) => H.mkTile(T, id, label, unit, help);
-    mkT('time', 'Scan time', '', 'TR x shots x partitions x averages x repeats for the slices that do not fit in one TR.');
+    mkT('time', 'Scan time', '', 'TR × shots × partitions × averages × repeats for the slices that do not fit in one TR.');
     mkT('lines', 'Lines acquired', '', 'The matrix lines times the partial Fourier fraction, divided by the parallel imaging factor, rounded up.');
     mkT('shots', 'Excitations per partition', '', 'Lines acquired / echo train length, rounded up.');
-    mkT('snr', 'Signal-to-noise against the start', '', 'sqrt(averages x partial Fourier fraction / parallel imaging factor) x sqrt(128 / lines), relative to the set-up you began with, at a fixed field of view: more lines mean smaller voxels, and signal-to-noise falls as 1 / sqrt(lines). For a 3D scan the slab thickness is held fixed, so more partitions mean thinner voxels and a further factor of 1 / sqrt(partitions). The noise amplification of parallel imaging is taken as 1.');
+    mkT('snr', 'Signal-to-noise against the start', '', 'sqrt(averages × partial Fourier fraction ÷ parallel imaging factor) × sqrt(128 / lines), relative to the set-up you began with, at a fixed field of view: more lines mean smaller voxels, and signal-to-noise falls as 1 / sqrt(lines). For a 3D scan the slab thickness is held fixed, so more partitions mean thinner voxels and a further factor of 1 / sqrt(partitions). The noise amplification of parallel imaging is taken as 1.');
     mkT('te', 'Effective TE', 'ms');
     mkT('train', 'Echo train duration', 'ms');
+    M.strip(wb, T.time);
     const pred = ui.predict({ id: ID + '-pred', prompt: 'What will the scan time be with the settings you have now?', unit: 's', tolerance: 0.05, relative: true, label: 'Predict the scan time' });
-    const predShow = ui.button({ id: ID + '-pred-show', label: 'Show the scan time', size: 'small', kind: 'primary', onClick: () => pred.reveal(F.scanTime(opts()) / 1000) });
-    wb.panels.appendChild(ui.panel('Predict', [pred.el, predShow], { id: ID + '-pred-panel' }));
+    const predShow = ui.button({ id: ID + '-pred-show', label: 'Show the scan time', icon: 'eye', onClick: () => pred.reveal(F.scanTime(opts()) / 1000) });
+    wb.predictSlot(h('div', { class: 'mrphys-stack', id: ID + '-pred-panel' }, pred.el, predShow));
     const cmp = ui.table({ id: ID + '-cmp', caption: 'Scan time of each sequence', showCaption: false, dense: true, columns: [{ key: 'name', label: 'Sequence' }, { key: 'lines', label: 'Lines', num: true }, { key: 'etl', label: 'Lines per excitation', num: true }, { key: 'time', label: 'Scan time', num: true }, { key: 'sec', label: 'Seconds', num: true, cellId: r => ID + '-cmp-' + r.key }], rows: [] });
-    wb.panels.appendChild(ui.panel('The five sequences with these acceleration settings', [cmp, h('p', { class: 'mrphys-fast-note', text: 'Each row uses the typical repetition time, matrix, averages and echo train of its own sequence, with the acceleration and partial Fourier you set here.' })], { id: ID + '-cmp-panel', span: 'all' }));
-    const etlBox = h('div', { id: ID + '-etl-chart' }), chEtl = ctx.own(new BL.Chart(etlBox, { aspect: 0.5, maxH: 320, minH: 220 }));
-    wb.panels.appendChild(ui.panel('Scan time against echo train length', etlBox, { id: ID + '-etl-panel' }));
-    const limitsP = h('p', { id: ID + '-limits-now', role: 'status' });
+    wb.panels.appendChild(ui.panel('The five sequences with these acceleration settings', [cmp, h('p', { class: 'mrphys-text', text: 'Each row uses the typical repetition time, matrix, averages and echo train of its own sequence, with the acceleration and partial Fourier you set here.' })], { id: ID + '-cmp-panel', span: 'all' }));
+    const limitsP = h('p', { id: ID + '-limits-now' });
     wb.panels.appendChild(ui.panel('Limits of the race', [limitsP], { id: ID + '-race-panel' }));
 
     function applyKind(k, noFire) {
@@ -557,19 +547,19 @@
       const o = opts(), info = F.scanInfo(o), ref = opts({}), tseLike = S.kind === 'tse', nc = clamp(S.nc || 1, 1, Math.min(S.etl, 128));
       const te = tseLike ? nc * S.esp : S.TE, train = S.etl * (S.kind === 'epi' || tseLike ? S.esp : 0);
       const snr = F.snrFactor(o) / F.snrFactor(start);
-      if (startMs === null) startMs = info.ms;
-      T.time.update({ value: mmss(info.ms), sub: fmt.sig(S.TR, 4) + ' ms x ' + info.shots + ' shots' + (S.nz > 1 ? ' x ' + S.nz + ' partitions' : '') + ' x ' + S.nex + (info.concatenations > 1 ? ' x ' + info.concatenations + ' repeats (' + S.slices + ' slices, ' + info.slicesPerTR + ' fit in one TR)' : '') });
-      T.lines.update({ value: info.lines, sub: S.ny + ' x ' + S.pf + ' / ' + S.R });
+      if (startMs === null) startMs = F.scanInfo(opts(start)).ms;
+      T.time.update({ value: mmss(info.ms), sub: fmt.sig(S.TR, 4) + ' ms × ' + info.shots + ' shots' + (S.nz > 1 ? ' × ' + S.nz + ' partitions' : '') + ' × ' + S.nex + (info.concatenations > 1 ? ' × ' + info.concatenations + ' repeats (' + S.slices + ' slices, ' + info.slicesPerTR + ' fit in one TR)' : '') });
+      T.lines.update({ value: info.lines, sub: S.ny + ' × ' + S.pf + ' / ' + S.R });
       T.shots.update({ value: info.shots, sub: info.lines + ' lines / ' + S.etl });
       T.snr.update({ value: snr, sub: snr < 0.6 ? 'below 60 % of the start' : 'against the start' });
-      T.te.update({ value: te, sub: tseLike ? 'echo ' + nc + ' x ' + fmt.sig(S.esp, 3) + ' ms' : 'the echo time set by the sequence' });
+      T.te.update({ value: te, sub: tseLike ? 'echo ' + nc + ' × ' + fmt.sig(S.esp, 3) + ' ms' : 'the echo time set by the sequence' });
       T.train.update({ value: train, sub: train ? S.etl + ' echoes' : 'not a train' });
       ctl.nc.hidden = !tseLike; ctl.esp.hidden = !(tseLike || S.kind === 'epi');
       // the k-space picture: the 128-line grid with the same fractions
       const mask = BL.mr.lineMask(128, { R: S.R, partial: S.pf, acs: S.R > 1 ? 0.08 : 0 });
       kv.mask(mask); kv.rows([]);
       let on = 0; for (let i = 0; i < 128; i++) if (mask[i]) on++;
-      capK.textContent = 'Dimmed lines are not acquired. The picture uses a 128-line grid with the acceleration and partial Fourier you set: ' + on + ' of 128 lines (' + fmt.sig(100 * on / 128, 3) + ' %), plus a small central block when R is above 1.';
+      capK.textContent = 'Dimmed lines are not acquired. On a 128-line grid with your acceleration and partial Fourier: ' + on + ' of 128 lines (' + fmt.sig(100 * on / 128, 3) + ' %), plus a small central block when R is above 1.';
       // comparison table
       cmp.setRows(KE.map(k => { const d = Object.assign({}, F.KINDS[k], { R: S.R, pf: S.pf, kind: k }), oo = Object.assign({}, d, { sliceMs: d.nz > 1 ? 0 : F.sliceMs(k, d) }), inf = F.scanInfo(oo); return { key: k, name: d.name, lines: inf.lines, etl: d.etl, time: mmss(inf.ms), sec: inf.ms / 1000 }; }));
       // chart: time against echo train length for the current protocol
@@ -577,14 +567,15 @@
       chEtl.set({ x: { label: 'Echo train length', unit: 'echoes', min: 1, max: 128, log: true }, y: { label: 'Scan time', unit: 's', min: 0 }, series: [{ name: F.KINDS[S.kind].name + ' with your settings', color: '--s1', pts: pts, width: 2, markers: true }], marks: [{ x: S.etl, label: 'now' }], legendAlways: true,
         label: 'Scan time against echo train length at TR ' + fmt.sig(S.TR, 4) + ' ms with ' + S.ny + ' lines' });
       const lim = race(info, te, train, snr);
-      limitsP.textContent = lim.text;
+      limitsP.textContent = lim.text; wb.status(lim.short);
       CUR = { S: S, info: info, te: te, train: train, snr: snr, race: lim };
       if (user) checkMissions(lim);
     }
     function race(info, te, train, snr) {
       const okT = info.ms <= 90000, okTE = S.kind === 'tse' && te >= 90 && te <= 110, okTrain = train <= 200;
       const text = (S.kind === 'tse' ? '' : 'The race is for the turbo spin echo. ') + 'Under 90 s: ' + (okT ? 'yes' : 'no') + ' (' + mmss(info.ms) + '). Effective TE 90 to 110 ms: ' + (okTE ? 'yes' : 'no') + ' (' + fmt.sig(te, 3) + ' ms). Echo train at most 200 ms: ' + (okTrain ? 'yes' : 'no') + ' (' + fmt.sig(train, 3) + ' ms). Signal-to-noise ' + fmt.sig(100 * snr, 3) + ' % of the start.';
-      return { okT: okT, okTE: okTE, okTrain: okTrain, text: text, ms: info.ms, snr: snr };
+      const short = S.kind !== 'tse' ? 'The race is for the turbo spin echo.' : okT && okTE && okTrain ? 'All three limits are met: ' + mmss(info.ms) + '.' : 'Still outside: ' + [okT ? '' : 'scan time ' + mmss(info.ms), okTE ? '' : 'effective TE ' + fmt.sig(te, 3) + ' ms', okTrain ? '' : 'echo train ' + fmt.sig(train, 3) + ' ms'].filter(Boolean).join(', ') + '.';
+      return { okT: okT, okTE: okTE, okTrain: okTrain, text: text, short: short, ms: info.ms, snr: snr };
     }
     function checkMissions(lim) {
       if (!MS || !MS.active) return;
@@ -604,9 +595,4 @@
     return function leave() { CUR = null; };
   }
 
-  BL.addStyle('mrphys_fast',
-    '.mrphys-fast-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3,12px)}' +
-    '@media (max-width:640px){.mrphys-fast-pair{grid-template-columns:minmax(0,1fr)}}' +
-    '.mrphys-fast-cap{font-size:var(--t-xs,12px);color:var(--screen-dim);padding:6px 8px 0}' +
-    '.mrphys-fast-note{font-size:var(--t-s,13px);color:var(--ink-2);margin:var(--sp-2,8px) 0 0}');
 })();
