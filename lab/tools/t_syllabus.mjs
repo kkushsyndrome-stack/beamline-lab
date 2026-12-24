@@ -233,5 +233,31 @@ ok(!B2.sections().some(s => s.id === 'search'), 'search has no tab of its own');
   }
 }
 
+// ---- one first lesson on Home, and Continue never leads to a lesson read to its end ----
+{
+  const app = boot({ content: ['content/00_refs.js', 'content/00_curricula.js', 'content/c_physics.js'], quiet: true }), BL = app.BL, Y = BL.syllabus;
+  if (!BL.views.plan) BL.views.plan = { title: 'Study plan', enter() {} };
+  const href = s => { const e = app.$(s); return e ? e.getAttribute('href') : ''; }, set = (m, v, run) => { BL.store.set('modules', m); BL.store.set('visits', v); BL.store.set('lastRun', run); BL.store.flush(); app.visit('labs'); app.visit('home'); };
+  BL.store.reset(); BL.setRole('romp', false); app.visit('home');
+  const L = Y.flat('teap'), first = L[0], links = app.$$('#home-first-hour a').map(a => a.getAttribute('href'));
+  ok(first.id !== 'photons' && href('#home-plan .now .home-plan-i') === '#module-' + first.id && links[0] === '#module-' + first.id && links.indexOf('#questions-' + Y.topicsOf(first)[0]) > 0, 'a new ROMP trainee: "A first hour" names the hero\'s first lesson and its questions (' + links.join(' ') + ')');
+  // a stored run stands under Done, so a lesson just read is on no stop: Continue passes it over, in BL.resume and so everywhere
+  const now = Date.now(), run = { id: 'bench', title: 'Bench', when: now, series: [{ name: 'a', pts: [[0, 1], [1, 2]] }] }, vis = (r, i) => ({ r: r, t: now - 1000 * i, d: 9000 }), A = L[0], B = L[1], C = L[2];
+  BL.touchModule(A.id, 'read');      // the first lesson read: Home is no longer a newcomer's
+  set({ [A.id]: { opened: true, read: true, end: true, t: now }, [C.id]: { opened: true, t: now - 9000 } }, [vis('module-' + A.id, 1), vis('module-' + C.id, 2)], run);
+  ok(!!Y.isRead && Y.isRead(A.id) && !Y.isRead(C.id) && !Y.isRead('no-such-lesson'), 'isRead: a lesson read to its end, one only opened, one that does not exist');
+  ok(BL.resume() && BL.resume().r === 'module-' + C.id && href('#nav-resume') === '#module-' + C.id && href('#home-continue') === '#module-' + C.id, 'the newest place is a lesson read to its end: Continue is the place before it, on Home and in the sidebar (' + href('#home-continue') + ', ' + href('#nav-resume') + ')');
+  set({ [A.id]: { opened: true, read: true, end: true, t: now } }, [vis('module-' + A.id, 1)], run);
+  ok(BL.resume() === null && href('#nav-resume') === '#module-' + B.id && /^Start: /.test(app.$('#nav-resume').getAttribute('aria-label')) && href('#home-continue') === '#plan', 'with only that lesson opened the sidebar starts the next lesson, and Home, which offers it already, links the study plan (' + href('#nav-resume') + ', ' + href('#home-continue') + ')');
+  app.visit('module-' + B.id); ok(BL.resume() === null && href('#nav-resume') === '#module-' + C.id, 'on the next lesson itself the row names the one after it, not the page that is open');
+  // every lesson read to its end: nothing is offered as a lesson to continue
+  const all = {}; for (const m of L) all[m.id] = { opened: true, read: true, end: true, lab: true, tutorial: true, t: now - 50 };
+  set(all, [vis('module-' + A.id, 1)], run);
+  ok(!!Y.nextLesson && Y.nextLesson('') === null && app.text('#home-continue') === 'See your study plan' && !app.$('#home-continue-s') && href('#nav-resume') === '#plan', 'every lesson read: Home and the sidebar lead to the study plan, not back to a lesson that is done (' + app.text('#home-continue') + ', ' + href('#nav-resume') + ')');
+  set(all, [vis('module-' + A.id, 1), vis('module-no-such', 2), vis('challenge-' + BL.G.LEVELS[0].id, 3)], run);
+  ok(href('#home-continue') === '#challenge-' + BL.G.LEVELS[0].id && /^Continue: /.test(app.text('#home-continue')) && !app.$('#home-continue-s'), 'every lesson read, another place visited: Continue is that place (' + app.text('#home-continue') + ')');
+  ok(app.errors.length === 0, 'Continue: no error logged');
+}
+
 console.log('\n' + (fails ? fails + ' of ' + checks + ' checks FAILED' : 'all ' + checks + ' checks passed'));
 process.exit(fails ? 1 : 0);

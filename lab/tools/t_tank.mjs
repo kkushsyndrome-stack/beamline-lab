@@ -205,7 +205,7 @@ const m6 = BL.beams.get('x6');
   check('photon depth dose: each quantity turns at its own limit, in both places', !wrong.length, wrong.join(', '));
   check('photon depth dose: the words name the limits of the list', /0\.2 cm for a depth; 1% of the maximum for the dose at 10 or 20 cm; 0\.01 for PDD 20,10 or TPR 20,10; 2% of the maximum for the dose at 0\.5 cm depth/.test(rule()), rule());
   wrong = [];
-  app.visit('tank-electrons'); scanned(); { const a = S.last.analysis, t = S.last.truthAnalysis; for (const k of ['dmax', 'r80', 'r90', 'rp', 'tail']) for (const q of [0.9, 1.1]) { a[k] = t[k] + q * L[k].limit; again(); seen.add(k); if (out(k) !== (q > 1) || agree(['dmax', 'r50', 'r80', 'rp']).length) wrong.push(k + ' ' + q); }
+  app.visit('tank-electrons'); scanned(); { const a = S.last.analysis, t = S.last.truthAnalysis; for (const k of ['dmax', 'r80', 'r90', 'rp', 'tail']) for (const q of [0.9, k === 'tail' ? 1.3 : 1.1]) { a[k] = t[k] + q * L[k].limit; again(); seen.add(k); if (out(k) !== (q > 1) || agree(['dmax', 'r50', 'r80', 'rp']).length) wrong.push(k + ' ' + q); }
     for (const q of [0.9, 1.1]) { a.i50 = (t.i50 + q * L.r50.limit + 0.06) / 1.029; again(); seen.add('r50'); if (out('r50') !== (q > 1) || /Differs/.test(tile('r50')) !== (q > 1)) wrong.push('r50 ' + q); } }
   console.log('      ' + rule());
   for (const p of ['tank-prof6', 'tank-fff']) { app.visit(p); scanned(); const a = S.last.analysis, t = S.last.truthAnalysis; for (const k of ['width', 'centre', 'pen', 'penRenorm', 'flat', 'symArea', 'symPoint']) { if (!app.$('#tank-m-' + k)) continue; for (const q of [0.9, 1.1]) { a[k] = t[k] + q * L[k].limit; again(); seen.add(k); if (out(k) !== (q > 1) || agree(['width', 'centre', 'pen', 'flat', 'symPoint']).length) wrong.push(p + ' ' + k + ' ' + q); } } console.log('      ' + rule()); }
@@ -213,6 +213,21 @@ const m6 = BL.beams.get('x6');
   check('every limit of the list was tried, but for I50 (no true value stands beside it) and the output factor', Object.keys(L).filter(k => !seen.has(k)).join() === 'i50,of', Object.keys(L).filter(k => !seen.has(k)).join());
   app.visit('tank'); app.click('#tank-type-point'); scanned();
   { const a = S.last.analysis.of, t = S.last.truthAnalysis.of; let good = true; for (const q of [0.9, 1.1]) { a[0][1] = t[0][1] + q * 0.03; again(); good = good && out('of' + a[0][0]) === (q > 1) && /Differs/.test(tile('of')) === (q > 1); } check('field sizes: the output factor turns at 0.03, in both places', good && /3% of the true value \(0\.03 for a value under 1\) for an output factor/.test(rule()), rule()); }
+}
+// ---- 11b. the verdict is taken on the difference shown; the scan log says the R50 of the read-out and the table
+{
+  const S = BL.tank.state, tile = k => app.text('#tank-tile-' + k), row = () => app.$('#tank-m-dmax').parentNode.textContent.trim(), again = () => { app.click('#tank-truth'); app.click('#tank-truth'); };
+  app.visit('tank-pdd6'); app.click('#tank-run'); if (!S.showTruth) app.click('#tank-truth');
+  const A = S.last.analysis, R = S.last.truthAnalysis;
+  A.dmax = 1.604; R.dmax = 1.402; again();
+  check('a difference shown as 0.20 cm is not larger than the limit of 0.2 cm', /\+0\.20/.test(row()) && !/out$/i.test(row()) && /Agrees/.test(tile('dmax')), row());
+  A.dmax = 1.606; again();
+  check('a difference shown as 0.21 cm is', /\+0\.21/.test(row()) && /out$/i.test(row()) && /Differs/.test(tile('dmax')), row());
+  const num = s => (/(\d+\.\d+)/.exec(s) || [])[1], r50 = () => { const log = (/R50 (\d+\.\d+) cm/.exec(app.$('#tank-del-' + S.last.id).closest('tr').textContent) || [])[1]; return [log, num(app.text('#tank-m-r50')), num(tile('r50').replace(/^R50( from I50)?/, ''))]; }, one = a => !!a[0] && a[0] === a[1] && a[0] === a[2];
+  app.visit('tank-electrons'); app.click('#tank-run'); const conv = S.convert, c1 = r50(); app.click('#tank-convert'); const c2 = r50(); if (S.convert !== conv) app.click('#tank-convert');
+  check('electrons, a chamber: the log, the table and the read-out say one R50, with Convert off and on', one(c1) && one(c2), c1.join(', ') + ' | ' + c2.join(', '));
+  app.input('#tank-det', 'diode'); app.click('#tank-run'); const d1 = r50();
+  check('electrons, a diode: the log says the depth of 50% dose, as the table and the read-out do', S.last.quantity === 'dose' && one(d1), d1.join(', '));
 }
 // ---- 12. the picture: text is drawn at a fixed size in CSS pixels, whatever the width of the canvas
 {

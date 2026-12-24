@@ -64,7 +64,7 @@
   // window has not changed. The lessons and the visit log grow in both windows, so for those two the union is kept (JOIN below). A missing key is an empty state (another window erased it) only while no save of this window has failed (a window's first save counts, so a missing key then is taken as an erase); a save is read back, so storage that accepts a save and does not keep it is told as a failed save.
   const KEY = 'beamline-lab-v1', FORMAT = 1;
   let state = {}, lastRaw = null, saveTimer = 0, saveOk = true, cleared = false, otherTold = false, newer = false;
-  const dirty = new Set();
+  const dirty = new Set(), part = new Map();      // the entries changed and not yet saved; for a record saved by its id (BL.store.set), the ids in it that changed
   const parseState = raw => { try { const o = JSON.parse(raw || 'null'); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { return null; } };
   const formatOf = o => (o && typeof o._v === 'number' && isFinite(o._v) ? o._v : 0);
   try { lastRaw = localStorage.getItem(KEY); const o = parseState(lastRaw); if (o) state = o; } catch (e) { state = {}; saveOk = false; }
@@ -113,7 +113,15 @@
       return Array.from(by.values()).sort((x, y) => y.t - x.t).slice(0, VISIT_MAX);
     } };
   // what this window has changed and not yet saved, laid over a state read from storage
-  function layMine(o) { for (const k of dirty) { if (state[k] === undefined) delete o[k]; else o[k] = JOIN[k] && o[k] !== undefined ? JOIN[k](state[k], o[k]) : state[k]; } }
+  function layMine(o) {
+    for (const k of dirty) {
+      const ids = part.get(k), mine = state[k];
+      if (mine === undefined) delete o[k];
+      else if (JOIN[k] && o[k] !== undefined) o[k] = JOIN[k](mine, o[k]);
+      else if (ids && isRec(mine)) { const r = isRec(o[k]) ? o[k] : {}; for (const id of ids) { if (mine[id] === undefined) delete r[id]; else r[id] = mine[id]; } o[k] = r; }      // only what changed here, or its removal
+      else o[k] = mine;
+    }
+  }
   // The stored copy was saved by a newer program: keep it as it is, run from it (and from what was changed here) in memory.
   function holdNewer(o, raw) {
     layMine(o);
@@ -123,7 +131,21 @@
     FORMAT: FORMAT,
     loadedFormat: loadedFormat,          // the format the saved state had when the page opened (0: saved before formats)
     get(k, def) { return state[k] === undefined ? def : state[k]; },
-    set(k, v) { state[k] = v; dirty.add(k); clearTimeout(saveTimer); saveTimer = setTimeout(BL.store.flush, 400); },
+    // set(k, v): the whole entry k is new. set(k, v, id), for a record that holds one entry a tutorial or an assignment: only v[id]
+    // changed (or was taken out of v), so with two windows open only that is laid over what the other window stored, and the rest of
+    // the other window's record stays. How a page calls it: read the record again at each save, never keep the one read when the page
+    // was drawn, and name what changed: const n = rec(); n[id] = st; BL.store.set('tutorials', n, id); to remove: delete n[id], then the
+    // same call. Two entries changed at once: a list of their ids. A record that is not the one held here gives its named entries only.
+    set(k, v, id) {
+      const had = state[k], ids = id === undefined || id === null || !isRec(v) ? null : [].concat(id).map(String);
+      if (!ids) { part.delete(k); state[k] = v; }
+      else {
+        if (!dirty.has(k)) part.set(k, new Set());                          // an entry already changed as a whole stays so
+        if (part.has(k)) for (const i of ids) part.get(k).add(i);
+        if (isRec(had) && had !== v) for (const i of ids) { if (v[i] === undefined) delete had[i]; else had[i] = v[i]; } else state[k] = v;
+      }
+      dirty.add(k); clearTimeout(saveTimer); saveTimer = setTimeout(BL.store.flush, 400);
+    },
     flush() {
       clearTimeout(saveTimer);
       if (newer) { setOk(false); return; }               // never written over: the stored copy is a newer program's
@@ -143,11 +165,11 @@
         const s = JSON.stringify(state);
         localStorage.setItem(KEY, s);
         if (localStorage.getItem(KEY) !== s) throw new Error('storage did not keep the save');      // accepted and not kept: a failed save
-        lastRaw = s; dirty.clear(); cleared = false; setOk(true);
+        lastRaw = s; dirty.clear(); part.clear(); cleared = false; setOk(true);
       } catch (e) { setOk(false); }
     },
     // erasing is the trainee's own act, so it also replaces a state a newer program saved
-    reset() { state = {}; dirty.clear(); cleared = true; newer = false; BL.store.flush(); },
+    reset() { state = {}; dirty.clear(); part.clear(); cleared = true; newer = false; BL.store.flush(); },
     ok: () => saveOk,
     newer: () => newer,                  // the state on this device was saved by a newer program and is not written over
     // A deep copy of this window's state (after a flush attempt): what a progress file holds, whether or not storage works.
@@ -157,6 +179,9 @@
   window.addEventListener('storage', ev => {
     if (ev && ev.key !== KEY && ev.key !== null && ev.key !== undefined) return;
     if (newer) return;
+    // only an erase writes an empty state over a stored one (an import erases first), so what this window changed and could not save goes
+    // too, else its next save would bring the erased work back. With nothing stored before (oldValue null) it is no erase: a new window closed.
+    if (ev && ev.key === KEY && ev.newValue === '{}' && ev.oldValue !== null) { state = {}; dirty.clear(); part.clear(); clearTimeout(saveTimer); lastRaw = '{}'; }
     let raw; try { raw = localStorage.getItem(KEY); } catch (e) { return; }
     const o = raw === null ? (saveOk ? {} : null) : parseState(raw); if (!o) return;           // a missing key is an empty state while saves are being kept
     if (formatOf(o) > FORMAT) { holdNewer(o, raw); return; }
@@ -708,12 +733,14 @@
     for (const v of visitList()) { const k = placeKey(v.r); if (!k || seen.has(k)) continue; seen.add(k); out.push({ r: v.r, t: v.t }); if (out.length >= 8) break; }
     return out;
   };
-  // BL.resume(): where Continue goes: the newest place that is not the page open now, { r, t, name }, or null
+  // BL.resume(): where Continue goes: the newest place that is not the page open now, { r, t, name }, or null. A lesson read to its
+  // end is passed over: there is nothing in it to continue
   BL.resume = function () {
     const cur = current ? currentRoute() : '', ck = cur ? placeKey(cur) : null;
     for (const p of BL.places()) {
       if (p.r === cur || (ck && placeKey(p.r) === ck)) continue;
       const sp = splitRoute(p.r); if (!sp || !BL.views[sp.name]) continue;
+      if (sp.name === 'module' && BL.syllabus && BL.syllabus.isRead && BL.syllabus.isRead(sp.arg)) continue;
       const nm = routeName(p.r); if (nm) return { r: p.r, t: p.t, name: nm };
     }
     return null;
@@ -887,14 +914,15 @@
     const rows = recentList(cur).map(v => navRow({ href: '#' + v.r, label: v.name, cls: 'nav-sub' }));
     return blockOf('nav-recent', 'Recent', rows);
   }
-  // Continue: the newest place (BL.resume). With nothing opened yet the row reads "Start" and leads to the first lesson of the
-  // pathway (the same id, #nav-resume).
+  // Continue: the newest place (BL.resume). With nothing to continue the row reads "Start" and leads to the lesson Home offers: the
+  // first of the pathway, or the next one not yet read; with every lesson read, to the study plan (the same id, #nav-resume).
   function resumeRow() {
     let res = BL.resume(), word = 'Continue';
-    if (!res) {         // nothing opened yet: the first lesson of the pathway, in the syllabus order Home suggests it
-      let first = null;
-      try { const s = BL.store.get('syllabus', {}); first = BL.syllabus && BL.syllabus.flat ? BL.syllabus.flat(s && s.pathway === 'abr' ? 'abr' : 'teap')[0] : null; } catch (e) { first = null; }
-      const m = first || (BL.MODULES || []).find(x => x && BL.serves(x)) || (BL.MODULES || [])[0];
+    if (!res) {         // nothing to continue: the next lesson of the pathway, other than the one open now
+      let first = null, all = false;
+      try { if (BL.syllabus && BL.syllabus.nextLesson) { first = BL.syllabus.nextLesson(current ? currentRoute() : ''); all = !first && BL.syllabus.flat().length > 1; } } catch (e) { first = null; }
+      if (all && BL.views.plan) res = { r: 'plan', name: nameOf('plan') };
+      const m = res ? null : first || (BL.MODULES || []).find(x => x && BL.serves(x)) || (BL.MODULES || [])[0];
       if (m && BL.views.module) { res = { r: 'module-' + m.id, name: String(m.title || '') }; word = 'Start'; }
     }
     if (!res) return null;

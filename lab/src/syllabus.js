@@ -782,6 +782,14 @@
     for (let i = 1; i < list.length; i++) { const m = list[(from + i) % list.length]; if (!flags(m).end && mpOf(m).value < 0.95) return m; }
     return c;
   }
+  // for the shell (core.js): a lesson read to its end (the id of an older lesson stands for the one that took its place), and the
+  // lesson Home offers, but for the page open now (its address without the #); null when every lesson is read
+  BL.syllabus.isRead = id => {
+    const all = allModules(), by = x => all.find(m => String(m.id) === String(x));
+    let m = by(id); for (let i = 0; m && m.supersededBy && i < 4; i++) { const s = by(m.supersededBy); if (!s) break; m = s; }
+    return !!m && !!flags(m).end;
+  };
+  BL.syllabus.nextLesson = open => { const m = lessonTarget(flat(ss().pathway).filter(x => 'module-' + x.id !== open)); return m && !flags(m).end ? m : null; };
 
   // ---------- home: today, continue where you left off, progress ----------
   const LEVEL_WORD = { 1: 'Level 1', 2: 'Level 2', 3: 'Level 3' };
@@ -1144,7 +1152,14 @@
       const recentNow = (BL.places ? BL.places() : []).some(p => p.r.indexOf('module-') !== 0 && placeName(p.r));
       const contOn = !!next && (!isNew || recentNow);
       const contLink = (href, text) => h('a', { class: 'link', href: href, id: 'home-continue' }, text);
-      let cont = contOn ? contLink('#module-' + next.id, (ov > 0.01 && (mpOf(next).opened || mpOf(next).value > 0) ? 'Continue: ' : 'Next: ') + (next.title || next.id)) : null;
+      // it names the next lesson only while that lesson is not read to its end; else the newest place there is something to continue in
+      // (BL.resume), unless the hero links there already (taken: addresses), else the study plan
+      const contElse = taken => {
+        let res = null; try { res = BL.resume ? BL.resume() : null; } catch (e) { res = null; }
+        return res && res.r && res.name && !taken.has('#' + res.r) ? contLink('#' + res.r, 'Continue: ' + res.name) : BL.views.plan ? contLink('#plan', 'See your study plan') : null;
+      };
+      let contNext = contOn && !flags(next).end;
+      let cont = !contOn ? null : !contNext ? contElse(new Set()) : contLink('#module-' + next.id, (ov > 0.01 && (mpOf(next).opened || mpOf(next).value > 0) ? 'Continue: ' : 'Next: ') + (next.title || next.id));
 
       if (choosing) {
         // the newcomer's hero: step one is the chooser; beside it a plate says what will be drawn there (the first scan)
@@ -1153,7 +1168,7 @@
         fig = litWindow({ cap: 'Your first scan', sub: 'It draws here, with its read-outs', glyph: 'tank' });
         wrap.appendChild(h('section', { class: 'hero new', id: 'home-today', 'aria-labelledby': 'role-title' },
           h('div', { class: 'hero-text', id: 'home-welcome' }, title, h('p', { class: 'hero-at', text: 'It decides which lessons, labs and questions come first.' + (role ? '' : ' Then a first lesson and a first scan.') })),
-          chooserRows(), fig, cont ? h('p', { class: 'choose-cont' }, 'Or carry on where you were. ', cont) : null));
+          chooserRows(), fig, cont && cont.getAttribute('href') !== '#plan' ? h('p', { class: 'choose-cont' }, 'Or carry on where you were. ', cont) : null));
         if (forced) {
           // route role: the focus goes to "Choose your pathway" once the page has arrived (after its h1 took it), never on Back
           let n = 0;
@@ -1195,11 +1210,10 @@
           : litWindow({ cap: now ? 'Next: ' + (BL.meta && now.mission && BL.meta(now.mission.section) ? BL.meta(now.mission.section).title : now.id === 'read' ? 'a lesson' : now.id === 'plan' ? 'your study plan' : 'questions') : 'Nothing is waiting', sub: now ? now.title : '', glyph: stepGlyph(now) });
         // Continue never names the hero's own step in other words: when the trail already holds that lesson it goes where the shell's
         // Continue row goes (BL.resume), unless the hero links there too; then to the study plan
-        const contDup = contOn && plan.concat(done || []).some(x => x.href === '#module-' + next.id);
-        if (contDup) {
+        if (contNext && plan.concat(done || []).some(x => x.href === '#module-' + next.id)) contNext = false;
+        if (contOn && !contNext) {
           const taken = new Set(stops.map(x => x.item.href).concat([fig && fig.querySelector('#home-lw-open') ? fig.querySelector('#home-lw-open').getAttribute('href') : '', '#module-' + next.id]));
-          let res = null; try { res = BL.resume ? BL.resume() : null; } catch (e) { res = null; }
-          cont = res && res.r && res.name && !taken.has('#' + res.r) ? contLink('#' + res.r, 'Continue: ' + res.name) : BL.views.plan ? contLink('#plan', 'See your study plan') : null;
+          cont = contElse(taken);
         }
         startBtn = now ? BL.ui.button({ id: 'home-start', label: words.go, kind: 'primary', icon: 'play', onClick: () => goItem(now) }) : null;
         if (startBtn) startBtn.classList.add('big');
@@ -1212,8 +1226,8 @@
             stops.length ? h('details', { class: 'trail-fold', id: 'home-plan-fold', open: tierNow() === 'compact' ? null : '' },
               h('summary', null, h('span', { class: 'dot', 'aria-hidden': 'true' }), h('span', null, h('b', { text: 'Now: ' }), briefStep(now) + '.' + (plan[1] ? ' Then ' + briefStep(plan[1]) + '.' : '')), BL.ui.icon('chevron-down', { size: 16 })),
               trail(stops, goItem)) : null),
-          // Continue keeps 3.0.2's line under it (the area and how far), unless the trail already shows that module with it
-          h('div', { class: 'hero-act' }, startBtn, cont, cont && !contDup ? h('span', { class: 'hero-cont-s', id: 'home-continue-s', text: areaName(next.area || 'other') + ' · ' + pctText(mpOf(next)).toLowerCase() }) : null),
+          // Continue keeps 3.0.2's line under it (the area and how far) while it names the next lesson
+          h('div', { class: 'hero-act' }, startBtn, cont, cont && contNext ? h('span', { class: 'hero-cont-s', id: 'home-continue-s', text: areaName(next.area || 'other') + ' · ' + pctText(mpOf(next)).toLowerCase() }) : null),
           fig));
       }
       if (!next) wrap.appendChild(h('p', { class: 'muted', id: 'home-empty', text: 'No modules are loaded in this build.' }));
@@ -1246,15 +1260,15 @@
       if (isNew) {
         const mine = arr(BL.TUTORIALS).filter(t => t && t.id && (every || tutorialServes(t))).sort((a, b) => (a.level || 9) - (b.level || 9));
         const tut = (rec0 && rec0.tutorials.map(id => mine.find(t => t.id === id)).find(Boolean)) || mine[0];
-        const topic = firstMod ? topicsOf(firstMod)[0] : '';
+        const m1 = next || firstMod, topic = m1 ? topicsOf(m1)[0] : '';      // the lesson the hero names, so the page has one first lesson
         const simSec = rec0 ? featured(role, 12).find(x => rec0.sims.indexOf(x.id) >= 0) || featured(role, 1)[0] : null;
         const steps = role ? [
-          ['Read a first lesson (about 15 minutes). ', firstMod ? h('a', { href: '#module-' + firstMod.id, text: firstMod.title || firstMod.id }) : 'Choose any module below.'],
+          ['Read a first lesson (about 15 minutes). ', m1 ? h('a', { href: '#module-' + m1.id, text: m1.title || m1.id }) : 'Choose any module below.'],
           ['Do one guided practical (about 25 minutes). ', tut ? h('a', { href: '#tutorial-' + tut.id, text: tut.title || tut.id }) : (simSec ? h('a', { href: '#' + simSec.id, text: 'Open ' + simSec.title + ' and change one thing at a time' }) : 'No tutorial serves your pathway yet.')],
           ['Answer ten questions on what you read (about 10 minutes). ', h('a', { href: '#questions' + (topic && /^[a-z0-9]+$/.test(topic) ? '-' + topic : ''), text: 'Start the questions' })],
           ['Look around a simulator (about 10 minutes). ', simSec ? h('a', { href: '#' + simSec.id, text: 'Open ' + simSec.title }) : h('a', { href: '#bench', text: 'Open the bench' })],
           ['Then search with the / key, or change your pathway from the button at the top.', '']] : [
-          ['Read a first lesson (about 15 minutes). ', firstMod ? h('a', { href: '#module-' + firstMod.id, text: firstMod.title || firstMod.id }) : 'Choose any module below.'],
+          ['Read a first lesson (about 15 minutes). ', m1 ? h('a', { href: '#module-' + m1.id, text: m1.title || m1.id }) : 'Choose any module below.'],
           ['Do one guided practical (about 25 minutes). ', tut ? h('a', { href: '#tutorial-' + tut.id, text: tut.title || tut.id }) : h('a', { href: '#bench', text: 'Open the bench and change one thing at a time' })],
           ['Answer ten questions on what you read (about 10 minutes). ', h('a', { href: '#questions' + (topic && /^[a-z0-9]+$/.test(topic) ? '-' + topic : ''), text: 'Start the questions' })],
           ['Look around the bench (about 10 minutes). ', h('a', { href: '#bench', text: 'Open the bench' })],

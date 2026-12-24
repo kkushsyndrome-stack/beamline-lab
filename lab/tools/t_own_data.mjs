@@ -61,6 +61,16 @@ for (const [cfg, keys] of [[{ type: 'pdd' }, ['dmax', 'd10', 'd20', 'pdd2010', '
   app.click('#tank-own-kind-pdd');
   app.click('#imp-clear-tank'); ok(S.own === null && !app.$('#tank-own-table') && !BL.importer.recall('tank'), 'Clear my data removes it from the page and from memory');
 }
+// ---- 4b. the column of the last scan says that scan's own numbers, whatever my curve is measured as
+{
+  const S = BL.tank.state, num = s => (/(\d+\.\d+)/.exec(s) || [])[1], col = () => num(app.$('#tank-own-m-r50').parentNode.children[3].textContent), m = () => num(app.text('#tank-m-r50'));
+  app.visit('tank-electrons'); app.click('#tank-run'); await app.until(() => S.done, 40000);
+  const r = S.last, q0 = S.ownOpts.quantity, conv = S.convert, got = [];
+  O.add(table(r.x.map((x, i) => [10 * x, r.y[i]]), 'mm'));
+  for (const on of [false, true]) { if (S.convert !== on) app.click('#tank-convert'); for (const q of ['ionisation', 'dose']) { app.click('#tank-own-quantity-' + q); got.push([on ? 'converted' : 'as read', q, col(), m()]); } }
+  ok(r.quantity === 'ionisation' && got.every(g => g[2] && g[2] === g[3]) && got[0][2] === got[1][2] && got[2][2] === got[3][2], 'R50 of the last scan in my table is the R50 of its own analysis, for my curve as ionisation or as dose', got.map(g => g.join(' ')).join('; '));
+  if (S.convert !== conv) app.click('#tank-convert'); S.ownOpts.quantity = q0; app.click('#imp-clear-tank');
+}
 // ---- 5. beam models: a file from the importer becomes a curve over the model
 {
   app.visit('beams-import');

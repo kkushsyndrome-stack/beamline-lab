@@ -906,7 +906,7 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
       ui.predGiven = null;
     }
     if (res.kind === 'pdd' && bid === 'x6' && !S.fault && isFinite(A.dmax) && isFinite(T.dmax) && counts(res, 'tank-dmax')) {
-      const close = within({ key: 'dmax', m: A.dmax, t: T.dmax });
+      const close = within({ key: 'dmax', m: A.dmax, t: T.dmax, f: shown(2) });
       W3.step('tank-dmax', 0); W3.step('tank-dmax', 1); W3.step('tank-dmax', 2);
       W3.done('tank-dmax', { stars: W3.stars(1 + (close ? 1 : 0) + (close && ui.predOK ? 1 : 0)), value: A.dmax, unit: 'cm', note: 'dmax ' + fmt.fix(A.dmax, 2) + ' cm against ' + fmt.fix(T.dmax, 2) + ' cm in the beam data' });
     }
@@ -1264,8 +1264,11 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
   };
   const limitRow = key => LIMITS[/^of\d/.test(key) ? 'of' : key];
   const limitOf = r => { const q = limitRow(r.key); return !q ? NaN : q.how === 'share' ? q.limit * Math.max(1, Math.abs(r.t)) : q.limit; };
-  // the verdict on a row { key, m, t }: true within its limit, false beyond it, null where there is nothing to judge
-  const within = r => (isFinite(r.m) && isFinite(r.t) && limitRow(r.key) ? Math.abs(r.m - r.t) <= limitOf(r) : null);
+  // the size of the difference as the page shows it: between the two numbers as written (the row's format f), else between the values
+  const gap = r => { const n = v => (r.f ? +r.f(v).replace('−', '-') : v); return Math.abs(n(r.m) - n(r.t)); };
+  // the verdict on a row { key, m, t, f }: true within its limit, false beyond it, null where there is nothing to judge. It is taken on
+  // the difference shown, so a row that shows 0.20 cm is never called larger than a limit of 0.2 cm
+  const within = r => (isFinite(r.m) && isFinite(r.t) && limitRow(r.key) ? gap(r) <= limitOf(r) + 1e-9 : null);
   // the limits of the rows that are judged, in words: "0.2 cm for a depth; 1% of the maximum for the dose at 10 or 20 cm"
   function limitWords(rows) {
     const by = new Map();
@@ -1278,8 +1281,8 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
   }
   // a value as the page writes it: a true minus, and no sign on a value that rounds to zero
   const shown = d => v => { const s = fmt.fix(v, d); return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s.replace('-', '−'); };
-  // the difference that follows from the two numbers beside it (each as shown); a verdict is taken on the values themselves
-  function diffText(r) { if (!isFinite(r.m) || !isFinite(r.t)) return ''; const n = v => +r.f(v).replace('−', '-'), s = r.f(Math.abs(n(r.m) - n(r.t))); return +s === 0 ? s : (n(r.m) > n(r.t) ? '+' : '−') + s; }
+  // the difference that follows from the two numbers beside it (each as shown); the verdict (within) is taken on the same difference
+  function diffText(r) { if (!isFinite(r.m) || !isFinite(r.t)) return ''; const n = v => +r.f(v).replace('−', '-'), s = r.f(gap(r)); return +s === 0 ? s : (n(r.m) > n(r.t) ? '+' : '−') + s; }
   function rowsFor(res) {
     const A = S.convert && res.doseAnalysis ? res.doseAnalysis : res.analysis, T = res.truthAnalysis, f1 = shown(1), f2 = shown(2), f3 = shown(3), r = [];
     const add = (key, name, a, t, f, unit) => r.push({ key: key, name: name, m: a, t: t, f: f, unit: unit || '' });
@@ -1351,10 +1354,11 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
       { id: 'tank-analysis-panel', help: 'Measured: this scan, analysed. True: the same analysis on the beam model’s dose in the nominal geometry.' }));
     }
     if (S.log.length) {
+      const r50Of = r => { const q = rowsFor(r).find(x => x.key === 'r50'); return q && isFinite(q.m) ? 'R50 ' + q.f(q.m) + ' cm' : 'R50 –'; };      // the R50 of the read-out and the table
       const rows = S.log.slice().reverse().map(r => {
         const cb = h('input', { type: 'checkbox', class: 'ui-check', id: 'tank-show-' + r.id, 'aria-label': 'Show scan ' + r.id + ' on the chart' }); cb.checked = !!r.show;
         cb.addEventListener('change', () => { r.show = cb.checked; const sh = S.log.filter(q => q.show); while (sh.length > 4) { const o = sh.shift(); if (o !== r) o.show = false; else { sh.push(sh.shift()); } } curveNow(); logAgain(cb.id); });
-        const key = r.kind === 'pdd' ? (r.beam.kind === 'electron' ? 'R50 ' + fmt.fix(r.analysis.r50, 2) + ' cm' : 'dmax ' + fmt.fix(r.analysis.dmax, 2) + ' cm') : r.kind === 'prof' ? 'width ' + fmt.fix(r.analysis.width, 2) + ', pen. ' + fmt.fix(r.analysis.pen, 2) + ' cm' : r.kind === 'tpr' ? 'TPR 20,10 ' + fmt.fix(r.analysis.tpr2010, 3) : 'point readings';
+        const key = r.kind === 'pdd' ? (r.beam.kind === 'electron' ? r50Of(r) : 'dmax ' + fmt.fix(r.analysis.dmax, 2) + ' cm') : r.kind === 'prof' ? 'width ' + fmt.fix(r.analysis.width, 2) + ', pen. ' + fmt.fix(r.analysis.pen, 2) + ' cm' : r.kind === 'tpr' ? 'TPR 20,10 ' + fmt.fix(r.analysis.tpr2010, 3) : 'point readings';
         return [cb, '#' + r.id, TYPE_NAME[r.cfg.type || 'pdd'], r.beam.name, r.det.name.split(',')[0], r.x.length + '\u00a0pts, ' + fmt.fix(r.dur, 0) + '\u00a0s', key,
           U().button({ id: 'tank-del-' + r.id, icon: 'close', title: 'Remove', ariaLabel: 'Remove scan ' + r.id, kind: 'quiet', size: 'small', onClick: () => {
             const i = S.log.indexOf(r), next = S.log[i - 1] || S.log[i + 1];
@@ -1478,7 +1482,7 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
     } else {
       let an = null, err = '';
       try { an = own.analyse(cur, S.cfg); } catch (e) { err = e.message; }
-      const rel = S.last && ownFits(cur, S.last) ? S.last : null, simA = rel ? (S.convert && rel.doseAnalysis ? rel.doseAnalysis : rel.analysis) : null;
+      const rel = S.last && ownFits(cur, S.last) ? S.last : null, simRows = rel ? rowsFor(rel) : [];      // the last scan's own list, whatever my curve is measured as
       kids.push(h('div', { class: 'row' }, ux.badge(cur.kind === 'pdd' ? 'Depth dose' : 'Profile', 'accent'), h('b', { text: cur.name }), h('span', { class: 'small dim', text: cur.n + ' readings' + (cur.shift ? '; centred (moved ' + fmt.sig(-cur.shift * 10, 3) + ' mm)' : '') }), h('span', { class: 'grow' }),
         ux.button({ id: 'tank-own-replace', label: 'Load another', icon: 'download', size: 'small', disabled: !have, onClick: openImporter }),
         BL.importer && BL.importer.clearButton ? BL.importer.clearButton('tank', clearOwn) : ux.button({ id: 'imp-clear-tank', label: 'Clear my data', size: 'small', kind: 'quiet', onClick: clearOwn })));
@@ -1489,7 +1493,7 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
       if (err) kids.push(ux.callout('warn', err));
       if (an) {
         const mine = own.rows(cur, an), rows = mine.map(r => {
-          const inside = within(r), sim = simA ? simA[r.key === 'r50' && cur.quantity !== 'ionisation' ? 'i50' : r.key] : NaN;
+          const inside = within(r), s = simRows.find(q => q.key === r.key), sim = s ? s.m : NaN;
           const u = v => (isFinite(v) ? r.f(v) + (r.unit ? (r.unit === '%' ? '%' : ' ' + r.unit) : '') : '–');
           return { key: r.key, name: r.name, mine: u(r.m), model: u(r.t), sim: rel ? u(sim) : '', diff: diffText(r) || '–', tol: r.tol ? '± ' + r.f(r.tol) : '', state: inside === null ? '' : ux.badge(inside ? 'Within' : 'Outside', inside ? 'good' : 'warn') };
         });

@@ -237,6 +237,46 @@ const SCENARIOS = {
     BL.store.reset();
     check('erasing writes an empty state (no format number on nothing)', ls.getItem(KEY) === '{}');
   },
+  // a record that holds one entry a tutorial (or an assignment), saved by the id of what changed: two windows, two tutorials.
+  // Window B is the saved-state block of src/core.js run on its own, as in the erase scenario; both save to the same storage.
+  entries({ check, boot, makeEvent }) {
+    const app = boot({ quiet: true }), A = app.BL.store, ls = globalThis.localStorage, K = 'tutorials', stored = () => JSON.parse(ls.getItem(KEY))[K];
+    const core = readFileSync(join(lab, 'src', 'core.js'), 'utf8'), a = core.indexOf('// ---------- saved state'), b = core.indexOf('// ---------- toasts');
+    const listeners = {}, ctx = vm.createContext({ window: { addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); } }, localStorage: ls, BL: { $: () => null, views: {}, toast() {} }, h: () => ({}), document: { body: null }, setTimeout: () => 0, clearTimeout: () => {} });
+    A.set(K, { one: { step: 1 }, two: { step: 0 } }); A.flush();
+    vm.runInContext(core.slice(a, b), ctx);
+    const B = ctx.BL.store, toA = () => globalThis.dispatchEvent(makeEvent('storage', { key: KEY, bubbles: false })), toB = () => { for (const f of listeners.storage || []) f({ key: KEY }); };
+    const put = (S, id, v) => { const n = S.get(K, {}); if (v === undefined) delete n[id]; else n[id] = v; S.set(K, n, id); };
+    put(A, 'one', { step: 2 });                                       // typing in window A, not saved yet
+    put(B, 'two', { step: 5, done: true }); B.flush(); A.flush();     // window B finishes another tutorial; no event has reached A
+    check('a save by id after an unseen save of the other window keeps the other window’s tutorial', J(stored()) === J({ one: { step: 2 }, two: { step: 5, done: true } }), J(stored()));
+    toB(); put(A, 'one', { step: 3 }); put(B, 'two', { step: 5, done: true, a: { x: 1 } }); put(B, 'three', { step: 1 }); B.flush(); toA();
+    check('...and so does the storage event', J(A.get(K)) === J({ one: { step: 3 }, two: { step: 5, done: true, a: { x: 1 } }, three: { step: 1 } }), J(A.get(K)));
+    A.flush(); toB(); check('...in window B too', J(B.get(K)) === J(A.get(K)) && J(stored()) === J(A.get(K)));
+    put(A, 'one', undefined); put(B, 'two', { step: 6 }); B.flush(); A.flush(); toB();
+    check('an entry taken out here goes from what the other window stored, and only that entry', J(stored()) === J({ two: { step: 6 }, three: { step: 1 } }) && J(B.get(K)) === J(stored()), J(stored()));
+    const old = JSON.parse(J(A.get(K))); put(B, 'three', { step: 9 }); B.flush(); toA(); old.two = { step: 7 }; A.set(K, old, 'two'); A.flush(); toB();
+    check('a record read before the other window saved gives its named entry only', J(stored()) === J({ two: { step: 7 }, three: { step: 9 } }), J(stored()));
+    { const n = A.get(K); n.two = { step: 0 }; n._back = 1; A.set(K, n, ['two', '_back']); put(B, 'three', { step: 10 }); B.flush(); A.flush(); toB(); }
+    check('two entries changed at once are named in a list', J(stored()) === J({ two: { step: 0 }, three: { step: 10 }, _back: 1 }), J(stored()));
+    A.set(K, { two: { step: 1 } }); put(A, 'two', { step: 2 }); put(B, 'three', { step: 11 }); B.flush(); A.flush();
+    check('a call without an id still replaces the whole entry, also when a call with an id follows it', J(stored()) === J({ two: { step: 2 } }), J(stored()));
+  },
+  // the storage refuses this window's saves; another window erases (or imports): what could not be saved must not bring the old work back
+  erasefull({ check, boot, makeEvent }) {
+    const app = boot({ quiet: true }), A = app.BL.store, ls = globalThis.localStorage, realSet = ls.setItem;
+    const refuse = () => { ls.setItem = () => { throw new Error('The quota has been exceeded.'); }; };
+    // the other window writes: by then this window's own saves would work again
+    const other = (now, was, then) => { realSet.call(ls, KEY, then || now); ls.setItem = realSet; globalThis.dispatchEvent(makeEvent('storage', { key: KEY, newValue: now, oldValue: was, bubbles: false })); };
+    const fill = () => { A.set('modules', { m1: { end: true, t: 1 } }); A.set('visits', [{ r: 'module-m1', t: 1, d: 0 }]); A.flush(); refuse(); A.set('modules', { m1: { end: true, t: 1 }, m2: { end: true, t: 2 } }); A.set('visits', [{ r: 'module-m2', t: 2, d: 0 }].concat(A.get('visits'))); A.flush(); };
+    fill(); check('(window A has lessons it could not save)', A.ok() === false && !!A.get('modules').m2);
+    other('{}', ls.getItem(KEY)); A.flush();
+    check('an erase in the other window takes the lessons that could not be saved too', A.get('modules') === undefined && A.get('visits') === undefined && ls.getItem(KEY) === '{}', ls.getItem(KEY));
+    fill(); { const was = ls.getItem(KEY), imp = { modules: { imported: { end: true, t: 5 } }, _v: 1 }; other('{}', was, J(imp)); A.flush(); check('an import in the other window is not joined with them', J(A.get('modules')) === J(imp.modules) && J(JSON.parse(ls.getItem(KEY)).modules) === J(imp.modules), ls.getItem(KEY)); }
+    A.reset(); ls.removeItem(KEY); refuse(); A.set('modules', { m3: { end: true, t: 3 } }); A.flush();
+    other('{}', null); A.flush();
+    check('a new window that closes with nothing to save is no erase: the work here stays and is saved', !!(A.get('modules') || {}).m3 && !!(JSON.parse(ls.getItem(KEY)).modules || {}).m3, ls.getItem(KEY));
+  },
   // the built page in a browser's order: each script runs; an error escaping a script goes to the window's listeners
   page({ check, bootPage, data }) {
     const app = bootPage(readFileSync(data.html, 'utf8'), { quiet: true }), BL = app.BL;
@@ -359,7 +399,7 @@ function scenario(name, data) {
 const read = f => readFileSync(join(lab, f), 'utf8');
 
 console.log('--- 2. saved progress ---');
-await scenario('unversioned'); await scenario('newer'); await scenario('newerrace'); await scenario('savefail'); await scenario('twowindows');
+await scenario('unversioned'); await scenario('newer'); await scenario('newerrace'); await scenario('savefail'); await scenario('twowindows'); await scenario('entries');
 console.log('\n--- 2a. storage that fails from the start (W1R-01) ---');
 await scenario('lossy');
 for (const mode of ['property', 'methods', 'lossy', 'refused']) await scenario('exportfail', { mode });
@@ -368,6 +408,7 @@ for (const mode of ['property', 'methods']) for (const step of ['recover', 'hide
 console.log('\n--- 2b. an erase in one window is an erase in every window (W1R-02) ---');
 for (const page of ['about', 'data']) for (const deliver of [true, false]) await scenario('erase', { page, deliver });
 for (const deliver of [true, false]) await scenario('missingkey', { deliver });
+await scenario('erasefull');
 if (process.argv[2] === 'saving') { console.log(failures ? '\n' + failures + ' FAILED' : '\nall saving checks passed'); process.exit(failures ? 1 : 0); }   // node tools/t_w1_platform.mjs saving: sections 2, 2a and 2b only
 
 console.log('\n--- 3. a file that fails to load; the build (in a temporary folder outside the project) ---');

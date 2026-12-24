@@ -271,12 +271,20 @@ try {
   const one = await J(`(() => { const h2 = document.getElementById('home-today-title').textContent, nav = document.getElementById('nav-resume'), m = BL.syllabus.flat('teap')[0];
     return { h2: h2, nav: nav ? nav.getAttribute('href') : '', start: (document.querySelector('#home-plan .now .home-plan-i') || {}).getAttribute ? document.querySelector('#home-plan .now .home-plan-i').getAttribute('href') : '', at: (document.getElementById('home-today-at') || {}).textContent || '', n: m ? m.lesson.length : 0 }; })()`);
   ok(one.nav && one.start === one.nav && /^Start reading: /.test(one.h2), 'a new ROMP trainee: the hero\'s first lesson and the shell\'s Continue row name the same lesson', one);
+  const hour = await J("(() => { const a = document.querySelector('#home-first-hour a'), now = document.querySelector('#home-plan .now .home-plan-i'); return { first: a ? a.getAttribute('href') : '', now: now ? now.getAttribute('href') : '' }; })()");
+  ok(hour.first && hour.first === hour.now, 'a new ROMP trainee: "A first hour" begins with the lesson the hero names', hour);
   ok(new RegExp(' · ' + one.n + ' sections · about 15 minutes$').test(one.at), 'a lesson not yet begun: the line under the h2 gives its area, its sections and its minutes', one.at);
   // a returning trainee whose Continue target is the Now step: Continue goes somewhere else, never "Next:" under "Carry on reading"
   await fresh(ROMP + UNDERWAY + LASTRUN);
   const dup = await J(`(() => { const c = document.getElementById('home-continue'), now = document.querySelector('#home-plan .now .home-plan-i'), res = BL.resume();
     return { h2: document.getElementById('home-today-title').textContent, cont: c ? c.textContent : '', href: c ? c.getAttribute('href') : '', now: now ? now.getAttribute('href') : '', res: res ? '#' + res.r : '', h: c ? Math.round(c.getBoundingClientRect().height) : 0 }; })()`);
   ok(/^Carry on reading: /.test(dup.h2) && dup.href !== dup.now && !/^Next: /.test(dup.cont) && (dup.href === dup.res || dup.href === '#plan') && /^(Continue: |See your study plan)/.test(dup.cont), 'Continue never repeats the hero\'s lesson: it goes where the shell\'s Continue goes (or the study plan)', dup);
+  // a stored run under Done and the newest lesson read to its end: neither Home nor the shell offers that lesson as the one to continue
+  const readTo = await J(`(() => { const m = BL.syllabus.flat('teap')[0], p = Object.assign({}, BL.store.get('modules', {})), t = Date.now(); p[m.id] = { opened: true, read: true, end: true, t: t }; BL.store.set('modules', p);
+    BL.store.set('visits', [{ r: 'module-' + m.id, t: t, d: 9000 }].concat(BL.store.get('visits', []) || [])); BL.go('labs'); return '#module-' + m.id; })()`);
+  await sleep(500); await S.eval("BL.go('home'); true"); await sleep(900);
+  const back = await J("(() => { const g = i => { const e = document.getElementById(i); return e ? e.getAttribute('href') : ''; }, r = BL.resume(); return { home: g('home-continue'), nav: g('nav-resume'), res: r ? '#' + r.r : '' }; })()");
+  ok(back.nav && back.home !== readTo && back.nav !== readTo && back.res !== readTo, 'a lesson read to its end is not offered as the one to continue, on Home or in the sidebar', Object.assign({ read: readTo }, back));
   ok(dup.h >= 24, 'at 1440 x 900 Continue is a target of at least 24 px', dup.h);
   const card = await J(`(() => { const th = document.querySelector('#home-plan .then .home-plan-i'), m = BL.syllabus.suggestMission('romp'), mt = m && BL.meta ? BL.meta(m.section) : null;
     const dd = [...document.querySelectorAll('#home-tiles dd')].map(d => Math.round(d.getBoundingClientRect().bottom));
