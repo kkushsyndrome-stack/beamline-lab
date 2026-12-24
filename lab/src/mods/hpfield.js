@@ -974,7 +974,8 @@
   }
 
   // ---- the two maps of readings: one colour bar, one cross for an estimated source, one dot for a reading ----------------------------
-  const mapPad = () => { const px = BL.ui.px, small = BL.ui.tier() === 'compact'; return { l: px(small ? 6 : 40), r: px(small ? 66 : 84), t: px(small ? 22 : 28), b: px(small ? 10 : 40) }; };
+  // the right edge of a map holds the colour bar and a value of six characters
+  const mapPad = () => { const px = BL.ui.px, small = BL.ui.tier() === 'compact'; return { l: px(small ? 6 : 40), r: px(small ? 78 : 84), t: px(small ? 22 : 28), b: px(small ? 10 : 40) }; };
   const logShare = (v, lo, hi) => !(hi > lo * 1.02) ? 0.5 : clamp(Math.log(Math.max(v, 1e-9) / Math.max(lo, 1e-9)) / Math.max(Math.log(Math.max(hi, 1e-9) / Math.max(lo, 1e-9)), 1e-6), 0, 1);
   // the scale of a map runs from the lowest reading above zero to the highest
   const readRange = vs => { const up = vs.filter(v => v > 0); return up.length ? [Math.min(...up), Math.max(...up)] : [1, 1]; };
@@ -2080,8 +2081,12 @@
     + '#hpf-wb .wb-toolbar-label{max-width:60%}'
     + '#hpf-wb .wb-tiles .ui-tile-value{align-items:center}#hpf-wb .wb-tiles .ui-tile-state .chip{min-height:18px}'
     + '@media (min-width:1024px){.hpf-topics{margin-top:0;margin-bottom:calc(-1*var(--sp-2))}#hpf-wb .wb-tiles>.ui-tile{min-height:0;flex-basis:190px;padding-block:var(--sp-1) var(--sp-2)}#hpf-wb .wb-tiles>.ui-tile.lead{flex-basis:312px}}'
-    // one picture on view is named by the stage's title, or by the pane switch: its own title is for speech, and the picture has the room
-    + '#hpf-wb .has-panes[data-layout="single"] .wb-pane-title{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}'
+    // one picture on view is named by the stage's title, or by the pane switch: its own title still names the pane for speech, and the picture has the room.
+    // A phone shows no stage title (70-reading.css), and a plot that narrow has no axis titles: there a plot keeps its own title,
+    // in a low band so that the leading read-out stays in view, and gives it up while the controls stand under a smaller stage
+    + '@media (max-width:640px){#hpf-wb .has-panes[data-layout="single"] .wb-pane-title{min-height:0}#hpf-wb .has-panes[data-layout="single"] .wb-pane-name{font:var(--w-head) var(--t-s)/var(--lh-head) var(--font-d)}}'
+    + ['#hpf-wb[data-ctl-cap] .has-panes[data-layout="single"] .wb-pane-title', '#hpf-wb .wb-stage:has(.wb-pane-switch:not([hidden])) .has-panes[data-layout="single"] .wb-pane-title', '#hpf-wb .has-panes[data-layout="single"] .wb-pane:not(:has(.hpf-chart)) .wb-pane-title'].join(',') + '{display:none}'
+    + '@media (min-width:641px){#hpf-wb .has-panes[data-layout="single"] .wb-pane-title{display:none}}'
     + '#view[data-tier="compact"] #hpf-mode button{padding-inline:var(--sp-2)}'
     + '.hpf-predict{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--sp-3)}.hpf-predict>.ui-predict{flex:1 1 20rem;min-width:0}');
 
