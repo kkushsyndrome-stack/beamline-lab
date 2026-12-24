@@ -98,11 +98,9 @@ const timed = t => [...t.matchAll(/@keyframes\b|(?<![\w-])(transition|animation)
 }
 // ------------------------------------------------------------------ 5b. timed style that scripts inject
 // Allowed today, file by file, with exact counts (the sections that own these files move them onto the motion tokens):
-// - mods/learn.js: the tutorial step bar (width .35s) and the step slide-in (two keyframes, .26s each)
 // - quiz.js: the auto-advance bar (a keyframe; 1.6s as the fallback of --qz-auto)
 // - gl.js: the fade of the 3D view's hint (opacity .5s)
 const JS_TIMED_ALLOW = {
-  'mods/learn.js': { keyframes: 2, literals: 3 },
   'quiz.js': { keyframes: 1, literals: 1 },
   'gl.js': { keyframes: 0, literals: 1 },
 };

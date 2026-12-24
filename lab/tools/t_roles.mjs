@@ -75,7 +75,7 @@ app.visit('module-photons');
 ok(/being written/.test(app.text('#mod-roles')), 'a shared module says the dedicated syllabus is being written');
 
 // ---- tutorials ----
-const tutIds = () => ids('.module').filter(i => i.indexOf('tut-') === 0).map(i => i.slice(4));
+const tutIds = () => ids('.tut-item').filter(i => i.indexOf('tut-') === 0).map(i => i.slice(4));
 const serving = r => BL.TUTORIALS.filter(t => S.tutorialServes(t, r)).map(t => t.id);
 ok(S.tutorialRoles({ modules: ['ctsim'] }).indexOf('dimp') >= 0 && S.tutorialRoles({ modules: ['linacqa'] }).join() === 'romp' && S.tutorialRoles({ roles: ['hp'], modules: ['linacqa'] }).join() === 'hp', 'a tutorial serves its modules\' roles unless it names its own');
 for (const r of ['romp', 'dimp', 'hp']) {
