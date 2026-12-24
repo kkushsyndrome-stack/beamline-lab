@@ -1,4 +1,4 @@
-// Wave 2a, builder M2b: the keyboard ways and the mission records of mlc.js, qa.js, uncert.js and mrl.js.   node tools/t_w2a_m2b.mjs
+// The keyboard ways and the mission records of mlc.js, qa.js, uncert.js and mrl.js.   node tools/t_w2a_m2b.mjs
 //   1. painting the drawn MLC pattern from the keyboard (arrow keys move a cell cursor on the focused target image, Space paints it,
 //      Shift paints while moving), with the values read back from the page's state and the spoken text recorded;
 //   2. marking the Winston-Lutz ball centre from the keyboard (arrow keys move a cursor, Space marks), and a mission completed that way;

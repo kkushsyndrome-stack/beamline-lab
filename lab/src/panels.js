@@ -385,7 +385,7 @@
   };
   BL.benchOwn = { depthRows: depthRows, profileRows: profileRows, fromTable: ownFromTable, makeSample: makeSample, rmsDiff: rmsDiff };
 
-  // ---------- missions and predictions (wave 3) ----------
+  // ---------- missions and predictions ----------
   // Every call is guarded: the mission framework (BL.missions, BL.addMission) and BL.ui.predict are built in other files.
   // BL.s2.defs keeps every mission this group of sections registered, so a test can check them with or without the framework.
   const S2 = BL.s2 = BL.s2 || { defs: [] };

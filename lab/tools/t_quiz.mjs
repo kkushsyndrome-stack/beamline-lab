@@ -398,7 +398,7 @@ ok(!!$('#go-ten') && !!$('#go-paper-acpsem') && !!$('#quiz-search'), 'the menu o
 }
 
 
-// ---------- 8. wave 2a: typed numbers, drills, and the time choice ----------
+// ---------- 8. typed numbers, drills, and the time choice ----------
 {
   const attr = (sel, a) => { const e = $(sel); return e ? e.getAttribute(a) : undefined; };
   const wrapEl = () => $('.wrap');

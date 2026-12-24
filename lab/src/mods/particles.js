@@ -1104,7 +1104,7 @@
         help: 'A depth-dose curve measured in water (or water-equivalent plastic) as a table: a column of depth and a column of dose or reading. Say whether depths are in mm or cm. The curve must run from near the surface to well beyond the peak.' });
     }
     function addOwn(r) {
-      try { own = P.ownCurve(r); } catch (e) { BL.toast(e.message); return; }
+      try { own = P.ownCurve(r); } catch (e) { BL.toast(e); return; }
       if (BL.importer && BL.importer.remember) BL.importer.remember('particles', r, !!r.keep);
       live.own = own; draw();
       setTimeout(() => { const a = document.activeElement, b = BL.$('pt-own-replace'); if (b && live.alive && (!a || a === document.body)) b.focus({ preventScroll: true }); }, 0);      // the button that opened the importer has gone

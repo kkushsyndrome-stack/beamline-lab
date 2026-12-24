@@ -1,4 +1,4 @@
-// Tests of the wave 2 MR-linac tutorials: every numeric answer is reproduced from BL.mrl, and the go-links open.
+// Tests of the MR-linac tutorials: every numeric answer is reproduced from BL.mrl, and the go-links open.
 import { boot } from './dom.mjs';
 import { readdirSync } from 'node:fs';
 const tFiles = readdirSync(new URL('../src/content', import.meta.url)).filter(f => /^t_.*\.js$/.test(f)).map(f => 'content/' + f);

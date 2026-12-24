@@ -1,7 +1,7 @@
-// Home, the launch pad (src/syllabus.js and src/styles/45-home.css; SPEC section 4 "Home"):
+// Home, the launch pad (src/syllabus.js and src/styles/45-home.css):
 //   node tools/t_v4_home.mjs [--page <built page or URL>]
 // In a real browser (Edge or Chrome through tools/browser.mjs; the built page ../beamline-lab.html by default):
-//   - the kept ids of SPEC section 4 in their states (returning with a run, a new trainee, the chooser, a pathway still being written);
+//   - the kept ids in their states (returning with a run, a new trainee, the chooser, a pathway still being written);
 //   - the lit window with a stored last run (a synthetic water-tank depth dose, test numbers, not a model's): the plate's canvas is
 //     drawn and named by the result sentence, the read-outs are mono with their units and equal the stored ones character for
 //     character, the caption gives section, set-up and day, and "Open this set-up" opens tank-pdd6;
@@ -109,7 +109,7 @@ try {
   await fresh(ROMP + UNDERWAY + LASTRUN);
   const KEPT = ['today', 'plan', 'start', 'continue', 'continue-card', 'recent', 'featured', 'streak', 'tiles', 'milestones', 'rings', 'syllabus', 'areas', 'note', 'lead', 'search', 'expand', 'progress', 'progress-rule'];
   const kept = await J('(' + JSON.stringify(KEPT) + ').filter(k => !document.getElementById("home-" + k))');
-  ok(kept.length === 0, 'a returning trainee: every kept id of SPEC section 4 is on the page', kept);
+  ok(kept.length === 0, 'a returning trainee: every kept id is on the page', kept);
   const info = await J(`(() => { const t = id => (document.getElementById(id) || {}).textContent || '';
     return { tiles: t('home-tiles'), rule: t('home-progress-rule'), ms: t('home-milestones'), rings: document.querySelectorAll('#home-rings .home-ring').length, areas: BL.syllabus.byArea(BL.syllabus.visible(), 'teap').length,
       recent: t('home-recent'), cont: t('home-continue'), start: t('home-start'), lead: t('home-lead'), streak: (document.getElementById('home-streak') || {}).getAttribute ? document.getElementById('home-streak').getAttribute('aria-label') : '', syl: (document.querySelector('#home-syllabus .pg-sec-h') || {}).textContent || '' }; })()`);

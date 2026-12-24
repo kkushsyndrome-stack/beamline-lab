@@ -1028,7 +1028,7 @@
   // 5. Page 1 and 2: the budget builder, and Monte Carlo propagation
   // =====================================================================================================
   const COVERS = [[0.95, '95%'], [0.9545, '95.45%'], [0.99, '99%']];
-  // ---------- wave 3: missions and predictions ----------
+  // ---------- missions and predictions ----------
   // Every call is guarded: the mission framework and BL.ui.predict may be missing (the Node harness, an older build).
   const W3 = {
     reg: false, pred: {},
@@ -1345,7 +1345,7 @@
       if (res) { status.textContent = on ? 'Your data: ' + res.name + ' (' + o.describe(res) + '). ' + o.assume : 'Your data (' + res.name + ') are kept but not shown.'; el.open = true; el.setAttribute('open', ''); }
     }
     function use(res, again) {
-      try { o.apply(res); } catch (e) { BL.toast(e.message || 'That data could not be used here.'); return; }
+      try { o.apply(res); } catch (e) { BL.toast(e.message ? e : 'That data could not be used here.', { kind: 'problem' }); return; }
       o.state.own = true; if (!again) imp.remember(key, res, res.keep === true ? true : undefined); mark(res);
     }
     const btn = ui.button({ id: 'un-own-' + id, label: 'Use my own data', icon: 'table', size: 'small', onClick: () => imp.open({ accept: ['table'], title: o.title, help: o.help, columns: o.columns, sample: o.sample, onData: use }) });

@@ -1,4 +1,4 @@
-// Wave 2a, M0, item 1 (W1F-08): a step is ticked only when the trainee takes it.   node tools/t_w2a_steps.mjs
+// A step is ticked only when the trainee takes it.   node tools/t_w2a_steps.mjs
 //   A completion ticks no step; only BL.missions.step does. A synthetic mission of three steps is completed after one step: that
 //   step alone is ticked, in state(id).steps and in the dock; the dock, the mission card and the missions page say "1 of 3 steps
 //   taken" in words as well as ticks; the stars, the result line and a completed run's progress (1) do not change; a stored record

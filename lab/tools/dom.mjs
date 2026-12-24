@@ -364,7 +364,8 @@ function makeApp(document, errors, consoleErrors, files) {
     BL: G.BL, window: G, document, errors, consoleErrors, files,
     pump(n, dt) { for (let i = 0; i < (n || 1); i++) { clock += dt || 16; const q = rafQ; rafQ = []; for (const r of q) r.fn(G.performance.now() + clock); } },
     visit(hash) { G.location.hash = ''; G.location.hash = hash; app.pump(2); return document.getElementById('view'); },
-    $: s => document.querySelector(s), $$: s => document.querySelectorAll(s), text: t => el(t).textContent,
+    $: s => document.querySelector(s), $$: s => document.querySelectorAll(s), text: t => String(el(t).textContent).replace(/\u00a0/g, ' '),      // the program puts a no-break space between a number and its unit; a test reads the words
+   
     click(t) { el(t).click(); app.pump(1); },
     input(t, v) { const e = el(t); e.value = v; e.dispatchEvent(makeEvent('input', { isTrusted: true })); e.dispatchEvent(makeEvent('change', { isTrusted: true })); app.pump(1); },
     fire(t, type, init) { const e = el(t); e.dispatchEvent(makeEvent(type, Object.assign({ isTrusted: true }, init))); app.pump(1); },

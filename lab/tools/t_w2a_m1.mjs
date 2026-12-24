@@ -1,4 +1,4 @@
-// Wave 2a, M1 (imaging and protection missions): the steps and the progress of the missions whose pages M1 changed, and the keyboard ways.
+// Imaging and protection missions: the steps and the progress of the missions, and the keyboard ways.
 //   node tools/t_w2a_m1.mjs
 //   Every action is made through the page's own controls after "start the mission", on a first-run program each time. For each mission:
 //     at the start nothing is ticked and the progress is 0 (the set-up credits nothing);

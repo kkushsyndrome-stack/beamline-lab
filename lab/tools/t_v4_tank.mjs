@@ -1,4 +1,4 @@
-// The water tank's screen (package b2-tank), in a real browser on the built page: the picture drawn true (one scale above and below
+// The water tank's screen, in a real browser on the built page: the picture drawn true (one scale above and below
 // the surface, straight edges at the true divergence, no break, the SSD's line to the pane's top edge), the run (one key that reads
 // Run scan or Stop, never disabled, a progress bar, start and end said once, the focus kept, the stage's height kept), the
 // prediction (a diamond on the curve before the scan, a tag with the difference after it), the trace (the datum on the picture

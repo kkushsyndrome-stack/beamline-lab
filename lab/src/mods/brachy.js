@@ -1531,7 +1531,7 @@
     own: 'load a well-chamber scan of your own, or use the sample, and check the strength against the certificate.', mc: 'switch on the tungsten shield and see what a water-based TG-43 calculation misses.',
     safety: 'work through the stuck-source exercise, then size a barrier for the room.' };
 
-  // ---------- wave 3: missions and predictions ----------
+  // ---------- missions and predictions ----------
   // Every call is guarded: the mission framework and BL.ui.predict may be missing (the Node harness, an older build).
   const W3 = {
     reg: false, pred: {},

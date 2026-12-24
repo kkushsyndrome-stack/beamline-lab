@@ -1,4 +1,4 @@
-// Wave 1, owner E: absorption edges in transport, and the megavoltage spectra. Run: node tools/t_w1_engine.mjs
+// Absorption edges in transport, and the megavoltage spectra. Run: node tools/t_w1_engine.mjs
 // Set ENGINE=<path to an engine.js> to run the edge checks against another copy (used to show that they fail on the old grid).
 import { readFileSync } from 'node:fs';
 const enginePath = process.env.ENGINE || new URL('../src/engine.js', import.meta.url).href;

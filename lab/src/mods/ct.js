@@ -1530,7 +1530,7 @@
       const hu = M.vol.hu, lung = tfOf(hu.lung, s), tum = tfOf(hu.muscle, s), comp = S.mode === 'composite';
       // What the trainee does. The set-up at Start is composite rendering with nothing cut away and the preset's window, which the lung
       // blocks, so none of the three steps is met by it: clear the lung with the window, cut through the tumour, and press the maximum
-      // intensity projection to compare. Before wave 2a the view kept its last settings and started in composite with a transverse cut
+      // intensity projection to compare. Earlier the view kept its last settings and started in composite with a transverse cut
       // through the tumour, so two of the steps were credited by the set-up; the 'start' event below now puts the view back.
       const cleared = comp && lung < 0.02;
       if (cleared) Mi.step(id, 0);

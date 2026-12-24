@@ -7,7 +7,7 @@
   'use strict';
   const BL = window.BL, h = BL.h, fmt = BL.fmt;
 
-  // wave 3: missions, predictions and the first-screen hint. Every call is guarded, so the page works without the framework.
+  // missions, predictions and the first-screen hint. Every call is guarded, so the page works without the framework.
   const W3 = {
     missions(list) { for (const m of list) { try { if (BL.addMission) BL.addMission(m); } catch (e) { /* the page works without missions */ } } },
     done(id, o) { try { if (BL.missions && BL.missions.complete) BL.missions.complete(id, o || {}); } catch (e) { /* ignore */ } },
@@ -1606,7 +1606,7 @@
     if (pr && o[pr[0]] !== undefined) { delete o[pr[0]]; BL.store.set('detectors', o); }
   });
   BL.addStyle('det', '.det-row{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}.det-answer{align-items:flex-end}.det-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2) var(--sp-3)}.det-cell{width:calc(84px * var(--ts))}' +
-    '#view:not([data-tier="compact"]) #det-wb{--wb-chrome:194px}#view[data-tier="compact"] #det-wb .wb-stage-body.has-panes:has(.wb-pane:not([hidden]) .chart){height:max(var(--stage-h),calc(240px + 128px * var(--ts)))}#view:not([data-tier="compact"]) #det-wb .det-one .wb-pane-title{display:none}#view[data-tier="compact"] #det-wb .det-more{display:none}#view[data-tier="compact"] #det-wb .det-one .wb-pane-title{min-height:0;padding-bottom:0}#view[data-tier="compact"] #det-wb .det-one .wb-pane-name{font-size:var(--t-sm);line-height:var(--lh-head)}#det-wb .wb-tiles .ui-tile-label .sym{text-transform:none;letter-spacing:0;white-space:nowrap}' +          // with a tab row the stage would end just under half of the view: it takes the gap under the strip; on a phone a pane holds its whole chart (the legend, the tools and 240 px of plot)
+    '#view:not([data-tier="compact"]) #det-wb{--wb-chrome:194px}#view:not([data-tier="compact"]) #det-wb .det-one .wb-pane-title{display:none}#view[data-tier="compact"] #det-wb .det-more{display:none}#view[data-tier="compact"] #det-wb .det-one .wb-pane-title{min-height:0;padding-bottom:0}#view[data-tier="compact"] #det-wb .det-one .wb-pane-name{font-size:var(--t-sm);line-height:var(--lh-head)}#det-wb .wb-tiles .ui-tile-label .sym{text-transform:none;letter-spacing:0;white-space:nowrap}' +          // with a tab row the stage would end just under half of the view: it takes the gap under the strip
     '.wb-stage-body.det-sheet{height:auto;max-height:none;overflow:visible;padding:var(--sp-3) var(--sp-4) var(--sp-4)}.det-case{padding:var(--sp-3) 0;border-top:1px solid var(--line)}.det-case:first-child{border-top:0;padding-top:0}.det-case .ui-select-field,.det-case .ui-field{max-width:calc(420px * var(--ts))}');
   // which experiment an address opens: a set-up; a family by its name (the experiment last open there); nothing: the one last open
   const inTab = tab => EXPS.find(x => x.tab === tab && x.id === S[tab].exp) || EXPS.find(x => x.tab === tab) || null;

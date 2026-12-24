@@ -2213,7 +2213,7 @@
     function listPics(s, on) {
       const p = s._pick, a = document.activeElement, held = on ? s.contains(a) : p.contains(a);
       if (on) { s._kitW = widthOf(s); const names = Array.from(s.querySelectorAll('button')).map(b => [b.getAttribute('data-v'), b.textContent.trim()]), was = Array.from(p.input.options).map(x => [x.value, x.textContent]); if (JSON.stringify(names) !== JSON.stringify(was)) p.setItems(names); p.value = String(s.value); }
-      s.classList.toggle('is-listed', on);
+      p.hidden = !on; s.classList.toggle('is-listed', on);      // the one that is not shown is no stop of the toolbar
       if (held) { const to = on ? p.input : s.querySelector('[aria-checked="true"]'); if (to) { try { to.focus({ preventScroll: true }); } catch (e) { /* the browser puts it on the page */ } } }
     }
     function fold() {
@@ -2401,7 +2401,7 @@
     for (const p of named) p.onTitle = t => { const i = list.indexOf(p), b = sw.button(String(i)); S.list[i].title = t; if (b) b.textContent = t; };
     // where the names do not fit the toolbar's row, a list named "Picture" stands in their place (barKit turns .is-listed on and off)
     const pick = ui.select({ id: id + '-panes-pick', ariaLabel: 'Picture', items: S.list.map((p, i) => [String(i), p.short || p.title || 'Pane ' + (i + 1)]), value: '0', onChange: v => { S.shown = +v; sw.value = v; apply(true); } });
-    pick.classList.add('wb-pane-pick');
+    pick.classList.add('wb-pane-pick'); pick.hidden = true;
     sw._pick = pick;
     let lay = null;
     if (S.list.length > 2) { lay = ui.seg({ id: id + '-pane-layout', ariaLabel: 'Layout of the pictures', size: 'small', items: layouts.map(l => ({ value: l, label: l === 'single' ? 'One' : l === 'two' ? 'Two' : 'Four' })), value: S.layout, onChange: v => { S.layout = v; const all = storeGet('panes', {}) || {}; all[sec] = v; storeSet('panes', all); apply(true); } }); lay.classList.add('wb-pane-layout'); }
@@ -2427,7 +2427,7 @@
       const many = show.length, lay = many >= 3 ? 'four' : many === 2 ? 'two' : 'single';
       if (body.getAttribute('data-layout') !== lay) body.setAttribute('data-layout', lay);
       els.forEach((e, i) => { const hide = show.indexOf(i) < 0; if (e.hidden !== hide) e.hidden = hide; });
-      if (sw.hidden !== (many >= n)) sw.hidden = many >= n;
+      if (sw.hidden !== (many >= n)) { sw.hidden = many >= n; pick.hidden = sw.hidden || !sw.classList.contains('is-listed'); }
       if (pick.value !== String(S.shown)) pick.value = String(S.shown);
       const rows = many >= 3 ? '2' : '1';
       if (body.style.getPropertyValue('--pane-cols') !== String(cols)) body.style.setProperty('--pane-cols', String(cols));

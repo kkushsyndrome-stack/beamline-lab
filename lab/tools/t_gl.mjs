@@ -198,9 +198,9 @@ if (M) {
     M.reset(); BL.store.set('ct3d', { mode: 'composite', clip: 'transverse', pos: 0, slab: true });
     M.start('ct-tumour3d'); await app.until(() => { const v = C.state(); return v && !v.job && v.img; }, 60000);
     ok(C.state().st.phantom === 'thorax', 'the CT mission opens the thorax');
-    ok(!M.state('ct-tumour3d').steps.some(Boolean), 'wave 2a: the start (composite, nothing cut away, the preset window) ticks no step');
+    ok(!M.state('ct-tumour3d').steps.some(Boolean), 'the start (composite, nothing cut away, the preset window) ticks no step');
     app.click('#ct-3d-clip-transverse'); app.pump(2);          // the trainee cuts through the tumour: the start has nothing cut away
-    ok(M.state('ct-tumour3d').steps.join() === 'false,true,false', 'wave 2a: cutting through the tumour ticks step 2 alone', M.state('ct-tumour3d').steps.join());
+    ok(M.state('ct-tumour3d').steps.join() === 'false,true,false', 'cutting through the tumour ticks step 2 alone', M.state('ct-tumour3d').steps.join());
     app.click('#ct-win-soft'); app.pump(2);
     ok(M.state('ct-tumour3d').done && M.state('ct-tumour3d').stars === 2, 'soft-tissue window, composite, cut through the tumour: the mission with 2 stars', JSON.stringify(M.state('ct-tumour3d')));
     app.click('#ct-3d-mode-mip'); app.pump(1); app.click('#ct-3d-mode-composite'); app.pump(1);

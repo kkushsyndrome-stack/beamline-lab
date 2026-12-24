@@ -1,4 +1,4 @@
-// Wave 1, owner G (lessons and questions). node tools/t_w1_content.mjs
+// Lessons and questions. node tools/t_w1_content.mjs
 // 1 the linac QA and TPS commissioning lessons teach the current AAPM guidelines beside the older reports;
 // 2 the MR quality-assurance lesson gives the ACR large-phantom limits by field strength, apart from AAPM Report 100;
 // 3 the transport regulations name their edition and the Rev. 2 values that differ;

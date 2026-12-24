@@ -1,4 +1,4 @@
-// Wave 1, platform item 5: canvases that paint nothing.   node tools/t_w1_paint.mjs [--keys]
+// The platform: canvases that paint nothing.   node tools/t_w1_paint.mjs [--keys]
 // Opens every route (every section, set-up, module, tutorial, assignment and bench experiment, as the smoke test does),
 // lets it settle (6 frames, 20 ms, 4 frames) with ResizeObserver and IntersectionObserver reporting once as a browser's do,
 // and lists the canvases that made no drawing call (tools/dom.mjs counts fill, stroke, fillRect, strokeRect, fillText,

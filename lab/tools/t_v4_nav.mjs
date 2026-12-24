@@ -1,4 +1,4 @@
-// The navigation of version 4 (core.js, SPEC section 3): node tools/t_v4_nav.mjs [--page <built page or URL>]
+// The navigation of version 4 (core.js): node tools/t_v4_nav.mjs [--page <built page or URL>]
 //   1. in a real browser (Edge or Chrome through tools/browser.mjs, the built page ../beamline-lab.html by default):
 //      a fresh load starts at the top with the focus on the h1 (the routes of A-06 among others); Back and Forward put the
 //      scroll position and the focus back; the rail is 64 px at 100 % text and 96 px at 150 %, its short names are never cut,
@@ -62,7 +62,7 @@ else {
     // a. a fresh load: at the top, the focus on the h1 (the routes of A-06 and a few more)
     for (const r of ['bench-atten', 'machines-room', 'small-own', 'about-limits', 'plan-month', 'hpdose-motc', 'tank', 'labs-beamlab', 'nosuchpage']) {
       await fresh(r);
-      // one area of All labs (labs-<area>, SPEC section 4) puts the focus on its rack's heading, in view, instead of the h1
+      // one area of All labs (labs-<area>) puts the focus on its rack's heading, in view, instead of the h1
       if (r === 'labs-beamlab') {
         await sleep(900);
         const g = await J("(() => { const hd = document.getElementById('labs-h-beamlab'), b = hd ? hd.getBoundingClientRect() : null; return { f: !!hd && document.activeElement === hd, inView: !!b && b.top >= 0 && b.bottom <= innerHeight, at: document.activeElement && document.activeElement.tagName, kind: BL.navKind() }; })()");
@@ -305,7 +305,7 @@ const DAY = 86400000, NOW = Date.now();
       'the open sidebar: the current area\'s button carries aria-current="true" only while its list is closed (also when drawn closed), and no other button does', { was, closed, opened, redrawn, kept }); }
   // names, crumb, title
   ok($('#nav-home').textContent.trim() === 'Home' && $('#nav a[data-s="bench"]').textContent.trim() === 'Monte Carlo bench', 'the sidebar names come from the section facts: "Home", "Monte Carlo bench"');
-  ok(BL.sections(null, true).length === 43 && BL.sections(null, true).find(s => s.id === 'home').title === 'Home', 'BL.sections keeps its 43 entries; home is registered as Home (SPEC 14, b2-motion), the other titles are the facts\' business');
+  ok(BL.sections(null, true).length === 43 && BL.sections(null, true).find(s => s.id === 'home').title === 'Home', 'BL.sections keeps its 43 entries; home is registered as Home, the other titles are the facts\' business');
   app.visit('tank-pdd6');
   const pre = BL.PRESETS.tank.find(p => p.id === 'pdd6');
   const parts = [$('#crumb-area') && $('#crumb-area').textContent.trim(), ($('#crumbs .crumb-sec a') || {}).textContent, ($('#crumb-here') || {}).textContent];

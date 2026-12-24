@@ -1,4 +1,4 @@
-// All labs (src/mods/launcher.js, SPEC section 4 "All labs"): node tools/t_v4_labs.mjs [--page <built page or URL>]
+// All labs (src/mods/launcher.js): node tools/t_v4_labs.mjs [--page <built page or URL>]
 //   1. in a real browser (Edge or Chrome through tools/browser.mjs; the built page ../beamline-lab.html by default):
 //      the one-view rule (at 1440 x 900 with the detail panel and at 1024 x 768 every lab is inside the window at scrollY 0;
 //      at 1920 x 1080 every section is; at 150 % text with roomy spacing the tiles grow, nothing is cut or overlaps and the

@@ -66,11 +66,11 @@ Use the search or the area to narrow it. A press opens the lesson at that figure
 
 ## A set-up, a run and a result
 
-Most simulators share one layout. The stage (the picture or chart) comes first, "Set up" holds the controls beside
+The simulators share one layout. The stage (the picture or chart) comes first, "Set up" holds the controls beside
 it, the "Read-outs" strip sits under it, "Analysis" shows the result, and "About this model and its limits" is at the
 foot. The Monte Carlo bench has an Experiment list instead of the set-up switcher, and the Detector lab and Machine QA
-use tabs. A few pages still differ: the tables and cases of the Detector lab and the worksheets and checks of Machine QA
-draw no picture on the stage. Each test of Machine QA, each experiment of the Detector lab and of the Chamber lab is a
+use tabs. Only the tables and cases of the Detector lab and the worksheets and checks of Machine QA draw no picture on
+the stage. Each test of Machine QA, each experiment of the Detector lab and of the Chamber lab is a
 set-up with its own address.
 
 - A **set-up** is a ready-made starting point. The button beside the title names the current one ("2 of 7"). Use Previous

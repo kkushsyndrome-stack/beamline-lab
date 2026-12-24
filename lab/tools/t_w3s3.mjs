@@ -1,4 +1,4 @@
-// Wave 3, builder S3: missions and predictions in mlc, motion, radbio, brachy, shielding, hpfield, hpdose and uncert.
+// Missions and predictions in mlc, motion, radbio, brachy, shielding, hpfield, hpdose and uncert.
 //   node tools/t_w3s3.mjs
 // Checks that every mission is registered once with a valid contract, and that BL.missions.complete fires on the intended action
 // (each mission is started, the action is carried out in the page, and the saved state must say done).

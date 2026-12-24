@@ -1,4 +1,4 @@
-// The six transitions, toasts and the motion switches (package b2-motion; specification sections 10 and 11), in a real browser:
+// The six transitions, toasts and the motion switches, in a real browser:
 //   - the page change is one thing: the old page fades out in --t-press, the new one comes in over --t-mid after it, 6 px up;
 //     photographed at 40, 90 and 140 ms, no frame shows two pages of text; ten first-visit changes are all animated, none overlaps;
 //   - once it is over #view carries no transform, filter, containment, will-change or view-transition-name;

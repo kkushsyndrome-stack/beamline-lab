@@ -36,6 +36,8 @@ html[data-page="simulator"] { scrollbar-gutter: stable; }
 #view[data-tier="compact"] .wb-title-row:has(.wb-head-actions > :not(button, a, .btn)) > .wb-head-actions { flex: 0 1 auto; margin-left: 0; }
 #view[data-tier="compact"] .wb-title-row:not(.is-long):has(> .wb-head-actions > :not(button, a, .btn, .ui-field)) > .wb-title { flex: 1 1 0; min-width: min(8em, 40%); }
 #view[data-tier="compact"] .wb-title-row.is-tight:not(.is-long) > .wb-glyph { display: none; }
+/* a page that is no lab (BL.ui.page) has no measured head: its buttons drop under a title they have no room beside */
+#view[data-tier="compact"] .wb-head.pg-frame .wb-title-row { flex-wrap: wrap; }
 #view[data-tier="compact"] .wb-title-row.is-long > .wb-title { flex: 1 0 100%; }
 #view[data-tier="compact"] .wb-title-row.is-long > :not(.wb-title) { order: 1; }
 /* a head without a tile: the switcher and the book stand at the end of the title's last line (.is-tail, set where it fits) */
@@ -57,8 +59,9 @@ html[data-page="simulator"] { scrollbar-gutter: stable; }
 #view[data-tier="compact"] .wb-purpose-row.has-subtitle { flex-wrap: wrap; }
 #view[data-tier="compact"] .wb-purpose-row > .wb-subtitle { flex: 1 0 100%; }
 #view[data-tier="compact"] .wb-purpose-row.has-subtitle > .wb-purpose.is-clamped { flex: 1 1 0; min-width: 0; }      /* "Show more" stays beside it */
-/* a page without a stage has the room for two lines of its purpose on a phone; what is longer still ends in "Show more" */
-#view[data-tier="compact"] .pg-frame .wb-purpose.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+/* a page without a stage has the room for two lines of its purpose on a phone (not on a low one: its first control stays in the first
+   view); what is longer still ends in "Show more" */
+@media (min-height: 700px) { #view[data-tier="compact"] .pg-frame .wb-purpose.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; } }
 /* 24 px tall to the pointer without growing the purpose line */
 .wb-more { min-height: var(--sp-5); margin-block: calc(-1 * var(--sp-0)); }
 .wb-more:hover { color: var(--accent-2); text-decoration: underline; text-underline-offset: var(--sp-0); }

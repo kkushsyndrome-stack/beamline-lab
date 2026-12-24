@@ -67,7 +67,7 @@ a.ui-notice-more, .ui-notice-more { display: inline-flex; align-items: center; m
 .ui-sheet-body { overflow: auto; padding: 12px 16px 16px; overscroll-behavior: contain; }
 
 /* the workbench subtitle: the scene or part, at the start of the purpose line (so the head keeps its height; on a phone: 65-workbench.css) */
-.wb-purpose-row .wb-subtitle { flex: 0 1 auto; min-width: 0; margin: 0; font-family: var(--font-d); font-weight: 600; font-size: var(--t-m); line-height: var(--lh); color: var(--ink); max-width: 100%; }
+.wb-purpose-row .wb-subtitle { flex: 0 0 auto; min-width: 0; margin: 0; font-family: var(--font-d); font-weight: 600; font-size: var(--t-m); line-height: var(--lh); color: var(--ink); max-width: min(100%, 60ch); }
 
 /* the reading frame's spine and reading line start empty and hidden */
 .rd-spine[hidden], .rd-progress[hidden] { display: none; }

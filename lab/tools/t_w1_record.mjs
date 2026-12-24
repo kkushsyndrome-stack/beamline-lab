@@ -1,4 +1,4 @@
-// Wave 1, owner B (the record), items 1 and 2.   node tools/t_w1_record.mjs
+// The record.   node tools/t_w1_record.mjs
 //   1. Progress must not count attendance: a lesson is read at its end, a question is secure when its latest answer was right,
 //      "attempted" and "secure" are separate figures, older saved progress loads and never rises, the plan ticks follow the
 //      same rule, a tutorial is not finished by reaching its take-away, and the page states the rule in one sentence.

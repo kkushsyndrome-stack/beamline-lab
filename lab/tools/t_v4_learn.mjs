@@ -111,7 +111,7 @@ for (const id of labs) {
 }
 ok(seen >= 28 && !no.length && !extra.length, 'one Learn button in the head of every lab with something related (' + seen + ')', { no, extra });
 ok(!dead.length, 'every item of every menu opens a page', dead);
-// known gaps: a page that is not built on the workbench has no slot (mrphys is a hub; b3-uncert brings uncert its frame)
+// known gaps: a page that is not built on the workbench has no slot
 ok(bare.every(x => x === 'mrphys' || x === 'uncert'), 'only mrphys and uncert have something related and no place for the button', bare);
 app.visit('role'); app.pump(2);
 const wb0 = BL.ui.workbench({ id: 'tlearn', title: 'Test' }); ok(wb0.learn && !wb0.learn.firstChild, 'a section with nothing related: the slot stays empty, no Learn button');

@@ -26,7 +26,7 @@
 .trace-table-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .wb-tracetable table.tbl { font-size: var(--t-s); }
 .wb-tracetable .tbl th, .wb-tracetable .tbl td { padding: var(--sp-1) var(--sp-2); white-space: nowrap; border-bottom: 1px solid var(--screen-line); background: var(--screen-2); color: var(--screen-ink); text-align: right; }
-.wb-tracetable .tbl thead th { position: sticky; top: 0; z-index: 1; vertical-align: bottom; white-space: normal; min-width: calc(56px * var(--ts)); max-width: calc(112px * var(--ts)); hyphens: auto; overflow-wrap: break-word; color: var(--screen-dim); }
+.wb-tracetable .tbl thead th { position: sticky; top: 0; z-index: var(--z-stage); vertical-align: bottom; white-space: normal; min-width: calc(56px * var(--ts)); max-width: calc(112px * var(--ts)); hyphens: auto; overflow-wrap: break-word; color: var(--screen-dim); }
 /* a series name is a name ("#1 Farmer-type chamber"): written as it is, not in capitals, so a long one takes two lines, not five */
 .wb-tracetable .tbl thead .trace-th-n { text-transform: none; letter-spacing: 0; font-size: var(--t-xs); line-height: var(--lh-head); }
 .wb-tracetable .tbl thead th:first-child, .wb-tracetable .tbl tbody th { text-align: left; }

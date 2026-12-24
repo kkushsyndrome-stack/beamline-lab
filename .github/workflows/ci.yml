@@ -1,8 +1,8 @@
 # Continuous integration for Beamline Lab. The program itself has no dependencies; CI needs only Node.
 # Jobs: standard (every push and pull request): syntax, build, release and offline checks, every section test, the
 # question bank, navigation and cross-links (smoke, strict); physics (pull requests to main, weekly, or by hand): the
-# three slow physics regression suites. Real-browser tests are not here yet: they need a development-only package
-# (for example Playwright) that the owner has not yet approved; the program itself stays dependency-free.
+# three slow physics regression suites. The tests that need a real browser look for Edge or Chrome on Windows, or take the
+# path in BL_BROWSER (lab/tools/browser.mjs); on the runner they print a note and pass, so run them on a computer first.
 name: ci
 on:
   push:

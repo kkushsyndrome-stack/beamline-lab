@@ -1,5 +1,4 @@
-// The reading frame of a lesson (src/syllabus.js readingFrame and BL.views.module, src/styles/70-reading.css; SPEC section 4 "Reading
-// frame", look book page 06), and the neutral thin bars of BL.pg.bars:
+// The reading frame of a lesson (src/syllabus.js readingFrame and BL.views.module, src/styles/70-reading.css), and the neutral thin bars of BL.pg.bars:
 //   node tools/t_v4_reading.mjs [--page <built page or URL>]
 // In a real browser (Edge or Chrome through tools/browser.mjs; the built page ../beamline-lab.html by default):
 //   - module-photonbeams at 1440 x 900: outline 208 px, text at most 68ch at 17 px and 1.65, blocks 256 px, gap 32, the three columns

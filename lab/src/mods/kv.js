@@ -15,7 +15,7 @@
   'use strict';
   const BL = window.BL, h = BL.h, fmt = BL.fmt;
 
-  // wave 3: missions, predictions and the first-screen hint. Every call is guarded, so the page works without the framework.
+  // missions, predictions and the first-screen hint. Every call is guarded, so the page works without the framework.
   const W3 = {
     missions(list) { for (const m of list) { try { if (BL.addMission) BL.addMission(m); } catch (e) { /* the page works without missions */ } } },
     done(id, o) { try { if (BL.missions && BL.missions.complete) BL.missions.complete(id, o || {}); } catch (e) { /* ignore */ } },
@@ -791,9 +791,8 @@
     + '.seg-thirds .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.seg-thirds .seg button{padding-inline:var(--sp-1)}'
     // on a phone the bottom bar has the run button: without it in the toolbar the whole switch of pictures shows
     + '#view[data-tier="compact"] #kv-shield-run{display:none}#view[data-tier="compact"] #kv-tview button{padding-inline:var(--sp-1)}');
-  // a head with a row of topics is 53 px taller than the budget of the stage counts on: the gap under the strip goes to the picture, and on a
-  // phone the picture keeps its 240 px under whatever stands over it in its pane (--pane-top, measured by the page: headWatch)
-  BL.addStyle('topic-lab', '.wb.topic-lab{--wb-chrome:192px}#view[data-tier="compact"] .wb.topic-lab .wb-stage-body.has-panes{height:max(var(--stage-h),calc(240px + var(--pane-top,calc(40px*var(--ts)))))}'
+  // a head with a row of topics is 53 px taller than the budget of the stage counts on: the gap under the strip goes to the picture
+  BL.addStyle('topic-lab', '.wb.topic-lab{--wb-chrome:192px}'
     // the arrows of a topic row that scrolls stand beside the topics, not over them
     + '.topic-lab .wb-topics:is(.is-cut,.is-cut-start) .tabs{margin-right:calc(2*var(--hit));-webkit-mask-image:none;mask-image:none}.topic-lab .wb-topics .tabs-back{left:auto;right:var(--hit)}.topic-lab .wb-topics:is(.is-cut,.is-cut-start) :is(.tabs-more,.tabs-back){display:inline-flex}.topic-lab .wb-topics.is-cut:not(.is-cut-start) .tabs-back,.topic-lab .wb-topics.is-cut-start:not(.is-cut) .tabs-more{opacity:.45}'
     // the prediction in the strip's place is as low as the strip: its answer stands beside the question
@@ -850,20 +849,13 @@
       const note = (text, id) => h('p', { class: 'small muted', id: id || null, text: text });
       const fold = (title, text, id) => U.disclosure(title, note(text, id ? id + '-text' : null), { id: id });
       const num = v => fmt.sig(v, 3);
-      // what stands over a picture in its pane (the title, a chart's own head), measured, so a phone can add it to the 240 px of the picture
-      const headRO = window.ResizeObserver ? new ResizeObserver(() => {
-        const p = wb.stage.querySelector('.wb-pane:not([hidden])'); if (!p) return;
-        let n = 10; for (const e of p.querySelectorAll('.wb-pane-title,.chart-top')) n += e.offsetHeight || 0;
-        if (wb.stage.style.getPropertyValue('--pane-top') !== n + 'px') { wb.stage.style.setProperty('--pane-top', n + 'px'); if (U.stageBudget) U.stageBudget(); }
-      }) : null;
-      const headWatch = () => { if (!headRO) return; headRO.disconnect(); for (const e of wb.stage.querySelectorAll('.wb-pane-title,.chart-top')) headRO.observe(e); };
       // the picture of a topic: one named pane with one chart; the chart stays while the picture is the same
       function stageChart(id, title, datum) {
         if (pic && picId === id) return pic;
         dropStage(); picId = id;
         const box = h('div', { id: 'kv-' + id + '-chart' });
         wb.panes([{ id: id, title: title, el: box }], { layouts: ['single'] });
-        pic = new BL.Chart(box, { fill: true, minH: 160 }); headWatch();
+        pic = new BL.Chart(box, { fill: true, minH: 160 });
         wb.trace(null); wb.trace({ chart: pic, datum: datum });
         return pic;
       }
@@ -1390,7 +1382,7 @@
       if (!OWNK.rows.length && BL.importer && BL.importer.recall) { const r = BL.importer.recall('kv-own'); if (r && (r.hvl || r.cal)) { OWNK.rows = r.hvl || []; if (BL.importer.kept && BL.importer.kept().some(x => x.key === 'kv-own')) OWNK.keep = true; if (r.material) OWNK.material = r.material; if (r.cal) Object.keys(r.cal).forEach(k => { OWNK.cal[k] = r.cal[k] === null && typeof OWNK.cal[k] === 'number' ? NaN : r.cal[k]; }); } }
       show(st.tab);
       const offTier = U.onTier ? U.onTier(() => { if (alive && st.tab === 'hvl' && !laid) update(); }) : null;
-      this._off = () => { alive = false; if (offTier) offTier(); stopRun(); if (headRO) headRO.disconnect(); killCharts(); dropStage(); };
+      this._off = () => { alive = false; if (offTier) offTier(); stopRun(); killCharts(); dropStage(); };
     },
     leave() { if (this._off) { this._off(); this._off = null; } },
   };

@@ -1,4 +1,4 @@
-// Tests for the papers of the diagnostic imaging and health physics pathways (wave 2a, Q item 2), on the real bank.
+// Tests for the papers of the diagnostic imaging and health physics pathways, on the real bank.
 //   node tools/t_w2a_papers.mjs
 // Unlike tools/t_quiz.mjs this keeps the bank the program loads. The set of questions each paper can use is worked out here, from
 // BL.CURRICULA_PLAN and the curriculum data, without the program's own grouping code, and compared with what the program does.

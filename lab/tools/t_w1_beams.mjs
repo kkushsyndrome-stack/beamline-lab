@@ -1,4 +1,4 @@
-// Wave 1, owner D (beams and delivery). node tools/t_w1_beams.mjs
+// Beams and delivery. node tools/t_w1_beams.mjs
 // 1 one gamma routine on the MLC and QA pages; 2 the named-machine statement on the tank and beam-model pages;
 // 3 the tank never scans on entry and missions count only a scan the trainee started after starting the mission;
 // 4 the lesson's worked examples re-derived from the beam model; 5 the few-fraction margin is stated as an approximation.

@@ -1,4 +1,4 @@
-// Wave 3, builder S1: missions and predictions of the Water tank, Reference dosimetry, Monitor units, Small fields, Kilovoltage,
+// Missions and predictions of the Water tank, Reference dosimetry, Monitor units, Small fields, Kilovoltage,
 // Machine QA, Detector lab and Beam models pages.   node tools/t_w3s1.mjs
 // Checks: every mission is well formed and registered once, its preset exists, and BL.missions.complete fires when the
 // trainee does what the goal says. BL.missions.complete is replaced by a recorder, so the test does not need the mission dock.

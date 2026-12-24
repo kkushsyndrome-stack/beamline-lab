@@ -1,4 +1,4 @@
-// Wave 1 fix pass, round 2 (review of the fixes, W1F-02 and W1F-03): two missions that gave credit by a side route.   node tools/t_w1_missions2.mjs
+// Two missions that gave credit by a side route.   node tools/t_w1_missions2.mjs
 //   Every action is made through the page's own controls, after "start the mission", on a first-run program each time.
 //   imaging-pve-outline (the goal is the 12 mm sphere at the starting resolution and contrast, with the threshold or the background option moved):
 //     only the lesion size changed (several sizes): nothing is credited; sizes looked at before Start, then Start and one size change: nothing;

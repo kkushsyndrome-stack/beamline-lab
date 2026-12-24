@@ -389,7 +389,7 @@
     oxygen: 'Raise the hypoxic fraction and see the dose you must add to compensate.', course: 'Switch the four Rs on one at a time and watch the survival move.',
     risk: 'Enter a dose and a risk coefficient you have read to see the expected number of cases.', mydvh: 'Load your own dose-volume histogram, or use the sample, to get gEUD and NTCP.' };
 
-  // ---------- wave 3: missions and predictions ----------
+  // ---------- missions and predictions ----------
   // Every call is guarded: the mission framework and BL.ui.predict may be missing (the Node harness, an older build).
   const W3 = {
     reg: false, pred: {},

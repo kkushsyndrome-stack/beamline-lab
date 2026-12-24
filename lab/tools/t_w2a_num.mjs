@@ -1,4 +1,4 @@
-// Checks the typed-number field `num` of the worked problems in the bank (wave 2a, Q item 1; filled in by N).
+// Checks the typed-number field `num` of the worked problems in the bank.
 //   node tools/t_w2a_num.mjs
 // Every worked problem carries `num` (one entry per numeric final answer, in the order of `ans`) or an empty `num` with a
 // `numNone` reason. All items were revised in December 2026, after the numbers were added; so of the bank as it stood before only

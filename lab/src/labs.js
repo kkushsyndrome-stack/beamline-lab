@@ -176,7 +176,7 @@
     h('p', { text: 'Press Run for a full measurement: the instruments below the picture fill in as histories accumulate and their shaded bands narrow roughly with the square root of the count. The live preview only gives a first impression. To compare with your own measurement, load a table of depth or position and dose into the depth or profile panel: the same analysis is run on both curves and the difference is shown.' }),
     h('p', { text: 'Materials and their densities are in the build tools; the engine’s cross-sections are from published tables, listed on the Data page.' })];
 
-  // ---------- missions and predictions (wave 3) ----------
+  // ---------- missions and predictions ----------
   // Each finished run is summarised (snapshot) and kept for the session; a mission rule reads the runs and says when the goal is met.
   const SES = BL.benchSession = { runs: [] };
   const RULES = {}, PREDICT = BL.benchPredict = {};
@@ -366,7 +366,7 @@
       wb.panels.appendChild(guide);
       const instr = h('div', { class: 'wb-slot', id: 'bench-instruments' });
       wb.panels.appendChild(instr);
-      // wave 3: one line saying what to do first, a prediction on the key number, and the missions' hook on a finished run
+      // one line saying what to do first, a prediction on the key number, and the missions' hook on a finished run
       try {
         const tt = sc.try || TRY[sc.id] || 'Press Run for a full measurement, then read the results under the picture. The beam is already live.';
         BL.calmL2.hint(wb, 'bench-try', tt.charAt(0).toLowerCase() + tt.slice(1));

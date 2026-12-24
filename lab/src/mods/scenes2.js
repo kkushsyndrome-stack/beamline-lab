@@ -333,7 +333,7 @@
     BL.addScene(Object.assign({ guide: t.guide || s.blurb, tries: t.tries || ['Run the beam and read the instruments.'], magnets: s.magnets === undefined ? null : s.magnets }, s, t.guide ? { guide: t.guide, tries: t.tries } : {}));
   }
 
-  // ---------- missions and predictions (wave 3): read from the runs the bench keeps for the session ----------
+  // ---------- missions and predictions: read from the runs the bench keeps for the session ----------
   if (BL.benchMission && BL.benchLast) {
     const fmt = BL.fmt, last = BL.benchLast, S = (BL.s2 && BL.s2.stars) || (() => 1);
     BL.benchMission({ id: 'bench-block', title: 'Thicker lead, deeper shadow', level: 2, preset: 'block',

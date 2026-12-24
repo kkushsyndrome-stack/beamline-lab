@@ -1322,7 +1322,7 @@
       const statusWords = () => told || (going() ? 'Slow motion' : ux.reduced() ? 'Still: reduced motion is on, Play moves it one step' : ux.motionPaused() ? 'Still: motion is paused in the top bar, Play moves it one step' : 'Paused');
       const sign = (b, name) => { const ic = b.querySelector && b.querySelector('svg'); if (ic && ic.parentNode) ic.parentNode.replaceChild(ux.icon(name, { size: 18 }), ic); };
       function state() {
-        const on = going(); playBtn.setLabel(on ? 'Pause' : 'Play'); sign(playBtn, on ? 'pause' : 'play');
+        const on = going(); playBtn.setLabel(on ? 'Pause' : 'Play', on ? 'pause' : 'play'); sign(playBtn, on ? 'pause' : 'play');
         wb.status(statusWords());
       }
 

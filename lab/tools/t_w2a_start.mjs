@@ -1,4 +1,4 @@
-// Wave 2a, M0, item 2: "Start puts the page back to the mission's set-up".   node tools/t_w2a_start.mjs
+// "Start puts the page back to the mission's set-up".   node tools/t_w2a_start.mjs
 //   node tools/t_w2a_start.mjs --only <section or mission id>   runs one section (or one mission); the page owners use it
 //   --verbose prints the passes; --serial uses one process; --json <file> writes every record (a scratch file, never in the project)
 //   For every mission the trainee starts (the automatic learning missions are never started, so they are not tested here), two runs,

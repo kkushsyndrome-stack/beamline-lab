@@ -1,4 +1,4 @@
-// Wave 1, owner B (the record), item 3, reworked after the independent review (W1R-05): the whole-program mission test.
+// The record: the whole-program mission test.
 //   node tools/t_w1_missions.mjs           (--only <id> runs one mission; --verbose prints the passes; --serial uses one process)
 //   The rule: a mission credits (a step, progress, a result, a completion, a star) only what the trainee brought about after
 //   Start. For every mission started by the trainee, on a first-run program each time (the saved state, the missions and the
@@ -149,7 +149,7 @@ async function testOne(app, m, o) {
   return { route, fails, viewErrs };
 }
 
-// Emptied in wave 2a (16 December 2026): every mission on the old list now credits nothing in case d. The mechanism stays for any later gap.
+// Empty since 16 December 2026: every mission on the old list now credits nothing in case d. The mechanism stays for any later gap.
 // Known gap of 8 December 2026: a set-up step or part progress that the starting set-up already meets, credited when a control is
 // re-entered at its present value (case d). Size: up to two step ticks, or part progress (as high as 95 % for a mission whose progress measures closeness to the goal). Never a star, never a completion. To be fixed with the record in a later wave.
 // The test says so (heading 'Known gap') instead of failing on these; it fails if one of them gives a star or a completion, and if one
