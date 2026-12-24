@@ -174,7 +174,7 @@ ok(Math.abs(wk.ic125.full / tr - 1) < 0.1, 'corrected chamber value within 10% o
   { const r = S.state.ownR.detectors.filter(d => d.name !== S.own.chamber).flatMap(d => d.rows).filter(x => isFinite(x.best)).sort((p, q) => p.s - q.s)[0];
     ok(app.text('#small-own-of').includes(r.best.toFixed(3)) && app.text('#small-own-of').includes('model ' + r.model.toFixed(3)) && app.text('#small-own-diff').includes(Math.abs(r.diff).toFixed(1)), 'the strip leads with the trainee\'s own output factor: ' + app.text('#small-own-of')); }
   // the hint follows the topic, and a topic without a line of its own shows none; what it promises is what the page does
-  { const hint = id => { app.visit('small-' + id); app.pump(2); const e = app.document.getElementById('small-try'); return e && !e.hidden ? e.textContent : ''; };
+  { const hint = id => { app.visit('small-' + id); app.pump(2); const e = app.document.getElementById('small-try'); return e && !e.hidden ? app.text(e) : ''; };
     ok(/0\.4 cm, then to 4 cm/.test(hint('lcpe')) && hint('occlusion') === '' && /0\.6 cm/.test(hint('averaging')) && hint('fwhm') === '' && /Load my readings/.test(hint('own')), 'each hint belongs to its topic');
     app.visit('small-averaging'); const kv = v => { app.input('#small-field', v); return parseFloat(app.text('#small-tile-kvol .ui-tile-num')); }, a = kv('1'), b = kv('0.6'); ok(b > a, 'averaging: a field of 0.6 cm raises the volume averaging, as the hint says (' + a + ' to ' + b + ')'); kv('1');
     app.visit('small-lcpe'); const t0 = app.text('#small-rtable'), top = app.text('#small-tile-eq'); ok(!app.$('#small-dsize').closest('.wb-rail') && !!app.$('#small-dsize').closest('#small-p-range'), 'the outer size d stands over the table it changes, not in the dock');
