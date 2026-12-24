@@ -262,6 +262,30 @@ const SCENARIOS = {
     A.set(K, { two: { step: 1 } }); put(A, 'two', { step: 2 }); put(B, 'three', { step: 11 }); B.flush(); A.flush();
     check('a call without an id still replaces the whole entry, also when a call with an id follows it', J(stored()) === J({ two: { step: 2 } }), J(stored()));
   },
+  // the same on the pages themselves: a tutorial and an assignment stand open here while another window finishes other ones
+  pages2({ check, boot, makeEvent }) {
+    const app = boot({ mods: 'all', content: 'all', quiet: true }), BL = app.BL, ls = globalThis.localStorage, stored = () => JSON.parse(ls.getItem(KEY));
+    // told: the storage event has reached this window; else it saves without having seen the other one's work
+    const other = (f, told) => { BL.store.flush(); const o = stored(); f(o); ls.setItem(KEY, J(o)); if (told) globalThis.dispatchEvent(makeEvent('storage', { key: KEY, bubbles: false })); };
+    const isText = q => !(q.ans !== undefined && q.ans !== null && isFinite(Number(q.ans))), asks = s => (s.ask ? [].concat(s.ask) : []);
+    const T = BL.TUTORIALS.filter(t => t.steps.some(s => asks(s).some(isText))), one = T[0], two = T[1], p = one.steps.findIndex(s => asks(s).some(isText)), i = asks(one.steps[p]).findIndex(isText);
+    BL.store.set('tutorials', { _f: {}, [one.id]: { step: p, max: p, done: false, a: {} } }); BL.store.flush();
+    app.visit('tutorial-' + one.id);
+    const ta = app.$('#tut-text-' + p + '-' + i); check('(a written question stands open in this window)', !!ta, one.id);
+    other(o => { o.tutorials[two.id] = { step: 3, max: 3, done: true, a: { '0.0': { text: 'worked through in the other window' } } }; o.tutorials._f = { q: 'dose' }; }, false);
+    ta.value = 'typed here after the other window saved'; ta.dispatchEvent(makeEvent('input')); BL.store.flush();
+    let t = stored().tutorials;
+    check('an answer typed here keeps the tutorial another window finished', !!t[two.id] && t[two.id].done === true && t[one.id].a[p + '.' + i].text === ta.value && t._f.q === 'dose', J([t[two.id], t._f, (t[one.id] || {}).a]));
+    other(o => { o.tutorials[two.id].step = 5; }, true); app.$('#tut-rail-0').click(); BL.store.flush(); t = stored().tutorials;
+    check('...and so does another step of this one', t[two.id].step === 5 && t[one.id].step === 0, J([t[two.id].step, t[one.id].step]));
+    const A = BL.ASSIGNMENTS, a = A.find(x => x.steps.some(s => s.k === 'text')), b = A.find(x => x !== a), k = a.steps.findIndex(s => s.k === 'text');
+    app.visit('assignment-' + a.id);
+    other(o => { o.assign = Object.assign({}, o.assign, { [b.id]: { vals: { 0: '1.5' }, ok: { 0: true }, shown: {}, done: true } }); }, true);
+    const tb = app.$('#as-' + a.id + '-' + k); tb.value = 'typed here'; tb.dispatchEvent(makeEvent('change')); BL.store.flush(); let s = stored().assign;
+    check('an assignment answered here keeps the one another window finished', !!s[b.id] && s[b.id].done === true && s[a.id].vals[k] === 'typed here', J(s));
+    other(o => { o.assign[b.id].vals[1] = '2'; }, false); app.$('#assign-clear').click(); BL.store.flush(); s = stored().assign;
+    check('...and Clear my answers clears this one only', s[b.id].vals[1] === '2' && !((s[a.id] || { vals: {} }).vals[k]), J(s));
+  },
   // the storage refuses this window's saves; another window erases (or imports): what could not be saved must not bring the old work back
   erasefull({ check, boot, makeEvent }) {
     const app = boot({ quiet: true }), A = app.BL.store, ls = globalThis.localStorage, realSet = ls.setItem;
@@ -399,7 +423,7 @@ function scenario(name, data) {
 const read = f => readFileSync(join(lab, f), 'utf8');
 
 console.log('--- 2. saved progress ---');
-await scenario('unversioned'); await scenario('newer'); await scenario('newerrace'); await scenario('savefail'); await scenario('twowindows'); await scenario('entries');
+await scenario('unversioned'); await scenario('newer'); await scenario('newerrace'); await scenario('savefail'); await scenario('twowindows'); await scenario('entries'); await scenario('pages2');
 console.log('\n--- 2a. storage that fails from the start (W1R-01) ---');
 await scenario('lossy');
 for (const mode of ['property', 'methods', 'lossy', 'refused']) await scenario('exportfail', { mode });

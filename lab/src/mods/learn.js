@@ -29,12 +29,14 @@
   const asksOf = s => (s && s.ask ? (Array.isArray(s.ask) ? s.ask : [s.ask]) : []);
   const isNumeric = a => a && a.ans !== undefined && a.ans !== null && isFinite(Number(a.ans));
   const stepsOf = t => (t && Array.isArray(t.steps) ? t.steps : []);
-  const save = r => BL.store.set('tutorials', r);
+  // id: what changed in the record r, which is read again just before (a tutorial's id, _f, _back, or a list of them). Only that is laid
+  // over what another window has saved meanwhile, so two tutorials can be worked through in two windows.
+  const save = (r, id) => BL.store.set('tutorials', r, id);
   function rec() {
     let r = BL.store.get('tutorials', null);
     if (!r || typeof r !== 'object' || Array.isArray(r)) r = {};
     if (!r._f || typeof r._f !== 'object') r._f = {};
-    if (BL.store.get('tutorials', null) !== r) save(r);
+    if (BL.store.get('tutorials', null) !== r) save(r, '_f');
     return r;
   }
   const tstate = (r, id) => { const x = r[id] || (r[id] = { step: 0, max: 0, done: false, a: {} }); if (!x.a) x.a = {}; return x; };
@@ -369,7 +371,7 @@
   // never on screen together, so the ids are the same on both). Everything it reads and writes is the saved record of the tutorial t.
   // onChange() is called when an answer may have changed what counts.
   function askBlock(t, q, p, i, of, onChange) {
-    const key = p + '.' + i, id = p + '-' + i, state = () => tstate(rec(), t.id), put = () => save(rec()), changed = () => { if (onChange) onChange(); };
+    const key = p + '.' + i, id = p + '-' + i, state = () => tstate(rec(), t.id), put = () => save(rec(), t.id), changed = () => { if (onChange) onChange(); };
     const st0 = state(), e0 = (st0.a[key] = st0.a[key] || {}), num = isNumeric(q), kind = num ? 'Your reading' : 'Think about it';
     const box = h('div', { class: 'tut-ask', id: 'tut-ask-' + id, role: 'group', 'aria-label': kind + (of > 1 ? ', question ' + (i + 1) + ' of ' + of : '') });
     box.appendChild(h('div', { class: 'legend', text: kind }));
@@ -389,7 +391,7 @@
         else if (e.ok === false) {
           feedback.appendChild(BL.ui.callout('warn', 'Check the units and the settings, run the simulation again if it is noisy, and try again.', { title: 'Not within the accepted range. ' }));
           feedback.appendChild(h('div', null, h('button', { class: 'btn small quiet', type: 'button', id: 'tut-reveal-' + id, 'aria-expanded': String(!!e.shown), text: e.shown ? 'Hide the answer' : 'Show the answer', on: { click: () => {
-            e.shown = !e.shown; put(); showFb(); const again = BL.$('tut-reveal-' + id); if (again) again.focus(); sayResult(e.shown ? 'The answer is shown' : 'The answer is hidden'); } } })));
+            e.shown = !e.shown; state().a[key] = e; put(); showFb(); const again = BL.$('tut-reveal-' + id); if (again) again.focus(); sayResult(e.shown ? 'The answer is shown' : 'The answer is hidden'); } } })));
           if (e.shown) feedback.appendChild(h('div', { class: 'tut-model' }, h('p', { text: 'Expected: ' + fmt.sig(q.ans, 4) + (q.unit ? '\u00a0' + q.unit : '') + ', accepted within ±\u00a0' + fmt.sig(check(q, q.ans).tol, 3) + (q.unit ? '\u00a0' + q.unit : '') + '.' })));
         }
         if (e.ok !== undefined && q.why) feedback.appendChild(h('div', { class: 'tut-why prose explain', html: q.why }));
@@ -462,7 +464,7 @@
   const plainText = html => (h('div', { html: String(html || '') }).textContent || '').replace(/\s+/g, ' ').trim();
   let riding = '';
   const mine = () => { const g = BL.ui.guide && BL.ui.guide.current(); return g && g.from === 'tutorials' ? g : null; };
-  function leaveStep() { const r = rec(); delete r._back; save(r); syncGuide(); }
+  function leaveStep() { const r = rec(); delete r._back; save(r, '_back'); syncGuide(); }
   function syncGuide() {
     if (!BL.ui.guide) return;
     const b = rec()._back, t = b && tutById(b.id), steps = stepsOf(t), k = steps.length ? Math.max(0, Math.min(steps.length - 1, b.step || 0)) : 0, s = steps[k], go = goOf(s), key = go ? t.id + '.' + k : '';
@@ -542,7 +544,7 @@
       const tiles = BL.ui.tiles([], { id: 'tut-tiles' }), strip = BL.ui.missionStrip ? BL.ui.missionStrip('tutorials') : null;
       tiles.classList.add('lrn-tiles');
       body.append(panel, count, list, tiles); if (strip) body.appendChild(strip);
-      function persist(want) { const st = rec(); st._f = Object.assign({}, want, { open: openMap }); save(st); }
+      function persist(want) { const st = rec(); st._f = Object.assign({}, want, { open: openMap }); save(st, '_f'); }
       const expandWord = () => { const on = groupKeys.length > 0 && groupKeys.every(k => openNow[k]), lb = expAll.querySelector('.btn-label'), tx = on ? 'Close all groups' : 'Open all groups'; if (lb) lb.textContent = tx; else expAll.textContent = tx; expAll.setAttribute('data-on', on ? '1' : '0'); };
       function draw() {
         const st = rec(), want = { area: area.value, level: level.value, q: q.value.trim().toLowerCase(), notdone: !!nd.value, allroles: ar ? !!ar.value : false };
@@ -597,10 +599,11 @@
       }
       const steps = stepsOf(t), N = steps.length;
       let r = rec(), st = tstate(r, t.id), pos = Math.max(0, Math.min(N, st.step || 0));
-      if (r._back && r._back.id === t.id) { pos = Math.max(0, Math.min(Math.max(0, N - 1), r._back.step || 0)); delete r._back; }   // the trainee came back from a simulator
+      const back = !!(r._back && r._back.id === t.id);
+      if (back) { pos = Math.max(0, Math.min(Math.max(0, N - 1), r._back.step || 0)); delete r._back; }   // the trainee came back from a simulator
       if (!N) pos = 0;
-      const put = () => { st.step = pos; st.max = Math.max(st.max || 0, pos); save(r); };
-      put(); syncGuide();
+      const put = also => { st.step = pos; st.max = Math.max(st.max || 0, pos); r = rec(); r[t.id] = st; save(r, also ? [t.id, also] : t.id); };
+      put(back ? '_back' : ''); syncGuide();
 
       // the reading frame: the steps in the outline slot (rd.spine), what to know first in the slot beside the text (rd.aside)
       const rd = BL.ui.reading({ id: 'tut-page', eyebrow: 'Tutorial · ' + areaName(t.area) + ' · ' + (LEVELS[t.level] || LEVELS[1]) + (t.minutes ? ' · ' + t.minutes + '\u00a0minutes' : ''), title: t.title, lead: t.summary || '' });
@@ -690,7 +693,7 @@
           h('p', { class: 'wb-eyebrow', text: 'Step ' + (pos + 1) + ' of ' + N }), h('h2', { id: 'tut-step-title', text: s.h || 'Step ' + (pos + 1) }),
           s.body ? h('div', { class: 'prose', html: s.body }) : null,
           go ? h('div', { class: 'tut-goto' }, h('a', { class: 'btn', id: 'tut-go', href: '#' + go[0],
-            on: { click: () => { const rr = rec(); rr._back = { id: t.id, step: at }; tstate(rr, t.id).step = at; save(rr); BL.store.flush(); syncGuide(); } } }, go[1] || 'Open the simulator', ic('arrow-right', 16)),
+            on: { click: () => { const rr = rec(); rr._back = { id: t.id, step: at }; tstate(rr, t.id).step = at; save(rr, ['_back', t.id]); BL.store.flush(); syncGuide(); } } }, go[1] || 'Open the simulator', ic('arrow-right', 16)),
             h('p', { id: 'tut-go-note', text: 'This step comes with you: it stays at the top of the simulator. Whole step opens its text' + (asks.length ? ', its question' + (asks.length > 1 ? 's' : '') : '') + ' and the way back.' })) : null,
           asks.map((q, i) => askBlock(t, q, at, i, asks.length, refresh)), nav());
       }
@@ -729,7 +732,7 @@
         // starting again erases the answers, so it is asked for once more in place
         const again = h('button', { class: 'btn quiet', type: 'button', id: 'tut-restart', text: 'Start again', on: { click: () => { again.hidden = true; sure.hidden = false; BL.$('tut-restart-yes').focus(); } } });
         const sure = h('span', { class: 'tut-row', id: 'tut-restart-ask', role: 'group', 'aria-label': 'Start again', hidden: true },
-          h('button', { class: 'btn danger', type: 'button', id: 'tut-restart-yes', text: 'Erase these answers and start again', on: { click: () => { const rr = rec(); delete rr[t.id]; save(rr); r = rr; st = tstate(rr, t.id); goTo(0); } } }),
+          h('button', { class: 'btn danger', type: 'button', id: 'tut-restart-yes', text: 'Erase these answers and start again', on: { click: () => { const rr = rec(); delete rr[t.id]; save(rr, t.id); r = rr; st = tstate(rr, t.id); pos = 0; goTo(0); } } }),
           h('button', { class: 'btn quiet', type: 'button', id: 'tut-restart-no', text: 'Keep them', on: { click: () => { sure.hidden = true; again.hidden = false; again.focus(); } } }));
         box.appendChild(h('div', { class: 'tut-nav' }, N ? h('button', { class: 'btn quiet', type: 'button', id: 'tut-prev', on: { click: () => goTo(N - 1) } }, ic('chevron-left', 16), 'Back to the steps') : null, N ? again : null, N ? sure : null, h('a', { class: 'btn primary end', href: '#tutorials', id: 'tut-all', text: 'All tutorials' })));
         return box;

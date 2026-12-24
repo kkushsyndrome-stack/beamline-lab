@@ -92,7 +92,8 @@
   if (T.flatOut === undefined) A.splice(A.findIndex(a => a.id === 'head'), 1);   // waits for its reference answers
   BL.ASSIGNMENTS = A;
   const rec = () => BL.store.get('assign', {});
-  const save = r => BL.store.set('assign', r);
+  // the record is read again at each save and only the entry of this assignment is named, so what another window saved meanwhile stays
+  const save = (id, s) => { const r = rec(); if (s) r[id] = s; else delete r[id]; BL.store.set('assign', r, id); };
   const parse = s => parseFloat(String(s === undefined ? '' : s).replace(',', '.').replace('−', '-').replace('%', ''));
 
   // the look is in styles/50-questions.css
@@ -126,9 +127,9 @@
       let typed = false;      // a reading has been typed on this visit
       const host = rd.body, go = k => { const e = BL.$('as-step-' + k + '-h'); if (e) BL.ui.arrive(e); };
       function draw() {
-        const r = rec(), s = r[a.id] || (r[a.id] = { vals: {}, ok: {}, shown: {} });
+        const s = rec()[a.id] || { vals: {}, ok: {}, shown: {} };
         BL.clear(host);
-        const acts = [], open = h('a', { class: 'btn', href: '#' + a.open[0], id: 'assign-open', on: { click: () => { s.opened = true; save(r); BL.touchModule(a.module, 'lab'); } } }, BL.ui.icon('arrow-right', { size: 16 }), h('span', { class: 'btn-label', text: 'Open: ' + a.open[1] }));
+        const acts = [], open = h('a', { class: 'btn', href: '#' + a.open[0], id: 'assign-open', on: { click: () => { s.opened = true; save(a.id, s); BL.touchModule(a.module, 'lab'); } } }, BL.ui.icon('arrow-right', { size: 16 }), h('span', { class: 'btn-label', text: 'Open: ' + a.open[1] }));
         const hereNow = () => a.steps.findIndex((st, k) => s.ok[k] !== true);
         // one main button at a time: the experiment first; once it has been opened or a reading typed, the step in hand
         const lead = () => {
@@ -162,7 +163,7 @@
               if (!isFinite(want)) { showErr('Answer the earlier steps first: this one uses your own readings.', false); return; }
               s.ok[k] = Math.abs(v - want) <= (st.abs !== undefined ? st.abs : Math.abs(want) * (st.tol || 0.02));
               s.tried = s.tried || {}; s.tried[k] = (s.tried[k] || 0) + 1;
-              finish(r, s); BL.ui.keepFocus(draw);
+              finish(s); BL.ui.keepFocus(draw);
               try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults('Step ' + (k + 1) + (s.ok[k] ? ': your answer agrees' : ': not within tolerance')); } catch (e) { /* the page still shows the result */ }
             };
             inp.addEventListener('input', typing);
@@ -176,12 +177,12 @@
           } else if (st.k === 'text') {
             const ta = h('textarea', { class: 'input', id: 'as-' + a.id + '-' + k, rows: '5', 'aria-label': 'Your written answer to step ' + (k + 1), placeholder: 'Your answer. It stays in this browser.' }); ta.value = s.vals[k] || '';
             ta.addEventListener('input', typing);
-            ta.addEventListener('change', () => { s.vals[k] = ta.value; save(r); });
+            ta.addEventListener('change', () => { s.vals[k] = ta.value; save(a.id, s); });
             box.appendChild(ta);
             if (s.shown[k]) box.appendChild(BL.ui.callout('note', h('p', { class: 'prose', html: st.model }), { title: 'A model answer', id: 'as-model-' + k }));
             else box.appendChild(h('div', { class: 'row' }, acts[k] = h('button', { class: 'btn', type: 'button', id: 'as-model-go-' + k, text: 'Compare with a model answer', on: { click: () => {
               s.vals[k] = ta.value; if ((ta.value || '').trim().length < 20) { BL.toast('Write your own answer first, a sentence or two at least.'); ta.focus(); return; }
-              s.shown[k] = true; s.ok[k] = true; finish(r, s); draw();
+              s.shown[k] = true; s.ok[k] = true; finish(s); draw();
               const m = BL.$('as-model-' + k); if (m) BL.ui.arrive(m, 'Step ' + (k + 1) + ': the model answer is shown');      // the button has gone: the focus goes to what it brought
             } } })));
           } else {
@@ -192,13 +193,13 @@
           steps.appendChild(box);
         });
         host.appendChild(steps);
-        finish(r, s);
+        finish(s);
         const report = () => a.title + '\n' + a.steps.map((st, k) => (k + 1) + '. ' + st.q.replace(/<[^>]+>/g, '') + '\n   ' + (st.k === 'auto' ? (s.ok[k] ? 'done' : 'not done') : (s.vals[k] || '(no answer)') + (st.unit ? ' ' + st.unit : ''))).join('\n');
         const next = A[at + 1];
         host.appendChild(h('div', { class: 'as-foot' }, s.done ? BL.ui.badge('Assignment complete', 'good') : null,
           h('button', { class: 'btn', type: 'button', id: 'assign-copy', on: { click: () => BL.copy(report(), 'Answers copied') } }, BL.ui.icon('copy', { size: 16 }), h('span', { class: 'btn-label', text: 'Copy my answers' })),
           h('button', { class: 'btn quiet', type: 'button', id: 'assign-save', text: 'Save as a text file', on: { click: () => BL.save('beamline-lab-' + a.id + '-answers.txt', report(), 'text/plain').then(ok => { if (ok) BL.toast('Answers saved'); }) } }),
-          h('button', { class: 'btn quiet', type: 'button', id: 'assign-clear', text: 'Clear my answers', on: { click: () => { delete r[a.id]; save(r); BL.ui.keepFocus(draw); BL.toast('Answers cleared'); } } }),
+          h('button', { class: 'btn quiet', type: 'button', id: 'assign-clear', text: 'Clear my answers', on: { click: () => { save(a.id, null); BL.ui.keepFocus(draw); BL.toast('Answers cleared'); } } }),
           h('span', { class: 'grow' }), h('a', { class: 'btn quiet', href: '#assignments', id: 'assign-all', text: 'All assignments' }), next ? h('a', { class: 'btn' + (s.done ? ' primary' : ''), href: '#assignment-' + next.id, id: 'assign-next' }, h('span', { class: 'btn-label', text: 'Next: ' + next.title }), BL.ui.icon('arrow-right', { size: 16 })) : null));
         // the outline beside the steps, and how far along
         const nOk = agreed(a, s), here = hereNow();
@@ -206,7 +207,7 @@
         rd.setSpine(a.steps.map((st, k) => ({ id: 'as-go-' + k, label: (k + 1) + '. ' + short(plain(st)), state: s.ok[k] === true ? 'done' : '', current: k === here, onSelect: () => go(k) })), { label: 'Steps' });
         rd.setProgress({ value: nOk, max: a.steps.length, text: nOk + ' of ' + a.steps.length + ' steps agreed' });
       }
-      function finish(r, s) { s.done = a.steps.every((st, k) => s.ok[k] === true); save(r); }
+      function finish(s) { s.done = a.steps.every((st, k) => s.ok[k] === true); save(a.id, s); }
       draw();
       if (arg && arg !== a.id && BL.unknownArg) BL.unknownArg('assignments', arg, 'assignment');
     },
