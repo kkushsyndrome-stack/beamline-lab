@@ -1911,7 +1911,7 @@
     // only when they change; then one bl:stagebudget
     const px = (el, prop) => { try { return parseFloat(getComputedStyle(el).getPropertyValue(prop)) || 0; } catch (e) { return 0; } };
     const hOf = el => (el && !el.hidden && el.isConnected ? el.getBoundingClientRect().height : 0);
-    let lastHead = -1, lastExtra = -1, lastRow = '';
+    let lastHead = -1, lastExtra = -1, lastFoot = 0, lastRow = '';
     // on a phone the head is one row: when the title would wrap beside the lit tile, the tile gives it its room; when a word
     // would then break, or three lines or more would stand higher than this, the title takes the whole width and the tile and the
     // buttons the row below.
@@ -1985,8 +1985,14 @@
         addX += c.getBoundingClientRect().height;
       }
       if (stEl.parentNode === K.main) addX += Math.max(0, stEl.getBoundingClientRect().top - K.main.getBoundingClientRect().top);
-      // --wb-chrome leaves 16 px under the strip; in a wide window 10 px do, and the picture has the rest
-      const foot = winW >= 1024 && stripH > 0 && addX < 1 ? 6 : 0;
+      // --wb-chrome leaves 16 px under the strip where nothing else stands there; in a wide window 10 px do, and the picture has the
+      // rest (lastFoot: what the layout measured here already holds of it)
+      let foot = 0;
+      if (winW >= 1024 && stripH > 0) {
+        const sr = K.strip.getBoundingClientRect(), low = sr.top + (window.scrollY || 0) + stripH - lastFoot;
+        if (sr.top >= stEl.getBoundingClientRect().bottom - 1) foot = Math.max(0, Math.min(6, Math.floor((window.innerHeight || 800) - low - 10)));
+      }
+      lastFoot = foot;
       const extra = Math.round(statusX + stripX + addX + hOf(K.guide)) - foot;
       let changed = false;
       if (hh > 0 && hh !== lastHead) { lastHead = hh; root.style.setProperty('--wb-head-h', hh + 'px'); changed = true; }
