@@ -1264,7 +1264,7 @@
       if (known) { st.tab = PRESETS[arg][0]; Object.assign(st[st.tab], PRESETS[arg][1]); }
       const store = () => { try { BL.store.set('accel', st); } catch (e) { /* storage may be unavailable */ } };
       if (known && asked) { for (const k of keysOf(arg)) st[st.tab][k] = DEF[st.tab][k]; store(); }
-      asked = false;
+      const again = known && asked; asked = false;
       const presets = { view: 'accel', current: placeOf(st, st.tab) };         // current follows the topic and its part: the kit reads it afresh (Reset, the last run)
       const wb = ux.workbench({ id: 'accel', eyebrow: 'Physics lab', title: 'Accelerator physics', stageTitle: 'Accelerator',
         purpose: 'Why a medical linac is built as it is: the pulses, the wave that carries the electrons, the magnets, the target and foils, the dose chambers and interlocks, and other kinds of accelerator, as small models you can change.',
@@ -1376,6 +1376,13 @@
       wb.topics(ux.tabs({ id: 'accel-topic', label: 'Topic', items: TABS, value: st.tab, panel: false, onChange: v => { st.tab = v; save(); follow(); build(); } }));
       wb.setup(arg, () => { /* a set-up names a place; its values stay the trainee's until Reset set-up */ });
       build();
+      if (again) {      // the page put its own values back: as after any Reset the focus goes to the set-up switcher, once the title has had it, and one sentence says so
+        let n = 4; const back = () => {
+          if (!wb.root.isConnected) return; if (n-- > 0) { requestAnimationFrame(back); return; }
+          const a = document.activeElement, b = wb.chips && wb.chips.button; if (b && (!a || a === document.body || a.localName === 'h1')) b.focus({ preventScroll: true });
+          ux.announce('Set-up restored.', { keep: true, tag: 'reset' });
+        }; requestAnimationFrame(back);
+      }
       const offMotion = ux.onMotion(() => { state(); runClock(); }), offTheme = BL.onTheme(() => { PAL = {}; });
       stopView = () => { halt(); offTheme(); offMotion(); if (sizes) sizes.disconnect(); teardown(); wb.panes(null); if (once) cancelAnimationFrame(once); };
     },
