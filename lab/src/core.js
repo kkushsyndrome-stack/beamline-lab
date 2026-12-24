@@ -1198,10 +1198,22 @@
   // for the last change, the longest, and the number of changes.
   // While the new page fades in the browser shows a picture of it, which takes no presses: a press then ends the fade at once (the
   // press that does so may not reach the control under it, the next one does). The sidebar and the bars take presses all the time, and
-  // the picture is cut to the room between the bars (94-motion.css: ::view-transition). It would lie over the first tour's card, so
+  // the picture is cut to the room between the bars (94-motion.css: ::view-transition). A press on a row of page names is not lost: the
+  // row stands where it stood, so the name under the press is followed once the fade is over. The picture would lie over the first tour's card, so
   // under the tour a page changes at once.
   const swap = { shown: false, busy: null, cancel: null, built: false };
-  try { document.addEventListener('pointerdown', () => { if (swap.busy && swap.built) { try { swap.busy.skipTransition(); } catch (e) { /* it is over already */ } } }, true); } catch (e) { /* no page to press on */ }
+  try {
+    document.addEventListener('pointerdown', () => { swap.early = !!(swap.busy && swap.built); if (swap.early) { try { swap.busy.skipTransition(); } catch (e) { /* it is over already */ } } }, true);
+    document.addEventListener('click', ev => {
+      const early = swap.early; swap.early = false;
+      if (!early || !ev.isTrusted || ev.button || (ev.target.closest && ev.target.closest('#view, #nav, header, dialog'))) return;       // it reached a control
+      const follow = left => {
+        const at = document.elementFromPoint(ev.clientX, ev.clientY), name = at && at.closest ? at.closest('.wb-topics [role="tab"], .wb-topics a[href], .wb-topics button') : null;
+        if (name) name.click(); else if (left > 0) requestAnimationFrame(() => follow(left - 1));
+      };
+      follow(3);
+    }, true);
+  } catch (e) { /* no page to press on */ }
   BL.swapStats = { last: 0, max: 0, count: 0 };
   BL.swapView = function (fn) {
     let called = false;

@@ -858,7 +858,7 @@
     P.panel('Apparent object in each bin', [box]);
     P.panel('Reading the pictures', [
       para('Each slab of the scan is imaged at a different time. When breathing is irregular the image chosen for a bin in one slab comes from a different cycle from the one in the next slab, so the sphere steps in position along the table and is stretched, squashed, cut in two or duplicated.', 'small'),
-      para('The MIP shows the envelope of the motion, which is what an ITV from a 4D scan is drawn on; the AIP shows where the object spends its time, which is why it is the better density for dose calculation.', 'small')]);
+      para('For a tumour denser than what surrounds it, as in lung, the MIP shows the envelope of the motion: an ITV from a 4D scan is drawn on it and checked against the phases. The AIP shows where the object spends its time, which is why it is the better density for dose calculation.', 'small')]);
     const lim = h('div');
     P.all('Why sorting fails', [
       para('A 4D CT is not a movie: the scanner covers a few centimetres per couch position, images each position for a little longer than one breathing cycle, and the images are sorted afterwards into bins by a signal from a belt or marker. Phase binning assumes that the same phase means the same position. When the breathing amplitude and period change from cycle to cycle that is false, and neighbouring slabs of a bin come from different cycles. Amplitude binning picks images by position instead, which reduces the steps along the table, but it can leave some bins with no suitable image in some slabs (counted above) and the bins are then filled from the nearest, again a mismatch.'),

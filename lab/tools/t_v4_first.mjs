@@ -296,7 +296,7 @@ for (const [w, h, role] of [[1440, 900, 'dimp'], [1440, 900, 'hp'], [375, 812, '
     // CT simulator, which holds neither, its status line counting projections
     await s.J("(() => { window.__ran = false; const f = () => { try { if (" + RAN + " || /^(Acquiring|Reconstructing): /.test((document.getElementById('ct-status') || {}).textContent || '')) window.__ran = true; } catch (e) { /* no workbench */ } }; const mo = new MutationObserver(f); mo.observe(document.getElementById('view'), { subtree: true, attributes: true, childList: true }); return true; })()");
     await s.press('Enter'); await s.wait(1000);
-    const ran = await s.J('window.__ran') || (role === 'dimp' ? await s.J("/^(Acquiring|Reconstructing|Done)/.test((document.getElementById('ct-status') || {}).textContent || '')") : await s.J(RAN));
+    const ran = await s.J('window.__ran') || (role === 'dimp' ? await s.J("/^(Acquiring|Reconstructing|\\d+ projections)/.test((document.getElementById('ct-status') || {}).textContent || '')") : await s.J(RAN));
     ok(!(await s.J('BL.ui.tour.isOpen()')) && (role !== 'dimp' || lab4 === 'ct') && ran, tag + ': Enter on Run (' + lab4 + ': "' + btn4 + '") ends the tour and the run starts', JSON.stringify({ open: await s.J('BL.ui.tour.isOpen()'), ran }));
     ok(!(await s.J(FOCUS)).lost, tag + ': and the focus is not lost', JSON.stringify(await s.J(FOCUS)));
     ok(s.errors().length === 0, tag + ': no console errors', JSON.stringify(s.errors().slice(0, 3)));

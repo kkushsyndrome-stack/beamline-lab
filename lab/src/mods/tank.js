@@ -433,7 +433,7 @@
     { id: 'tank-electron', section: 'tank', title: 'Turn ionisation into dose', level: 2, preset: 'electrons',
       goal: 'Scan a 12 MeV electron depth dose with the plane-parallel chamber, then convert the ionisation to dose. R50 must agree with the true dose curve to 1 mm.',
       steps: ['Run the electron scan', 'Switch on Convert ionisation to dose', 'Compare R50 with the true value'],
-      learn: 'A chamber reads ionisation. The water-to-air stopping-power ratio falls with depth in an electron beam, so I50 is deeper than R50 by about 3 per cent until you convert.',
+      learn: 'A chamber reads ionisation. The water-to-air stopping-power ratio rises with depth in an electron beam, so R50 is about 2% deeper than I50, and the program converts one into the other.',
       stars: ['Electron scan done', 'Converted to dose', 'Converted R50 within 1 mm'] },
   ];
   W3.missions(MISSIONS); BL.tank.missions = MISSIONS;
@@ -1340,7 +1340,7 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
     if (S.stale) ui.notes.appendChild(ux.callout('warn', 'Settings changed. Analysis below belongs to the earlier scan and its original settings. Run a new scan to update.', { title: 'Earlier scan' }));
     if (res) {
       for (const n of res.notes) ui.notes.appendChild(ux.callout('warn', n, { title: 'Check the scan settings' }));
-      if (res.quantity === 'ionisation') ui.notes.appendChild(ux.callout('note', 'A chamber in an electron beam reads ionisation, not dose. The depth of 50% ionisation (I50) is deeper than the depth of 50% dose (R50) by about 3%, and the water-to-air stopping-power ratio changes with depth, so the dose curve is not the ionisation curve. Turn on “Convert ionisation to dose” to apply the TG-51 relation for R50 and the stopping-power ratio at each depth (computed by this program from its own electron fluence and stopping powers; an estimate).', { title: 'Ionisation is not dose' }));
+      if (res.quantity === 'ionisation') ui.notes.appendChild(ux.callout('note', 'A chamber in an electron beam reads ionisation, not dose. The water-to-air stopping-power ratio rises with depth, so the dose curve is not the ionisation curve: the depth of 50% dose (R50) is about 2% deeper than the depth of 50% ionisation (I50). Turn on “Convert ionisation to dose” to apply the TG-51 relation for R50 and the stopping-power ratio at each depth (computed by this program from its own electron fluence and stopping powers; an estimate).', { title: 'Ionisation is not dose' }));
       const inFault = S.fault && !S.fault.revealed && !S.showTruth, showT = S.showTruth || !!S.fault;
       const cols = [{ key: 'name', label: 'Quantity', rowHeader: true }, { key: 'mt', label: 'Measured', num: true, cellId: r => 'tank-m-' + r.key }];
       if (showT) cols.push({ key: 'tt', label: inFault ? 'Beam data' : 'True', num: true, cellId: r => 'tank-t-' + r.key }, { key: 'dt', label: 'Difference', num: true });

@@ -1436,7 +1436,7 @@
       for (const k of Object.keys(CRIT)) out[k] = M.gamma2D(ref.F, meas.F, G, { dta: CRIT[k][1], dpct: CRIT[k][0], global: pv.global, threshold: pv.thr / 100 });
       const g = out[pv.crit], pass = g.pass, ok = pass >= 0.95; X.last = { out: out };
       cR.set(flu(G, ref.F), { map: 'dose', lo: 0, hi: mx, unit: 'MU' }); cM.set(flu(G, meas.F), { map: 'dose', lo: 0, hi: mx, unit: 'MU' }); cG.set(flu(G, g.gam), { map: 'gamma', lo: 0, hi: 2, unit: 'gamma' });
-      status(X, 'Action level used here: 95% (typical; your local protocol sets the real one).', { kind: ok ? 'good' : 'bad', text: (ok ? 'Pass: ' : 'Fail: ') + pct(pass, 1) + '% of points below 1' }, 'mlc-ver-chip');
+      status(X, 'Tolerance used here: 95%, the tolerance limit of TG-218 (its action limit is 90%). Your local protocol sets the real ones.', { kind: ok ? 'good' : 'bad', text: (ok ? 'Pass: ' : 'Fail: ') + pct(pass, 1) + '% of points below 1' }, 'mlc-ver-chip');
       strip(X, [['Pass rate', pct(pass, 1), '%', 'at ' + CRIT[pv.crit][2] + ', against 95%', { state: ok ? 'good' : 'bad', stateLabel: ok ? 'Pass' : 'Fail' }], ['Largest gamma', M.gammaText(g.max, g.cap), '', 'over the points compared'], ['Largest dose difference', fmt.fix(maxDiff(ref.F, meas.F), 2), 'MU', 'measured against planned'], ['Points compared', String(g.n), '', 'at or above the threshold']]);
       const row = Math.min(NR - 1, S.seq.row), iy = Math.floor((row + 0.5) * G.sub), a = [], b = [], dd = [];
       for (let i = 0; i < G.nx; i++) { const x = G.x0 + (i + 0.5) * G.dx; a.push([x, ref.F[iy * G.nx + i]]); b.push([x, meas.F[iy * G.nx + i]]); dd.push([x, meas.F[iy * G.nx + i] - ref.F[iy * G.nx + i]]); }
@@ -1535,7 +1535,7 @@
     if (has) { wb.trace({ chart: chA }); panels(X, [BL.ui.panel('Profile', chA.box, { id: id + '-profile' }), BL.ui.panel('Which criteria pass', table, {}), BL.ui.panel('What this analysis assumes', assume, { span: 'all' })]); }
     function update() {
       const d = cfg.data();
-      const HELP = 'The share of evaluated points with gamma of 1 or less. Compared here with ' + M.TEACH.pass + ' %, a teaching value; your local protocol sets the real action level.';
+      const HELP = 'The share of evaluated points with gamma of 1 or less. Compared here with ' + M.TEACH.pass + ' %, a teaching value; your local protocol sets the real limits.';
       if (!d) { mG.set(null); wb.strip.clear(); X.stripKey = null; status(X, 'Nothing loaded yet'); X.last = { cmp: null }; return; }
       const r = M.comparePlanes(d.ref, d.evl, { dd: P.dd, dta: P.dta, thr: P.thr, global: P.global }), ok = r.ok, st = ok ? 'good' : 'bad', at = P.dd + ' % / ' + P.dta + ' mm';
       strip(X, [['Gamma pass rate', fmt.fix(100 * r.pass, 1), '%', 'against ' + M.TEACH.pass + ' % (teaching tolerance)', { id: id + '-pass', state: st, stateLabel: ok ? 'Pass' : 'Fail', help: HELP }], ['Largest gamma', M.gammaText(r.max, r.cap), '', 'at ' + at, { id: id + '-gmax' }],
@@ -1652,7 +1652,7 @@
       const wb = BL.ui.workbench({ id: 'mlc', section: 'mlc', eyebrow: 'Planning', title: 'MLC and IMRT', purpose: 'How a multileaf collimator makes a modulated beam, how that beam is delivered and optimised, and how it is checked, with your own measurements.',
         presets: presets, missions: true, stage: 'screen', stageTitle: 'Leaves',
         limits: 'Everything is two-dimensional. The leaf model is geometric (a rounded end, transmission and a groove), with no head-scatter model and no beam divergence. Dose is the fluence blurred by a Gaussian and multiplied by the depth dose, not a convolution-superposition calculation. The numbers are typical of the physics; a named machine contributes only the published leaf parameters listed under Machine.',
-        about: [h('p', { text: 'The inverse planner is a teaching slice with parallel beams and one attenuation coefficient. Gamma on your own planes and fluence runs the same function as the verification page. The pass mark of ' + M.TEACH.pass + ' % at ' + M.TEACH.dd + ' % / ' + M.TEACH.dta + ' mm is a teaching value, not a protocol: your local protocol sets the real criteria and action level.' }),
+        about: [h('p', { text: 'The inverse planner is a teaching slice with parallel beams and one attenuation coefficient. Gamma on your own planes and fluence runs the same function as the verification page. The pass mark of ' + M.TEACH.pass + ' % at ' + M.TEACH.dd + ' % / ' + M.TEACH.dta + ' mm is a teaching value, not a protocol: your local protocol sets the real criteria and limits.' }),
           h('p', null, 'Reading: ', ['mlc_convery', 'mlc_bortfeld', 'mlc_losasso', 'mlc_webb', 'mlc_engel', 'mlc_otto', 'mlc_mcniven', 'mlc_low', 'tg218', 'icru83'].map((k, i) => { const r = BL.REFS[k]; return r ? h('span', { class: 'small' }, (i ? '; ' : '') + r.cite) : null; }))] });
       // a set-up sets its topic and its values when it is picked; going back to it leaves the trainee's values as they are
       const apply = a => { if (!PRE[a]) return; S = merge(S, PRE[a]); if (PRE[a].tab === 'col') S.bev = null; };

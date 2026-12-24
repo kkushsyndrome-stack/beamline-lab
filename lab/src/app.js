@@ -233,7 +233,7 @@
   // words for that card; key: the word on the button, Run on the phone's bar). The x-ray tube lab comes last: its button runs nothing.
   const TOUR_SIMS = { romp: ['tank', 'beams', 'tps', 'mlc', 'small', 'mu'], dimp: ['ct', 'iq', 'imaging', 'nm', 'xray'], hp: ['hpfield', 'shielding', 'hpdose', 'detectors'] };
   const TOUR_SETUP = { hpfield: 'slab', ct: 'water' };
-  const TOUR_RUN = { ct: { title: 'Take your first scan', text: key => 'Press ' + key + ' to image a water cylinder. Region mean, below, is its mean CT number. Water should read about 0 HU.', short: key => 'Press ' + key + '. Region mean, below, is the mean CT number.' } };
+  const TOUR_RUN = { ct: { word: 'Scan', title: 'Take your first scan', text: key => 'Press ' + key + ' to image a water cylinder. Region mean, below, is its mean CT number. Water should read about 0 HU.', short: key => 'Press ' + key + '. Region mean, below, is the mean CT number.' } };
   function tourSim() {
     const role = BL.role(), secs = BL.sections(null, true), feat = BL.syllabus && BL.syllabus.featured ? BL.syllabus.featured(role || 'romp', 12) : [];
     const ok = s => s && BL.views[s.id] && BL.sections(null).some(x => x.id === s.id), good = s => ok(s) && BL.missions && BL.missions.list(s.id).length && (BL.PRESETS[s.id] || []).length;
@@ -246,11 +246,12 @@
   const menuTarget = () => barOn() && visibleEl('#tab-menu') ? '#tab-menu' : drawerMode() ? '#top-menu' : '#nav';
   const switchTarget = () => ['#view [id$="-presets-open"]', '#view nav.ui-chips', '#view .wb-head'].find(s => visibleEl(s)) || '#view .wb-head';
   const runTarget = () => (barOn() && visibleEl('#tab-run') && document.querySelector('#tab-run').getAttribute('aria-disabled') !== 'true' ? '#tab-run' : (document.querySelector('#view .wb-toolbar .btn.primary') && visibleEl('#view .wb-toolbar .btn.primary') ? '#view .wb-toolbar .btn.primary' : null));
-  // the word on the button the last card points at ("Run", "Scan", "Run scan"); while a run is under way the button says Stop
-  const runWord = () => {
-    const b = document.querySelector(runTarget() || '#tour-none'); if (!b) return 'Run';
+  // the word on the button the last card points at ("Run", "Scan", "Run scan"); while a run is under way the button says Stop, and
+  // before the lab is open the word is the one given
+  const runWord = (word = 'Run') => {
+    const b = document.querySelector(runTarget() || '#tour-none'); if (!b) return word;
     const w = b.querySelector('.tab-word, .btn-label'), t = String((w || b).textContent || '').replace(/\s+/g, ' ').trim();
-    return !t || /^(stop|pause)\b/i.test(t) ? 'Run' : t;
+    return !t || /^(stop|pause)\b/i.test(t) ? word : t;
   };
   function tourSteps() {
     const sim = tourSim(), at = sim ? sim.id : null, onSim = () => at && BL.route().name === at, go = at ? tourGoOf(at) : null;
@@ -263,7 +264,7 @@
         text: 'Set text size, theme, contrast and motion here. Changes apply to every lab and are kept on this device.', short: 'Text size, theme, contrast and motion.' }];
     if (at) steps.push(
       { route: at, go: go, target: switchTarget, title: 'Set-ups', text: 'Each lab opens on a ready-made set-up. Pick another and the controls and the picture change together.', short: 'Pick another ready-made set-up.' },
-      { route: at, go: go, target: runTarget, when: () => onSim() && !!runTarget(), final: true, title: own ? own.title : 'Take your first run', text: own ? () => own.text(runWord()) : () => 'Press ' + runWord() + '. The picture draws and the numbers appear below it. Change one control, then run again.', short: own ? () => own.short(runWord()) : () => 'Press ' + runWord() + '. The numbers appear below.' });
+      { route: at, go: go, target: runTarget, when: () => onSim() && !!runTarget(), final: true, title: own ? own.title : 'Take your first run', text: own ? () => own.text(runWord(own.word)) : () => 'Press ' + runWord() + '. The picture draws and the numbers appear below it. Change one control, then run again.', short: own ? () => own.short(runWord(own.word)) : () => 'Press ' + runWord() + '. The numbers appear below.' });
     return steps;
   }
   const tourText = (s, tight) => { const t = tight && s.short ? s.short : s.text; return typeof t === 'function' ? t() : t; };

@@ -21,7 +21,7 @@
   // ---------- tolerances (MPPG 8.b values were read from its tables on 1 December 2026) ----------
   qa.CITES.mppg8b = 'Krauss R F, Balik S, Cirino E T, et al. (2023). AAPM Medical Physics Practice Guideline 8.b: linear accelerator performance tests. Journal of Applied Clinical Medical Physics 24(11), e14160. doi:10.1002/acm2.14160. Test numbers and values below are those printed in its tables (M = mechanical, D = dosimetry, W = wedge, S = safety, MLC).';
   qa.CITES.nakao2019 = 'Nakao M, Ozawa S, et al. (2019). Tolerance levels of mass density for CT number calibration in photon radiation therapy. J Appl Clin Med Phys 20(6), 45-52. Quotes AAPM TG-66 for the CT number of water (0 ± 5 HU).';
-  qa.CITES.tg142 = 'Klein E E, et al. (2009). Task Group 142 report: quality assurance of medical accelerators. Medical Physics 36(9), 4197-4212. Named here as the origin of most of the tests; the values on these pages were read from MPPG 8.b, not from TG-142.';
+  qa.CITES.tg142 = 'Klein E E, et al. (2009). Task Group 142 report: quality assurance of medical accelerators. Medical Physics 36(9), 4197-4212. The origin of most of the tests; the values on these pages are those of MPPG 8.b.';
   Object.assign(qa.SOURCES, { nakao2019: 'TG-66 as quoted by Nakao et al. 2019' });
   qa.addTol([
     { id: 'out-daily', group: 'Beam', test: 'Output constancy, daily', v: 3, unit: '%', text: '3% of device baseline', src: 'mppg8b', note: 'Test D1, daily.' },
