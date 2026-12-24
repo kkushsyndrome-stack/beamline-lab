@@ -644,10 +644,10 @@
     let p = null;
     try { p = ui.predict({ id: o.id, prompt: o.prompt, unit: o.unit, tolerance: o.tolerance, relative: o.relative !== false, format: o.format || (v => fmt.fix(v, 2)), actual: o.actual }); } catch (e) { p = null; }
     if (!p || !p.el) return null;
-    const note = h('p', { class: 'small muted', id: o.id + '-note', 'aria-live': 'polite' });
+    const note = h('p', { class: 'small muted', id: o.id + '-note' });      // said through the announcer, not a live region
     const btn = ui.button({ id: o.id + '-check', label: 'Check my prediction', kind: 'quiet', size: 'small', onClick: () => {
       const a = o.actual(); try { p.reveal(a); } catch (e) { /* ignore */ }
-      note.textContent = o.explain(a);
+      note.textContent = o.explain(a); ui.announce(note.textContent);
     } });
     return ui.group(o.title || 'Predict first', [p.el, btn, note], { id: o.id + '-group' });
   }
@@ -656,7 +656,7 @@
   const refOf = (key, fn) => (refCache[key] || (refCache[key] = fn()));
 
   const TABS = [['tube', 'Tube and spectrum'], ['radio', 'Projection radiography'], ['fluoro', 'Fluoroscopy'], ['mammo', 'Mammography'], ['ct', 'CT dosimetry']];
-  const TITLES = { tube: 'Tube and spectrum', radio: 'Projection radiography chain', fluoro: 'Fluoroscopy and interventional dose', mammo: 'Mammography dose', ct: 'CT dosimetry' };
+  const STAGE = { tube: 'X-ray tube', radio: 'Simulated radiograph', fluoro: 'Skin dose map', mammo: 'Compressed breast', ct: 'CTDI phantom' };      // what the stage of each part shows
   const PURPOSE = {
     tube: 'Build an x-ray beam from the tube potential, the anode and the filters. Read the spectrum, the half-value layer, the mean energy and the air kerma per mAs, and see the heel effect across a field.',
     radio: 'Follow one exposure from the tube to the image: scatter, the anti-scatter grid, the automatic exposure control, the detector, the exposure index, the entrance dose and a simulated image whose contrast and noise change with every setting.',
@@ -711,13 +711,13 @@
     mammo: Object.assign({}, MCFG, { scatterRun: null }),
     ct: Object.assign({}, CTCFG, { sd: 1, nread: 3, region: 'Abdomen and pelvis', dw: null, dwName: '' }),
   });
-  const S = Object.assign({ tab: 'tube', preset: null, seed: 1, own: {} }, freshState());
+  const S = Object.assign({ tab: 'tube', preset: null, seed: 1, own: {}, held: {} }, freshState());      // held: the set-up each part's settings came from
   // Starting a mission puts every setting of the page back to a first visit's value; the mission's preset is then loaded on top when the
   // page is entered again (the framework opens the route right after this event). So whatever the trainee set before pressing Start (a
   // distance, a filter, a noise reading, the mAs) is not carried into the mission, and cannot count as the trainee's work.
   if (BL.missions && BL.missions.on) BL.missions.on(ev => {
     if (!ev || ev.type !== 'start' || !ev.mission || ev.mission.section !== 'xray') return;
-    Object.assign(S, freshState()); delete S.flatK;
+    Object.assign(S, freshState()); delete S.flatK; S.held = {};      // nothing held: the mission's set-up is applied in full
     // xray-ei-hit: the manual mAs box holds the page's default of 2 mAs, which gives a deviation index of +0.99 dB (the exposure control picks
     // 1.6 mAs), so switching the control off would already meet the goal. The mission starts the manual box at 6 mAs, a deviation of about +5.6 dB,
     // so that the trainee has to set the mAs. (A trainee without a mission still finds 2 mAs.)
@@ -750,10 +750,17 @@
     all.sort((a, b) => a[0] - b[0]);
     return all;
   }
+  // the first row of the strip (the lead and four more) stands in the first view with the stage: one line for a name, one for its
+  // sub line. So an explanation stands on the lead, on a short name, in a later row, or on the panel that shows the same quantity.
   const tileOf = (id, label, unit, help) => ui.tile({ id: id, label: label, unit: unit, help: help });
+  // the result of a run, or how far it is, in the status line under the picture; the bar itself is the frame's run line
+  const TRY_ICON = (ui.ICONS || []).indexOf('controls') >= 0 ? 'controls' : 'layers';      // a button that sets a control: not a run, so no triangle
+  // a main button's short name, which a phone's bar can write under it
+  const short = (b, t) => { b.setAttribute('data-short', t); return b; };
+  const statusOf = (wb, id) => { const s = h('span', { id: id }); wb.status(s); return s; };
   // an own-data box: buttons and an output area
   function ownBox(key, helpText, openOpts, onClear) {
-    const out = h('div', { class: 'stack', id: 'xray-' + key + '-out' });
+    const out = h('div', { class: 'stack', id: 'xray-' + key + '-own-out' });
     const open = ui.button({ id: 'xray-' + key + '-load', label: 'Use my data', icon: 'download', onClick: () => BL.importer.open(openOpts) });
     const clear = BL.importer.clearButton('xray-' + key, () => { onClear(); BL.clear(out); });
     const box = h('div', { class: 'stack', id: 'xray-' + key + '-own' }, h('div', { class: 'row' }, open, clear), prose(helpText), out, BL.importer.privacyNote());
@@ -775,14 +782,18 @@
     const bm = beam(tubeOpts(P)), rows = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5].map(t => [t, +(BL.kv.reading(bm, 'aluminium', t, 0.003) * 100 * (1 + 0.003 * g())).toPrecision(5)]);
     return { kind: 'table', name: 'sample half-value layer readings (synthetic)', columns: [{ name: 'Added Al', unit: 'mm' }, { name: 'Reading', unit: 'uGy' }], rows: rows, meta: { delimiter: 'comma', header: true, format: 'text' }, fromSample: true };
   }
-  // ---- the tube drawing: a cutaway of the tube insert with the beam fan shaded by the heel effect. World units 0..100 by 0..68; labels never share a row.
+  // ---- the tube drawing: a cutaway of the tube insert with the beam fan shaded by the heel effect. World units 0..100 by 1..59; labels never share a row.
   const FILT_SHORT = { aluminium: 'Al', copper: 'Cu', molybdenum: 'Mo', rhodium: 'Rh', silver: 'Ag' };
+  // on a narrow picture the values of the parts are a list under the drawing, not labels on it (three rows)
+  const tubeTight = w => w < ui.px(450);
   function drawTube(c, s, P, hp, phase) {
     if (!hp.length) return;
-    const W = (x, y) => s.toScreen(x, y), k = s.len(1), th = clamp(P.angle, 5, 30) * Math.PI / 180, wide = s.w >= 470;
-    const dim = BL.css('--screen-dim') || '#93a1b5', line = BL.css('--screen-line') || '#2a3342', raised = BL.css('--screen-3') || '#2a3342';
-    const lamp = BL.css('--lamp') || '#f2b84b', eCol = BL.css('--ss1') || '#6aa9ff', dose = ui.colormap('dose');
-    const fp = [52, 21], fs = W(fp[0], fp[1]), xl = 52 - 26 * P.field / 50, xr = 52 + 26 * P.field / 50, yR = 43 + 14 * (P.sid - 50) / 150, xlS = W(xl, 0)[0], xrS = W(xr, 0)[0];
+    const W = (x, y) => s.toScreen(x, y), k = s.len(1), th = clamp(P.angle, 5, 30) * Math.PI / 180;
+    const dim = BL.css('--screen-dim'), line = BL.css('--screen-line'), raised = BL.css('--screen-3');
+    const lamp = BL.css('--lamp'), eCol = BL.css('--ss1'), dose = ui.colormap('dose'), tight = tubeTight(s.w), accent = BL.css('--screen-accent');
+    // a label stays whole: it moves in from the edge of the picture when its text is wider than the room there
+    const put = (t, x, y, o) => { const w = s.textWidth(t, o), a = o.align || 'left', x0 = a === 'right' ? x - w : a === 'center' ? x - w / 2 : x; s.text(t, clamp(x0, 6, Math.max(6, s.w - 6 - w)), y, Object.assign({}, o, { align: 'left' })); };
+    const fp = [52, 21], fs = W(fp[0], fp[1]), xl = 52 - 26 * P.field / 50, xr = 52 + 26 * P.field / 50, yR = 42.5 + 6 * (P.sid - 50) / 150, xlS = W(xl, 0)[0], xrS = W(xr, 0)[0];
     const tmax = Math.max(1e-9, ...hp.map(p => p.tube)), rmax = Math.max(1e-9, ...hp.map(p => p.receptor));
     const grad = (vals, mx) => { const g = c.createLinearGradient(xlS, 0, xrS, 0); vals.forEach((v, i) => g.addColorStop(i / (vals.length - 1), dose.css(clamp(0.16 + 0.82 * v / mx, 0, 1)))); return g; };
     const rr = (x0, y0, x1, y1, r) => { const a = W(x0, y0), b = W(x1, y1), q = Math.max(1, Math.min(r * k, (b[0] - a[0]) / 2, (b[1] - a[1]) / 2)); c.beginPath(); c.moveTo(a[0] + q, a[1]); c.arcTo(b[0], a[1], b[0], b[1], q); c.arcTo(b[0], b[1], a[0], b[1], q); c.arcTo(a[0], b[1], a[0], a[1], q); c.arcTo(a[0], a[1], b[0], a[1], q); c.closePath(); };
@@ -820,49 +831,62 @@
     c.restore();
     c.strokeStyle = lamp; c.lineWidth = 1.6; c.lineJoin = 'round'; c.beginPath();
     for (let i = 0; i <= 8; i++) { const q = W(19 + i * 0.7, 21 + (i % 2 ? 1.3 : -1.3)); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); } c.stroke();
-    // the target angle between the central ray and the target face
+    // the anode angle, between the central ray and the target face
     c.save(); c.strokeStyle = 'rgba(255,255,255,0.8)'; c.fillStyle = 'rgba(255,255,255,0.16)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(fs[0], fs[1]); c.arc(fs[0], fs[1], 9 * k, Math.PI / 2 - th, Math.PI / 2, false); c.closePath(); c.fill(); c.stroke(); c.restore();
     // filtration slabs under the tube window
-    const bands = []; if (P.inh > 0) bands.push(['aluminium', 'Inherent ' + f1(P.inh, 1) + ' mm Al']);
-    for (const [m, t] of [[P.fm, P.ft], [P.fm2, P.ft2]]) if (m !== 'none' && t > 0) bands.push([m, '+ ' + fmt.fix(t, 2) + ' mm ' + (FILT_SHORT[m] || m)]);
+    const bands = []; if (P.inh > 0) bands.push(['aluminium', f1(P.inh, 1) + ' mm Al']);
+    for (const [m, t] of [[P.fm, P.ft], [P.fm2, P.ft2]]) if (m !== 'none' && t > 0) bands.push([m, fmt.fix(t, 2) + ' mm ' + (FILT_SHORT[m] || m)]);
     bands.forEach((b, i) => { const y = 35.4 + i * 1.5; rr(38, y, 66, y + 1.2, 0.4); c.fillStyle = (b[0] === 'aluminium' || b[0] === 'copper') ? ui.mat(b[0]) : '#b9b3a2'; c.fill(); });
-    const fy = W(0, 36.2)[1];
-    if (bands.length) { s.text('Filtration', W(36, 0)[0], fy, { size: 11, align: 'right', color: dim }); bands.forEach((b, i) => s.text(b[1], W(36, 0)[0], fy + 13 * (i + 1), { size: 11, align: 'right', mono: true })); }
+    const filters = bands.map(b => b[1]).join(' + ') || 'none';
     // receptor with the air kerma across it, and the field length
+    const yB = W(0, yR + 3.6)[1];
     rr(21, yR, 83, yR + 3.6, 0.8); c.fillStyle = raised; c.fill(); c.strokeStyle = line; c.lineWidth = 1; c.stroke();
     const ra = W(xl, yR + 0.6), rb = W(xr, yR + 3); c.fillStyle = grad(hp.map(p => p.receptor), rmax); c.fillRect(ra[0], ra[1], rb[0] - ra[0], rb[1] - ra[1]);
-    s.dim(xlS, W(0, 51.2)[1], xrS, W(0, 51.2)[1], f1(P.field, 0) + ' cm field', { labelGap: -10 });
+    s.dim(xlS, yB + 9, xrS, yB + 9, '', {});
     const last = hp[hp.length - 1], lowT = 100 * last.tube / tmax;
-    s.text('Cathode side', xlS, W(0, 61)[1], { size: 11, align: 'left', color: dim }); s.text('100 %', xlS, W(0, 65.4)[1], { size: 12, align: 'left', mono: true });
-    s.text('Anode side', xrS, W(0, 61)[1], { size: 11, align: 'right', color: dim }); s.text(f1(lowT, 0) + ' %', xrS, W(0, 65.4)[1], { size: 12, align: 'right', mono: true });
-    s.text('Receptor', W(85, 0)[0], W(0, 57.6)[1], { size: 11, align: 'left', color: dim });
-    // labels of the parts
-    s.text('Cathode', W(20, 0)[0], W(0, 5)[1], { size: 12, align: 'center', weight: 600 }); s.text('Anode', W(62, 0)[0], W(0, 5)[1], { size: 12, align: 'center', weight: 600 });
-    s.text(P.kvp + ' kV', W(38, 0)[0], W(0, 12)[1], { size: 12, align: 'center', mono: true, color: lamp });
-    s.text('Electron beam', W(38, 0)[0], W(0, 17)[1], { size: 11, align: 'center', color: dim });
-    s.text('Focal spot', W(44.5, 0)[0], W(0, 30)[1], { size: 11, align: 'right', color: dim });
-    c.save(); c.strokeStyle = dim; c.globalAlpha = 0.7; c.lineWidth = 1; c.beginPath(); c.moveTo(W(45.2, 28.6)[0], W(45.2, 28.6)[1]); c.lineTo(fs[0] - 3, fs[1] + 3); c.stroke(); c.restore();
-    if (wide) s.text('Filament', W(20, 0)[0], W(0, 32)[1], { size: 11, align: 'center', color: dim });
-    s.text('Target angle', W(90, 0)[0], W(0, 10)[1], { size: 11, align: 'center', color: dim }); s.text(P.angle + '°', W(90, 0)[0], W(0, 14.6)[1], { size: 12, align: 'center', mono: true });
-    c.save(); c.strokeStyle = dim; c.globalAlpha = 0.7; c.lineWidth = 1; c.beginPath(); c.moveTo(W(84, 15.5)[0], W(84, 15.5)[1]); c.lineTo(fs[0] + 9 * k * Math.cos(Math.PI / 2 - th / 2), fs[1] + 9 * k * Math.sin(Math.PI / 2 - th / 2)); c.stroke(); c.restore();
-    const sel = P.part === 'filter' ? W(52, 37) : P.part === 'detector' ? W(52, yR + 1.8) : fs;
-    c.strokeStyle = BL.css('--ss3'); c.lineWidth = 2; c.setLineDash([4, 3]); c.beginPath(); c.arc(sel[0], sel[1], 9 * k, 0, 2 * Math.PI); c.stroke();
+    // the two edges of the field, each with what the tube sends there. The names stand at the edges of the field; where the field is
+    // too narrow on the screen for both, they grow outwards from its middle, so they never meet
+    const nm = { size: 12, color: dim }, wC = s.textWidth('Cathode side', nm), wA = s.textWidth('Anode side', nm), mid = f1(P.field, 0) + ' cm field', wM = s.textWidth(mid, { size: 12 });
+    const r1 = yB + 13 + ui.px(12), r2 = r1 + ui.px(15), room = xrS - xlS, meet = room < wC + wA + 16, xm = (xlS + xrS) / 2, xC = meet ? xm - 8 : xlS, xA = meet ? xm + 8 : xrS, aC = meet ? 'right' : 'left', aA = meet ? 'left' : 'right';
+    put('Cathode side', xC, r1, { size: 12, color: dim, align: aC }); put('100 %', xC, r2, { size: 12, align: aC, mono: true });
+    put('Anode side', xA, r1, { size: 12, color: dim, align: aA }); put(f1(lowT, 0) + ' %', xA, r2, { size: 12, align: aA, mono: true });
+    if (room > wC + wA + wM + 24) put(mid, xm, r1, { size: 12, align: 'center' });
+    // the part chosen in the dock: a ring round it and its name in the accent
+    const sel = P.part === 'filter' ? W(52, 37) : P.part === 'detector' ? W(52, yR + 1.8) : P.part === 'spot' ? fs : null, tint = part => (P.part === part ? accent : dim);
+    if (sel) { c.save(); c.strokeStyle = accent; c.lineWidth = 2; c.setLineDash([4, 3]); c.beginPath(); c.arc(sel[0], sel[1], 9 * k, 0, 2 * Math.PI); c.stroke(); c.restore(); }
+    // labels of the parts, over the ring; none shares a row with another
+    put('Cathode', W(20, 0)[0], W(0, 5)[1], { size: 12, align: 'center', weight: 600 }); put('Anode', W(62, 0)[0], W(0, 5)[1], { size: 12, align: 'center', weight: 600 });
+    if (tight) {
+      if (sel) put({ spot: 'Focal spot', filter: 'Filters', detector: 'Receptor' }[P.part], sel[0] + 9 * k + 5, sel[1] + (P.part === 'spot' ? -4 * k : ui.px(4)), { size: 12, color: accent });
+      const row = (i, name, v, col) => { const y = s.h - 8 - ui.px(17) * (2 - i), t = { size: 12, color: dim }; put(name, 12, y, t); s.text(v, 12 + s.textWidth(name, t) + 8, y, { size: 12, mono: true, color: col || BL.css('--screen-ink') }); };
+      row(0, 'Electron beam', P.kvp + ' kV', lamp); row(1, 'Filtration', filters); row(2, 'Anode angle', P.angle + '°');
+      c.restore(); return;
+    }
+    const lead = (x0, y0, x1, y1) => { c.save(); c.strokeStyle = dim; c.globalAlpha = 0.7; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.restore(); };
+    put('Receptor', W(85, 0)[0], (W(0, yR)[1] + yB) / 2 + ui.px(4), { size: 12, align: 'left', color: tint('detector') });
+    // the filters in one row, or in two where their values are too long for the room left of them
+    const fy = W(0, 36.2)[1], ft = { size: 12, align: 'right', mono: true }, one = s.textWidth(filters, ft) < W(36, 0)[0] - 8 ? [filters] : [bands.slice(0, 2).map(b => b[1]).join(' + '), '+ ' + bands.slice(2).map(b => b[1]).join(' + ')];
+    if (bands.length) { put('Filtration', W(36, 0)[0], fy, { size: 12, align: 'right', color: tint('filter') }); one.forEach((t, i) => put(t, W(36, 0)[0], fy + ui.px(14) * (i + 1), ft)); }
+    put(P.kvp + ' kV', W(34, 0)[0], W(0, 16.6)[1] - ui.px(15), { size: 12, align: 'center', mono: true, color: lamp }); put('Electron beam', W(34, 0)[0], W(0, 16.6)[1], { size: 12, align: 'center', color: dim });
+    put('Focal spot', W(43, 0)[0], W(0, 32)[1], { size: 12, align: 'right', color: tint('spot') }); lead(W(43.6, 0)[0], W(0, 31)[1], fs[0] - 3, fs[1] + 3);
+    put('Filament', W(20, 0)[0], W(0, 32)[1], { size: 12, align: 'center', color: dim });
+    put('Anode angle', W(90, 0)[0], W(0, 14.6)[1] - ui.px(15), { size: 12, align: 'center', color: dim }); put(P.angle + '°', W(90, 0)[0], W(0, 14.6)[1], { size: 12, align: 'center', mono: true });
+    lead(W(84, 0)[0], W(0, 15.5)[1], fs[0] + 9 * k * Math.cos(Math.PI / 2 - th / 2), fs[1] + 9 * k * Math.sin(Math.PI / 2 - th / 2));
     c.restore();
   }
   function tubeTab(wb) {
     const T = newT(), P = S.tube, run = sched(T, () => calc()), on = k => v => { P[k] = v; run(); };
     if (!(P.track > 0)) P.track = 3;
-    if (!P.part) P.part = 'spot';
-    const apparatus = h('p', { id: 'xray-tube-apparatus', class: 'small', 'aria-live': 'polite' });
-    wb.stageEl.appendChild(apparatus);
-    wb.rail.appendChild(ui.group('Inspect the tube', [ui.select({ id: 'xray-tube-part', label: 'Selected component', items: [['spot', 'Focal spot and target angle'], ['filter', 'Filtration'], ['detector', 'Detector plane']], value: P.part, onChange: on('part') }),
-      sl({ id: 'xray-tube-track', label: 'Actual focal track length (illustrative)', min: 1, max: 6, step: 0.1, value: P.track, unit: 'mm', onChange: on('track'), help: 'Projected length = actual length × sin(anode angle). This geometry does not change the spectrum or simulate spatial resolution.' })]));
+    if (!P.part) P.part = '';
+    // what is selected in the drawing, in words; it changes with every setting, so it is not a live region
+    const apparatus = h('p', { id: 'xray-tube-apparatus', class: 'small span-all' });
+    wb.panels.appendChild(apparatus);
     wb.rail.appendChild(ui.group('Tube', [
-      ui.seg({ id: 'xray-tube-anode', label: 'Anode material', items: [['W', 'Tungsten'], ['Mo', 'Mo'], ['Rh', 'Rh'], ['Ag', 'Ag']], value: P.anode, onChange: on('anode') }),
+      ui.seg({ id: 'xray-tube-anode', label: 'Anode material', items: [['W', 'Tungsten'], ['Mo', 'Molybdenum'], ['Rh', 'Rhodium'], ['Ag', 'Silver']], value: P.anode, onChange: on('anode') }),
       sl({ id: 'xray-tube-kvp', label: 'Tube potential, peak', min: 20, max: 150, step: 1, value: P.kvp, unit: 'kV', onChange: on('kvp'), help: 'The highest potential across the tube. The photon energies run up to this value in keV.' }),
       sl({ id: 'xray-tube-mas', label: 'Tube current-time product', min: 0.1, max: 500, log: true, value: P.mas, unit: 'mAs', onChange: on('mas') }),
       sl({ id: 'xray-tube-angle', label: 'Anode angle', min: 5, max: 30, step: 1, value: P.angle, unit: '°', onChange: on('angle'), help: 'Angle between the target face and the central ray. A steeper (smaller) angle gives a smaller effective focal spot but a larger heel effect.' }),
-      sl({ id: 'xray-tube-ripple', label: 'Voltage ripple', min: 0, max: 100, step: 1, value: P.ripple, unit: '%', onChange: on('ripple'), help: 'How far the potential falls below its peak during the exposure, as a percentage of the peak. About 4 % for a high-frequency generator, about 100 % for a single-phase one. The program spreads the potential evenly between the peak and the lowest value.' }),
+      sl({ id: 'xray-tube-ripple-set', label: 'Voltage ripple', min: 0, max: 100, step: 1, value: P.ripple, unit: '%', onChange: on('ripple'), help: 'How far the potential falls below its peak during the exposure, as a percentage of the peak. About 4 % for a high-frequency generator, about 100 % for a single-phase one. The program spreads the potential evenly between the peak and the lowest value.' }),
     ]));
     const fmS = ui.select({ id: 'xray-tube-fm', label: 'Added filter 1', items: FILT, value: P.fm, onChange: on('fm') });
     const ftS = ui.number({ id: 'xray-tube-ft', label: 'Thickness of filter 1', min: 0, max: 5, step: 0.01, value: P.ft, unit: 'mm', decimals: 3, onChange: on('ft') });
@@ -882,34 +906,34 @@
       sl({ id: 'xray-tube-field', label: 'Field length along the tube axis', min: 10, max: 50, step: 1, value: P.field, unit: 'cm', onChange: on('field') }),
       sl({ id: 'xray-tube-dist', label: 'Distance for the air kerma shown', min: 50, max: 200, step: 5, value: P.dist, unit: 'cm', onChange: on('dist') }),
     ], { collapsible: true, open: false }));
-    // the stage: a cutaway of the tube with the heel effect along the field (schematic, not to scale)
-    const canvas = h('canvas', { id: 'xray-tube-canvas', role: 'img', 'aria-label': 'Cutaway sketch of the x-ray tube and the beam' });
-    wb.stage.appendChild(canvas);
-    let heelPts = [], phase = 0;
-    const st = ui.stage(canvas, { world: { x0: 0, x1: 100, y0: 0, y1: 68 }, aspect: 0.68, minH: 250, maxH: 480, zoom: false, draw(c, s) { drawTube(c, s, P, heelPts, phase); } });
-    // the electrons flow while the picture is on screen; st.loop does not run under reduced motion or the pause button (one still frame is drawn)
-    if (typeof IntersectionObserver !== 'undefined' && st.loop) {
-      let vis = true;
-      const io = new IntersectionObserver(es => { vis = !!(es[0] && es[0].isIntersecting); }); io.observe(canvas);
-      const stop = st.loop(t => { if (vis) { phase = (t / 1600) % 1; st.redraw(); } });
-      T.offs.push(() => { stop(); io.disconnect(); });
-    }
-    BL.calmL2.hint(wb, 'xray-try', 'press the button to put 0.2 mm of copper in the beam and watch the half-value layer jump while the output falls. Schematic, not to scale.');
-    const tryBtn = ui.button({ id: 'xray-tube-try', label: 'Add 0.2 mm copper', icon: 'layers', kind: 'primary', onClick: () => {
-      const on = P.fm === 'copper' && P.ft > 0;
-      fmS.set(on ? 'none' : 'copper', true); ftS.set(on ? 0 : 0.2, true); tryBtn.setLabel(on ? 'Add 0.2 mm copper' : 'Take the copper out');
-    } });
-    wb.toolbar.appendChild(tryBtn);
+    wb.rail.appendChild(ui.group('Inspect the tube', [ui.select({ id: 'xray-tube-part', label: 'Part marked in the picture', items: [['', 'Nothing marked'], ['spot', 'Focal spot and anode angle'], ['filter', 'Filtration'], ['detector', 'Detector plane']], value: P.part, onChange: on('part') }),
+      sl({ id: 'xray-tube-track', label: 'Actual focal track length (illustrative)', min: 1, max: 6, step: 0.1, value: P.track, unit: 'mm', onChange: on('track'), help: 'Projected length = actual length × sin(anode angle). This geometry does not change the spectrum or simulate spatial resolution.' })]));
+    // the stage: a cutaway of the tube with the heel effect along the field (schematic, not to scale), beside the spectrum it makes
+    const canvas = h('canvas', { id: 'xray-tube-canvas' }), [sBox, sChart] = mkChartBox(T, { screen: true, fill: true, aspect: 0.62, minH: 200, maxH: 760 });
+    wb.panes([{ id: 'tube', title: 'Tube', short: 'Tube', el: canvas }, { id: 'spectrum', title: 'Spectrum at 1 m', short: 'Spectrum', el: h('div', { class: 'xray-lit', id: 'xray-tube-spec' }, sBox), caption: 'Photons per square millimetre, keV and mAs on the central ray. The spikes are the K lines of the anode.' }], { layouts: ['two'] });
+    T.offs.push(() => wb.panes(null));
+    wb.status('Schematic, not to scale.');
+    const listed = () => (tubeTight(canvas.clientWidth || 600) ? ui.px(17) * 3 + ui.px(27) - 17 : 0);      // the rows under a narrow drawing, and what the names of the field's edges need in larger text
+    let heelPts = [], phase = 0, said = '';
+    const st = ui.stage(canvas, { label: 'Cutaway sketch of the x-ray tube and the beam', describe: () => said, world: { x0: 0, x1: 100, y0: 1, y1: 59 }, height: w => w * 0.6 + listed(), pad: { l: 12, r: 12, t: 8, get b() { return 8 + listed(); } }, minH: 240, maxH: 760, zoom: false, draw(c, s) { drawTube(c, s, P, heelPts, phase); } });
+    // the electrons flow; the loop of the kit rests (one still picture) while motion is paused or reduced, the tab is hidden or the
+    // drawing is out of view
+    if (st.loop) T.offs.push(st.loop(t => { phase = (t / 1600) % 1; }));
+    BL.calmL2.hint(wb, 'xray-try', 'press the button to put 0.2 mm of copper in the beam and watch the half-value layer jump while the output falls.');
+    // its words follow the filter that is set, whoever set it
+    const cuIn = () => P.fm === 'copper' && P.ft > 0, tryWord = () => (cuIn() ? 'Take the copper out' : 'Add 0.2 mm copper');
+    const tryBtn = ui.button({ id: 'xray-tube-try', label: tryWord(), icon: 'layers', kind: 'primary', onClick: () => { const on = cuIn(); fmS.set(on ? 'none' : 'copper', true); ftS.set(on ? 0 : 0.2, true); } });
+    wb.toolbar.insertBefore(tryBtn, wb.toolbar.firstChild);      // before the pane switch: on a phone the row is wider than the screen
     T.stages.push(st);
     // tiles
-    const tl = { out: tileOf('xray-tube-out', 'Air kerma per mAs at 1 m', 'µGy/mAs', 'Computed from the spectrum and the engine’s radiation yield; real tubes differ.'), kerma: tileOf('xray-tube-kerma', 'Air kerma for the mAs set', 'mGy'),
-      hvl: tileOf('xray-tube-hvl', 'First half-value layer', 'mm Al'), mean: tileOf('xray-tube-mean', 'Mean photon energy', 'keV'), kl: tileOf('xray-tube-kline', 'Characteristic share', '%', 'Share of the photons that are K x-rays of the anode material, after filtration.'), heel: tileOf('xray-tube-heelt', 'Anode side against cathode side', '%') };
-    for (const k in tl) wb.tiles.appendChild(tl[k]);
+    const tl = { out: tileOf('xray-tube-out', 'Air kerma per mAs', 'µGy/mAs'), kerma: tileOf('xray-tube-kerma', 'Air kerma', 'mGy', 'Computed from the spectrum and the engine’s radiation yield; real tubes differ.'),
+      hvl: tileOf('xray-tube-hvl', 'First half-value layer', 'mm Al'), mean: tileOf('xray-tube-mean', 'Mean photon energy', 'keV'), kl: tileOf('xray-tube-kline', 'K-line share', '%') };
+    wb.strip.set([tl.hvl, tl.out, tl.kerma, tl.mean, tl.kl], { lead: tl.hvl });
     // charts and tables
-    const [sBox, sChart] = mkChartBox(T, { aspect: 0.5, maxH: 330, minH: 220 }), [hBox, hChart] = mkChartBox(T, { aspect: 0.45, maxH: 280, minH: 200 });
-    wb.panels.appendChild(ui.panel('Spectrum at 1 m', sBox, { id: 'xray-tube-spec', span: 'all', help: 'Photons per square millimetre per keV per mAs at 1 m from the focus, on the central ray. The spikes are the characteristic K lines of the anode.' }));
-    wb.panels.appendChild(ui.panel('Heel effect across the field', hBox, { id: 'xray-tube-heelp', help: 'Photons leaving the target at a shallower angle to its face cross more target material. The side towards the anode is weaker. The receptor curve also includes the inverse-square law and the tilt of the receptor.' }));
-    const tbl = ui.table({ id: 'xray-tube-table', columns: [{ key: 'q', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }, { key: 'u', label: 'Unit' }], rows: [] });
+    const heelT = h('p', { id: 'xray-tube-heelt', class: 'small' }), [hBox, hChart] = mkChartBox(T, { aspect: 0.45, maxH: 280, minH: 200 });
+    wb.trace({ chart: sChart });
+    wb.panels.appendChild(ui.panel('Heel effect across the field', h('div', { class: 'stack' }, hBox, heelT), { id: 'xray-tube-heelp', help: 'Photons leaving the target at a shallower angle to its face cross more target material. The side towards the anode is weaker. The receptor curve also includes the inverse-square law and the tilt of the receptor.' }));
+    const tbl = ui.table({ id: 'xray-tube-table', caption: 'Quality of the beam set here', columns: [{ key: 'q', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }, { key: 'u', label: 'Unit' }], rows: [] });
     wb.panels.appendChild(ui.panel('Beam quality', tbl, { id: 'xray-tube-quality' }));
     // own data
     const ownOut = BL.importer ? ownBox('tube', 'Load measured air kerma against kV and mAs, or readings behind added aluminium. The program analyses them with the same functions it uses on the simulated tube, and puts the model for the filtration set on this page beside them.', { accept: ['table'], title: 'Tube measurements', help: 'Columns: tube potential, mAs, air kerma. Or: added aluminium (mm) and reading (HVL). The first row of an HVL set must be 0 mm.', sample: () => tubeSample(P),
@@ -924,14 +948,14 @@
       if (hasHvl) {
         const rows = m.al.values.map((v, i) => ({ mm: v, reading: m.kerma.values[i] })), a = analyseHVL(rows), mod = hvlAl(model);
         if (!a) { ownOut.out.appendChild(ui.callout('warn', 'The readings need a row at 0 mm and at least three points, with the reading falling below half of the first one.')); return; }
-        ownOut.out.appendChild(ui.table({ id: 'xray-own-hvl', columns: [{ key: 'q', label: 'Quantity' }, { key: 'you', label: 'Your data', num: true }, { key: 'mod', label: 'Model for this page', num: true }], rows: [{ q: 'First HVL, interpolated (mm Al)', you: f1(a.hvl, 2), mod: f1(mod.hvl1, 2) }, { q: 'First HVL, from a straight-line fit (mm Al)', you: f1(a.hvlFit, 2), mod: '–' }, { q: 'Ratio, yours to the model', you: f1(a.hvl / mod.hvl1, 2), mod: '1.00' }] }));
+        ownOut.out.appendChild(ui.table({ id: 'xray-own-hvl', caption: 'Half-value layer from your readings and from the model', columns: [{ key: 'q', label: 'Quantity' }, { key: 'you', label: 'Your data', num: true }, { key: 'mod', label: 'Model for this page', num: true }], rows: [{ q: 'First HVL, interpolated (mm Al)', you: f1(a.hvl, 2), mod: f1(mod.hvl1, 2) }, { q: 'First HVL, from a straight-line fit (mm Al)', you: f1(a.hvlFit, 2), mod: '–' }, { q: 'Ratio, yours to the model', you: f1(a.hvl / mod.hvl1, 2), mod: '1.00' }] }));
         ownOut.out.appendChild(prose('The interpolation is log-linear between the two readings that straddle half the unfiltered reading. It assumes narrow-beam geometry: scatter from the filters or a large field makes the HVL read high. The model is the beam on this page.'));
         return;
       }
       const rows = res.rows.map((r, i) => ({ kvp: m.kvp ? m.kvp.values[i] : P.kvp, mas: m.mas.values[i], kerma: m.kerma.values[i] })), a = analyseOutput(rows);
       if (!a) { ownOut.out.appendChild(ui.callout('warn', 'Not enough rows with a positive mAs and kerma.')); return; }
       const mrows = a.groups.map(g => { const mod = kermaPerMAs(beam(Object.assign({}, tubeOpts(P), { kvp: g.kvp })), P.dist); return { kvp: g.kvp, n: g.n, per: g.perMAs, mod: mod, ratio: g.perMAs / mod, lin: g.mset > 1 ? g.linearity : NaN, cov: g.mset === 1 && g.n > 1 ? g.cov : NaN }; });
-      ownOut.out.appendChild(ui.table({ id: 'xray-own-output', columns: [{ key: 'kvp', label: 'kV', num: true }, { key: 'n', label: 'Readings', num: true }, { key: 'per', label: 'Kerma per mAs (µGy/mAs)', num: true, format: g3 }, { key: 'mod', label: 'Model (µGy/mAs)', num: true, format: g3 }, { key: 'ratio', label: 'Yours / model', num: true, format: x => fmt.fix(x, 2) }, { key: 'lin', label: 'Linearity coefficient', num: true, format: g3 }, { key: 'cov', label: 'Reproducibility (CoV)', num: true, format: g3 }], rows: mrows }));
+      ownOut.out.appendChild(ui.table({ id: 'xray-own-output', caption: 'Tube output from your readings and from the model', columns: [{ key: 'kvp', label: 'kV', num: true }, { key: 'n', label: 'Readings', num: true }, { key: 'per', label: 'Kerma per mAs (µGy/mAs)', num: true, format: g3 }, { key: 'mod', label: 'Model (µGy/mAs)', num: true, format: g3 }, { key: 'ratio', label: 'Yours / model', num: true, format: x => fmt.fix(x, 2) }, { key: 'lin', label: 'Linearity coefficient', num: true, format: g3 }, { key: 'cov', label: 'Reproducibility (CoV)', num: true, format: g3 }], rows: mrows }));
       const bad = mrows.filter(r => r.lin > 0.1 || r.cov > 0.05);
       ownOut.out.appendChild(ui.callout(bad.length ? 'warn' : 'good', (bad.length ? 'At least one set is outside the typical tolerances (linearity coefficient 0.1, coefficient of variation 0.05). ' : 'Every set is inside the typical tolerances (linearity coefficient 0.1, coefficient of variation 0.05). ') + 'Use the tolerances of your own protocol.', { title: bad.length ? 'Check' : 'Within typical limits' }));
       if (a.power !== undefined) ownOut.out.appendChild(prose('Output against tube potential: kerma per mAs ∝ kV^' + fmt.fix(a.power, 2) + (isFinite(a.powerErr) ? ' ± ' + fmt.fix(a.powerErr, 2) : '') + ' (straight-line fit on logarithms of the set means, each kV counted once). Typical values are between 2 and 3 for filtered beams.', 'small'));
@@ -940,15 +964,18 @@
     function calc() {
       const o = tubeOpts(P), bm = beam(o), raw = beam(Object.assign({}, o, { inh: 0, add: [] })), K = kermaPerMAs(bm, 100), hv = hvlAl(bm);
       const sc = ELEC_PER_MAS / (4 * Math.PI * 1e4) / 100 / 1000;
-      sChart.set({ x: { label: 'Photon energy', unit: 'keV', min: 0, max: Math.ceil(P.kvp / 10) * 10 }, y: { label: 'Fluence per keV', unit: '10³ photons mm⁻² keV⁻¹ mAs⁻¹', min: 0 },
-        series: [{ name: 'Leaving the tube (no filtration)', color: '--s2', pts: specPts(raw, sc), dash: [5, 3], width: 1.5 }, { name: 'After the filtration set here', color: '--s1', pts: specPts(bm, sc), width: 2 }],
+      sChart.set({ x: { label: 'Photon energy', unit: 'keV', min: 0, max: Math.ceil(P.kvp / 10) * 10 }, y: { label: 'Photons per mm², keV and mAs', unit: '10³', min: 0 },
+        series: [{ name: 'No filtration', color: '--ss4', pts: specPts(raw, sc), dash: [5, 3], width: 1.5 }, { name: 'Filtered', color: '--ss1', pts: specPts(bm, sc), width: 2 }],
         label: 'Photon spectrum of the beam at 1 metre: before and after filtration.' });
       const hp = heel(Object.assign({}, o, { ripple: 0 }), P.sid, P.field); heelPts = hp;
       hChart.set({ x: { label: 'Position along the tube axis (+ towards the anode)', unit: 'cm', min: -P.field / 2, max: P.field / 2 }, y: { label: 'Relative air kerma', unit: '%', min: 0, max: 130 },
         series: [{ name: 'Intensity from the tube', color: '--s1', pts: hp.map(p => [p.x, 100 * p.tube]) }, { name: 'Air kerma at the receptor', color: '--s2', dash: [5, 3], pts: hp.map(p => [p.x, 100 * p.receptor]) }], label: 'Heel effect.' });
       let kl = 0, tot = 0; for (let i = 0; i < bm.E.length; i++) { tot += bm.w[i]; if (i >= bm.nc) kl += bm.w[i]; }
-      tl.out.update({ value: K }); tl.kerma.update({ value: K * Math.pow(100 / P.dist, 2) * P.mas / 1000, sub: 'at ' + P.dist + ' cm, ' + g3(P.mas) + ' mAs' }); tl.hvl.update({ value: hv.hvl1 });
-      tl.mean.update({ value: meanEnergy(bm) }); tl.kl.update({ value: 100 * kl / tot }); tl.heel.update({ value: 100 * hp[hp.length - 1].tube / hp[0].tube, sub: 'at the edges of a ' + P.field + ' cm field' });
+      const kv = P.kvp + ' kV, ', added = addOf(P.fm, P.ft).concat(addOf(P.fm2, P.ft2)).map(a => ' + ' + fmt.sig(a[1], 2) + ' mm ' + (FILT_SHORT[a[0]] || a[0])).join('');
+      tl.out.update({ value: K, sub: 'at 1 m, ' + P.kvp + ' kV' }); tl.kerma.update({ value: K * Math.pow(100 / P.dist, 2) * P.mas / 1000, sub: 'at ' + P.dist + ' cm, ' + g3(P.mas) + ' mAs' }); tl.hvl.update({ value: hv.hvl1, sub: kv + f1(P.inh, 1) + ' mm Al' + added });
+      tl.mean.update({ value: meanEnergy(bm), sub: 'after the filters' }); tl.kl.update({ value: 100 * kl / tot, sub: 'of the photons' });
+      heelT.textContent = 'The anode side gets ' + f1(100 * hp[hp.length - 1].tube / hp[0].tube, 0) + ' % of the cathode side, at the edges of a ' + P.field + ' cm field.';
+      tryBtn.setLabel(tryWord()); short(tryBtn, cuIn() ? 'Copper out' : 'Copper in');
       // missions
       const heelPc = 100 * hp[hp.length - 1].tube / hp[0].tube;
       // xray-hvl-hardener: the 80 kV set-up starts at a first HVL of about 3.2 mm Al with 50 µGy/mAs, so the output half of the goal is
@@ -974,9 +1001,9 @@
       tbl.setRows([{ q: 'First half-value layer, aluminium', v: f1(hv.hvl1, 2), u: 'mm' }, { q: 'Second half-value layer, aluminium', v: f1(hv.hvl2, 2), u: 'mm' }, { q: 'Homogeneity coefficient (HVL1 / HVL2)', v: f1(hv.hc, 2), u: '' },
         { q: 'Effective energy (same first HVL, one photon energy)', v: f1(eff, 1), u: 'keV' }, { q: 'Mean photon energy', v: f1(meanEnergy(bm), 1), u: 'keV' }, { q: 'Share of the electron energy radiated as x-rays', v: f1(100 * radEnergy(P.kvp) * (ANODE[P.anode].Z / 74) / P.kvp, 2), u: '%' },
         { q: 'Air kerma per mAs at 1 m', v: g3(K), u: 'µGy/mAs' }, { q: 'Air kerma per mAs at ' + P.dist + ' cm', v: g3(K * Math.pow(100 / P.dist, 2)), u: 'µGy/mAs' }]);
-      canvas.setAttribute('aria-label', 'Sketch of the tube: anode angle ' + P.angle + ' degrees; intensity at the anode edge ' + f1(100 * hp[hp.length - 1].tube / hp[0].tube, 0) + ' per cent of the cathode edge.');
+      said = 'Sketch of the tube: ' + P.kvp + ' kV, anode angle ' + P.angle + ' degrees; intensity at the anode edge ' + f1(100 * hp[hp.length - 1].tube / hp[0].tube, 0) + ' per cent of the cathode edge.';
       const projected = P.track * Math.sin(P.angle * Math.PI / 180);
-      const detail = P.part === 'filter' ? 'Filtration: first HVL ' + f1(hv.hvl1, 2) + ' mm Al; output ' + f1(K, 2) + ' µGy/mAs at 1 m. The blue spectrum is the beam after these filters.' : P.part === 'detector' ? 'Detector plane: SID ' + P.sid + ' cm; field ' + P.field + ' cm. The dashed heel curve includes inverse-square and obliquity effects.' : 'Focal spot: ' + f1(P.track, 1) + ' mm actual track × sin(' + P.angle + '°) = ' + f1(projected, 2) + ' mm projected length. Track length is illustrative geometry; angle also changes the calculated spectrum and heel effect.';
+      const detail = P.part === 'filter' ? 'Filtration: first HVL ' + f1(hv.hvl1, 2) + ' mm Al; output ' + f1(K, 2) + ' µGy/mAs at 1 m. The solid curve of the spectrum is the beam after these filters.' : P.part === 'detector' ? 'Detector plane: SID ' + P.sid + ' cm; field ' + P.field + ' cm. The dashed heel curve includes inverse-square and obliquity effects.' : 'Focal spot: ' + f1(P.track, 1) + ' mm actual track × sin(' + P.angle + '°) = ' + f1(projected, 2) + ' mm projected length. Track length is illustrative geometry; angle also changes the calculated spectrum and heel effect.';
       apparatus.textContent = detail + ' Electron dots show schematic flow, not simulated histories. Fan and receptor colours show separately normalised calculated heel intensity; geometry is schematic.';
       st.redraw(); renderOwn();
     }
@@ -1062,35 +1089,36 @@
     ctl.rebuild = () => { // the examination changed: rebuild this tab with the new defaults
       switchTab('radio', true);
     };
-    const reseed = ui.button({ id: 'xray-radio-reseed', label: 'New noise', icon: 'reset', kind: 'quiet', size: 'small', onClick: () => { S.seed++; calc(); } });
+    const reseed = ui.button({ id: 'xray-radio-reseed', label: 'New noise', icon: (ui.ICONS || []).indexOf('repeat') >= 0 ? 'repeat' : 'image', kind: 'quiet', size: 'small', onClick: () => { S.seed++; calc(); } });
     wb.toolbar.appendChild(reseed);
-    const tryR = ui.button({ id: 'xray-radio-try', label: 'Try a large patient', icon: 'play', kind: 'primary', onClick: () => { const on = P.habitus === 'large'; habS.set(on ? 'average' : 'large', true); tryR.setLabel(on ? 'Try a large patient' : 'Back to average'); } });
+    const large = () => P.habitus === 'large', tryRWord = () => (large() ? 'Back to average' : 'Try a large patient');      // its words follow the habitus that is set
+    const tryR = ui.button({ id: 'xray-radio-try', label: tryRWord(), icon: TRY_ICON, kind: 'primary', onClick: () => habS.set(large() ? 'average' : 'large', true) });
     wb.toolbar.insertBefore(tryR, reseed); BL.calmL2.more(wb, 'xray-radio', [reseed]);
-    BL.calmL2.hint(wb, 'xray-try', 'press the button and watch the exposure control raise the mAs for a larger patient while the exposure index stays on target. Chambers outlined in yellow are the ones it reads.');
+    BL.calmL2.hint(wb, 'xray-try', 'press the button and watch the exposure control raise the mAs for a larger patient while the exposure index stays on target. Chambers outlined in green are the ones it reads.');
 
-    const canvas = h('canvas', { id: 'xray-radio-canvas', role: 'img', 'aria-label': 'Simulated radiograph' });
+    const canvas = h('canvas', { id: 'xray-radio-canvas' });
     wb.stage.appendChild(canvas);
     const off = document.createElement('canvas'); off.width = IMG_W; off.height = IMG_H;
-    let last = null, imgd = null;
-    const st = ui.stage(canvas, { world: { x0: 0, x1: 30, y0: 0, y1: 20 }, aspect: 0.62, minH: 220, maxH: 520, zoom: false, draw(c, s) {
+    let last = null, imgd = null, said = '';
+    const st = ui.stage(canvas, { label: 'Simulated radiograph', describe: () => said, world: { x0: 0, x1: 30, y0: 0, y1: 20 }, height: w => w * 0.667 + ui.px(24) + ui.px(32), pad: { l: 12, r: 12, get t() { return ui.px(24); }, get b() { return ui.px(32); } }, minH: 240, maxH: 760, zoom: false, draw(c, s) {
       if (!imgd) return;
       const a = s.toScreen(0, 0), b = s.toScreen(30, 20);
       c.imageSmoothingEnabled = false; c.drawImage(off, a[0], a[1], b[0] - a[0], b[1] - a[1]);
       last.cols.forEach((col, i) => {
         const e = imgd.edges[i], x1 = s.toScreen(e[0] / 10, 0), x2 = s.toScreen(e[1] / 10, 20), sel = (P.chambers || []).indexOf(i) >= 0 && P.aec;
-        c.strokeStyle = sel ? '#f2c14e' : 'rgba(255,255,255,0.18)'; c.lineWidth = sel ? 2 : 1; c.setLineDash(sel ? [] : [4, 4]);
+        c.strokeStyle = sel ? BL.css('--screen-accent') : 'rgba(255,255,255,0.18)'; c.lineWidth = sel ? 2 : 1; c.setLineDash(sel ? [] : [4, 4]);
         const cx = (x1[0] + x2[0]) / 2, w = (x2[0] - x1[0]) * 0.5; c.strokeRect(cx - w / 2, s.toScreen(0, 12)[1], w, s.len(4)); c.setLineDash([]);
-        s.text(col.name, x1[0] + 6, x1[1] + 16, { size: 11, color: BL.css('--screen-ink') });
-        if (sel) s.text('AEC chamber', cx, s.toScreen(0, 12)[1] - 5, { size: 11, align: 'center', color: '#f2c14e' });
+        s.text(col.name, (x1[0] + x2[0]) / 2, x1[1] - ui.px(7), { size: 12, align: 'center', color: BL.css('--screen-dim'), halo: false });      // over its column, not on the picture
+        if (sel) s.text(s.textWidth('AEC chamber', { size: 12 }) < x2[0] - x1[0] - 8 ? 'AEC chamber' : 'AEC', cx, s.toScreen(0, 12)[1] - 5, { size: 12, align: 'center', color: BL.css('--screen-accent') });
       });
-      s.scaleBar({ x: 14, y: s.h - 14 });
+      s.scaleBar({ x: a[0], y: b[1] + ui.px(25) });
     } });
     T.stages.push(st);
     const tl = { mas: tileOf('xray-radio-t-mas', 'Exposure', 'mAs'), esak: tileOf('xray-radio-t-esak', 'Entrance surface air kerma', 'mGy', 'Air kerma at the entrance surface from the primary beam, with no backscatter. Multiply by a backscatter factor of about 1.3 to 1.4 (typical) for the dose to the skin.'),
-      spr: tileOf('xray-radio-t-spr', 'Scatter to primary, this region', ''), bucky: tileOf('xray-radio-t-bucky', 'Bucky factor, this region', ''), ei: tileOf('xray-radio-t-ei', 'Exposure index, this region', '', 'The program’s own formula: EI = 100 × detector air kerma in µGy. Standards define an index from a calibrated detector value, and vendors differ.'),
+      spr: tileOf('xray-radio-t-spr', 'Scatter to primary', ''), bucky: tileOf('xray-radio-t-bucky', 'Bucky factor', ''), ei: tileOf('xray-radio-t-ei', 'Exposure index', '', 'The program’s own formula: EI = 100 × detector air kerma in µGy. Standards define an index from a calibrated detector value, and vendors differ.'),
       di: tileOf('xray-radio-t-di', 'Deviation index', 'dB', 'DI = 10 log10 (EI / target EI). 0 is on target, +1 is 26 % too much exposure, −1 is 21 % too little.'), noise: tileOf('xray-radio-t-noise', 'Noise, 1 mm pixel', '%'), cif: tileOf('xray-radio-t-cif', 'Contrast improvement, grid', '') };
-    for (const k in tl) wb.tiles.appendChild(tl[k]);
-    const tbl = ui.table({ id: 'xray-radio-table', columns: [{ key: 'name', label: 'Region' }, { key: 'thick', label: 'Thickness (cm)', num: true }, { key: 'tw', label: 'Mass thickness (g/cm²)', num: true }, { key: 'spr', label: 'Scatter / primary', num: true }, { key: 'b', label: 'Bucky factor', num: true }, { key: 'K', label: 'Detector kerma (µGy)', num: true }, { key: 'ei', label: 'EI', num: true }, { key: 'di', label: 'DI (dB)', num: true }, { key: 'noise', label: 'Noise, 1 mm (%)', num: true }, { key: 'c', label: 'Detail contrast (%)', num: true }, { key: 'c0', label: 'Without grid (%)', num: true }], rows: [] });
+    wb.strip.set([tl.ei, tl.mas, tl.noise, tl.spr, tl.bucky, tl.di, tl.esak, tl.cif], { lead: tl.ei });
+    const tbl = ui.table({ id: 'xray-radio-table', caption: 'The three regions of the patient', columns: [{ key: 'name', label: 'Region' }, { key: 'thick', label: 'Thickness (cm)', num: true }, { key: 'tw', label: 'Mass thickness (g/cm²)', num: true }, { key: 'spr', label: 'Scatter / primary', num: true }, { key: 'b', label: 'Bucky factor', num: true }, { key: 'K', label: 'Detector kerma (µGy)', num: true }, { key: 'ei', label: 'EI', num: true }, { key: 'di', label: 'DI (dB)', num: true }, { key: 'noise', label: 'Noise, 1 mm (%)', num: true }, { key: 'c', label: 'Detail contrast (%)', num: true }, { key: 'c0', label: 'Without grid (%)', num: true }], rows: [] });
     wb.panels.appendChild(ui.panel('The regions of the patient', tbl, { id: 'xray-radio-regions', span: 'all' }));
     const [dBox, dChart] = mkChartBox(T, { aspect: 0.55, maxH: 300, minH: 200 }), [gBox, gChart] = mkChartBox(T, { aspect: 0.55, maxH: 300, minH: 200 }), [sBox, sChart] = mkChartBox(T, { aspect: 0.55, maxH: 300, minH: 200 });
     wb.panels.appendChild(ui.panel('Absorption efficiency of the detector', dBox, { id: 'xray-radio-eff', help: 'The share of photons at each energy that interact in the layer. The jumps are the K edges of the elements (iodine and caesium near 33 and 36 keV, barium near 37 keV).' }));
@@ -1106,7 +1134,7 @@
       BL.clear(ownOut.out); const res = S.own.flat; if (!res || !res.data) return;
       const a = analyseFlat({ data: res.data, width: res.width, height: res.height }), K = S.flatK || 2.5, det = DETECTORS[P.det], bm = beam({ anode: 'W', kvp: P.kvp, ripple: 4, inh: 2.5, add: P.add || [] });
       const pitch = res.spacing ? res.spacing[0] : det.pitch, md = pixelNoise(det, P.cw, bm, K, pitch), meas = a.centre.sd / a.centre.mean, ei = eiOf(K), eiT = eiOf(det.target);
-      ownOut.out.appendChild(ui.table({ id: 'xray-flat-table', columns: [{ key: 'q', label: 'Quantity' }, { key: 'you', label: 'Your image', num: true }, { key: 'mod', label: 'This model, same kerma', num: true }], rows: [
+      ownOut.out.appendChild(ui.table({ id: 'xray-flat-table', caption: 'Your flat field and this model', columns: [{ key: 'q', label: 'Quantity' }, { key: 'you', label: 'Your image', num: true }, { key: 'mod', label: 'This model, same kerma', num: true }], rows: [
         { q: 'Mean pixel value, central region', you: g3(a.centre.mean), mod: '–' }, { q: 'Relative noise, central region (%)', you: f1(100 * meas, 2), mod: f1(100 * md.rel, 2) },
         { q: 'Pixel value per µGy', you: g3(a.centre.mean / K), mod: '–' }, { q: 'Uniformity, nine regions: (max - min) / (max + min) (%)', you: f1(100 * a.uniformity, 1), mod: '–' },
         { q: 'Largest departure of a region from the centre (%)', you: f1(100 * a.maxDev, 1), mod: '–' }, { q: 'Exposure index, the program’s formula', you: f1(ei, 0), mod: f1(eiT, 0) + ' (target)' }, { q: 'Deviation index (dB)', you: f1(diOf(ei, eiT), 1), mod: '0' }] }));
@@ -1118,10 +1146,12 @@
       const rr = renderImage(r, S.seed, P.rescale); imgd = rr;
       const oc = off.getContext('2d'), im = oc.createImageData(IMG_W, IMG_H); im.data.set(rr.rgba); oc.putImageData(im, 0, 0);
       const c = r.cols[clamp(P.roi, 0, 2)], det = r.det;
-      tl.mas.update({ value: r.mas, state: r.backup ? 'warn' : '', stateLabel: 'Back-up reached', sub: P.aec ? (r.backup ? 'the exposure control stopped at its limit' : 'set by the exposure control') : 'manual' });
-      tl.esak.update({ value: r.esak }); tl.spr.update({ value: c.spr }); tl.bucky.update({ value: P.grid ? c.bucky : 1, sub: P.grid ? 'dose multiplier of the grid' : 'no grid' });
-      tl.ei.update({ value: c.ei, sub: 'target ' + f1(r.eiT, 0) }); tl.di.update({ value: c.di, state: Math.abs(c.di) <= 1 ? 'good' : Math.abs(c.di) <= 3 ? 'warn' : 'bad', stateLabel: Math.abs(c.di) <= 1 ? 'On target' : c.di > 0 ? 'Over' : 'Under' });
-      tl.noise.update({ value: 100 * c.noise1mm }); tl.cif.update({ value: P.grid && c.detail ? c.detail.contrast / c.detail.contrastNoGrid : 1, sub: 'contrast with the grid over contrast without' });
+      tryR.setLabel(tryRWord()); short(tryR, large() ? 'Average' : 'Large');
+      tl.mas.update({ value: r.mas, state: r.backup ? 'warn' : '', stateLabel: 'Limit', sub: P.aec ? (r.backup ? 'back-up limit reached' : 'automatic control') : 'manual' });
+      tl.esak.update({ value: r.esak, sub: 'primary beam, no backscatter' }); tl.spr.update({ value: c.spr, sub: P.grid ? 'here, behind the grid' : 'here, no grid' }); tl.bucky.update({ value: P.grid ? c.bucky : 1, sub: P.grid ? 'here, with the grid' : 'no grid' });
+      const diS = [Math.abs(c.di) <= 1 ? 'good' : Math.abs(c.di) <= 3 ? 'warn' : 'bad', Math.abs(c.di) <= 1 ? 'On target' : c.di > 0 ? 'Over' : 'Under'];
+      tl.ei.update({ value: c.ei, state: diS[0], stateLabel: diS[1], sub: 'in this region, target ' + f1(r.eiT, 0) }); tl.di.update({ value: c.di, state: diS[0], stateLabel: diS[1], sub: '0 is on target' });
+      tl.noise.update({ value: 100 * c.noise1mm, sub: 'in this region' }); tl.cif.update({ value: P.grid && c.detail ? c.detail.contrast / c.detail.contrastNoGrid : 1, sub: 'contrast with the grid over contrast without' });
       tbl.setRows(r.cols.map(q => ({ name: q.name, thick: f1(q.thick, 1), tw: f1(q.tw, 1), spr: f1(q.spr, 2), b: P.grid ? f1(q.bucky, 2) : '1.00', K: g3(q.K), ei: f1(q.ei, 0), di: f1(q.di, 1), noise: f1(100 * q.noise1mm, 1), c: q.detail ? f1(100 * q.detail.contrast, 1) : '–', c0: q.detail ? f1(100 * q.detail.contrastNoGrid, 1) : '–' })));
       const Es = []; for (let E = 15; E <= 150; E += 1.5) Es.push(E);
       dChart.set({ x: { label: 'Photon energy', unit: 'keV', min: 15, max: 150 }, y: { label: 'Absorption efficiency', unit: '%', min: 0, max: 100 }, marks: [{ x: r.meanE, label: 'mean energy' }],
@@ -1153,7 +1183,7 @@
         if (!r.backup && Math.abs(c1.di) <= 1 && cnrR >= 0.9 && cut >= 0.2) mstep('xray-dose-cutter', 2);
         if (!r.backup && Math.abs(c1.di) <= 1 && cnrR >= 0.9 && cut >= 0.2) mdone('xray-dose-cutter', { stars: cut >= 0.55 ? 3 : cut >= 0.4 ? 2 : 1, value: +(100 * cut).toFixed(0), unit: '% less dose', note: 'Contrast-to-noise ' + f1(100 * cnrR, 0) + ' % of the start' });
       }
-      canvas.setAttribute('aria-label', 'Simulated radiograph, ' + r.cols.map(q => q.name + ' exposure index ' + f1(q.ei, 0)).join('; '));
+      said = 'Simulated radiograph, ' + r.cols.map(q => q.name + ' exposure index ' + f1(q.ei, 0)).join('; ') + '.' + (P.aec ? ' The exposure control reads ' + P.chambers.map(i => r.cols[i].name).join(' and ') + '.' : '');
       st.redraw(); renderFlat();
     }
     calc();
@@ -1167,13 +1197,15 @@
   }
   function fluoroTab(wb) {
     const T = newT(), P = S.fluoro, run = sched(T, () => calc()), on = k => v => { P[k] = v; run(); };
+    const nS = ui.stepper({ id: 'xray-fl-n', label: 'Number of projections', min: 1, max: 8, step: 1, value: P.n, onChange: on('n') });
+    const stepS = sl({ id: 'xray-fl-step', label: 'Angle between projections', min: 0, max: 40, step: 5, value: P.step, unit: '°', onChange: on('step') });
+    const zS = sl({ id: 'xray-fl-zstep', label: 'Table move between projections', min: 0, max: 6, step: 0.5, value: P.zstep, unit: 'cm', onChange: on('zstep') });
     wb.rail.appendChild(ui.group('Procedure', [
       sl({ id: 'xray-fl-min', label: 'Fluoroscopy time', min: 0.5, max: 60, step: 0.5, value: P.minutes, unit: 'min', onChange: on('minutes') }),
       sl({ id: 'xray-fl-cine', label: 'Cine or acquisition frames', min: 0, max: 3000, step: 50, value: P.cine, unit: 'frames', onChange: on('cine') }),
-      ui.stepper({ id: 'xray-fl-n', label: 'Number of projections', min: 1, max: 8, step: 1, value: P.n, onChange: on('n') }),
+      nS,
       sl({ id: 'xray-fl-base', label: 'Central beam entry direction', min: -90, max: 90, step: 5, value: P.base, unit: '°', onChange: on('base'), help: 'Degrees around the torso from the patient’s back (0). Positive is towards the patient’s left.' }),
-      sl({ id: 'xray-fl-step', label: 'Angle between projections', min: 0, max: 40, step: 5, value: P.step, unit: '°', onChange: on('step') }),
-      sl({ id: 'xray-fl-zstep', label: 'Table move between projections', min: 0, max: 6, step: 0.5, value: P.zstep, unit: 'cm', onChange: on('zstep') }),
+      stepS, zS,
     ]));
     wb.rail.appendChild(ui.group('System', [
       ui.seg({ id: 'xray-fl-mode', label: 'Dose rate mode', items: [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']], value: P.mode, onChange: on('mode'), help: 'The air kerma rate the automatic control tries to keep at the image receptor: 0.4, 0.8 or 1.6 µGy per second (teaching settings of this program).' }),
@@ -1198,47 +1230,52 @@
       sl({ id: 'xray-fl-staffd', label: 'Distance from the isocentre', min: 50, max: 250, step: 5, value: P.staffD, unit: 'cm', onChange: on('staffD') }),
       ui.select({ id: 'xray-fl-pb', label: 'Lead apron', items: [[0, 'None'], [0.25, '0.25 mm Pb'], [0.35, '0.35 mm Pb'], [0.5, '0.5 mm Pb']], value: P.pb, numeric: true, onChange: on('pb') }),
     ]));
-    const spread = P.n >= 5 && P.step >= 20;
-    wb.toolbar.appendChild(ui.button({ id: 'xray-fl-try', label: spread ? 'Back to one view' : 'Spread over five views', icon: 'play', kind: 'primary', onClick: () => { Object.assign(P, spread ? { n: 1, step: 0, zstep: 0 } : { n: 5, step: 20, zstep: 3 }); switchTab('fluoro', true); } }));
+    // the button sets the three controls of the dock; its words follow what they hold
+    const spread = () => P.n >= 5 && P.step >= 20, tryFWord = () => (spread() ? 'Back to one view' : 'Spread over five views');
+    const tryF = ui.button({ id: 'xray-fl-try', label: tryFWord(), icon: TRY_ICON, kind: 'primary', onClick: () => { const to = spread() ? [1, 0, 0] : [5, 20, 3]; [nS, stepS, zS].forEach((e, i) => e.set(to[i], true)); } });
+    wb.toolbar.appendChild(tryF);
     BL.calmL2.hint(wb, 'xray-try', 'press the button to share the same procedure between five beam directions and watch the peak on the skin map fall. The ringed patch is the peak.');
     // the skin dose map
-    const canvas = h('canvas', { id: 'xray-fl-canvas', role: 'img', 'aria-label': 'Skin dose map' });
+    const canvas = h('canvas', { id: 'xray-fl-canvas' });
     wb.stage.appendChild(canvas);
-    let M = null, vmax = 3;
-    const st = ui.stage(canvas, { world: { x0: 0, x1: 360, y0: 0, y1: 60 }, stretch: true, pad: { l: 46, r: 64, t: 26, b: 40 }, height: w => w * 0.42, minH: 230, maxH: 420, zoom: false, draw(c, s) {
+    let M = null, vmax = 3, said = '';
+    const st = ui.stage(canvas, { label: 'Skin dose map', describe: () => said, world: { x0: 0, x1: 360, y0: 0, y1: 60 }, stretch: true, pad: { get l() { return ui.px(34); }, get r() { return ui.px(64); }, get t() { return ui.px(26); }, get b() { return ui.px(56); } }, height: w => w * 0.53, minH: 240, maxH: 760, zoom: false, draw(c, s) {
       if (!M) return;
       const g = { nx: M.nx, ny: M.nz, x0: 2.5, y0: 0.75, dx: 5, dy: M.zlen / M.nz, v: M.v }, map = ui.colormap('dose');
-      c.fillStyle = BL.css('--screen-2') || '#0e131c'; const a = s.toScreen(0, 0), b = s.toScreen(360, M.zlen); c.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+      c.fillStyle = BL.css('--screen-2'); const a = s.toScreen(0, 0), b = s.toScreen(360, M.zlen); c.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
       s.image(g, map, { min: 0, max: vmax, alpha: t => Math.min(1, 0.15 + t * 1.5) });
-      s.isolines(g, [2, 5].filter(L => L < vmax), { color: L => (L >= 5 ? '#ff6b6b' : '#ffffff'), width: 1.5, dash: L => (L >= 5 ? [] : [5, 3]) });
-      s.axis({ edge: 'bottom', from: 0, to: 360, step: 45, at: M.zlen, label: 'Beam entry direction around the torso', unit: '°' });
-      s.axis({ edge: 'left', from: 0, to: M.zlen, step: 10, at: 0, label: 'Along the patient', unit: 'cm' });
-      s.colorBar(map, { x: s.w - 54, y: 30, h: s.h - 90, min: 0, max: vmax, label: 'Skin dose', unit: 'Gy' });
-      s.text('back', s.toScreen(0, 0)[0] + 4, a[1] + 14, { size: 11, color: BL.css('--screen-dim') }); s.text('left side', s.toScreen(90, 0)[0], a[1] + 14, { size: 11, align: 'center', color: BL.css('--screen-dim') });
-      s.text('front', s.toScreen(180, 0)[0], a[1] + 14, { size: 11, align: 'center', color: BL.css('--screen-dim') }); s.text('right side', s.toScreen(270, 0)[0], a[1] + 14, { size: 11, align: 'center', color: BL.css('--screen-dim') });
-      const pk = s.toScreen(M.peakAt[0] + 2.5, (M.peakAt[1] + 0.5) * M.zlen / M.nz);
-      c.save(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(pk[0], pk[1], 7, 0, 6.2832); c.stroke(); c.restore();
-      s.text('peak ' + f1(M.peak, 2) + ' Gy', pk[0] + 10, pk[1] - 8, { size: 12, mono: true });
+      s.isolines(g, [2, 5].filter(L => L < vmax), { color: L => BL.css(L >= 5 ? '--screen-bad' : '--screen-datum'), width: 1.5, dash: L => (L >= 5 ? [] : [5, 3]) });
+      const box = { x: a[0], y: a[1], w: b[0] - a[0], h: b[1] - a[1] }, small = s.w < ui.px(420);
+      s.axis({ edge: 'bottom', from: 0, to: 360, step: s.w < ui.px(560) ? 90 : 45, box: box, label: small ? 'Beam entry direction' : 'Beam entry direction around the torso', unit: '°' });
+      s.axis({ edge: 'left', from: 0, to: M.zlen, step: 10, world: v => s.toScreen(0, v) });
+      const word = { size: 12, color: BL.css('--screen-dim') }, wy = a[1] + 3 + ui.px(12), at = (t, d) => s.text(t, s.toScreen(d, 0)[0], wy, Object.assign({ align: 'center' }, word));
+      s.colorBar(map, { x: b[0] + ui.px(14), y: a[1], h: b[1] - a[1], min: 0, max: vmax });
+      s.text('Along the patient (cm)', 8, a[1] - 9, word); s.text('Skin dose (Gy)', s.w - 8, a[1] - 9, Object.assign({ align: 'right' }, word));      // the names of the vertical scales, in the band over the map
+      s.text('Back', a[0] + 5, wy, word); at('Front', 180); if (!small) { at('Left side', 90); at('Right side', 270); }
+      const pk = s.toScreen(M.peakAt[0] + 2.5, (M.peakAt[1] + 0.5) * M.zlen / M.nz), pt = 'Peak ' + f1(M.peak, 2) + ' Gy', left = pk[0] + 12 + s.textWidth(pt, { size: 12, mono: true }) > b[0];
+      c.save(); c.strokeStyle = BL.css('--screen-datum'); c.lineWidth = 1.5; c.beginPath(); c.arc(pk[0], pk[1], 7, 0, 6.2832); c.stroke(); c.restore();
+      s.text(pt, pk[0] + (left ? -12 : 12), pk[1] - 8, { size: 12, mono: true, align: left ? 'right' : 'left' });
     } });
     T.stages.push(st);
-    const tl = { rate: tileOf('xray-fl-t-rate', 'Air kerma rate at the reference point', 'mGy/min', 'The interventional reference point is 15 cm from the isocentre towards the tube. Many systems show this as the dose rate.'), kv: tileOf('xray-fl-t-kv', 'Fluoroscopy kV and mA', ''), kar: tileOf('xray-fl-t-kar', 'Cumulative air kerma at the reference point', 'Gy'),
-      kap: tileOf('xray-fl-t-kap', 'Kerma-area product', 'Gy cm²', 'The air kerma times the area of the beam, the same at every distance from the tube. It tells the total radiation put into the patient, not where.'), psd: tileOf('xray-fl-t-psd', 'Peak skin dose estimate', 'Gy'), ratio: tileOf('xray-fl-t-ratio', 'Peak skin dose over reference point kerma', ''),
+    const tl = { rate: tileOf('xray-fl-t-rate', 'Air kerma rate at the reference point', 'mGy/min', 'The interventional reference point is 15 cm from the isocentre towards the tube. Many systems show this as the dose rate.'), kv: tileOf('xray-fl-t-kv', 'kV and mA', ''), kar: tileOf('xray-fl-t-kar', 'Reference kerma', 'Gy'),
+      kap: tileOf('xray-fl-t-kap', 'Kerma-area product', 'Gy cm²'), psd: tileOf('xray-fl-t-psd', 'Peak skin dose estimate', 'Gy'), ratio: tileOf('xray-fl-t-ratio', 'Skin dose ratio', ''),
       staff: tileOf('xray-fl-t-staff', 'Scattered air kerma rate at the staff position', 'µGy/h', 'Air kerma rate from scattered radiation at the distance chosen, behind the apron if one is chosen. It is a rate during fluoroscopy, not an effective dose.') };
-    for (const k in tl) wb.tiles.appendChild(tl[k]);
-    const evTbl = ui.table({ id: 'xray-fl-events', columns: [{ key: 'a', label: 'Direction (°)', num: true }, { key: 'z', label: 'Position (cm)', num: true }, { key: 'ssd', label: 'Source to skin (cm)', num: true }, { key: 'kv', label: 'kV', num: true }, { key: 'kar', label: 'Reference point (mGy)', num: true }, { key: 'skin', label: 'Skin, this view (Gy)', num: true }, { key: 'kap', label: 'KAP (Gy cm²)', num: true }], rows: [] });
-    wb.panels.appendChild(ui.panel('Each projection', evTbl, { id: 'xray-fl-evp', span: 'all' }));
+    wb.strip.set([tl.psd, tl.kap, tl.kar, tl.ratio, tl.kv, tl.rate, tl.staff], { lead: tl.psd });
+    const evTbl = ui.table({ id: 'xray-fl-events', caption: 'Each projection of the procedure', columns: [{ key: 'a', label: 'Direction (°)', num: true }, { key: 'z', label: 'Position (cm)', num: true }, { key: 'ssd', label: 'Source to skin (cm)', num: true }, { key: 'kv', label: 'kV', num: true }, { key: 'kar', label: 'Reference point (mGy)', num: true }, { key: 'skin', label: 'Skin, this view (Gy)', num: true }, { key: 'kap', label: 'KAP (Gy cm²)', num: true }], rows: [] });
+    wb.panels.appendChild(ui.panel('Each projection', evTbl, { id: 'xray-fl-evp', span: 'all', help: 'The kerma-area product (KAP) is the air kerma times the area of the beam, the same at every distance from the tube. It tells the total radiation put into the patient, not where. The reference kerma is the air kerma at the reference point, summed over the procedure. The skin dose ratio is the peak skin dose over the reference kerma: a lone view gives about 1.' }));
     const [rBox, rChart] = mkChartBox(T, { aspect: 0.55, maxH: 300, minH: 200 }), [pBox, pChart] = mkChartBox(T, { aspect: 0.55, maxH: 300, minH: 200 });
     wb.panels.appendChild(ui.panel('Air kerma rate against patient thickness', rBox, { id: 'xray-fl-ratep', help: 'The automatic control raises kV and mA as the patient gets thicker. The rate at the reference point rises steeply: an extra 10 cm of tissue is about a factor of 3 to 4 more.' }));
     wb.panels.appendChild(ui.panel('What the staff are exposed to', pBox, { id: 'xray-fl-staffp', help: 'Scattered air kerma rate at 1 m is a small fraction of the kerma-area product rate (a typical order). It falls as the inverse square of the distance, falls in proportion to the field area, and an apron cuts it by the transmission at the scattered energy.' }));
-    const lesson = ui.callout('tip', h('div', null, h('p', { id: 'xray-fl-lesson' })), { title: 'Protection: what this setting costs' });
+    const lessonP = h('p', { id: 'xray-fl-lesson' }), lesson = ui.callout('tip', h('div', null, lessonP), { title: 'Protection: what this setting costs' });
     wb.panels.appendChild(h('div', { class: 'span-all' }, lesson));
     function calc() {
       const ev = fluoEvents(P); M = skinMap(P, ev); vmax = Math.max(3, Math.ceil(M.peak * 1.05));
       const f0 = fluoroRate(P, P.thick, false), area = Math.pow(skinField(P, P.ssd), 2), kapRate = f0.irpRate / 1000 * Math.pow(60 / P.ssd, 2) * area, sr = staffRate(kapRate, P.staffD, P.pb, f0.kvp);
-      tl.rate.update({ value: f0.irpRate, sub: P.rate + ' pulses/s, ' + P.mode + ' mode', state: f0.irpRate > 25 ? 'warn' : '', stateLabel: 'High rate' }); tl.kv.update({ value: f1(f0.kvp, 0) + ' kV, ' + f1(f0.ma, 0) + ' mA', sub: f0.limited ? 'tube current limit reached' : 'pulse ' + P.width + ' ms' });
-      tl.kar.update({ value: M.kar, format: x => fmt.sig(x, 3) }); tl.kap.update({ value: M.kap });
+      tryF.setLabel(tryFWord()); short(tryF, spread() ? 'One view' : 'Spread');
+      tl.rate.update({ value: f0.irpRate, sub: P.rate + ' pulses/s, ' + P.mode + ' mode', state: f0.irpRate > 25 ? 'warn' : '', stateLabel: 'High rate' }); tl.kv.update({ value: f1(f0.kvp, 0) + ' kV, ' + f1(f0.ma, 0) + ' mA', sub: f0.limited ? 'current limit reached' : 'pulse ' + P.width + ' ms' });
+      tl.kar.update({ value: M.kar, format: x => fmt.sig(x, 3), sub: 'cumulative air kerma' }); tl.kap.update({ value: M.kap, sub: 'same at any distance' });
       tl.psd.update({ value: M.peak, state: M.peak >= 5 ? 'bad' : M.peak >= 2 ? 'warn' : 'good', stateLabel: M.peak >= 5 ? 'Above 5 Gy' : M.peak >= 2 ? 'Above 2 Gy' : 'Below 2 Gy', sub: 'teaching marks at 2 and 5 Gy' });
-      tl.ratio.update({ value: M.kar > 0 ? M.peak / M.kar : NaN, sub: 'a lone view gives about 1' }); tl.staff.update({ value: sr.behind, sub: 'without an apron ' + g3(sr.bare) });
+      tl.ratio.update({ value: M.kar > 0 ? M.peak / M.kar : NaN, sub: 'over the reference' }); tl.staff.update({ value: sr.behind, sub: 'without an apron ' + g3(sr.bare) });
       evTbl.setRows(M.events.map(e => ({ a: f1(((e.angle % 360) + 360) % 360, 0), z: f1(e.z, 1), ssd: f1(e.ssd, 0), kv: f1(e.kvp, 0), kar: f1(e.kar, 0), skin: f1(e.skinK, 2), kap: f1(e.kap, 1) })));
       // xray-skin-saver: the long procedure starts at a peak skin dose of about 2.2 Gy, so the goal (below 2 Gy) is not met by the set-up.
       // Progress is the share of the way from that starting peak down to 2 Gy (0 at the start, not 85 % as when it measured closeness),
@@ -1254,8 +1291,8 @@
       pChart.set({ x: { label: 'Distance from the isocentre', unit: 'cm', min: 50, max: 250 }, y: { label: 'Scattered air kerma rate', unit: 'µGy/h', min: 0 }, marks: [{ x: P.staffD, label: 'staff' }],
         series: [{ name: 'No apron', color: '--s2', pts: ds.map(d => [d, staffRate(kapRate, d, 0, f0.kvp).bare]) }, { name: P.pb > 0 ? P.pb + ' mm lead apron' : 'No apron (same line)', color: '--s1', dash: P.pb > 0 ? null : [5, 3], pts: ds.map(d => [d, staffRate(kapRate, d, P.pb, f0.kvp).behind]) }], label: 'Scattered air kerma rate against distance, with and without a lead apron.' });
       const half = fluoroRate(Object.assign({}, P, { mode: 'low' }), P.thick, false), farther = staffRate(kapRate, P.staffD * 2, P.pb, f0.kvp);
-      document.getElementById('xray-fl-lesson').textContent = 'Doubling the distance from ' + P.staffD + ' to ' + P.staffD * 2 + ' cm cuts the staff rate from ' + g3(sr.behind) + ' to ' + g3(farther.behind) + ' µGy/h. Collimating to ' + Math.round(P.collim * 100) + ' % of the field width scales the area, and so the scatter and the kerma-area product, to ' + Math.round(P.collim * P.collim * 100) + ' %. Raising the table to bring the skin 10 cm nearer would multiply the skin dose rate by ' + g3(Math.pow(P.ssd / Math.max(10, P.ssd - 10), 2)) + '. The low dose rate mode here gives ' + g3(half.irpRate) + ' mGy/min at the reference point against ' + g3(f0.irpRate) + ' now.';
-      canvas.setAttribute('aria-label', 'Skin dose map: peak ' + f1(M.peak, 2) + ' gray; ' + ev.length + ' projections; cumulative reference point air kerma ' + g3(M.kar) + ' gray.');
+      lessonP.textContent = 'Doubling the distance from ' + P.staffD + ' to ' + P.staffD * 2 + ' cm cuts the staff rate from ' + g3(sr.behind) + ' to ' + g3(farther.behind) + ' µGy/h. Collimating to ' + Math.round(P.collim * 100) + ' % of the field width scales the area, and so the scatter and the kerma-area product, to ' + Math.round(P.collim * P.collim * 100) + ' %. Raising the table to bring the skin 10 cm nearer would multiply the skin dose rate by ' + g3(Math.pow(P.ssd / Math.max(10, P.ssd - 10), 2)) + '. The low dose rate mode here gives ' + g3(half.irpRate) + ' mGy/min at the reference point against ' + g3(f0.irpRate) + ' now.';
+      said = ('Skin dose map: peak ' + f1(M.peak, 2) + ' gray; ' + ev.length + ' projections; cumulative reference point air kerma ' + g3(M.kar) + ' gray.');
       st.redraw();
     }
     calc();
@@ -1275,14 +1312,13 @@
       sl({ id: 'xray-mm-fdd', label: 'Focus to detector distance', min: 55, max: 75, step: 1, value: P.fdd, unit: 'cm', onChange: on('fdd') }),
     ]));
     const runBtn = ui.button({ id: 'xray-mm-run', label: 'Add scatter from the engine', icon: 'play', kind: 'primary', onClick: () => runMC() });
-    wb.toolbar.appendChild(runBtn);
+    wb.toolbar.appendChild(short(runBtn, 'Scatter'));
     BL.calmL2.hint(wb, 'xray-try', 'change the target and filter to tungsten and silver at the same kV and read the dose in the table of combinations, or press the button to add the scatter inside the breast from the Monte Carlo engine.');
-    const prog = h('span', { class: 'small', id: 'xray-mm-prog', style: 'margin-left:8px;color:var(--screen-dim)' });
-    wb.toolbar.appendChild(prog);
-    const canvas = h('canvas', { id: 'xray-mm-canvas', role: 'img', 'aria-label': 'Compressed breast between the paddle and the detector' });
+    const prog = statusOf(wb, 'xray-mm-prog');
+    const canvas = h('canvas', { id: 'xray-mm-canvas' });
     wb.stage.appendChild(canvas);
-    let res = null, seedPts = [];
-    const st = ui.stage(canvas, { world: { x0: 0, x1: 100, y0: 0, y1: 62 }, aspect: 0.5, minH: 240, maxH: 420, zoom: false, draw(c, s) {
+    let res = null, seedPts = [], said = '';
+    const st = ui.stage(canvas, { label: 'Compressed breast between the paddle and the detector', describe: () => said, world: { x0: 0, x1: 100, y0: 2, y1: 59 }, height: w => w * 0.57 + 12 + ui.px(20), pad: { l: 12, r: 12, t: 6, get b() { return ui.px(20); } }, minH: 240, maxH: 760, zoom: false, draw(c, s) {
       if (!res) return;
       const t = P.t, yTop = 14, yBot = yTop + t * 3.6, tubeP = s.toScreen(50, 3);
       const x1 = s.toScreen(22, yTop)[0], x2 = s.toScreen(78, yTop)[0];
@@ -1294,25 +1330,27 @@
       c.fillStyle = 'rgba(245,225,170,0.85)'; const n = Math.round(P.g * seedPts.length);
       for (let i = 0; i < n; i++) { const q = seedPts[i], p = s.toScreen(21 + q[0] * 58, yTop + 0.5 + q[1] * (yBot - yTop - 1)); c.beginPath(); c.arc(p[0], p[1], 2.4, 0, 6.2832); c.fill(); }
       c.fillStyle = ui.mat('aluminium'); const da = s.toScreen(10, 56), db = s.toScreen(90, 59); c.fillRect(da[0], da[1], db[0] - da[0], db[1] - da[1]);
-      s.dim(s.toScreen(88, yTop)[0], s.toScreen(0, yTop)[1], s.toScreen(88, yBot)[0], s.toScreen(0, yBot)[1], f1(t, 1) + ' cm', { offset: 6 });
-      s.text('compression paddle', s.toScreen(15, yTop - 3)[0], s.toScreen(0, yTop - 3)[1] - 2, { size: 11, color: BL.css('--screen-dim') });
-      s.text('detector', s.toScreen(12, 55)[0], s.toScreen(0, 55)[1] - 4, { size: 11, color: BL.css('--screen-dim') });
-      s.text(f1(P.g * 100, 0) + ' % glandular', s.toScreen(50, yBot + 4.5)[0], s.toScreen(0, yBot + 4.5)[1], { size: 12, align: 'center' });
+      s.dim(s.toScreen(88, yTop)[0], s.toScreen(0, yTop)[1], s.toScreen(88, yBot)[0], s.toScreen(0, yBot)[1], '', { offset: 6 });
+      s.text(f1(t, 1) + ' cm', s.toScreen(89, 0)[0], s.toScreen(0, yBot)[1] + ui.px(15), { size: 12, align: 'center', mono: true });      // under its line, clear of the breast
+      s.text('Compression paddle', s.toScreen(15, yTop - 3)[0], s.toScreen(0, yTop - 3)[1] - 2, { size: 12, color: BL.css('--screen-dim') });
+      const under = s.toScreen(0, 59)[1] + ui.px(14); s.text('Detector', s.toScreen(10, 55)[0], under, { size: 12, color: BL.css('--screen-dim') });
+      s.text(f1(P.g * 100, 0) + ' % glandular', s.toScreen(90, 0)[0], under, { size: 12, align: 'right' });
       // depth dependence of the primary beam inside the breast
-      c.save(); c.strokeStyle = '#f2c14e'; c.lineWidth = 2; c.beginPath();
+      const beamCol = BL.css('--lamp'); c.save(); c.strokeStyle = beamCol; c.lineWidth = 2; c.beginPath();
       const br = breast(P.g), mu = res.eff * br.rho;
       for (let i = 0; i <= 20; i++) { const z = t * i / 20, rel = Math.exp(-mu * z), p = s.toScreen(20 + 8 * rel, yTop + z * 3.6); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.stroke(); c.restore();
-      s.text('primary beam', s.toScreen(31, yTop + 6)[0], s.toScreen(0, yTop + 6)[1], { size: 11, color: '#f2c14e' });
+      s.text('Primary beam', s.toScreen(20, 0)[0], s.toScreen(0, yBot)[1] + ui.px(14), { size: 12, color: beamCol });      // under the end of its curve, not on the breast
     } });
     T.stages.push(st);
-    const tl = { iak: tileOf('xray-mm-t-iak', 'Incident air kerma', 'mGy', 'Air kerma at the top surface of the breast on the central ray, without backscatter.'), dgn: tileOf('xray-mm-t-dgn', 'Conversion factor DgN', 'mGy per mGy', 'Mean glandular dose per unit incident air kerma, from this program’s method: the primary beam, NIST attenuation and energy absorption in the glandular tissue, times the scatter factor if one is set.'),
-      mgd: tileOf('xray-mm-t-mgd', 'Mean glandular dose', 'mGy'), hvl: tileOf('xray-mm-t-hvl', 'First half-value layer', 'mm Al'), mean: tileOf('xray-mm-t-mean', 'Mean photon energy', 'keV'), sc: tileOf('xray-mm-t-sc', 'Scatter factor from the engine', '', 'Mean over the breast of the engine’s dose in water divided by the dose from primary photons. Run it with the button above the picture.') };
-    for (const k in tl) wb.tiles.appendChild(tl[k]);
+    const tl = { iak: tileOf('xray-mm-t-iak', 'Incident air kerma', 'mGy'), dgn: tileOf('xray-mm-t-dgn', 'DgN factor', 'mGy/mGy', 'Mean glandular dose per unit incident air kerma, from this program’s method: the primary beam, NIST attenuation and energy absorption in the glandular tissue, times the scatter factor if one is set.'),
+      mgd: tileOf('xray-mm-t-mgd', 'Mean glandular dose', 'mGy'), hvl: tileOf('xray-mm-t-hvl', 'Half-value layer', 'mm Al'), mean: tileOf('xray-mm-t-mean', 'Mean photon energy', 'keV'), sc: tileOf('xray-mm-t-sc', 'Scatter factor from the engine', '', 'Mean over the breast of the engine’s dose in water divided by the dose from primary photons. Run it with the button above the picture.') };
+    wb.strip.set([tl.mgd, tl.iak, tl.dgn, tl.hvl, tl.mean, tl.sc], { lead: tl.mgd });
     const [sBox, sChart] = mkChartBox(T, { aspect: 0.5, maxH: 300, minH: 210 }), [mBox, mChart] = mkChartBox(T, { aspect: 0.5, maxH: 300, minH: 210 });
     wb.panels.appendChild(ui.panel('Spectrum of the beam', sBox, { id: 'xray-mm-spec', help: 'Photons per keV per mAs at 1 m before and after the breast. The anode’s K lines are strong when the filter matches the anode.' }));
     wb.panels.appendChild(ui.panel('Dose against thickness at constant receptor signal', mBox, { id: 'xray-mm-vs', help: 'The mAs is chosen at every thickness so that the primary air kerma at the detector stays the same (10 µGy, chosen for this illustration), as an exposure control does. The kV is held at the value set here. A higher kV or a harder beam lowers the dose for thick breasts.' }));
-    const cmpT = ui.table({ id: 'xray-mm-compare', columns: [{ key: 'label', label: 'Target and filter' }, { key: 'kvp', label: 'kV', num: true }, { key: 'hvl', label: 'HVL (mm Al)', num: true }, { key: 'dgn', label: 'DgN', num: true }, { key: 'mgd', label: 'MGD at 10 µGy receptor kerma (mGy)', num: true }], rows: [] });
-    wb.panels.appendChild(ui.panel('Target and filter combinations at this breast', cmpT, { id: 'xray-mm-cmp', span: 'all', help: 'Every combination at the kV in the first column, for the thickness and glandularity set here, at the same primary air kerma at the detector. The kV is that of the preset for the combination, not an optimised value.' }));
+    wb.trace({ chart: sChart });
+    const cmpT = ui.table({ id: 'xray-mm-compare', caption: 'Target and filter combinations at this breast', columns: [{ key: 'label', label: 'Target and filter' }, { key: 'kvp', label: 'kV', num: true }, { key: 'hvl', label: 'HVL (mm Al)', num: true }, { key: 'dgn', label: 'DgN', num: true }, { key: 'mgd', label: 'MGD at 10 µGy receptor kerma (mGy)', num: true }], rows: [] });
+    wb.panels.appendChild(ui.panel('Target and filter combinations at this breast', cmpT, { id: 'xray-mm-cmp', span: 'all', help: 'The incident air kerma is the air kerma at the top surface of the breast on the central ray, without backscatter. Every combination at the kV in the first column, for the thickness and glandularity set here, at the same primary air kerma at the detector. The kV is that of the preset for the combination, not an optimised value.' }));
     const dbtN = ui.stepper({ id: 'xray-mm-dbt-n', label: 'Projections in a tomosynthesis sweep', min: 9, max: 25, step: 1, value: P.dbtN || 15, onChange: v => { P.dbtN = v; dbt(); } });
     const dbtA = sl({ id: 'xray-mm-dbt-a', label: 'Angular range', min: 10, max: 50, step: 1, value: P.dbtA || 25, unit: '°', onChange: v => { P.dbtA = v; dbt(); } });
     const dbtR = sl({ id: 'xray-mm-dbt-r', label: 'Total dose of the sweep, against one 2D view', min: 0.8, max: 2.5, step: 0.1, value: P.dbtR || 1.2, unit: '×', onChange: v => { P.dbtR = v; dbt(); } });
@@ -1321,24 +1359,32 @@
     function dbt() {
       const m = res; if (!m) return; const n = P.dbtN || 15, a = P.dbtA || 25, r = P.dbtR || 1.2, tot = m.mgd * r;
       BL.clear(dbtOut);
-      dbtOut.appendChild(ui.table({ id: 'xray-mm-dbt-table', columns: [{ key: 'q', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }], rows: [{ q: 'Total mean glandular dose of the sweep (mGy)', v: g3(tot) }, { q: 'Dose of one projection (mGy)', v: g3(tot / n) }, { q: 'Photons per pixel in one projection, against the 2D view', v: g3(r / n) }, { q: 'Noise in one projection, against the 2D view', v: g3(Math.sqrt(n / r)) },
+      dbtOut.appendChild(ui.table({ id: 'xray-mm-dbt-table', caption: 'A tomosynthesis sweep at this dose', columns: [{ key: 'q', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }], rows: [{ q: 'Total mean glandular dose of the sweep (mGy)', v: g3(tot) }, { q: 'Dose of one projection (mGy)', v: g3(tot / n) }, { q: 'Photons per pixel in one projection, against the 2D view', v: g3(r / n) }, { q: 'Noise in one projection, against the 2D view', v: g3(Math.sqrt(n / r)) },
         { q: 'Least separation in depth for a structure 1 mm across (mm)', v: g3(1 / (2 * Math.tan(a * Math.PI / 360))) }] }));
       dbtOut.appendChild(prose('Each projection is noisier than a 2D view by the square root of the number of projections; the reconstruction adds the projections back together. A structure at height z above the detector moves by 2 z tan(range / 2) between the two extreme projections, so it can be told from one at a different height when that shift is more than its own width: a wider arc gives thinner slices (depth resolution). This is geometry, not a measured performance.', 'small'));
     }
     function key() { return [P.combo, P.kvp, P.t, P.paddle, P.fdd].join('|'); }
     function runMC() {
       if (T.job) T.job.dead = true;
-      const bm = mammoBeam(P), job = scatterJob(bm, P.t); job.key = key(); job.n = 0; T.job = job; runBtn.disabled = true;
+      const bm = mammoBeam(P), job = scatterJob(bm, P.t); job.key = key(); job.n = 0; T.job = job;
       const target = 60000;
-      const tick = () => { if (job.dead || T.dead) { return; } job.n = job.step(2000); prog.textContent = 'engine: ' + fmt.count(job.n) + ' histories'; if (job.n < target) { requestAnimationFrame(tick); return; } const r = job.result(); runBtn.disabled = false; if (r) { P.scatterRun = { key: job.key, factor: r.factor, bsf: r.bsf, err: r.err, n: r.n }; prog.textContent = 'done: ' + fmt.count(r.n) + ' histories'; } else prog.textContent = 'not enough histories'; T.job = null; calc(); };
+      wb.busy(true, { label: 'Scatter in the breast', value: 0, max: target });
+      const tick = () => {
+        if (job.dead || T.dead) return;
+        job.n = job.step(2000); prog.textContent = 'Engine: ' + fmt.count(job.n) + ' histories'; wb.busy(true, { value: Math.min(target, job.n), max: target });
+        if (job.n < target) { requestAnimationFrame(tick); return; }
+        const r = job.result(); if (r) { P.scatterRun = { key: job.key, factor: r.factor, bsf: r.bsf, err: r.err, n: r.n }; prog.textContent = 'Scatter from the engine: done, ' + fmt.count(r.n) + ' histories'; } else prog.textContent = 'Not enough histories';
+        T.job = null; calc();
+        wb.busy(false, { done: !!r, say: r ? 'Scatter done. Scatter factor ' + fmt.fix(r.factor, 2) + ', mean glandular dose ' + g3(res.mgd) + ' mGy.' : prog.textContent });
+      };
       requestAnimationFrame(tick);
     }
     function calc() {
       const sr = P.scatterRun && P.scatterRun.key === key() ? P.scatterRun : null, m = mammo(Object.assign({}, P, { scatter: sr ? sr.factor : 1 })); res = m;
       let eff = 0, w0 = 0; for (let i = 0; i < m.beam.E.length; i++) { eff += m.beam.w[i] * breast(P.g).mu(m.beam.E[i]); w0 += m.beam.w[i]; } m.eff = eff / w0;
       if (!seedPts.length) { const R = seeded(3); for (let i = 0; i < 160; i++) seedPts.push([R.u(), R.u()]); }
-      tl.iak.update({ value: m.iak }); tl.dgn.update({ value: m.dgn }); tl.mgd.update({ value: m.mgd, sub: sr ? 'with scatter from the engine' : 'primary beam only' });
-      tl.hvl.update({ value: m.hvl }); tl.mean.update({ value: m.meanE }); tl.sc.update({ value: sr ? sr.factor : NaN, sub: sr ? '± ' + fmt.fix(sr.err, 3) + ' on the surface factor; ' + fmt.count(sr.n) + ' histories' : (P.scatterRun ? 'settings changed: run again' : 'not run') });
+      tl.iak.update({ value: m.iak, sub: 'top, no backscatter' }); tl.dgn.update({ value: m.dgn, sub: 'dose per air kerma' }); tl.mgd.update({ value: m.mgd, sub: sr ? 'with scatter from the engine' : 'primary beam only' });
+      tl.hvl.update({ value: m.hvl, sub: 'at ' + P.kvp + ' kV' }); tl.mean.update({ value: m.meanE, sub: 'after the filter' }); tl.sc.update({ value: sr ? sr.factor : NaN, sub: sr ? '± ' + fmt.fix(sr.err, 3) + ' on the surface factor; ' + fmt.count(sr.n) + ' histories' : (P.scatterRun ? 'settings changed: run again' : 'not run') });
       const raw = beam({ anode: MAMMO_COMBOS.find(x => x.id === P.combo).anode, kvp: P.kvp, angle: 12, ripple: 4, be: 0.8, add: MAMMO_COMBOS.find(x => x.id === P.combo).add.concat([['pmma', P.paddle]]) }), br = breast(P.g);
       const after = Object.assign({}, raw, { w: raw.w.map((v, i) => v * Math.exp(-br.mu(raw.E[i]) * br.rho * P.t)) }), sc = ELEC_PER_MAS / (4 * Math.PI * 1e4) / 100 / 1000;
       sChart.set({ x: { label: 'Photon energy', unit: 'keV', min: 8, max: 45 }, y: { label: 'Fluence per keV', unit: '10³ photons mm⁻² keV⁻¹ mAs⁻¹', min: 0 },
@@ -1347,7 +1393,7 @@
       mChart.set({ x: { label: 'Compressed thickness', unit: 'cm', min: 2, max: 10 }, y: { label: 'Mean glandular dose at constant receptor signal', unit: 'mGy', min: 0 }, marks: [{ x: P.t, label: 'this breast' }],
         series: [0.2, 0.5, 0.8].map((g, i) => ({ name: Math.round(g * 100) + ' % glandular', color: '--s' + (i + 1), pts: mammoVsThickness(Object.assign({}, P, { g: g, scatter: 1 }), ts, 10).map(r => [r[0], r[1]]) })), label: 'Mean glandular dose against compressed thickness.' });
       cmpT.setRows(MAMMO_COMBOS.map(co => { const q = mammo(Object.assign({}, P, { combo: co.id, kvp: co.kvp, mas: 1, scatter: 1 })), mas = 10 / q.recvPerMAs; return { label: co.label, kvp: co.kvp, hvl: f1(q.hvl, 3), dgn: f1(q.dgn, 3), mgd: g3(q.mgd * mas) }; }));
-      canvas.setAttribute('aria-label', 'Compressed breast ' + f1(P.t, 1) + ' cm thick, ' + Math.round(P.g * 100) + ' percent glandular; mean glandular dose ' + g3(m.mgd) + ' milligray.');
+      said = ('Compressed breast ' + f1(P.t, 1) + ' cm thick, ' + Math.round(P.g * 100) + ' percent glandular; mean glandular dose ' + g3(m.mgd) + ' milligray.');
       if (Math.abs(P.t - 7) < 1e-6 && Math.abs(P.g - 0.8) < 1e-6) {
         const b0 = refOf('mmdense', () => { const q = mammo(Object.assign({}, MCFG, presetSetOf('mm-dense'), { mas: 1, scatter: 1 })); return q.mgd * 10 / q.recvPerMAs; }), q = mammo(Object.assign({}, P, { mas: 1, scatter: 1 })), cur = q.mgd * 10 / q.recvPerMAs, cut = 1 - cur / b0;
         mprog('xray-mgd-cut', cut / 0.15, 'Dose at the same signal ' + f1(-100 * cut, 0) + ' % of the starting set-up');   // 0 at the start, where the cut is 0
@@ -1378,6 +1424,7 @@
     return go;
   }
   BL.xray.scanDwSync = function (phantom) { let out = null; const go = scanDw(phantom, r => { out = r; }); while (!go()); return out; };
+  const SCAN_STEPS = 32;      // the frames of one such scan: 160 projections by 8, then back-projected by 16 (for the bar only)
   const SRC_NAMES = { thorax: 'Thorax', pelvis: 'Pelvis', head: 'Head', waterbig: 'Water cylinder, 32 cm' };
   function ctPage(wb) {
     const T = newT(), P = S.ct, run = sched(T, () => calc()), on = k => v => { P[k] = v; run(); };
@@ -1387,7 +1434,7 @@
       sl({ id: 'xray-ct-mas', label: 'Tube current-time product per rotation', min: 20, max: 800, log: true, value: P.mas, unit: 'mAs', onChange: on('mas') }),
       ui.select({ id: 'xray-ct-n', label: 'Detector rows used', items: [[4, '4'], [16, '16'], [32, '32'], [64, '64'], [128, '128']], value: P.N, numeric: true, onChange: on('N') }),
       ui.select({ id: 'xray-ct-t', label: 'Width of each row at the isocentre', items: [[0.5, '0.5 mm'], [0.625, '0.625 mm'], [1, '1 mm'], [1.25, '1.25 mm'], [2.5, '2.5 mm'], [5, '5 mm']], value: P.T, numeric: true, onChange: on('T') }),
-      sl({ id: 'xray-ct-pitch', label: 'Pitch', min: 0.3, max: 2, step: 0.05, value: P.pitch, onChange: on('pitch'), help: 'Table travel per rotation divided by the beam width. Below 1 the beams overlap and CTDIvol rises; above 1 there are gaps and it falls. For the same mAs per rotation the dose per unit length falls as the pitch rises (and so does the signal).' }),
+      sl({ id: 'xray-ct-pitch-set', label: 'Pitch', min: 0.3, max: 2, step: 0.05, value: P.pitch, onChange: on('pitch'), help: 'Table travel per rotation divided by the beam width. Below 1 the beams overlap and CTDIvol rises; above 1 there are gaps and it falls. For the same mAs per rotation the dose per unit length falls as the pitch rises (and so does the signal).' }),
       sl({ id: 'xray-ct-len', label: 'Scan length', min: 5, max: 100, step: 1, value: P.L, unit: 'cm', onChange: on('L') }),
       sl({ id: 'xray-ct-add', label: 'Added aluminium filtration', min: 0, max: 8, step: 0.5, value: P.add, unit: 'mm', onChange: on('add'), help: 'Aluminium in the beam on the axis, beyond 2.5 mm inherent. The shape of a bow-tie filter is not modelled.' }),
     ]));
@@ -1400,34 +1447,38 @@
       ui.select({ id: 'xray-ct-region', label: 'Region for the k factor', items: KFACT.map(k => [k[0], k[0]]), value: P.region, onChange: on('region') }),
     ]));
     const scanBtn = ui.button({ id: 'xray-ct-scan', label: 'Scan a phantom with the CT simulator', icon: 'scan', kind: 'primary', onClick: () => scanNow() });
-    wb.toolbar.appendChild(scanBtn);
+    wb.toolbar.appendChild(short(scanBtn, 'Scan'));
     BL.calmL2.hint(wb, 'xray-try', 'press the button to scan a phantom with the CT simulator and compare the size-specific dose with CTDIvol; or lower the tube potential and watch the DLP fall at the same effective mAs.');
-    const prog = h('span', { class: 'small', id: 'xray-ct-prog', style: 'margin-left:8px;color:var(--screen-dim)' }); wb.toolbar.appendChild(prog);
-    const canvas = h('canvas', { id: 'xray-ct-canvas', role: 'img', 'aria-label': 'CTDI phantom cross-section' }); wb.stage.appendChild(canvas);
-    let res = null, rd = null;
-    const st = ui.stage(canvas, { world: { x0: -20, x1: 20, y0: -20, y1: 20 }, aspect: 0.6, minH: 240, maxH: 400, zoom: false, yUp: true, draw(c, s) {
+    const prog = statusOf(wb, 'xray-ct-prog');
+    if (P.dw) prog.textContent = P.dwName + ': water-equivalent diameter ' + f1(P.dw, 1) + ' cm';
+    const canvas = h('canvas', { id: 'xray-ct-canvas' }); wb.stage.appendChild(canvas);
+    let res = null, rd = null, said = '', ssdeNow = NaN;
+    const st = ui.stage(canvas, { label: 'CTDI phantom cross-section', describe: () => said, world: { x0: -18, x1: 18, y0: -18, y1: 18 }, aspect: 0.7, minH: 240, maxH: 760, zoom: false, yUp: true, draw(c, s) {
       if (!res) return;
       const R = CT_PH[P.phantom].d / 2, o = s.toScreen(0, 0), rp = s.len(R), map = ui.colormap('dose'), top = Math.max(res.ctdip, res.ctdic) * 1.05;
       const g = c.createRadialGradient(o[0], o[1], 0, o[0], o[1], rp);
       for (let i = 0; i <= 8; i++) { const f = i / 8, rr = f * R; const v = res.ctdic + (res.ctdip - res.ctdic) * Math.pow(f, 2.2); g.addColorStop(f, map.css(clamp(v / top, 0, 1))); }
       c.fillStyle = g; c.beginPath(); c.arc(o[0], o[1], rp, 0, 6.2832); c.fill(); c.strokeStyle = BL.css('--screen-ink'); c.lineWidth = 1.5; c.stroke();
       const holes = [['Centre', 0, 0], ['12 o’clock', 0, R - 1], ['3', R - 1, 0], ['6', 0, -(R - 1)], ['9', -(R - 1), 0]];
-      holes.forEach((hh, i) => { const p = s.toScreen(hh[1], hh[2]); c.fillStyle = '#0a0f16'; c.beginPath(); c.arc(p[0], p[1], Math.max(4, s.len(0.65)), 0, 6.2832); c.fill(); c.strokeStyle = '#fff'; c.stroke();
-        if (rd) s.text(f1(rd.pos[i].mean, 1), p[0] + (i === 0 ? 0 : 0), p[1] + (i === 0 ? 20 : i === 1 ? 20 : i === 3 ? -12 : 20), { size: 11, align: 'center', mono: true }); });
-      s.text(CT_PH[P.phantom].name, 12, 20, { size: 12 }); s.text('chamber readings: CTDI100 (mGy)', 12, 36, { size: 11, color: BL.css('--screen-dim') });
-      s.colorBar(map, { x: s.w - 60, y: 26, h: s.h - 70, min: 0, max: top, label: 'Dose', unit: 'mGy' });
+      holes.forEach((hh, i) => { const p = s.toScreen(hh[1], hh[2]); c.fillStyle = BL.css('--screen'); const rh = Math.max(4, s.len(0.65)); c.beginPath(); c.arc(p[0], p[1], rh, 0, 6.2832); c.fill(); c.strokeStyle = BL.css('--screen-datum'); c.stroke();
+        if (rd) s.text(f1(rd.pos[i].mean, 1), p[0], i === 3 ? p[1] - rh - 6 : p[1] + rh + 3 + ui.px(12), { size: 12, align: 'center', mono: true }); });
+      const dimc = { size: 12, color: BL.css('--screen-dim') }, y1 = 8 + ui.px(12), row = ui.px(16), room = o[0] - rp * 0.8 - 20;
+      s.text(CT_PH[P.phantom].name, 12, y1, { size: 12 });
+      if (s.textWidth('Readings: CTDI100 (mGy)', dimc) < room) s.text('Readings: CTDI100 (mGy)', 12, y1 + row, dimc); else { s.text('CTDI100', 12, y1 + row, dimc); s.text('(mGy)', 12, y1 + 2 * row, dimc); }
+      s.colorBar(map, { x: s.w - ui.px(56), y: 14 + row, h: Math.max(60, s.h - 40 - row), min: 0, max: top }); s.text('Dose (mGy)', s.w - 8, y1, Object.assign({ align: 'right' }, dimc));
       s.scaleBar({ x: 14, y: s.h - 14 });
     } });
     T.stages.push(st);
     const tl = { c: tileOf('xray-ct-t-c', 'CTDI100, centre', 'mGy'), p: tileOf('xray-ct-t-p', 'CTDI100, periphery', 'mGy'), w: tileOf('xray-ct-t-w', 'CTDIw', 'mGy', 'One third of the centre value plus two thirds of the periphery value: the average over the phantom cross-section for a single rotation.'), vol: tileOf('xray-ct-t-vol', 'CTDIvol', 'mGy', 'CTDIw divided by the pitch: the average over the scanned length, in this phantom.'),
       dlp: tileOf('xray-ct-t-dlp', 'DLP', 'mGy cm', 'CTDIvol times the scan length: the total radiation put into the scanned length.'), ssde: tileOf('xray-ct-t-ssde', 'Size-specific dose estimate', 'mGy', 'CTDIvol of the 32 cm phantom times the factor of AAPM Report 204 for the size of the patient. Needs a scanned patient or phantom.'), eff: tileOf('xray-ct-t-eff', 'Effective dose estimate', 'mSv', 'k factor times DLP (AAPM Report 96, Table 3, adult). A population-average estimate for comparison, not the dose of this person.') };
-    for (const k in tl) wb.tiles.appendChild(tl[k]);
-    const posT = ui.table({ id: 'xray-ct-readings', columns: [{ key: 'pos', label: 'Hole' }, { key: 'reads', label: 'Readings (mGy cm, 100 mm chamber)' }, { key: 'mean', label: 'CTDI100 from the mean (mGy)', num: true }, { key: 'true', label: 'Model value (mGy)', num: true }, { key: 'dev', label: 'Difference (%)', num: true }], rows: [] });
+    wb.strip.set([tl.ssde, tl.vol, tl.dlp, tl.w, tl.c, tl.p, tl.eff], { lead: tl.ssde });
+    const posT = ui.table({ id: 'xray-ct-readings', caption: 'Pencil chamber readings at the five holes', columns: [{ key: 'pos', label: 'Hole' }, { key: 'reads', label: 'Readings (mGy cm, 100 mm chamber)' }, { key: 'mean', label: 'CTDI100 from the mean (mGy)', num: true }, { key: 'true', label: 'Model value (mGy)', num: true }, { key: 'dev', label: 'Difference (%)', num: true }], rows: [] });
     wb.panels.appendChild(ui.panel('Pencil chamber readings', posT, { id: 'xray-ct-readp', span: 'all', help: 'The reading of a 100 mm pencil chamber is an air kerma-length product. Divided by the nominal beam width it gives CTDI100. The scatter far from the beam is outside the chamber, so CTDI100 is below the dose of an infinitely long scan.' }));
     const [zBox, zChart] = mkChartBox(T, { aspect: 0.5, maxH: 300, minH: 210 }), [kBox, kChart] = mkChartBox(T, { aspect: 0.5, maxH: 300, minH: 210 });
     wb.panels.appendChild(ui.panel('Dose profile along z for one rotation', zBox, { id: 'xray-ct-zp', help: 'The beam is a rectangle (primary radiation) with a tail of scattered radiation. The chamber integrates between ±50 mm. The tail beyond is lost, so CTDI100 under-reads, more for wide beams and for the larger phantom.' }));
     wb.panels.appendChild(ui.panel('CTDIvol against tube potential', kBox, { id: 'xray-ct-kv', help: 'The same mAs, pitch and beam width at each potential. The dose rises faster than the tube potential: roughly as a power between 2 and 3.' }));
-    const limT = ui.table({ id: 'xray-ct-limits', columns: [{ key: 'q', label: 'Where CTDI stops describing the patient' }, { key: 'v', label: 'This scan', num: true }], rows: [] });
+    wb.trace({ chart: zChart });
+    const limT = ui.table({ id: 'xray-ct-ctdi-limits', caption: 'Where CTDI stops describing the patient', columns: [{ key: 'q', label: 'Where CTDI stops describing the patient' }, { key: 'v', label: 'This scan', num: true }], rows: [] });
     wb.panels.appendChild(ui.panel('The limits of CTDI', limT, { id: 'xray-ct-lim', span: 'all' }));
     // own data: chamber readings
     const ownOut = ownBox('ctdi', 'Load your own pencil chamber readings: one row per reading, with the hole (centre, 12, 3, 6, 9) and the reading. Say whether each reading is a mGy cm air kerma-length product or already a CTDI100 in mGy. The program takes the mean at the centre and at the periphery and gives CTDIw, CTDIvol and DLP for the pitch and scan length set here.',
@@ -1444,15 +1495,24 @@
       BL.clear(ownOut.out); const r = S.own.ctdi; if (!r || !r.map) return;
       const m = ctdi(P), rows = r.rows.map((x, i) => ({ pos: String(r.map.pos.values[i]), reading: r.map.reading.values[i], mgycm: r.map.reading.from === 'mGy cm' })), a = analyseCTDI(rows, { B: m.B, pitch: P.pitch, L: P.L });
       if (!a) { ownOut.out.appendChild(ui.callout('warn', 'Need at least one reading in the centre hole and one at the periphery. Name the centre hole "centre" and the others by clock position.')); return; }
-      ownOut.out.appendChild(ui.table({ id: 'xray-ctdi-table', columns: [{ key: 'q', label: 'Quantity' }, { key: 'you', label: 'Your readings', num: true }, { key: 'mod', label: 'Model for these settings', num: true }, { key: 'd', label: 'Difference (%)', num: true }], rows: [
+      ownOut.out.appendChild(ui.table({ id: 'xray-ctdi-table', caption: 'CTDI from your readings and from the model', columns: [{ key: 'q', label: 'Quantity' }, { key: 'you', label: 'Your readings', num: true }, { key: 'mod', label: 'Model for these settings', num: true }, { key: 'd', label: 'Difference (%)', num: true }], rows: [
         { q: 'CTDI100 centre (mGy)', you: f1(a.centre, 1), mod: f1(m.ctdic, 1), d: f1(100 * (a.centre / m.ctdic - 1), 0) }, { q: 'CTDI100 periphery, mean of the holes (mGy)', you: f1(a.periphery, 1), mod: f1(m.ctdip, 1), d: f1(100 * (a.periphery / m.ctdip - 1), 0) },
         { q: 'CTDIw (mGy)', you: f1(a.ctdiw, 1), mod: f1(m.ctdiw, 1), d: f1(100 * (a.ctdiw / m.ctdiw - 1), 0) }, { q: 'CTDIvol (mGy)', you: f1(a.ctdivol, 1), mod: f1(m.ctdivol, 1), d: f1(100 * (a.ctdivol / m.ctdivol - 1), 0) }, { q: 'DLP (mGy cm)', you: f1(a.dlp, 0), mod: f1(m.dlp, 0), d: f1(100 * (a.dlp / m.dlp - 1), 0) }] }));
       ownOut.out.appendChild(prose('Your readings: ' + a.nc + ' at the centre, ' + a.np + ' at the periphery. Assumes the beam width of ' + f1(m.B, 1) + ' mm, pitch ' + P.pitch + ' and length ' + P.L + ' cm set on this page, and the phantom chosen here. A scanner’s displayed CTDIvol is normally within 20 % of a measurement (a typical limit; use your own protocol’s).', 'small'));
     }
     function scanNow() {
-      const ph = P.dwph || 'pelvis'; scanBtn.disabled = true;
-      const go = scanDw(ph, r => { P.dw = r.dw; P.dwName = SRC_NAMES[ph]; P.dwGeom = r.geom; scanBtn.disabled = false; prog.textContent = SRC_NAMES[ph] + ': water-equivalent diameter ' + f1(r.dw, 1) + ' cm'; calc(); }, t => { prog.textContent = t + ' …'; });
-      const tick = () => { if (T.dead) return; let done = false; try { done = go(); } catch (e) { scanBtn.disabled = false; prog.textContent = 'The scan failed: ' + e.message; return; } if (!done) requestAnimationFrame(tick); };
+      if (T.scan) return;
+      const ph = P.dwph || 'pelvis'; let n = 0; T.scan = true;
+      wb.busy(true, { label: 'Scan', value: 0, max: SCAN_STEPS });
+      const go = scanDw(ph, r => { P.dw = r.dw; P.dwName = SRC_NAMES[ph]; P.dwGeom = r.geom; prog.textContent = SRC_NAMES[ph] + ': water-equivalent diameter ' + f1(r.dw, 1) + ' cm'; calc(); },
+        t => { prog.textContent = SRC_NAMES[ph] + ': ' + t + '…'; wb.busy(true, { value: Math.min(SCAN_STEPS, ++n), max: SCAN_STEPS }); });
+      const tick = () => {
+        if (T.dead) return;
+        let done = false;
+        try { done = go(); } catch (e) { T.scan = false; prog.textContent = 'The scan failed: ' + e.message; wb.busy(false, { done: false, say: prog.textContent }); return; }
+        if (!done) { requestAnimationFrame(tick); return; }
+        T.scan = false; wb.busy(false, { done: true, say: 'Scan done. ' + prog.textContent + '; size-specific dose estimate ' + g3(ssdeNow) + ' mGy.' });
+      };
       requestAnimationFrame(tick);
     }
     function calc() {
@@ -1461,9 +1521,10 @@
       const pos = [['Centre', m.ctdic], ['Periphery, 12 o’clock', m.ctdip], ['Periphery, 3 o’clock', m.ctdip], ['Periphery, 6 o’clock', m.ctdip], ['Periphery, 9 o’clock', m.ctdip]].map((q, i) => Object.assign({ name: q[0], truth: q[1] }, rnd(q[1], i)));
       rd = { pos: pos };
       const mc = pos[0].mean, mp = (pos[1].mean + pos[2].mean + pos[3].mean + pos[4].mean) / 4, mw = mc / 3 + 2 * mp / 3;
-      tl.c.update({ value: mc, sub: 'model ' + f1(m.ctdic, 1) + ' mGy' }); tl.p.update({ value: mp, sub: 'model ' + f1(m.ctdip, 1) + ' mGy' }); tl.w.update({ value: mw }); tl.vol.update({ value: mw / P.pitch, sub: 'pitch ' + P.pitch }); tl.dlp.update({ value: mw / P.pitch * P.L, sub: 'length ' + P.L + ' cm' });
+      tl.c.update({ value: mc, sub: 'model ' + f1(m.ctdic, 1) + ' mGy' }); tl.p.update({ value: mp, sub: 'model ' + f1(m.ctdip, 1) + ' mGy' }); tl.w.update({ value: mw, sub: 'one rotation, averaged' }); tl.vol.update({ value: mw / P.pitch, sub: 'pitch ' + P.pitch }); tl.dlp.update({ value: mw / P.pitch * P.L, sub: 'length ' + P.L + ' cm' });
       const kf = KFACT.find(k => k[0] === P.region)[1];
-      tl.ssde.update({ value: P.dw ? mw / P.pitch * ssdeFactor(P.dw) : NaN, sub: P.dw ? (P.dwName + ': ' + f1(P.dw, 1) + ' cm, factor ' + f1(ssdeFactor(P.dw), 2)) : 'scan a patient or phantom first' });
+      ssdeNow = P.dw ? mw / P.pitch * ssdeFactor(P.dw) : NaN;
+      tl.ssde.update({ value: ssdeNow, sub: P.dw ? (P.dwName + ': ' + f1(P.dw, 1) + ' cm, factor ' + f1(ssdeFactor(P.dw), 2)) : 'scan a patient or phantom first' });
       tl.eff.update({ value: kf * mw / P.pitch * P.L, sub: 'k = ' + kf + ' mSv per mGy cm, ' + P.region.toLowerCase() });
       posT.setRows(pos.map(q => ({ pos: q.name, reads: q.arr.map(v => f1(v, 1)).join(', '), mean: f1(q.mean, 2) + ' ± ' + (isFinite(q.sd) ? f1(q.sd, 2) : '–'), true: f1(q.truth, 2), dev: f1(100 * (q.mean / q.truth - 1), 1) })));
       // the profile along z
@@ -1487,7 +1548,7 @@
         if (cut >= 0.25) mstep('xray-ct-budget', 1);
         if (cut >= 0.25) mdone('xray-ct-budget', { stars: cut >= 0.6 ? 3 : cut >= 0.4 ? 2 : 1, value: +dl.toFixed(0), unit: 'mGy cm', note: 'Down ' + f1(100 * cut, 0) + ' % at ' + f1(P.mas / P.pitch, 0) + ' effective mAs' });
       }
-      canvas.setAttribute('aria-label', 'CTDI phantom, ' + ph.name + ': centre ' + f1(mc, 1) + ' milligray, periphery ' + f1(mp, 1) + ' milligray.');
+      said = ('CTDI phantom, ' + ph.name + ': centre ' + f1(mc, 1) + ' milligray, periphery ' + f1(mp, 1) + ' milligray.');
       st.redraw(); renderOwn();
     }
     calc();
@@ -1510,42 +1571,49 @@
       'CTDIw = CTDIc / 3 + 2 CTDIp / 3; CTDIvol = CTDIw / pitch; DLP = CTDIvol × length. The size-specific dose estimate multiplies CTDIvol by the factor of AAPM Report 204 (Table 1A, effective diameter, 32 cm phantom). The water-equivalent diameter is taken from a CT simulator image as 2 √(A_w / π), with A_w the sum over the body of (HU / 1000 + 1) times the pixel area; the factors of AAPM Report 220, which are given for this diameter, were not read for this page. The effective dose estimate is k × DLP with the adult k factors of AAPM Report 96, Table 3.'],
   };
   const BUILD = { tube: tubeTab, radio: radioTab, fluoro: fluoroTab, mammo: mammoTab, ct: ctPage };
-  let holder = null, tabsEl = null, tabsBox = null, rootEl = null;
-  function build() {
+  let rootEl = null;
+  // One frame for each part of the lab, with the same head and the same row of topics; arg is the set-up of the address (none when a
+  // topic is picked). The part is built afresh, so the focus goes back to the control it was on.
+  function build(arg) {
+    const at = document.activeElement && rootEl && rootEl.contains(document.activeElement) ? document.activeElement.id : '';
     if (cur) { cur.destroy(); cur = null; }
-    BL.clear(holder);
-    const items = PRESETS.filter(p => p.tab === S.tab).map(p => ({ id: p.id, title: p.title }));
-    const wb = ui.workbench({ id: 'xray-' + S.tab, eyebrow: 'Imaging lab', title: TITLES[S.tab], purpose: PURPOSE[S.tab], presets: { view: 'xray', items: items, current: S.preset }, limits: LIMITS[S.tab], about: ABOUT[S.tab].map(t => h('p', { text: t })) });
+    BL.clear(rootEl);
+    const items = PRESETS.map(p => ({ id: p.id, title: p.title, group: TABS.find(t => t[0] === p.tab)[1] }));      // every set-up of the lab, by topic
+    const wb = ui.workbench({ id: 'xray-' + S.tab, section: 'xray', eyebrow: 'Imaging lab', title: 'X-ray imaging lab', stageTitle: STAGE[S.tab], purpose: PURPOSE[S.tab], presets: { view: 'xray', items: items, current: S.preset }, limits: LIMITS[S.tab], about: ABOUT[S.tab].map(t => h('p', { text: t })) });
+    // a set-up is applied when it is picked or first opened. Going back to it finds the values the trainee left, unless this part has
+    // held another set-up since
+    const q = arg && PRESETS.find(x => x.id === arg);
+    if (q && !wb.setup(arg, () => loadPreset(q)) && S.held[q.tab] !== q.id) loadPreset(q);
     BL.calmL2.setup(wb, { fold: true, announce: true });
-    holder.appendChild(wb.root);
-    // the page head first, then the tabs: the tab strip moves under the head of whichever page is open
-    const bodyEl = Array.from(wb.root.children).find(c => String(c.className || '').split(' ').indexOf('wb-body') >= 0);
-    if (tabsBox && bodyEl) wb.root.insertBefore(tabsBox, bodyEl);
+    rootEl.appendChild(wb.root);
+    wb.topics(ui.tabs({ id: 'xray-tabs', label: 'Topics', items: TABS, value: S.tab, hash: v => 'xray-' + v, onChange: v => switchTab(v) }));
     cur = BUILD[S.tab](wb);
-    if (tabsEl) tabsEl.value = S.tab;
-    { const ps = S.preset && PRESETS.find(x => x.id === S.preset); if (ps && BL.calmL2 && BL.calmL2.reveal) setTimeout(() => BL.calmL2.reveal(Object.keys(ps.set).map(k => 'xray-' + ps.tab + '-' + k), { scroll: false }), 0); }   // a set-up opens the groups holding the controls it sets
+    if (at) { const e = BL.$(at) || BL.$('xray-tabs-' + S.tab); if (e && e.focus) e.focus({ preventScroll: true }); }
+    // a set-up opens the groups that hold the controls it sets away from a first visit's values
+    const ps = S.preset && PRESETS.find(x => x.id === S.preset);
+    if (ps) {
+      const base = freshState()[ps.tab], pre = 'xray-' + ({ fluoro: 'fl', mammo: 'mm' }[ps.tab] || ps.tab) + '-', word = { minutes: 'min', filt: 'cu', offset: 'off', fieldX: 'fx', fieldY: 'fy', L: 'len' };
+      const ids = Object.keys(ps.set).filter(k => JSON.stringify(ps.set[k]) !== JSON.stringify(base[k])).map(k => pre + (word[k] || k.toLowerCase()));
+      setTimeout(() => { if (rootEl) BL.calmL2.reveal([].concat(...ids.map(i => [i, i + '-set'])), { scroll: false }); }, 0);
+    }
   }
   function switchTab(tab, force) { if (!force && tab === S.tab && cur) return; S.tab = tab; S.preset = null; build(); }
   function loadPreset(p) {
-    S.tab = p.tab; S.preset = p.id;
+    S.tab = p.tab; S.preset = p.id; S.held[p.tab] = p.id;
     if (p.tab === 'radio') Object.assign(S.radio, { cu: 0, add: [], inter: 'aluminium', strip: 0.02 });
     Object.assign(S[p.tab], p.set);
     if (p.tab === 'mammo') S.mammo.scatterRun = null;
   }
-  BL.addStyle('xray', '.xray-chart{min-width:0;width:100%}.xray-tabs{margin:0 0 var(--sp-4,16px)}.xray-tabs .tabs{margin:0}#xray-fl-lesson{margin:0}');
+  BL.addStyle('xray', '.xray-chart { min-width: 0; width: 100%; }\n.xray-lit { height: 100%; min-width: 0; padding: var(--sp-1) var(--sp-1) 0; }\n#xray-fl-lesson, #xray-tube-apparatus { margin: 0; }');
   BL.views.xray = {
     enter(root, arg) {
       if (!BL.kv || !BL.xrayData || !BL.B) { root.appendChild(h('div', { class: 'wrap' }, h('h2', { text: 'X-ray imaging lab' }), ui.callout('warn', 'This page needs the kilovoltage module (kv.js) and its data file (xray_data.js) to be loaded as well.'))); return; }
       const p = PRESETS.find(x => x.id === arg);
-      if (p) loadPreset(p); else if (TABS.some(t => t[0] === arg)) { S.tab = arg; S.preset = null; }
-      tabsEl = ui.tabs({ id: 'xray-tabs', label: 'Parts of the x-ray imaging lab', items: TABS, value: S.tab, onChange: v => switchTab(v) });
-      holder = h('div', { id: 'xray-holder' });
-      tabsBox = h('div', { class: 'xray-tabs' }, tabsEl);
-      rootEl = h('div', { class: 'wrap' }, holder);
-      root.appendChild(rootEl);
-      build();
+      if (p) { S.tab = p.tab; S.preset = p.id; } else if (TABS.some(t => t[0] === arg)) { S.tab = arg; S.preset = null; }
+      rootEl = root;
+      build(p ? p.id : null);
     },
-    leave() { if (cur) { cur.destroy(); cur = null; } holder = null; tabsEl = null; tabsBox = null; rootEl = null; },
+    leave() { if (cur) { cur.destroy(); cur = null; } rootEl = null; },
   };
   BL.xray.state = S; BL.xray.PRESETS = PRESETS; BL.xray.MISSIONS = MISSIONS;
   BL.xray.presetSet = id => { const p = PRESETS.find(x => x.id === id); return p ? Object.assign({}, p.set) : null; };

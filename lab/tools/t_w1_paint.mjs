@@ -10,8 +10,6 @@ import { boot } from './dom.mjs';
 // Visible canvases that are blank until the trainee presses a button (checked by reading each page's code and by pressing
 // the button in Node: each paints afterwards). [section, canvas name, why]
 const WAITS = [
-  ['ct', '#ct-profile-panel "Line profile" canvas', 'the profile chart is filled by Scan (#ct-scan)'],
-  ['iq', '#iq-roc-stage-body canvas', 'the ROC curve of the reading study appears after the trainee has read the images (#iq-r-start)'],
   ['mlc', '#mlc-body "Trade-off: target coverage against organ 1 dose" canvas', 'filled by the weight sweep (#mlc-trade)'],
   ['mrl', '#mrl-map-0', 'the dose map without the field is drawn from the kernel run (#mrl-ker-run)'],
   ['mrl', '#mrl-map-b', 'the dose map with the field, from the same kernel run (#mrl-ker-run)'],

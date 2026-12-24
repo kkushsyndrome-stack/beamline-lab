@@ -72,7 +72,7 @@
         body: '<p>Forty minutes of fluoroscopy and 2400 cine frames, all in one projection (30° from the back), a 17 cm field and a 24 cm patient. The tiles give the rates and the totals. The map on the stage is the skin of the torso unrolled: the horizontal axis is the direction of the beam around the patient, the vertical axis the length of the patient.</p>',
         ask: { q: 'What is the air kerma rate at the reference point during fluoroscopy?', ans: 32.3, tol: 1.5, unit: 'mGy/min', why: '<p>32 mGy/min at the interventional reference point, 15 cm from the isocentre towards the tube. The automatic control raised the kV to 90 kV and the current to about 50 mA to keep the receptor kerma.</p>' } },
       { h: 'Totals',
-        body: '<p>The tile <b>Cumulative air kerma at the reference point</b> is the sum over fluoroscopy and cine. The skin dose is that, moved from the reference point to the skin, corrected for table attenuation and backscatter.</p>',
+        body: '<p>The tile <b>Reference kerma</b> (the cumulative air kerma at the reference point) is the sum over fluoroscopy and cine. The skin dose is that, moved from the reference point to the skin, corrected for table attenuation and backscatter.</p>',
         ask: { q: 'What is the cumulative air kerma at the reference point?', ans: 2.03, tol: 0.1, unit: 'Gy', why: '<p>2.0 Gy, which is already enough to flag the case.</p>' } },
       { h: 'The peak skin dose',
         body: '<p>Read the <b>Peak skin dose estimate</b> tile: the maximum of the map, marked with a ring. White and red dashed lines on the map are the 2 and 5 Gy teaching marks.</p>',

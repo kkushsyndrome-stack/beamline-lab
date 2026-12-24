@@ -30,16 +30,35 @@ console.log('   ' + ids.join(', '));
 // ---- 2. layout: the page head first, then the tabs
 const kids = rootSel => { const r = app.$(rootSel); return r && r.children ? r.children.map(c => String(c.className || '').split(/\s+/)) : []; };
 const order = (rootSel, a, b) => { const k = kids(rootSel), i = k.findIndex(c => c.indexOf(a) >= 0), j = k.findIndex(c => c.indexOf(b) >= 0); return i === 0 && j > i; };
-app.visit('xray-tube-80'); ok('xray: head, then tabs, then the body', order('#xray-tube', 'wb-head', 'xray-tabs') && kids('#xray-tube').findIndex(c => c.indexOf('xray-tabs') >= 0) < kids('#xray-tube').findIndex(c => c.indexOf('wb-body') >= 0));
-app.click('#xray-tabs-ct'); ok('xray: after a tab change the tabs are still under the new head', order('#xray-ct', 'wb-head', 'xray-tabs') && !!app.$('#xray-ct-scan'));
-app.visit('iq-edge'); ok('iq: head, then tabs', order('#iq-mtf', 'wb-head', 'iq-tabs'));
-app.click('#iq-tabs-nps'); ok('iq: tab change keeps the order', order('#iq-nps', 'wb-head', 'iq-tabs'));
+// the tabs of the X-ray and image quality labs are in the frame's topics row (wb.topics): one page head, first on the page, with one heading;
+// then the tabs, before the stage; one set of tabs and one frame, also after a tab change
+const follows = (a, b) => { const l = app.$$('*'), i = l.indexOf(app.$(a)), j = l.indexOf(app.$(b)); return i >= 0 && j > i; };
+const framed = (rootSel, tabs) => { const k = kids(rootSel); return !!k[0] && k[0].indexOf('wb-head') >= 0 && k.filter(c => c.indexOf('wb-head') >= 0).length === 1 && app.$$('h1').length === 1 && app.$$('.wb').length === 1 && app.$$(tabs).length === 1 && !!app.$(rootSel + ' .wb-topics ' + tabs) && follows('h1', tabs) && follows(tabs, rootSel + ' .wb-stage'); };
+app.visit('xray-tube-80'); ok('xray: head, then tabs, then the body', framed('#xray-tube', '#xray-tabs'));
+app.click('#xray-tabs-ct'); ok('xray: after a tab change the tabs are still under the new head', framed('#xray-ct', '#xray-tabs') && !!app.$('#xray-ct-scan'));
+app.visit('iq-edge'); ok('iq: head, then tabs', framed('#iq-tab-mtf', '#iq-tabs'));
+app.click('#iq-tabs-nps'); ok('iq: tab change keeps the order', framed('#iq-tab-nps', '#iq-tabs'));
 const inHead = sel => kids(sel)[0].indexOf('wb-head') >= 0 && !!app.$(sel + ' .wb-head #nm-tabs');
 app.visit('nm-cal-const'); ok('nm: the head is first and holds the tabs', inHead('#nm-cal'));
 app.click('#nm-tabs-cam'); ok('nm: tab change keeps the tabs in the head', inHead('#nm-cam'));
 app.visit('imaging-contrast'); { // the topics stand in the page head, as the frame's own row of tabs (wb.topics), and the body follows the head
   const hd = app.$('#imaging .wb-head'), t = app.$('#imaging-tab-pet'), k = kids('#imaging');
   ok('imaging: head, then the body, with the tabs of the topics in the head', !!hd && !!t && hd.contains(t) && t.getAttribute('role') === 'tab' && k.findIndex(c => c.indexOf('wb-head') >= 0) >= 0 && k.findIndex(c => c.indexOf('wb-head') >= 0) < k.findIndex(c => c.indexOf('wb-body') >= 0) && !app.$('.img-nav')); }
+
+// the CT, X-ray and image quality labs, every set-up: one heading of level 1, one frame and one primary action, no id twice, no id
+// that is also an address (the browser would scroll to it), a line of words under every read-out, a caption on every table
+for (const sec of ['ct', 'xray', 'iq']) {
+  const routes = BL.PRESETS[sec].map(p => sec + '-' + p.id), bad = [];
+  for (const r of [sec].concat(routes)) {
+    app.visit(r); app.pump(4);
+    const seen = {}; for (const e of app.$$('*')) if (e.id) seen[e.id] = (seen[e.id] || 0) + 1;
+    const twice = Object.keys(seen).filter(k => seen[k] > 1), addr = routes.filter(k => seen[k]);
+    const bare = app.$$('.wb-tiles .ui-tile').filter(t => { const s = t.querySelector('.ui-tile-sub'); return !s || !s.textContent.trim(); }).map(t => t.id);
+    const tables = app.$$('table').filter(t => !t.querySelector('caption') && !t.getAttribute('aria-label') && !t.getAttribute('aria-labelledby')).map(t => t.id);
+    if (app.$$('h1').length !== 1 || app.$$('.wb').length !== 1 || app.$$('.wb-toolbar .primary').length !== 1 || twice.length || addr.length || bare.length || tables.length) bad.push(r + ' ' + JSON.stringify({ twice, addr, bare, tables }));
+  }
+  ok(sec + ': the structure of its ' + (routes.length + 1) + ' addresses', bad.length === 0, bad.slice(0, 3).join(' | ') || undefined);
+}
 
 // ---- 3. x-ray imaging lab
 const X = BL.xray;

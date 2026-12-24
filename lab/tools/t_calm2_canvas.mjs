@@ -33,7 +33,9 @@ for (const s of BL.SCENES || []) routes.add('bench-' + s.id);
 const named = c => {
   const el = c.el, label = (el.getAttribute('aria-label') || '').trim(), by = (el.getAttribute('aria-labelledby') || '').trim();
   const role = el.getAttribute('role');
-  return (role === 'img' || (role === 'group' && (el.classList.contains('ui-stage-canvas') || el.classList.contains('img-px')))) && !!(label || by);      // a stage that takes the pointer or keys is a named group, not an image
+  // an image of the kit (ui.stage.image) that takes the pointer or keys is a group too: it must have a label and a description with words in it
+  if (role === 'group' && el.classList.contains('img-px')) { const d = el.ownerDocument.getElementById((el.getAttribute('aria-describedby') || '').trim().split(/\s+/)[0]); return !!label && !!d && !!d.textContent.trim(); }
+  return (role === 'img' || (role === 'group' && el.classList.contains('ui-stage-canvas'))) && !!(label || by);      // a stage that takes the pointer or keys is a named group, not an image
 };
 // where a canvas is made: the files that mention its id (digits at the end are made at run time), else the section's own file
 function whereFrom(c, route) {
@@ -45,7 +47,10 @@ function whereFrom(c, route) {
   return own ? rel(own) + ' (by route)' : '(file not found)';
 }
 
-let total = 0, gl = 0, hiddenN = 0, ownNamed = 0;
+// the colour bar beside an image is hidden from a screen reader: the image's own description gives its range
+const isBar = c => c.el.classList.contains('img-map') && c.el.getAttribute('aria-hidden') === 'true';
+
+let total = 0, gl = 0, hiddenN = 0, ownNamed = 0, bars = 0;
 const bad = [], own = [];
 for (const r of routes) {
   try { app.visit(r); app.pump(6); await app.sleep(20); app.pump(4); }
@@ -53,6 +58,7 @@ for (const r of routes) {
   for (const c of app.canvasReport()) {
     total++;
     if (c.hidden) { hiddenN++; continue; }
+    if (isBar(c)) { bars++; continue; }
     const isGl = c.kinds.some(k => /webgl/i.test(k)); if (isGl) gl++;
     const madeByKit = c.el.classList.contains('ui-stage-canvas') || !!c.el.closest('.chart') || !!c.el.closest('.img-host');
     // the colour bar beside a kit image (ui.stage.image) says nothing the image's own words do not: it is hidden from a screen reader, and must be
@@ -64,7 +70,7 @@ for (const r of routes) {
 
 let fail = 0;
 const check = (ok, msg) => { if (!ok) fail++; console.log((ok ? 'ok   ' : 'FAIL ') + msg); };
-console.log(routes.size + ' routes, ' + total + ' canvases (' + hiddenN + ' inside hidden elements, left out; ' + gl + ' WebGL).');
+console.log(routes.size + ' routes, ' + total + ' canvases (' + hiddenN + ' inside hidden elements and ' + bars + ' colour bars, left out; ' + gl + ' WebGL).');
 check(bad.length === 0, 'every stage and chart canvas has a name (' + bad.length + ' without)');
 for (const b of bad) console.log('  #' + b.r + '  ' + b.why + '  ' + b.where);
 const by = {}; for (const o of own) { const k = o.where; (by[k] = by[k] || []).push(o); }

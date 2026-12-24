@@ -200,7 +200,7 @@ const T0 = Date.now();
   app.click('#xray-mm-run'); await app.until(() => /done/.test(app.text('#xray-mm-prog')), 60000);
   ok('page: the engine scatter factor runs and shows', /done/.test(app.text('#xray-mm-prog')) && parseFloat(app.text('#xray-mm-t-sc-value')) > 1, app.text('#xray-mm-t-sc-value'));
   app.visit('xray-ct-body'); const c1 = app.text('#xray-ct-t-vol-value');
-  app.input('#xray-ct-pitch', '1.5'); BL.xray.calc(); const c2 = app.text('#xray-ct-t-vol-value');
+  app.input('#xray-ct-pitch-set', '1.5'); BL.xray.calc(); const c2 = app.text('#xray-ct-t-vol-value');
   ok('page: pitch 1.5 lowers CTDIvol', parseFloat(c2) < parseFloat(c1), c1 + ' -> ' + c2);
   app.click('#xray-ct-scan'); await app.until(() => /diameter/.test(app.text('#xray-ct-prog')), 60000);
   ok('page: the CT simulator scan gives a water-equivalent diameter and an SSDE', /diameter/.test(app.text('#xray-ct-prog')) && parseFloat(app.text('#xray-ct-t-ssde-value')) > 0, app.text('#xray-ct-prog') + ' / ' + app.text('#xray-ct-t-ssde-value'));
@@ -262,6 +262,12 @@ const T0 = Date.now();
   app.visit('xray-ct-body'); app.click('#xray-ctdi-load'); app.click('#imp-sample'); app.click('#imp-use');
   ok('own data: CTDI sample analysed', !!byId('xray-ctdi-table'), !!byId('xray-ctdi-table'));
   app.click('#imp-clear-xray-ctdi'); ok('own data: CTDI clear', !byId('xray-ctdi-table'));
+}
+// ---- 10. each topic has an address
+{
+  let at = ''; const link = BL.link; BL.link = (r, n) => { at = r; return link(r, n); };      // Node has no address line: the call is what is read
+  app.visit('xray-tube'); for (const t of ['radio', 'fluoro', 'mammo', 'ct', 'tube']) { app.click('#xray-tabs-' + t); ok('the topic ' + t + ' writes its address', at === 'xray-' + t, at); }
+  BL.link = link;
 }
 console.log('done in ' + ((Date.now() - T0) / 1000).toFixed(1) + ' s; ' + (fails ? fails + ' FAILED' : 'all passed'));
 process.exit(fails ? 1 : 0);

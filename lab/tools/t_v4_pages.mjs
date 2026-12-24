@@ -91,6 +91,7 @@ const ALLOW_CLIPPED = [
   ['canvas, svg, img, video', 'a picture crops its own contents; it holds no HTML text'],
   ['[data-v4-allow-clip]', 'a marker a page may carry for a deliberate clip, with the reason in its source'],
   ['html[data-tabbar="on"] .wb-toolbar > .btn.primary > .btn-label', 'while the bottom bar shows its Run, the toolbar\'s primary shows only its icon; its words stay as its own text, visually hidden like .sr (b1-phone)'],
+  ['#view[data-tier="compact"] .wb-pane.img:not(.show-name) .wb-pane-name', 'on a phone the pane switch names the picture, so the name in the pane itself is visually hidden like .sr (62-kit2.css)'],
 ];
 
 // ---------------------------------------------------------------- the in-page half (serialised and run in the page)
