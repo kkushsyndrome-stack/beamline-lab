@@ -39,6 +39,8 @@ const SHORT_FRAMES = 60, SHORT_REAL_MS = 250;
 // in the missions named, and for the reason given. Each reason names the line of page code (as it stands at 8d3c36f; find it by the
 // name if lines have moved) that shows the mission's goal, steps and progress never read the control.
 const DISPLAY_ONLY = [
+  { ctl: /-pane-layout-(single|two|four)$/, missions: /./,
+    why: 'how many pictures the stage shows at once (src/ui.js, ui.panes). The choice is kept for the section (store key panes) and no mission reads it.' },
   { ctl: /^seg-brush-\d+$/, missions: /^bench-/,
     why: 'the bench brush size (src/panels.js, ids seg-brush-N, writes bench.brush). bench.brush is read only in src/bench.js where a stroke is painted (about 645 "const n = this.shape === \'brush\' ? this.brush : 1" and about 676 "o = Math.floor(this.brush / 2)"). The bench missions are judged by BL.benchEvaluate (src/labs.js 214 to 220) from the finished run (rec) and the session runs, never from the brush.' },
   { ctl: /^tg-mirror$/, missions: /^bench-/,

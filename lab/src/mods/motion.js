@@ -617,7 +617,7 @@
   // three widths of the dose edge, as a list that fills the penumbra box; a width typed there shows as the trainee's own
   function penList(key) {
     const W = { sharp: 0, beam: +penBeam().toFixed(1), lung: +(2 * penBeam()).toFixed(1) }, now = () => Object.keys(W).find(k => W[k] === st[key]) || 'own';
-    const el = U.select({ id: 'mo-pen-' + key, label: 'Take the penumbra from', value: now(), items: [['own', 'The value typed above'], ['sharp', 'Sharp edge'], ['beam', '6 MV beam model, 5 cm deep'], ['lung', 'Lung, about twice as wide']], onChange: v => { if (v in W) { st[key] = W[v]; P.f[key].value = st[key]; } changed(); } });
+    const el = U.select({ id: 'mo-pen-' + key, label: 'Take the penumbra from', value: now(), items: [['own', 'The value typed above'], ['sharp', 'Sharp edge'], ['beam', '6 MV beam model, 5 cm deep'], ['lung', 'Lung, about twice as wide']], onChange: v => { if (v in W && st[key] !== W[v]) { st[key] = W[v]; P.f[key].value = st[key]; } changed(); } });
     P.pen = () => { if (el.value !== now()) el.value = now(); };
     return el;
   }
