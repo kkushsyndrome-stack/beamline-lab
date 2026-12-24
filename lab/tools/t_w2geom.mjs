@@ -51,5 +51,7 @@ app.click('#geom-explode-toggle'); ok(G.view.st.explode === 0, 'explode toggle c
 app.click('#geom-view-solid'); app.click('#geom-cut-axis-x'); G.view.finish(); ok(G.view.st.cut.axis === 'x', 'cut axis in the toolbar');
 app.click('#geom-view-slice'); app.click('#geom-slice-axis-z'); G.view.finish(); ok(G.view.st.slice.axis === 'z', 'slice axis in the toolbar');
 app.click('#geom-slice-tool-ruler'); ok(G.view.st.slice.tool === 'ruler', 'ruler tool in the toolbar');
+// the tutorial names the plane's slider by its label
+{ const lab = app.text('#geom-slice-pos-label').trim(); ok(T.some(t => t.steps.some(s => s.body.indexOf('<b>' + lab + '</b>') >= 0)), 'the slice tutorial names the control "' + lab + '"'); }
 console.log(n + ' checks, ' + bad + ' failed');
 process.exit(bad ? 1 : 0);

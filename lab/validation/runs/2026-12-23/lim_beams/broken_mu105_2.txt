@@ -1,0 +1,14 @@
+# node broken_engine.mjs mu105 --n 3000000 --seed 61004 | 2026-12-24 | 8c2a977fafd08768 engine sha256 (LF line ends)
+case mu105, arguments --n 3000000 --seed 61004
+free air (lines): engine's own 0.038978 MeV/g per photon/cm2, NIST mu_en/rho 0.037053, engine/NIST 1.0520
+free air, engine against NIST: tolerance 1 %: OUTSIDE
+cobalt-60 broad beam (lines): water 50 cm deep, mirrored edges, 3000000 histories in 10 batches, seed 61004  (184 s)
+TAR lines 0.6 cm: 1.084 +- 0.003; with k = 0.985: 1.100; reference 1.080 (+0.3 %, with k +1.9 %); not judged
+TAR lines 5 cm: 1.008 +- 0.001; with k = 0.985: 1.024; with NIST mu_en/rho: 1.061; reference 1.020 (-1.1 %, with k +0.4 %); tolerance 2 %: inside
+TAR lines 10 cm: 0.877 +- 0.001; with k = 0.985: 0.891; with NIST mu_en/rho: 0.923; reference 0.890 (-1.4 %, with k +0.1 %); tolerance 2 %: inside
+TAR lines 15 cm: 0.747 +- 0.001; with k = 0.985: 0.759; with NIST mu_en/rho: 0.786; reference 0.760 (-1.7 %, with k -0.2 %); tolerance 3 %: inside
+dose lines 5 cm over 0.6 cm: 0.931 +- 0.003; reference 0.944 (-1.5 %); tolerance 2 %: inside
+dose lines 10 cm over 0.6 cm: 0.810 +- 0.003; reference 0.824 (-1.8 %); tolerance 2 %: inside
+dose lines 15 cm over 0.6 cm: 0.690 +- 0.002; reference 0.704 (-2.0 %); tolerance 3 %: inside
+1 comparison(s) outside the tolerance
+exit 1

@@ -1,5 +1,7 @@
 // Tests for src/mods/dosimetry.js: hand-worked protocol cases, complete worksheets that recover the hidden output, fault finding, and the page.
 //   node tools/t_dosimetry.mjs
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { boot } from './dom.mjs';
 const app = boot({ mods: ['mods/a_beams.js', 'mods/a_machines.js', 'mods/dosimetry.js'], quiet: true });
 const mine = app.errors.filter(e => /dosimetry|a_beams/.test(e.file));
@@ -161,6 +163,101 @@ app.visit('dosimetry-fault');
 app.visit('dosimetry-electron51');
 { const V = D.live, S = V.S; ok(S.radiation === 'electron' && S.tg, 'electron TG-51 preset'); app.click('#dos-ionrun'); ok(S.readings.filter(r => r.kind === 'ion').length > 8, 'ionisation curve taken through the page'); app.input('#dos-xcdepth', '4.9'); app.click('#dos-xc'); ok(S.readings.some(r => r.kind === 'xc'), 'cross-calibration readings through the page'); }
 
+// ---- the frame: one lead read-out that answers the question, parts made once, what an action did in the status line
+{
+  app.visit('dosimetry-photon398'); app.pump(2); const doc = app.document, V = D.live, lead = () => (doc.querySelector('.wb-tiles .lead') || {}).id;
+  ok(lead() === 'dos-tile-dev', 'the lead read-out is the difference from the true output: ' + lead());
+  const take = doc.getElementById('dos-take'), g = doc.getElementById('dos-g-setup'), dev = doc.getElementById('dos-tile-dev'); g.open = true;
+  app.click('#dos-take'); app.pump(2);
+  ok(doc.getElementById('dos-take') === take && doc.getElementById('dos-tile-dev') === dev, 'the button and the read-outs are the same ones after a reading');
+  ok(doc.getElementById('dos-g-setup') === g && g.open, 'a group the trainee opened stays open after a reading');
+  ok(/Three readings taken/.test(app.text('.wb-statusline')) && /3 readings/.test(app.text('.wb-statusline')), 'the status line tells what the readings gave: ' + app.text('.wb-statusline'));
+  ok(!doc.querySelector('.wb-panels [aria-live], .wb-panels [role="status"]'), 'no live region of its own beside the frame');
+  const before = app.text('#dos-beamcard'); app.input('#dos-depth', '12'); app.pump(2);
+  ok(V.S.setup.depth === 12 && app.text('#dos-beamcard') !== before && /12/.test(app.text('#dos-beamcard')), 'the beam data card follows the depth at once');
+  const hint = app.text('#dos-try'); ok(hint.length > 20 && !/Take 3|press /i.test(hint), 'the first-step line names no button: ' + hint);
+}
+// ---- Back finds a set-up as it was left; opening it again starts a new session; the trainee's own entries stay for the visit
+{
+  const kind = BL.navKind, first = () => app.document.querySelector('#dos-sheet .dos-row input');
+  app.visit('dosimetry-audit'); app.pump(2); app.click('#dos-take'); app.input('#' + first().id, '0.73');
+  app.visit('dosimetry-photon398'); app.pump(2); ok(D.live.S.readings.length === 0, 'another set-up starts with no readings');
+  BL.navKind = () => 'back'; app.visit('dosimetry-audit'); app.pump(2); BL.navKind = kind;
+  ok(D.live.cfg.mode === 'audit' && D.live.S.readings.length === 3 && first().value === '0.73', 'Back keeps the readings and the typed worksheet: ' + D.live.S.readings.length + ', ' + first().value);
+  app.visit('dosimetry-own398'); app.pump(2); app.click('#dos-ownsample'); app.visit('dosimetry-photon398'); BL.navKind = () => 'back'; app.visit('dosimetry-own398'); app.pump(2); BL.navKind = kind;
+  ok(D.live.cfg.data === 'own' && isFinite(D.live.own.T) && app.text('#dos-tile-out') !== '' && !D.live.ownKeep && !BL.importer.kept().length, 'own entries are found again on Back, for the visit only: nothing is stored on the device');
+  // kept on the device in one set-up, cleared in another: they are gone everywhere, and nothing writes them again
+  app.click('#dos-ownkeep'); ok(BL.importer.kept().length === 1, 'Keep these entries stores them on the device');
+  app.visit('dosimetry-own51'); app.pump(2); app.click('#dos-ownclear'); ok(!BL.importer.kept().length, 'Clear my data empties the device');
+  BL.navKind = () => 'back'; app.visit('dosimetry-own398'); app.pump(2); BL.navKind = kind;
+  ok(!isFinite(D.live.own.T) && !D.live.own.readings && !D.live.ownKeep, 'after Clear my data in the other set-up, Back finds empty fields and Keep off'); app.input('#dos-own-T', '21'); ok(!BL.importer.kept().length, 'and typing a number stores nothing');
+  app.click('#dos-ownclear');
+}
+// ---- nothing of a page that was left is kept
+{
+  app.visit('dosimetry-photon398'); app.pump(2); const V = D.live, root = app.document.getElementById('dos-canvas').parentNode; app.visit('home'); const seen = new Set(); let node = null;
+  const walk = (o, at) => { if (!o || typeof o !== 'object' || seen.has(o) || node) return; seen.add(o); if (o.nodeType) { if (o.parentNode || o === root) node = at; return; } for (const k of Object.keys(o)) walk(o[k], at + '.' + k); };
+  walk(D.live, 'kept'); ok(!node && V.render === null && V.setCfg === null, 'what is kept of a page that was left holds no part of the page' + (node ? ': ' + node : ''));
+}
+// and the pages themselves go: five set-ups opened, worked in and left; the last one may still be on its way out (subscriptions to the missions, the kit's, are ended by hand)
+{
+  setFlagsFromString('--expose-gc'); const gc = runInNewContext('gc'), on = BL.missions && BL.missions.on, offs = [], refs = []; if (on) BL.missions.on = f => { const o = on(f); offs.push(o); return o; };
+  const open = id => { app.visit('dosimetry-' + id); app.pump(2); if (id !== 'own398') app.click('#dos-take'); refs.push(new WeakRef(app.document.getElementById('dos-canvas'))); };
+  for (const id of ['photon398', 'photon51', 'electron398', 'fault', 'own398']) open(id); app.visit('home'); if (on) BL.missions.on = on; for (const o of offs.splice(0)) if (typeof o === 'function') o();
+  for (let i = 0; i < 8; i++) { await new Promise(r => setTimeout(r, 40)); gc(); app.pump(1); }
+  const alive = refs.filter(r => r.deref()).length; ok(alive <= 1, 'the pages that were left are let go: ' + alive + ' of ' + refs.length + ' still in memory');
+}
+// ---- readings and entries are not thrown away without a word: a look at My own readings keeps them, another switch or Reset sets them aside
+{
+  const status = () => app.text('.wb-statusline'), doc = app.document, said = [], say0 = BL.ui.announce; BL.ui.announce = t => { said.push(String(t)); return say0(t); };
+  app.visit('dosimetry-photon398'); app.pump(2); app.click('#dos-take'); const first = doc.querySelector('#dos-sheet .dos-row input').id; app.input('#' + first, '0.73');
+  const events = [], hear = ev => events.push(ev.detail); doc.addEventListener('bl:workbench', hear); app.pump(3); events.length = 0;
+  app.click('#dos-data-own'); ok(events.length === 1 && !BL.ui.workbenchNow().primary(), 'My own readings: the frame is told that there is nothing to run'); events.length = 0;
+  app.click('#dos-data-sim'); ok(events.length === 1 && BL.ui.workbenchNow().primary() === doc.getElementById('dos-take'), 'back in the bunker: the frame is told that there is'); doc.removeEventListener('bl:workbench', hear);
+  ok(D.live.S.readings.length === 3 && doc.getElementById(first).value === '0.73', 'a look at My own readings keeps the readings and the worksheet');
+  for (const [b, name] of [['#dos-mode-audit', 'Mode'], ['#dos-proto-tg51', 'Protocol'], ['#dos-rad-electron', 'Radiation']]) {
+    said.length = 0; app.click(b); ok(D.live.S.readings.length === 0 && /Set aside: 3 readings and 1 worksheet entry/.test(status()) && said.filter(t => /^Set aside/.test(t)).length === 1, name + ': the status line and one sentence tell what was set aside: ' + status().slice(0, 80));
+    app.click('#dos-restore'); ok(D.live.S.readings.length === 3 && doc.getElementById(first) && doc.getElementById(first).value === '0.73' && D.live.cfg.protocol === 'trs398' && D.live.cfg.mode === 'study' && D.live.S.radiation === 'photon', name + ': the last session is brought back');
+  }
+  said.length = 0; app.visit('home'); app.visit('dosimetry-photon398'); app.pump(2); ok(D.live.S.readings.length === 0 && /Set aside: 3 readings/.test(status()), 'a set-up opened again or reset starts a new session and says so');
+  app.click('#dos-restore'); ok(D.live.S.readings.length === 3 && doc.getElementById(first).value === '0.73', 'and the last session is brought back');
+  // the check of the set-up is one sentence, said once; a dial ends it and says itself, not the number of readings
+  said.length = 0; app.click('#dos-verify'); const v = D.live.verify, n = k => v.filter(x => x[0] === k).length, want = 'Set-up checked: ' + n(true) + ' right, ' + n(false) + ' not right.';
+  ok(said.length === 1 && said[0] === want && status().includes(want), 'the result of the check is said once: ' + said.join(' | '));
+  app.input('#dos-depth', '12'); ok(!doc.getElementById('dos-verify-list') && /Depth 12 cm/.test(status()) && !/readings in the log/.test(status()), 'a dial takes the check away and names itself: ' + status()); app.click('#dos-verify'); app.click('#dos-geom-SAD'); ok(!doc.getElementById('dos-verify-list'), 'so does a switch of the set-up');
+  BL.ui.announce = say0;
+}
+// ---- the comparison: the three read-outs, the sentence and the result agree
+{
+  app.visit('dosimetry-photon398'); app.pump(2); const V = D.live, S = V.S; for (const [id, x] of [['depth', 10], ['fs', 10]]) app.input('#dos-' + id, String(x));
+  D.preirradiate(S, 3000); D.take(S, 'tpr', { depth: 10 }, 3); D.take(S, 'tpr', { depth: 20 }, 3); D.take(S, 'dose', {}, 3); V.render();
+  const fin = D.sheet(S).lines.find(l => l.final), typed = (D.target(S) * 0.985).toFixed(4); app.input('#dos-ws-' + fin.id, typed); app.click('#dos-submit');
+  const r = V.result, f = (x, n) => x.toFixed(n), sign = r.dev >= 0 ? '+' : '−';
+  ok(r.dev < -1 && app.text('#dos-tile-entered').includes(typed) && app.text('#dos-tile-true').includes(f(r.truth, 4)) && app.text('#dos-tile-dev').includes(sign + f(Math.abs(r.dev), 2)), 'the three read-outs show the result: ' + app.text('#dos-tile-entered').slice(0, 60));
+  const all = app.text('.wb-main') || app.text('#view') || app.text('body'); ok(all.includes('Your output ' + typed + ' cGy/MU is ' + sign + f(Math.abs(r.dev), 2) + '% from the true output, ' + f(r.truth, 4)), 'and the sentence says the same');
+}
+// ---- the picture: at every size, text size, depth, field and set-up no word lies on another, on the chamber or outside, none is lost, and the beam's edges are true
+{
+  const px0 = BL.ui.px, bad0 = []; let n = 0, slope = 0;
+  for (const [W, H] of [[288, 240], [343, 280], [609, 325], [720, 432], [857, 514], [1100, 620]]) for (const ts of [1, 1.5]) {
+    BL.ui.px = v => v * ts;
+    for (const geom of ['SSD', 'SAD']) for (const depth of [0, 1, 5, 10, 20, 30, 40]) for (const fs of [1, 10, 40]) for (const chamber of ['ne2571', 'proos']) for (const data of ['sim', 'own']) {
+      const S = D.makeSession({ protocol: 'trs398', radiation: 'photon', beam: 'x6', seed: 5 }); Object.assign(S.setup, { geom, depth, fs, chamber, dist: 100 });
+      const V = { cfg: { data }, S, own: Object.assign(D.ownDefaults('trs398', 'photon'), { geom, depth, fs, chamber, dist: 100, beamName: '6 MV' }) };
+      const words = [], paths = []; let path = null; const cw = (t, o) => String(t).length * (o && o.mono ? 7.2 : o && o.weight ? 6.9 : 6.4) * ts * ((o && o.size || 12) / 12);
+      const c = new Proxy({}, { get: (o, k) => k === 'beginPath' ? () => { path = []; paths.push({ p: path, w: 0 }); } : k === 'moveTo' || k === 'lineTo' ? (x, y) => path.push([x, y]) : k === 'stroke' ? () => { paths[paths.length - 1].w = o.lineWidth; } : k in o ? o[k] : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
+      const s = { w: W, h: H, textWidth: cw, dim() {}, text(t, x, y, o) { const w = cw(t, o), z = (o && o.size || 12) * ts, x0 = o && o.align === 'right' ? x - w : o && o.align === 'center' ? x - w / 2 : x; words.push({ t: String(t), b: [x0, y - 0.8 * z, x0 + w, y + 0.15 * z] }); return w; } };
+      const under = D.drawSetup(c, s, V), at = [W, H, ts, geom, depth, fs, chamber, data].join(' '); n++;
+      for (let i = 0; i < words.length; i++) { const a = words[i].b; if (a[0] < 0 || a[2] > W || a[3] > H) bad0.push(at + ': outside: ' + words[i].t); for (let j = 0; j < i; j++) { const b = words[j].b; if (a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]) bad0.push(at + ': ' + words[i].t + ' on ' + words[j].t); } }
+      const has = q => words.some(x => q.test(x.t)) || under.some(t => q.test(t)); for (const q of [/^Field /, new RegExp('^' + geom + ' 100 cm'), /ot to scale/, /at z$/, /cm$/, /Water phantom/]) if (!has(q)) bad0.push(at + ': lost: ' + q);
+      const tank = paths.find(q => q.w === 2 && q.p.length === 4).p, floor = tank[1][1]; for (const x of words) if (x.b[1] < floor && x.b[3] > floor && x.b[0] < tank[2][0] && x.b[2] > tank[1][0]) bad0.push(at + ': on the floor of the tank: ' + x.t);
+      // the edges: two straight lines whose distance is the field at the depth where it is defined, and grows as the distance from the source
+      const e = paths.filter(p => p.w === 1.2 && p.p.length === 2 && Math.abs(p.p[0][0] - p.p[1][0]) > 0.01 && Math.abs(p.p[0][1] - p.p[1][1]) > 50).slice(0, 2); if (e.length === 2 && fs === 40) { const g = y => { const X = q => q[0][0] + (q[1][0] - q[0][0]) * (y - q[0][1]) / (q[1][1] - q[0][1]); return Math.abs(X(e[1].p) - X(e[0].p)); };
+        const surf = paths.find(p => p.w === 2 && p.p.length === 4), yS = surf.p[0][1] + 12, k = (surf.p[2][0] - surf.p[1][0]) / 40, w0 = g(yS) / k, w10 = g(yS + 10 * k) / k, ref = geom === 'SAD' ? depth : 0; slope = Math.max(slope, Math.abs(w0 - fs * (geom === 'SAD' ? 100 - ref : 100) / 100), Math.abs(w10 - w0 - fs * 10 / 100)); }
+    }
+  }
+  BL.ui.px = px0; ok(!bad0.length, n + ' set-ups drawn: no word on another or outside the picture, none lost' + (bad0.length ? ': ' + bad0.length + ', such as ' + bad0.slice(0, 4).join('; ') : '')); ok(slope > 0 && slope < 0.15, 'the edges of the field have the true divergence, SSD and SAD (worst ' + slope.toFixed(3) + ' cm)');
+}
 // ---- own readings and named machines (upgrade)
 {
   const groups = D.machineItems(D.beamIds('photon')); const names = groups.map(g => g.group);
@@ -188,11 +285,15 @@ app.visit('dosimetry-electron51');
   // the page
   app.visit('dosimetry-own398'); app.pump(2);
   ok(D.live.cfg.data === 'own' && !!app.document.getElementById('dos-own') && !app.document.getElementById('dos-take'), 'the own-readings preset opens the entry form, not the simulator');
+  { const foot = () => app.text('.setup-foot > span'), own = foot(); app.visit('dosimetry-photon398'); app.pump(2); const sim = foot(); app.visit('dosimetry-own398'); app.pump(2); ok(/^Your entries stay/.test(own) && /starts a new session/.test(sim) && foot() === own, 'the line under the set-ups says what a set-up does on each page: ' + own); }
   app.click('#dos-ownsample'); app.pump(2);
   { const R = D.ownSheet(D.live.own); ok(Math.abs(parseFloat(app.text('#dos-ownval-out')) - R.N.out) < 5e-5, 'the page shows the worksheet result from the loaded example (' + app.text('#dos-ownval-out') + ')');
     ok(/Pass|Check|Fail/.test(app.text('#dos-tile-out')) && app.text('#dos-ownwork-ktp').length > 20, 'the result tile carries a state and each factor its working'); }
+  { const num = () => app.text('#dos-tile-kq .ui-tile-num'), dash = /^[–-]?$/; app.input('#dos-own-chamber', 'other'); app.pump(2); ok(!isFinite(D.ownSheet(D.live.own).N.kq) && dash.test(num()) && dash.test(app.text('#dos-tile-out .ui-tile-num')) && /waits/.test(app.text('.wb-statusline')), 'another chamber: the read-outs and the status line follow the form: ' + num() + ', ' + app.text('.wb-statusline'));
+    app.input('#dos-own-chamber', 'ne2571'); app.pump(2); ok(num() === app.text('#dos-ownval-kq') && num().length > 3, 'and the read-out equals the line of the worksheet: ' + num()); }
   app.input('#dos-own-P', '760'); ok(/pressure/.test(app.text('#dos-ownchecks')), 'typing a wrong pressure on the page raises the warning');
   app.click('#dos-ownclear'); ok(!isFinite(D.live.own.T) && !isFinite(D.ownSheet(D.live.own).N.out), 'Clear my data empties the entries');
+  { const lead = app.document.querySelector('.wb-tiles .lead'); ok(!!lead && lead.id === 'dos-tile-out', 'own readings: the lead read-out is the dose per MU the trainee asks for'); }
   app.click('#dos-data-sim'); ok(D.live.cfg.data === 'sim' && !!app.document.getElementById('dos-take'), 'switching back gives the simulated bunker');
   ok(/TrueBeam 6 MV/.test(app.text('#dos-beam')) && /Versa HD 6 MV/.test(app.text('#dos-beam')) && /not affiliated/.test(app.text('#dos-machnote')), 'the beam picker lists the named machines and the notice is on the page');
 }

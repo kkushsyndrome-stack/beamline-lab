@@ -67,7 +67,7 @@
    "Each band of kV needs a layer of its own, and the barrier is the sum of these separate layers"
   ],
   "a": 0,
-  "x": "The transmission of 1 mm of lead changes by about three orders of magnitude between 60 and 100 kV. Giving all the mA·min to the highest kV would overstate the kerma behind the barrier by a large factor, because most exposures are made at lower kV. Low-kV exposures do take much of the mA·min, but little of them gets through; the smaller high-kV part decides the thickness. Leakage falls at low kV, since the housing then stops nearly everything. One barrier serves all the exposures together; no layers are added up for each band of kV."
+  "x": "The transmission of 1 mm of lead rises by a factor of 200 to 300 (more than two orders of magnitude) between 60 and 100 kV. Giving all the mA·min to the highest kV would overstate the kerma behind the barrier by a large factor, because most exposures are made at lower kV. Low-kV exposures do take much of the mA·min, but little of them gets through; the smaller high-kV part decides the thickness. Leakage falls at low kV, since the housing then stops nearly everything. One barrier serves all the exposures together; no layers are added up for each band of kV."
  },
  {
   "id": "dpr-006",
@@ -147,13 +147,13 @@
   "q": "Distinguish primary, leakage and scattered radiation in a general radiographic room and explain how each is allowed for when the barriers are designed.",
   "points": [
    "Primary radiation is the useful beam from the focus to the image receptor and beyond it; barriers it can strike (floor, chest-receptor wall, sometimes the cross-table wall) are primary barriers.",
-   "Leakage radiation is radiation that penetrates the tube housing and collimator, limited by regulation to about 1 mGy in one hour at 1 m under maximum continuous-rating conditions (100 mR, or 0.876 mGy, in NCRP 147).",
+   "Leakage radiation is radiation that penetrates the tube housing and collimator, limited by regulation to about 1 mGy in one hour at 1 m under maximum continuous-rating conditions (the United States limit is 0.88 mGy, or 100 mR; NCRP 147 writes 0.876 mGy).",
    "Scattered radiation comes from the patient and table; it rises with field area and kV and is a small fraction of the primary at 1 m.",
    "Leakage plus scatter form the secondary radiation, which determines secondary barriers such as the control booth, doors and ceiling, using the unshielded secondary air kerma per patient at 1 m.",
    "Primary barriers use the primary air kerma per patient, the use factor U for each barrier and the kV distribution of the workload, and the preshielding of the image receptor may be subtracted.",
    "Both types are scaled by the workload (patients per week), the inverse square of distance and the occupancy factor, and the transmission needed is B = (P/T) d^2 / (K1 U N), with U = 1 for secondary radiation; the thickness comes from a transmission curve or the Archer model."
   ],
-  "x": "Primary radiation is the useful beam; a barrier that it can strike (the floor beneath the table, the wall behind the chest receptor, occasionally the cross-table wall) is a primary barrier, designed with the unshielded primary air kerma per patient at 1 m, the use factor for that barrier and the workload distribution measured for that type of beam. Secondary radiation is the sum of leakage through the tube housing and radiation scattered from the patient. Leakage is limited by regulation to about 1 mGy in one hour at 1 m (100 mR, or 0.876 mGy, in NCRP 147), and NCRP 147 models it at 150 kV with a housing equal to 2.3 mm of lead; scatter is a small fraction of the primary air kerma at 1 m and grows with field area and kV. Secondary barriers are designed for the combined unshielded secondary air kerma per patient. In every case the weekly unshielded air kerma at the occupied point is found from the number of patients, the inverse square of the distance and, for a primary barrier, the use factor, and the barrier is chosen so that the transmission brings it down to the design goal divided by the occupancy factor. Preshielding of the receptor may be credited if it is always in the beam."
+  "x": "Primary radiation is the useful beam; a barrier that it can strike (the floor beneath the table, the wall behind the chest receptor, occasionally the cross-table wall) is a primary barrier, designed with the unshielded primary air kerma per patient at 1 m, the use factor for that barrier and the workload distribution measured for that type of beam. Secondary radiation is the sum of leakage through the tube housing and radiation scattered from the patient. Leakage is limited by regulation to about 1 mGy in one hour at 1 m (the United States limit is 0.88 mGy, or 100 mR; NCRP 147 writes 0.876 mGy), and NCRP 147 models it at 150 kV with a housing equal to 2.3 mm of lead; scatter is a small fraction of the primary air kerma at 1 m and grows with field area and kV. Secondary barriers are designed for the combined unshielded secondary air kerma per patient. In every case the weekly unshielded air kerma at the occupied point is found from the number of patients, the inverse square of the distance and, for a primary barrier, the use factor, and the barrier is chosen so that the transmission brings it down to the design goal divided by the occupancy factor. Preshielding of the receptor may be credited if it is always in the beam."
  },
  {
   "id": "dpr-w02",
@@ -175,17 +175,17 @@
   "t": "dxshielding",
   "kind": "wp",
   "marks": 8,
-  "q": "A general radiographic room has a wall-mounted chest receptor with its wall bounding an unrelated office (uncontrolled, fully occupied, T = 1) 3.2 m from the focus, measured to 0.3 m beyond the wall. Use the NCRP 147 chest-receptor data: unshielded primary air kerma per patient at 1 m K_P1 = 2.3 mGy per patient, N = 120 patients per week, U = 1, design goal P = 0.02 mGy per week. Lead transmission (Archer model) has alpha = 2.264 per mm, beta = 12.67 per mm and gamma = 0.560 (dimensionless). The receptor and wall stand give preshielding of 0.85 mm lead. (a) Find the required transmission B. (b) Find the lead thickness required, and the structural thickness after preshielding. (c) With standard 1/16 inch (1.58 mm) lead, how many patients per week could the wall serve?",
+  "q": "A general radiographic room has a wall-mounted chest receptor with its wall bounding an unrelated office (uncontrolled, fully occupied, T = 1) 3.2 m from the focus, measured to 0.3 m beyond the wall. Use the NCRP 147 chest-receptor data: unshielded primary air kerma per patient at 1 m K_P1 = 2.3 mGy per patient, N = 120 patients per week, U = 1, design goal P = 0.02 mGy per week. Lead transmission (Archer model) has alpha = 2.264 per mm, beta = 13.08 per mm and gamma = 0.560 (dimensionless). The receptor and wall stand give preshielding of 0.85 mm lead. (a) Find the required transmission B. (b) Find the lead thickness required, and the structural thickness after preshielding. (c) With standard 1/16 inch (1.58 mm) lead, how many patients per week could the wall serve?",
   "steps": [
    "Required transmission: B = (P/T) d_P^2 / (K_P1 U N) = (0.02 / 1) × 3.2^2 / (2.3 × 1 × 120) = 0.02 × 10.24 / 276 = 7.42 × 10^-4.",
-   "Total lead thickness from the Archer model: x = [1/(alpha gamma)] ln{[B^-gamma + beta/alpha] / [1 + beta/alpha]}. B^-0.56 = 56.6, beta/alpha = 5.596, 1 + beta/alpha = 6.596; x = [1/(2.264 × 0.560)] ln[(56.6 + 5.596)/6.596] = 0.789 × ln(9.43) = 1.77 mm lead.",
-   "Structural lead after preshielding: 1.77 − 0.85 = 0.92 mm. Commercial sheets above this are 1.00 mm (little margin for the thickness tolerance), 3/64 inch (1.19 mm) and thicker; the 1/16 inch (1.58 mm) of part (c) leaves a wide margin. 1/32 inch (0.79 mm) would be too thin.",
-   "Check the allowed workload with 1/16 inch lead: total lead in the beam is 1.58 + 0.85 = 2.43 mm, giving B(2.43 mm) = 1.5 × 10^-4.",
-   "Maximum N = (P/T) d_P^2 / (K_P1 U B) = 0.02 × 10.24 / (2.3 × 1.5 × 10^-4) = about 590 patients per week, about five times the 120 assumed."
+   "Total lead thickness from the Archer model: x = [1/(alpha gamma)] ln{[B^-gamma + beta/alpha] / [1 + beta/alpha]}. B^-0.56 = 56.6, beta/alpha = 5.777, 1 + beta/alpha = 6.777; x = [1/(2.264 × 0.560)] ln[(56.6 + 5.777)/6.777] = 0.789 × ln(9.20) = 1.75 mm lead.",
+   "Structural lead after preshielding: 1.75 − 0.85 = 0.90 mm. Commercial sheets above this are 1.00 mm (little margin for the thickness tolerance), 3/64 inch (1.19 mm) and thicker; the 1/16 inch (1.58 mm) of part (c) leaves a wide margin. 1/32 inch (0.79 mm) would be too thin.",
+   "Check the allowed workload with 1/16 inch lead: total lead in the beam is 1.58 + 0.85 = 2.43 mm, giving B(2.43 mm) = 1.44 × 10^-4.",
+   "Maximum N = (P/T) d_P^2 / (K_P1 U B) = 0.02 × 10.24 / (2.3 × 1.44 × 10^-4) = about 620 patients per week, about five times the 120 assumed."
   ],
-  "ans": "(a) B = 7.4 × 10^-4. (b) 1.77 mm lead total, 0.92 mm after the 0.85 mm preshielding credit; use a standard sheet above this, for example 1/16 inch (1.58 mm). (c) About 590 patients per week.",
-  "num": [{"label": "(a)", "v": "7.4 × 10^-4", "unit": ""}, {"label": "(b)", "v": "1.77", "unit": "mm"}, {"label": "(b)", "v": "0.92", "unit": "mm"}, {"label": "(c)", "v": "590", "unit": "patients per week"}],
-  "x": "Common mistakes: using the number of examinations for N; applying a use factor below 1 to the chest receptor (its workload distribution already allows for this, so U = 1) or taking T = 1/5 for an unrelated office, which the report treats as fully occupied; subtracting preshielding twice; and using a 1/32 inch sheet because 0.79 mm looks close to 0.92 mm."
+  "ans": "(a) B = 7.4 × 10^-4. (b) 1.75 mm lead total, 0.90 mm after the 0.85 mm preshielding credit; use a standard sheet above this, for example 1/16 inch (1.58 mm). (c) About 620 patients per week.",
+  "num": [{"label": "(a)", "of": "required transmission B", "v": "7.4 × 10^-4", "unit": ""}, {"label": "(b)", "of": "lead thickness before preshielding credit", "v": "1.75", "unit": "mm"}, {"label": "(b)", "of": "structural lead thickness after preshielding", "v": "0.90", "unit": "mm"}, {"label": "(c)", "of": "patients per week, standard lead plus preshielding", "v": "620", "unit": "patients per week", "tol": 20, "tolWhy": "Rounding the transmission to 1.4 × 10^-4 gives 636."}],
+  "x": "Common mistakes: using the number of examinations for N; applying a use factor below 1 to the chest receptor (its workload distribution already allows for this, so U = 1) or taking T = 1/5 for an unrelated office, which the report treats as fully occupied; subtracting preshielding twice; and using a 1/32 inch sheet because 0.79 mm looks close to 0.90 mm."
  },
  {
   "id": "dpr-p02",
@@ -202,7 +202,7 @@
    "The planned lead gives B = 3.0 × 10^-3, lower than the 1.04 × 10^-2 required, so it is adequate. The weekly kerma behind it is 1.92 × 3.0 × 10^-3 = 5.8 × 10^-3 mGy, and the workload could rise by 0.02 / 5.8 × 10^-3 = 3.5 times before the goal is reached."
   ],
   "ans": "(a) 1.9 mGy per week unshielded. (b) B = 1.0 × 10^-2. (c) Adequate; weekly kerma behind the lead is 5.8 × 10^-3 mGy, a margin of about 3.5.",
-  "num": [{"label": "(a)", "v": "1.9", "unit": "mGy"}, {"label": "(b)", "v": "1.0 × 10^-2", "unit": ""}, {"label": "(c)", "v": "5.8 × 10^-3", "unit": "mGy"}, {"label": "(c)", "v": "3.5", "unit": ""}],
+  "num": [{"label": "(a)", "of": "unshielded weekly air kerma at the barrier", "v": "1.9", "unit": "mGy"}, {"label": "(b)", "of": "transmission required", "v": "1.0 × 10^-2", "unit": ""}, {"label": "(c)", "of": "weekly air kerma behind the lead", "v": "5.8 × 10^-3", "unit": "mGy"}, {"label": "(c)", "of": "factor by which workload could rise", "v": "3.5", "unit": ""}],
   "x": "Common mistakes: counting patients instead of procedures; omitting the factor 1.2 for body scans; forgetting the 1.4 contrast factor; applying 1/d instead of 1/d^2."
  },
  {
@@ -220,8 +220,8 @@
    "At 120 patients per week the weekly air kerma behind the wall is 120 × 1.08 × 10^-4 = 0.013 mGy, about 16% of P/T. The wall is adequate with a large margin; the surveyor should still check the workload, occupancy and any penetrations."
   ],
   "ans": "(a) B = 0.029. (b) About 740 patients per week. (c) At 120 patients per week the wall delivers about 0.013 mGy per week, about 16% of the allowed 0.08 mGy per week: adequate.",
-  "num": [{"label": "(a)", "v": "0.029", "unit": ""}, {"label": "(b)", "v": "740", "unit": "patients per week"}, {"label": "(c)", "v": "0.013", "unit": "mGy"}, {"label": "(c)", "v": "16", "unit": "%"}],
-  "x": "Common mistakes: forgetting to scale the 1 m reading to 3 m before dividing; multiplying P by T instead of dividing (which would allow only 0.005 mGy per week and make the wall look 16 times worse than it is); and ignoring that the reading is for a single exposure, not a week. Using the transmission of one test kV directly is a simplification; the report converts it to an equivalent thickness and then uses the transmission for the clinical kV distribution, which is usually smaller, so the shortcut errs on the safe side."
+  "num": [{"label": "(a)", "of": "measured transmission of the wall", "v": "0.029", "unit": ""}, {"label": "(b)", "of": "patients per week the wall can serve", "v": "740", "unit": "patients per week"}, {"label": "(c)", "of": "weekly air kerma at 120 patients", "v": "0.013", "unit": "mGy"}, {"label": "(c)", "of": "weekly kerma as share of allowed kerma", "v": "16", "unit": "%"}],
+  "x": "Common mistakes: forgetting to scale the 1 m reading to 3 m before dividing; multiplying P by T instead of dividing (which would allow only 0.005 mGy per week and make the wall look 16 times worse than it is); and ignoring that the reading is for a single exposure, not a week. Using the transmission of one test kV directly is a simplification; the report converts it to an equivalent thickness and then uses the transmission for the clinical kV distribution, which is usually smaller when the test is made at about 100 kV or more, as here, so the shortcut errs on the safe side; with a test at 70 or 80 kV it errs the other way."
  },
  {
   "id": "dpr-021",
@@ -395,7 +395,7 @@
    "If the collar badge were used alone, the quarterly dose would be 3.2 mSv and the annual projection 12.8 mSv, about 19 times the algorithm value. This overestimate shows why one badge outside the apron is not used as effective dose."
   ],
   "ans": "(a) E = 0.17 mSv per quarter, about 0.68 mSv per year. (b) Five-year average 15 mSv per year; the limit is met. (c) The collar badge alone would give 12.8 mSv per year, about 19 times too high.",
-  "num": [{"label": "(a)", "v": "0.17", "unit": "mSv"}, {"label": "(a)", "v": "0.68", "unit": "mSv"}, {"label": "(b)", "v": "15", "unit": "mSv"}, {"label": "(c)", "v": "12.8", "unit": "mSv"}, {"label": "(c)", "v": "19", "unit": "times"}],
+  "num": [{"label": "(a)", "of": "effective dose E for the quarter", "v": "0.17", "unit": "mSv"}, {"label": "(a)", "of": "projected annual effective dose E", "v": "0.68", "unit": "mSv"}, {"label": "(b)", "of": "colleague's five-year average annual dose", "v": "15", "unit": "mSv"}, {"label": "(c)", "of": "annual estimate from collar badge alone", "v": "12.8", "unit": "mSv"}, {"label": "(c)", "of": "collar-only estimate relative to two-badge estimate", "v": "19", "unit": "times"}],
   "x": "The coefficients 0.5 and 0.025 are an example of the form of a two-badge algorithm; the protocol that your regulator or employer specifies must be used."
  },
  {
@@ -403,18 +403,18 @@
   "t": "staffdose",
   "kind": "wp",
   "marks": 8,
-  "q": "An operator performs 300 procedures a year, each with 12 minutes of beam-on time. The scatter air kerma rate at the operator's head is 0.45 mGy per hour, and at the chest, outside the apron, 0.9 mGy per hour. The apron (under-apron transmission 0.04) covers the chest, leaded glasses transmit 0.10 of the radiation to the lens, and 1 mSv per mGy may be taken for conversion. (a) Find the annual lens dose without and with glasses. (b) Find the annual dose at the chest under the apron. (c) Compare the lens dose with the RPS C-1 lens limit (20 mSv per year averaged over five years, 50 mSv in any year) and say what you would advise.",
+  "q": "An operator performs 300 procedures a year, each with 12 minutes of beam-on time. The scatter air kerma rate at the operator's head is 0.45 mGy per hour, and at the chest, outside the apron, 0.9 mGy per hour. The apron (under-apron transmission 0.04) covers the chest, and 1 mSv per mGy may be taken for conversion. The lenses of the leaded glasses transmit 0.10, but scatter also reaches the eyes from the side and from below, so in practice the glasses lower the lens dose by a factor of 2 to 3. (a) Find the annual lens dose without glasses, then with glasses for a factor of 3 and for a factor of 2. (b) Find the annual dose at the chest under the apron. (c) Compare these lens doses with the RPS C-1 lens limit (20 mSv per year averaged over five years, 50 mSv in any year), give the two with glasses as a percentage of 20 mSv, and say what you would advise.",
   "steps": [
    "Annual beam-on time: 300 × 12 min = 3600 min = 60 h.",
    "Lens dose without glasses: 0.45 mGy/h × 60 h = 27 mGy, taken as 27 mSv.",
-   "Lens dose with glasses: 27 × 0.10 = 2.7 mSv.",
+   "Lens dose with glasses: 27 / 3 = 9.0 mSv for a factor of 3 and 27 / 2 = 13.5 mSv for a factor of 2.",
    "Chest dose outside the apron: 0.9 × 60 = 54 mGy; under the apron 54 × 0.04 = 2.2 mSv.",
-   "Comparison: 27 mSv without glasses exceeds 20 mSv per year (but not 50 mSv); if sustained, the five-year average would be above the limit; with glasses 2.7 mSv is well below.",
+   "Comparison: 27 mSv without glasses exceeds 20 mSv per year (but not 50 mSv); if sustained, the five-year average would be above the limit; with glasses 9.0 to 13.5 mSv is below it, at 45% to 68% of 20 mSv, without a large margin.",
    "Advice: always wear leaded glasses with side shields, add a ceiling-suspended shield, check the apron and glasses lead equivalence, wear a collar badge (and a lens badge near the eye), and review the technique and operator position."
   ],
-  "ans": "(a) 27 mSv without glasses, 2.7 mSv with them. (b) About 2.2 mSv under the apron. (c) Without glasses the lens dose would exceed the 20 mSv per year average; with glasses it is about 14% of that limit. Advise glasses, a ceiling screen and lens monitoring.",
-  "num": [{"label": "(a)", "v": "27", "unit": "mSv"}, {"label": "(a)", "v": "2.7", "unit": "mSv"}, {"label": "(b)", "v": "2.2", "unit": "mSv"}, {"label": "(c)", "v": "14", "unit": "%"}],
-  "x": "Common mistakes: using minutes as hours, applying the apron factor to the lens (the apron does not cover the eye), and treating the collar reading as effective dose."
+  "ans": "(a) 27 mSv without glasses; with them 9.0 mSv (factor 3) or 13.5 mSv (factor 2). (b) About 2.2 mSv under the apron. (c) Without glasses the lens dose would exceed the 20 mSv per year average; with glasses it is about 45% (factor 3) or 68% (factor 2) of that limit. Advise glasses with side shields, a ceiling screen and lens monitoring.",
+  "num": [{"label": "(a)", "of": "annual lens dose without glasses", "v": "27", "unit": "mSv"}, {"label": "(a)", "of": "annual lens dose with glasses, factor 3", "v": "9.0", "unit": "mSv"}, {"label": "(a)", "of": "annual lens dose with glasses, factor 2", "v": "13.5", "unit": "mSv", "tol": 0.5, "tolWhy": "two-figure rounding, 14 mSv, is accepted"}, {"label": "(b)", "of": "annual chest dose under the apron", "v": "2.2", "unit": "mSv"}, {"label": "(c)", "of": "share of 20 mSv, glasses with factor 3", "v": "45", "unit": "%"}, {"label": "(c)", "of": "share of 20 mSv, glasses with factor 2", "v": "68", "unit": "%", "tol": 2, "tolWhy": "The lens dose rounded to 14 mSv gives 70%."}],
+  "x": "Common mistakes: using minutes as hours, taking the lens transmission of 0.10 as the whole effect of the glasses (which gives 2.7 mSv), applying the apron factor to the lens (the apron does not cover the eye), and treating the collar reading as effective dose."
  },
  {
   "id": "dpr-031",
@@ -588,7 +588,7 @@
    "Check: drawing the volume that would give 240 MBq at the 08:00 calibration (240 / 90 = 2.67 mL) would deliver only 2.67 × 56.1 = 150 MBq at 09:15, 62% of the requirement, so the decay to the injection time matters. The vial keeps 280 − 240 = 40 MBq after the draw."
   ],
   "ans": "(a) 240 MBq at 09:15. (b) 280 MBq in the vial, 56.1 MBq/mL. (c) Draw 4.28 mL. (d) About 4.6 mSv effective dose.",
-  "num": [{"label": "(a)", "v": "240", "unit": "MBq"}, {"label": "(b)", "v": "280", "unit": "MBq"}, {"label": "(b)", "v": "56.1", "unit": "MBq/mL"}, {"label": "(c)", "v": "4.28", "unit": "mL"}, {"label": "(d)", "v": "4.6", "unit": "mSv"}],
+  "num": [{"label": "(a)", "of": "activity to be injected", "v": "240", "unit": "MBq"}, {"label": "(b)", "of": "activity in the vial at 09:15", "v": "280", "unit": "MBq"}, {"label": "(b)", "of": "activity concentration at 09:15", "v": "56.1", "unit": "MBq/mL"}, {"label": "(c)", "of": "volume to be drawn", "v": "4.28", "unit": "mL"}, {"label": "(d)", "of": "effective dose to the patient", "v": "4.6", "unit": "mSv"}],
   "x": "Common mistakes: not decaying to the injection time, using 109.8 min as hours, and ignoring the residual activity left in the syringe after injection (assay before and after)."
  }
 ]

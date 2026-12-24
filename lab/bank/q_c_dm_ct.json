@@ -385,7 +385,7 @@
    "Comment: thin images are normally reconstructed from the same raw data. Averaging four adjacent 1.25 mm images (independent noise) gives a 5 mm image with σ = 16/2 = 8 HU at no extra dose, which is why thick and thin series are often both made from one acquisition."
   ],
   "ans": "(a) 16 HU; (b) 800 mAs (4 times the dose); (c) about 356 mAs (1.78 times the dose)",
-  "num": [{"label":"(a)","v":"16","unit":"HU"},{"label":"(b)","v":"800","unit":"mAs"},{"label":"(c)","v":"356","unit":"mAs"},{"label":"(c)","v":"1.78","unit":""}],
+  "num": [{"label":"(a)","of":"noise at the same mAs","v":"16","unit":"HU"},{"label":"(b)","of":"mAs that restores the original noise","v":"800","unit":"mAs"},{"label":"(c)","of":"mAs for 12 HU noise","v":"356","unit":"mAs"},{"label":"(c)","of":"dose ratio, 12 HU to original protocol","v":"1.78","unit":""}],
   "x": "A common mistake is to treat noise as proportional to 1/mAs, which gives a factor of 2 instead of 4 in part (b). The square-root law means each halving of noise costs four times the dose."
  },
  {
@@ -402,7 +402,7 @@
    "(d) CTDI<sub>vol</sub> = CTDI<sub>w</sub>/pitch = 25/0.2 = 125 mGy; at pitch 1.0 it would be 25 mGy, so the low pitch gives five times the dose unless ECG-based current modulation or prospective triggering is used."
   ],
   "ans": "(a) 800 ms; (b) 140 ms (17.5% of RR) and 70 ms (8.75%); (c) 7.0 mm and 3.5 mm; (d) CTDI<sub>vol</sub> = 125 mGy, five times that at pitch 1.0",
-  "num": [{"label":"(a)","v":"800","unit":"ms"},{"label":"(b)","v":"140","unit":"ms"},{"label":"(b)","v":"17.5","unit":"%"},{"label":"(b)","v":"70","unit":"ms"},{"label":"(b)","v":"8.75","unit":"%"},{"label":"(c)","v":"7.0","unit":"mm"},{"label":"(c)","v":"3.5","unit":"mm"},{"label":"(d)","v":"125","unit":"mGy"}],
+  "num": [{"label":"(a)","of":"RR interval","v":"800","unit":"ms"},{"label":"(b)","of":"temporal resolution, single-source scanner","v":"140","unit":"ms"},{"label":"(b)","of":"fraction of RR interval, single-source scanner","v":"17.5","unit":"%"},{"label":"(b)","of":"temporal resolution, dual-source scanner","v":"70","unit":"ms"},{"label":"(b)","of":"fraction of RR interval, dual-source scanner","v":"8.75","unit":"%"},{"label":"(c)","of":"motion blur, single-source scanner","v":"7.0","unit":"mm"},{"label":"(c)","of":"motion blur, dual-source scanner","v":"3.5","unit":"mm"},{"label":"(d)","of":"CTDIvol at pitch 0.2","v":"125","unit":"mGy"}],
   "x": "The nominal T/2 and T/4 values ignore the fan angle, which adds a little, and the real temporal resolution also depends on the reconstruction method. The 50 mm/s speed is an assumed figure for the exercise."
  },
  {
@@ -420,7 +420,7 @@
    "Comment: a lower cardiac output needs a lower rate for the same enhancement, and a lower tube voltage, which raises the HU per mg/mL, allows a smaller iodine load."
   ],
   "ans": "(a) 9.0 mg/mL and 225 HU; (b) 4.0 mL/s; (c) 80 mL, 24 g of iodine; (d) 2.67 mL/s",
-  "num": [{"label": "(a)", "v": "9.0", "unit": "mg/mL"}, {"label": "(a)", "v": "225", "unit": "HU"}, {"label": "(b)", "v": "4.0", "unit": "mL/s"}, {"label": "(c)", "v": "80", "unit": "mL"}, {"label": "(c)", "v": "24", "unit": "g"}, {"label": "(d)", "v": "2.67", "unit": "mL/s"}],
+  "num": [{"label": "(a)", "of": "blood iodine concentration", "v": "9.0", "unit": "mg/mL"}, {"label": "(a)", "of": "enhancement at 3.0 mL/s", "v": "225", "unit": "HU"}, {"label": "(b)", "of": "injection rate for 300 HU", "v": "4.0", "unit": "mL/s"}, {"label": "(c)", "of": "contrast volume for the 20 s injection", "v": "80", "unit": "mL"}, {"label": "(c)", "of": "iodine mass for the 20 s injection", "v": "24", "unit": "g"}, {"label": "(d)", "of": "injection rate at the lower cardiac output", "v": "2.67", "unit": "mL/s"}],
   "x": "The model gives a plateau only; real enhancement curves have a rise, a peak and recirculation, and the HU per mg/mL value used here is typical, not a measurement for a given scanner."
  },
  {
@@ -439,7 +439,7 @@
    "The periphery contributes 20.67/26.33 = 78% of CTDI<sub>w</sub>."
   ],
   "ans": "CTDI<sub>100,c</sub> = 17.0 mGy; CTDI<sub>100,p</sub> = 31.0 mGy; CTDI<sub>w</sub> = 26.3 mGy; CTDI<sub>vol</sub> = 29.3 mGy; DLP = 1229 mGy cm; periphery share 78%",
-  "num": [{"label": "", "v": "17.0", "unit": "mGy"}, {"label": "", "v": "31.0", "unit": "mGy"}, {"label": "", "v": "26.3", "unit": "mGy"}, {"label": "", "v": "29.3", "unit": "mGy"}, {"label": "", "v": "1229", "unit": "mGy cm"}, {"label": "", "v": "78", "unit": "%"}],
+  "num": [{"label": "", "of": "CTDI100 at the centre", "v": "17.0", "unit": "mGy"}, {"label": "", "of": "CTDI100 at the periphery", "v": "31.0", "unit": "mGy"}, {"label": "", "of": "weighted dose index CTDIw", "v": "26.3", "unit": "mGy"}, {"label": "", "of": "volume dose index CTDIvol", "v": "29.3", "unit": "mGy"}, {"label": "", "of": "dose-length product DLP", "v": "1229", "unit": "mGy cm"}, {"label": "", "of": "share of CTDIw from the periphery", "v": "78", "unit": "%"}],
   "x": "Forgetting the factor 100/nT (here 2.5) is the commonest error; so is dividing by the pitch twice or applying it to CTDI<sub>100</sub> instead of CTDI<sub>w</sub>. These are phantom values and not the dose to a patient."
  },
  {
@@ -457,7 +457,7 @@
    "The geometric size underestimates the SSDE by (11.47 − 9.46)/11.47 = 18%, because the lungs make the thorax attenuate like a thinner cylinder. This is within the roughly 20% uncertainty of SSDE, but it is systematic."
   ],
   "ans": "D<sub>w</sub> = 25.8 cm, f = 1.43, SSDE ≈ 11 mGy (11.47 mGy before rounding); the geometric diameter (31.1 cm) gives 9.5 mGy, about 18% lower",
-  "num": [{"label": "", "v": "25.8", "unit": "cm"}, {"label": "", "v": "1.43", "unit": ""}, {"label": "", "v": "11", "unit": "mGy"}, {"label": "", "v": "9.5", "unit": "mGy"}, {"label": "", "v": "18", "unit": "%"}],
+  "num": [{"label": "", "of": "water-equivalent diameter Dw", "v": "25.8", "unit": "cm"}, {"label": "", "of": "conversion factor f from Dw", "v": "1.43", "unit": ""}, {"label": "", "of": "SSDE from Dw", "v": "11", "unit": "mGy"}, {"label": "", "of": "SSDE from the geometric diameter", "v": "9.5", "unit": "mGy"}, {"label": "", "of": "geometric SSDE, percentage below SSDE from Dw", "v": "18", "unit": "%"}],
   "x": "Do not include the patient table in the region of interest, and do not use the factor for 16 cm phantom CTDI<sub>vol</sub> with 32 cm phantom values. Report the SSDE with its uncertainty of about 20%."
  },
  {
@@ -475,7 +475,7 @@
    "Uncertainty on SSDE is about 20%; k-factors are for a reference child and must not be combined with SSDE."
   ],
   "ans": "(a) DLP 132 mGy cm, E ≈ 2.6 mSv; (b) SSDE ≈ 6.0 mGy (16 cm basis); (c) SSDE ≈ 12 mGy (32 cm basis)",
-  "num": [{"label": "(a)", "v": "132", "unit": "mGy cm"}, {"label": "(a)", "v": "2.6", "unit": "mSv"}, {"label": "(b)", "v": "6.0", "unit": "mGy"}, {"label": "(c)", "v": "12", "unit": "mGy"}],
+  "num": [{"label": "(a)", "of": "dose-length product DLP", "v": "132", "unit": "mGy cm"}, {"label": "(a)", "of": "effective dose", "v": "2.6", "unit": "mSv"}, {"label": "(b)", "of": "SSDE, display referenced to 16 cm phantom", "v": "6.0", "unit": "mGy"}, {"label": "(c)", "of": "SSDE, display referenced to 32 cm phantom", "v": "12", "unit": "mGy"}],
   "x": "The most serious error is to use the 32 cm table for a number referenced to the 16 cm phantom, or the reverse. The k-factor of 0.020 applies only with the 16 cm basis assumed in the problem."
  },
  {
@@ -492,7 +492,7 @@
    "Interpretation: the whole range is well below about 100 mGy, the level under which long-standing ICRP advice (Publication 84) does not expect deterministic effects and under which the dose alone is not a reason for termination. The remaining concern is a small increase in lifetime cancer risk, which is explained to the patient in plain terms, together with the fact that the chest scan added almost nothing to the dose."
   ],
   "ans": "(a) 11.2 mGy per phase, 22.4 mGy for two phases; (b) 22.4%; (c) 0.09 mGy, cumulative 22.5 mGy; (d) about 16 mGy to 29 mGy",
-  "num": [{"label":"(a)","v":"11.2","unit":"mGy"},{"label":"(a)","v":"22.4","unit":"mGy"},{"label":"(b)","v":"22.4","unit":"%"},{"label":"(c)","v":"0.09","unit":"mGy"},{"label":"(c)","v":"22.5","unit":"mGy"},{"label":"(d)","v":"16","unit":"mGy"},{"label":"(d)","v":"29","unit":"mGy"}],
+  "num": [{"label":"(a)","of":"fetal dose from one abdominal phase","v":"11.2","unit":"mGy"},{"label":"(a)","of":"fetal dose from both abdominal phases","v":"22.4","unit":"mGy"},{"label":"(b)","of":"abdominal total as share of 100 mGy","v":"22.4","unit":"%"},{"label":"(c)","of":"fetal dose from the chest CT","v":"0.09","unit":"mGy"},{"label":"(c)","of":"cumulative fetal dose from both examinations","v":"22.5","unit":"mGy"},{"label":"(d)","of":"lower end of the abdominal range","v":"16","unit":"mGy"},{"label":"(d)","of":"upper end of the abdominal range","v":"29","unit":"mGy"}],
   "x": "The ratio of 0.8 is a stated assumption for the exercise; real values depend on the scanner, patient size, gestational age and the position of the uterus relative to the scan range. The second phase doubles the dose, which is why multiphase abdominal scans are avoided in pregnancy."
  }
 ]

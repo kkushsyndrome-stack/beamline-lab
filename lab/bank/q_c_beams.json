@@ -109,7 +109,7 @@
    "0.786, as expected for an 18 MV beam"
   ],
   "a": 1,
-  "x": "First PDD<sub>20,10</sub> = 38.4/66.9 = 0.574. Then TPR<sub>20,10</sub> = 1.2661 × 0.574 − 0.0595 = 0.667, which fits a flattened 6 MV beam (typically 0.66 to 0.67). The value 0.574 is the ratio of the depth doses itself; it still contains the inverse-square fall between the two depths, so it must not be read as TPR<sub>20,10</sub>, although cobalt-60 does have a TPR<sub>20,10</sub> near that value. Leaving out the offset gives 0.727, and adding it instead of subtracting it gives 0.786. Both would suggest a beam of much higher energy than the one measured."
+  "x": "First PDD<sub>20,10</sub> = 38.4/66.9 = 0.574. Then TPR<sub>20,10</sub> = 1.2661 × 0.574 − 0.0595 = 0.667, which fits a flattened 6 MV beam (typically 0.66 to 0.68, depending on the machine). The value 0.574 is the ratio of the depth doses itself; it still contains the inverse-square fall between the two depths, so it must not be read as TPR<sub>20,10</sub>, although cobalt-60 does have a TPR<sub>20,10</sub> near that value. Leaving out the offset gives 0.727, and adding it instead of subtracting it gives 0.786. Both would suggest a beam of much higher energy than the one measured."
  },
  {
   "id": "bem-w01",
@@ -122,10 +122,10 @@
    "Apply the formalism for the technique: MU = dose / (calibration dose per MU × Scp × PDD or TMR × inverse-square factor × wedge, tray and off-axis factors).",
    "Obtain the field sizes correctly: collimator scatter from the jaw opening, phantom scatter from the equivalent square of the shaped field (for example 4A/P, or a Clarkson integration).",
    "Check that the calculation point, depth, normalisation and any density overrides are the ones used in the plan.",
-   "Express the difference as a percentage of a stated reference (for example the planning-system value) and compare it with a pre-agreed tolerance (typically a few percent for simple geometry, wider for large heterogeneities or off-axis points, as set by local policy).",
+   "Express the difference as a percentage of a named value (for example the independent one) and compare it with a pre-agreed tolerance (typically a few percent for simple geometry, wider for large heterogeneities or off-axis points, as set by local policy).",
    "Investigate any result outside tolerance systematically (data, geometry, heterogeneity, algorithm, accessory factors), document the cause and resolve it before treatment; never adjust one calculation just to agree with the other."
   ],
-  "x": "An independent MU check is a second, separate calculation that does not share the planning system code or its beam data transcription. The checker reads the plan parameters and applies the SSD or SAD formalism with factors from the departmental data set: collimator scatter for the jaw opening, phantom scatter for the equivalent square of the shaped field. The calculation point, depth, normalisation and any density override must be those of the plan. The difference is given in percent of a stated reference. The tolerance depends on the complexity of the case: a few percent is typical for open or wedged fields in homogeneous tissue, and larger differences are expected where the planning algorithm models lung, off-axis points or small fields better than a hand calculation. A difference outside tolerance is a prompt to investigate: wrong depth or field size, a missing wedge or tray factor, a density override, or a data error. The independent result is never forced to agree. The check, its result and the decision are recorded."
+  "x": "An independent MU check is a second, separate calculation that does not share the planning system code or its beam data transcription. The checker reads the plan parameters and applies the SSD or SAD formalism with factors from the departmental data set: collimator scatter for the jaw opening, phantom scatter for the equivalent square of the shaped field. The calculation point, depth, normalisation and any density override must be those of the plan. The difference is given in percent of a named value, for example the independent one. The tolerance depends on the complexity of the case: a few percent is typical for open or wedged fields in homogeneous tissue, and larger differences are expected where the planning algorithm models lung, off-axis points or small fields better than a hand calculation. A difference outside tolerance is a prompt to investigate: wrong depth or field size, a missing wedge or tray factor, a density override, or a data error. The independent result is never forced to agree. The check, its result and the decision are recorded."
  },
  {
   "id": "bem-w02",
@@ -162,7 +162,7 @@
    "MU = 200 / 0.4797 = 417 MU (compare 200/0.670 = 299 MU at SSD 100 cm)."
   ],
   "ans": "(a) about 68.7% (F = 1.026); (b) about 417 MU",
-  "num": [{"label": "(a)", "v": "68.7", "unit": "%"}, {"label": "(b)", "v": "417", "unit": "MU"}],
+  "num": [{"label": "(a)", "of": "percentage depth dose at SSD 120 cm", "v": "68.7", "unit": "%"}, {"label": "(b)", "of": "monitor units at SSD 120 cm", "v": "417", "unit": "MU"}],
   "x": "Common mistakes: using the ratio of distances to the surface instead of to the points of dmax and d; applying F to the output as well as the depth dose; forgetting that the inverse-square loss at dmax still has to be applied in (b). The Mayneord factor ignores the small change in scatter with the larger SSD, so treat the result as an estimate to be confirmed by measurement."
  },
  {
@@ -234,7 +234,7 @@
    "Caution: an effective-path-length correction ignores the changes in lateral scatter in and beyond the lung, so for small fields, high energies or tissue next to lung the model-based calculation is the better estimate, and a larger disagreement would not itself prove the plan wrong."
   ],
   "ans": "Physical depth taken as water 280 MU; radiological depth 233 MU; planning system −15.7% from the first and +1.1% from the second: accepted",
-  "num": [{"label":"","v":"280","unit":"MU"},{"label":"","v":"233","unit":"MU"},{"label":"","v":"−15.7","unit":"%"},{"label":"","v":"+1.1","unit":"%","tol":0.3,"tolWhy":"Rounding the hand check to 233 MU gives 1.3%."}],
+  "num": [{"label":"","of":"monitor units, physical depth as water","v":"280","unit":"MU"},{"label":"","of":"monitor units, radiological depth","v":"233","unit":"MU"},{"label":"","of":"planning system difference, physical-depth check","v":"−15.7","unit":"%"},{"label":"","of":"planning system difference, radiological-depth check","v":"+1.1","unit":"%","tol":0.3,"tolWhy":"Rounding the hand check to 233 MU gives 1.3%."}],
   "x": "Common mistake: accepting or rejecting the plan from the water calculation alone. A check that does not model the heterogeneity must be told about it, or its tolerance must be widened by a stated amount."
  },
  {
@@ -252,7 +252,7 @@
    "Relative to the mid-plane dose of 200 cGy: 106.7%, an excess of 6.7%."
   ],
   "ans": "128 MU per field; dose near dmax about 213 cGy, i.e. 7% above the mid-plane dose",
-  "num": [{"label": "", "v": "128", "unit": "MU"}, {"label": "", "v": "213", "unit": "cGy"}, {"label": "", "v": "7", "unit": "%"}],
+  "num": [{"label": "", "of": "monitor units per field", "v": "128", "unit": "MU"}, {"label": "", "of": "dose at dmax from both fields", "v": "213", "unit": "cGy"}, {"label": "", "of": "percentage excess over the mid-plane dose", "v": "7", "unit": "%"}],
   "x": "The entrance-side hot spot of a parallel opposed pair comes from the inverse-square gain close to the source plus the transmitted dose of the opposite field. The excess grows with the separation, which is why a higher energy or more than two fields are often chosen for a large separation. Unequal weights do not help a target at the mid-plane: they raise the dose under the heavier field (here to about 22% above the mid-plane dose for weights of 2:1). Tissue inhomogeneity is not included here."
  },
  {
@@ -306,10 +306,10 @@
    "The electrons are attenuated exponentially in the extra centimetres of air",
    "The electrons lose energy in the air beyond 100 cm, so d<sub>max</sub> is shallower",
    "The electrons scattered back into the monitor chamber increase with the gap",
-   "The electrons spread as if from a virtual source closer than 100 cm"
+   "The electrons scatter, so their effective source is closer than 100 cm"
   ],
   "a": 3,
-  "x": "Scatter in the foils, the air and the collimation makes the beam diverge as if from a virtual source, which is often closer to the surface than the nominal SSD. A shorter distance gives a faster fall. With 86 cm from the virtual source to d<sub>max</sub>, a 5 cm gap gives (86/91)<sup>2</sup> = 0.893, against (102.6/107.6)<sup>2</sup> = 0.909 from the nominal SSD with d<sub>max</sub> = 2.6 cm. Five centimetres of air is equivalent to only about 0.06 mm of water, so attenuation and energy loss in it are negligible and the depth of the maximum hardly moves. Moving the surface away reduces any backscatter to the monitor chamber; it does not increase it."
+  "x": "Scatter in the foils, the air and the collimation spreads the electrons, so the output falls as if from an effective source position, which is often closer to the surface than the nominal SSD. Its distance depends on the energy and strongly on the size of the cut-out. A shorter distance gives a faster fall. With 86 cm from the effective source to d<sub>max</sub>, a 5 cm gap gives (86/91)<sup>2</sup> = 0.893, against (102.6/107.6)<sup>2</sup> = 0.909 from the nominal SSD with d<sub>max</sub> = 2.6 cm. Five centimetres of air is equivalent to only about 0.06 mm of water, so attenuation and energy loss in it are negligible and the depth of the maximum hardly moves. Moving the surface away reduces any backscatter to the monitor chamber; it does not increase it."
  },
  {
   "id": "bem-013",
@@ -412,7 +412,7 @@
    "(d) The typical R50 for 12 MeV is 4.8 cm, so this beam is 1.1 mm shallower, and the mean energy is 10.9 MeV against 2.33 × 4.8 = 11.2 MeV for the typical R50 (a typical table lists 11.3 MeV). The nominal energy is only a label, and beams with the same label differ between machines, so a difference of about 1 mm from a typical value is consistent with a nominal 12 MeV beam. A constancy test is a different comparison: R50 against the baseline of this beam (typical tolerance 1 mm to 2 mm)."
   ],
   "ans": "R50 = 4.69 cm; E0 = 10.9 MeV; d_ref = 2.72 cm; consistent with 12 MeV",
-  "num": [{"label": "", "v": "4.69", "unit": "cm"}, {"label": "", "v": "10.9", "unit": "MeV"}, {"label": "", "v": "2.72", "unit": "cm"}],
+  "num": [{"label": "", "of": "half-value depth R50 in water", "v": "4.69", "unit": "cm"}, {"label": "", "of": "mean surface energy E0", "v": "10.9", "unit": "MeV"}, {"label": "", "of": "reference depth d_ref", "v": "2.72", "unit": "cm"}],
   "x": "Both are depths in water: at I50 the ionisation has fallen to half its maximum, at R50 the dose has. They differ because the water-to-air stopping-power ratio changes with depth, so the conversion should not be skipped. The reference depth is calculated from R50; it may lie close to the depth of dose maximum, but it is not defined by it."
  },
  {
@@ -422,23 +422,23 @@
   "marks": 8,
   "q": "The effective SSD of a 12 MeV electron beam with its applicator is to be found. The relative reading at the depth of dose maximum, with the surface at the nominal SSD of 100 cm (gap 0) and with air gaps of 5.0, 10.0 and 15.0 cm, is 1.000, 0.893, 0.803, 0.725 respectively (relative to the reading at gap 0). The depth of dose maximum is 2.6 cm. (a) Show that the square root of the reading ratio I(0)/I(g) is a straight line in g and fit it. (b) Obtain the effective SSD. (c) Compare the air-gap factor for a 5.0 cm gap with the factor from the inverse-square law with the nominal SSD.",
   "steps": [
-   "Model: with a virtual point source a distance f_v from the point of measurement (at dmax) when the gap is 0, I(g)/I(0) = [f_v/(f_v + g)]², so sqrt(I(0)/I(g)) = 1 + g/f_v, a straight line in g with intercept 1 and slope 1/f_v. Here f_v = SSD_eff + dmax.",
+   "Model: with the effective source position a distance f from the point of measurement (at dmax) when the gap is 0, I(g)/I(0) = [f/(f + g)]², so sqrt(I(0)/I(g)) = 1 + g/f, a straight line in g with intercept 1 and slope 1/f. Here f = SSD_eff + dmax.",
    "Values of sqrt(I(0)/I(g)) for g = 0, 5, 10, 15 cm: 1.0000, 1.0582, 1.1159, 1.1744.",
    "(a) Least-squares fit y = a + b g: b = 0.01162 per cm, a = 1.0000 (close to 1, as required).",
-   "(b) f_v = a / b = 1.0000 / 0.01162 = 86.1 cm from the virtual source to the point at dmax, so the effective SSD is f_v − dmax = 86.1 − 2.6 = 83.5 cm.",
+   "(b) f = a / b = 1.0000 / 0.01162 = 86.1 cm from the effective source position to the point at dmax, so the effective SSD is f − dmax = 86.1 − 2.6 = 83.5 cm.",
    "(c) Effective-SSD factor for g = 5.0 cm, referred to dmax: (86.1/91.1)² = 0.8932. Nominal-SSD factor referred to dmax: (102.6/107.6)² = 0.9092.",
    "The nominal inverse-square law underestimates the loss: the nominal factor is 1.8% larger than the correct one, so a nominal-SSD calculation would give about 1.8% too few MU for a 5 cm air gap."
   ],
-  "ans": "Effective SSD about 83.5 cm (86.1 cm from the virtual source to dmax); gap factor 0.893 against 0.909 from the nominal SSD",
-  "num": [{"label": "", "v": "83.5", "unit": "cm"}, {"label": "", "v": "0.893", "unit": ""}, {"label": "", "v": "0.909", "unit": ""}],
-  "x": "The effective SSD is not the nominal SSD, and it differs by energy and applicator, so the measurement is repeated for each energy and applicator. The method is valid for modest gaps and ignores the changes in scatter from the applicator, and it does not account for the shift of dmax. A common mistake is to quote 1/slope as the effective SSD: it is the distance to the point of measurement, so dmax must be subtracted."
+  "ans": "Effective SSD about 83.5 cm (86.1 cm from the effective source position to dmax); gap factor 0.893 against 0.909 from the nominal SSD",
+  "num": [{"label": "", "of": "effective SSD of the beam", "v": "83.5", "unit": "cm"}, {"label": "", "of": "measured air-gap factor, 5.0 cm gap", "v": "0.893", "unit": ""}, {"label": "", "of": "inverse-square gap factor with nominal SSD", "v": "0.909", "unit": ""}],
+  "x": "The effective SSD is not the nominal SSD, and it differs with the energy and strongly with the size of the cutout, so the measurement is repeated for each energy and field size. The method is valid for modest gaps and ignores the changes in scatter from the applicator, and it does not account for the shift of dmax. A common mistake is to quote 1/slope as the effective SSD: it is the distance to the point of measurement, so dmax must be subtracted."
  },
  {
   "id": "bem-p09",
   "t": "ebeam",
   "kind": "wp",
   "marks": 6,
-  "q": "A 12 MeV electron beam is calibrated to give 1.000 cGy/MU at dmax at SSD 100 cm for the 10 × 10 cm applicator. A patient is treated with this applicator at an SSD of 105 cm (an air gap of 5.0 cm), with a custom cutout whose output factor relative to the open applicator is 0.985. The prescription is 200 cGy at the 90% isodose (percentage depth dose 90%). Use the effective SSD of 83.5 cm found for this beam (dmax 2.6 cm). Calculate the MU.",
+  "q": "A 12 MeV electron beam is calibrated to give 1.000 cGy/MU at dmax at SSD 100 cm for the 10 × 10 cm applicator. A patient is treated with this applicator at an SSD of 105 cm (an air gap of 5.0 cm), with a custom cutout whose output factor relative to the open applicator is 0.985. The prescription is 200 cGy at the 90% isodose (percentage depth dose 90%). Use the effective SSD of 83.5 cm found for this beam with this cutout (dmax 2.6 cm). Calculate the MU.",
   "steps": [
    "Dose at dmax: 200 / 0.90 = 222.2 cGy.",
    "Air-gap factor from the effective SSD, referred to dmax: [(83.5 + 2.6)/(83.5 + 2.6 + 5.0)]² = (86.1/91.1)² = 0.8932.",
@@ -462,7 +462,7 @@
    "(c) At a water-equivalent depth of 1.78 cm the dose is in the plateau, typically 95% to 100% of the maximum. The point is still 4.0 cm below the surface, so the inverse-square correction for the true distance applies: (101.78/104)² = 0.958, which gives about 91% to 96%. The actual dose is then higher than assumed by roughly 9 to 13 percentage points of the maximum. The water-based calculation therefore under-estimates the dose behind the lung."
   ],
   "ans": "Water-equivalent depth 1.78 cm; assumed dose about 82%; the actual dose is higher, about 91% to 96%, so the water calculation is roughly 9 to 13 points too low",
-  "num": [{"label": "", "v": "1.78", "unit": "cm"}, {"label": "", "v": "82", "unit": "%"}],
+  "num": [{"label": "", "of": "water-equivalent depth of the point", "v": "1.78", "unit": "cm"}, {"label": "", "of": "dose assumed by the water calculation", "v": "82", "unit": "%"}],
   "x": "This is the coefficient-of-equivalent-thickness (CET) approximation; it does not model the scatter changes at interfaces, so it is only a first estimate for planning and a model-based or Monte Carlo calculation is preferred next to lung, bone or air cavities."
  },
  {
@@ -654,7 +654,7 @@
    "First check: the water-surface setting and the effective-point shift of the chamber, then the SSD and field size at the surface, then drift of the signal during the scan, before suspecting that the beam energy is not as intended. Only if the deficit persists after the set-up has been confirmed would you investigate the beam itself."
   ],
   "ans": "TPR20,10 = 0.661 (−0.7% from 0.666); PDD(10) 1.1 points low; equivalent to a depth error of about 3 mm: check the set-up first",
-  "num": [{"label": "", "v": "0.661", "unit": ""}, {"label": "", "v": "1.1", "unit": "points"}, {"label": "", "v": "3", "unit": "mm"}],
+  "num": [{"label": "", "of": "beam quality TPR20,10 from the PDDs", "v": "0.661", "unit": ""}, {"label": "", "of": "size of PDD(10 cm) difference, percentage points", "v": "1.1", "unit": "points"}, {"label": "", "of": "depth error equivalent to PDD difference", "v": "3", "unit": "mm"}],
   "x": "A depth error (water surface or effective-point shift) displaces the whole curve, so PDD(10) and PDD(20) change by nearly the same fraction and PDD20,10 and TPR20,10 hardly change; a real change of energy changes the ratio, because it alters PDD(20) more than PDD(10). Here PDD(10) is 1.7% low while TPR20,10 is only 0.7% low. That points to the set-up first, but it does not exclude a small difference of the beam, so correct the set-up and repeat the scan."
  },
  {
@@ -670,7 +670,7 @@
    "Against a 2% criterion the difference of 1.31% passes. The result should be recorded with its uncertainty, and the diode correction factor and the positioning checked, because a systematic error of the size of the difference would not be seen in the repeatability."
   ],
   "ans": "Mean 0.8015, SD 0.0018, uncertainty of the mean 0.0006; model 1.3% higher (16 standard uncertainties); passes a 2% criterion, record with uncertainty",
-  "num": [{"label": "", "v": "0.8015", "unit": ""}, {"label": "", "v": "0.0018", "unit": ""}, {"label": "", "v": "0.0006", "unit": ""}, {"label": "", "v": "1.3", "unit": "%"}],
+  "num": [{"label": "", "of": "mean output factor", "v": "0.8015", "unit": ""}, {"label": "", "of": "standard deviation of one measurement", "v": "0.0018", "unit": ""}, {"label": "", "of": "standard uncertainty of the mean", "v": "0.0006", "unit": ""}, {"label": "", "of": "model difference as percentage of the mean", "v": "1.3", "unit": "%"}],
   "x": "Repeatability measures only the random part of the uncertainty. Systematic components, such as the detector correction for a small field, have to be added from other evidence."
  }
 ]

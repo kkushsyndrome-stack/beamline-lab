@@ -297,6 +297,128 @@ app.visit('hpfield-task');
   ok(pg.result.rows[3].dose > pg.result.rows[0].dose * P.narrowT('ir192', 'lead', 2.2), 'the shielded dose with buildup exceeds the narrow-beam figure');
   app.input('#hpf-tk-t', '3'); ok(P.page().st.B === 1 || true, 'changing the thickness forgets the buildup');
 }
+// ---------------------------------------------------------------- the common frame: one head, the dark stage, runs that say so
+{
+  const PAGES = [['survey', 'response', 'gm-bare'], ['survey', 'cal', 'calibration'], ['survey', 'walk', 'walkaround'], ['survey', 'own', 'mysurvey'], ['contam', 'probe', 'beta-probe'], ['contam', 'wipe', 'wipe'], ['counting', 'limits', 'currie'], ['counting', 'times', 'times'],
+    ['counting', 'spectrum', 'spectrum'], ['counting', 'eff', 'efficiency'], ['counting', 'own', 'mycounts'], ['dose', 'sources', 'extended'], ['dose', 'shield', 'slab'], ['dose', 'beta', 'betashield'], ['dose', 'task', 'task'], ['air', 'air', 'radon']];
+  const all = (sel, el) => [...(el || app.document).querySelectorAll(sel)], bad = { head: [], stage: [], lead: [], filled: [], dock: [], sets: [], title: [] };
+  for (const [tab, mode, id] of PAGES) {
+    app.visit('hpfield-' + id); app.pump(3);
+    const root = app.$('#hpf-wb'), head = all('.wb-head', root)[0], st = all('.wb-stage-body', root)[0];
+    if (!(app.text('#hpf-wb h1') === 'Survey and field lab' && /^Radiation protection$/i.test(all('.wb-eyebrow', head)[0].textContent.trim()) && all('.wb-head #hpf-tabs', root).length === 1 && app.$('#hpf-tabs-' + tab).getAttribute('aria-selected') === 'true'
+      && (mode === 'air' ? !app.$('#hpf-mode') : all('.wb-head #hpf-mode', root).length === 1 && app.$('#hpf-mode-' + mode).getAttribute('aria-pressed') === 'true'))) bad.head.push(id);
+    const plots = all('.hpf-chart', st);
+    if (!(all('.wb-stage.screen', root).length === 1 && all('.wb-pane', st).length >= 1 && (plots.length || all('canvas', st).length) && plots.every(c => c.classList.contains('on-screen')) && all('.wb-panels .on-screen', root).length === 0)) bad.stage.push(id);
+    // the title of the stage names the picture where the pane has no title of its own: it has to fit in the toolbar beside the tools, also with wide text spacing
+    const name = app.$('#hpf-wb-stage').getAttribute('aria-label') || ''; if (!name || name.length > 50) bad.title.push(id + ' (' + name.length + ')');
+    if (all('.wb-tiles > .ui-tile.lead', root).length !== 1) bad.lead.push(id);
+    if (all('.btn.primary', root).filter(b => !b.closest('.ui-predict') && !b.closest('.mission-dock') && !b.closest('[hidden]')).length > 1) bad.filled.push(id);
+    if (all('.wb-rail input, .wb-rail select', root).some(c => !c.id)) bad.dock.push(id);
+    if (all('[id^="hpfield-preset-"]').length !== Object.keys(P.PRE).length) bad.sets.push(id);
+  }
+  ok(!bad.head.length, 'all 16 pages: the section is the h1, the area the eyebrow, the pages and their parts stand in the head' + (bad.head.length ? ' (not ' + bad.head.join(', ') + ')' : ''));
+  ok(!bad.stage.length, 'all 16 pages: the main picture stands on the dark stage, the working stays on paper' + (bad.stage.length ? ' (not ' + bad.stage.join(', ') + ')' : ''));
+  ok(!bad.lead.length, 'all 16 pages: one leading read-out' + (bad.lead.length ? ' (not ' + bad.lead.join(', ') + ')' : ''));
+  ok(!bad.filled.length, 'all 16 pages: at most one filled button' + (bad.filled.length ? ' (not ' + bad.filled.join(', ') + ')' : ''));
+  ok(!bad.dock.length, 'all 16 pages: every control of the dock has an id of its own' + (bad.dock.length ? ' (not ' + bad.dock.join(', ') + ')' : ''));
+  ok(!bad.title.length, 'all 16 pages: the stage has a title of 50 characters at the most' + (bad.title.length ? ' (not ' + bad.title.join(', ') + ')' : ''));
+  ok(!bad.sets.length, 'all 16 pages: the switcher holds all ' + Object.keys(P.PRE).length + ' set-ups' + (bad.sets.length ? ' (not ' + bad.sets.join(', ') + ')' : ''));
+  // Back shows a page as it was left; picking a set-up starts it afresh
+  const kind = BL.navKind, back = () => { BL.navKind = () => 'back'; }, fwd = () => { BL.navKind = kind; };
+  app.visit('hpfield-currie'); app.input('#hpf-lim-ts', '2400'); app.visit('home'); back(); app.visit('hpfield-currie'); fwd();
+  ok(P.page().st.ts === 2400 && /2.?400/.test(app.$('#hpf-lim-ts').value), 'Back keeps the values the trainee had set (' + P.page().st.ts + ' s)');
+  app.visit('hpfield-currie'); ok(P.page().st.ts === 600, 'a set-up that is picked starts with its own values');
+  app.visit('hpfield-walkaround'); app.click('#hpf-walk-read'); app.click('#hpf-walk-read'); app.visit('home'); back(); app.visit('hpfield-walkaround'); fwd();
+  ok(app.text('#hpf-t-walk-n-value') === '2', 'Back keeps the readings of the walk (' + app.text('#hpf-t-walk-n-value') + ')');
+  app.click('#hpf-walk-reveal'); app.click('#hpf-walk-new'); ok(P.page().st.reveal === false && app.text('#hpf-t-walk-n-value') === '0', 'a new room hides its sources again');
+  // the walk-around by keys: the position is spoken, and the picture says where the meter is
+  app.fire('#hpf-walk-canvas', 'keydown', { key: 'ArrowRight' }); app.pump(2);
+  ok(/rrow keys/.test(app.$('#hpf-walk-canvas').getAttribute('aria-label')) && /Meter at 2\.25, 2\.00 metres/.test(app.text('#hpf-walk-canvas-state')), 'the walk names its keys and its state (' + app.text('#hpf-walk-canvas-state').slice(0, 40) + ')');
+  // the spectrum by keys
+  app.visit('hpfield-spectrum'); app.pump(2);
+  app.fire('#hpf-sp-canvas', 'keydown', { key: 'ArrowUp' }); app.pump(2); const s1 = app.text('#hpf-sp-canvas-state');
+  app.fire('#hpf-sp-canvas', 'keydown', { key: 'ArrowRight' }); app.pump(2); const s2 = app.text('#hpf-sp-canvas-state'); app.fire('#hpf-sp-canvas', 'keydown', { key: 'Escape' }); app.pump(2);
+  const ch = s => +(/channel (\d+)/.exec(s) || [])[1];
+  ok(/peaks found/.test(s1) && ch(s2) === ch(s1) + 1 && !/Cursor/.test(app.text('#hpf-sp-canvas-state')), 'the spectrum cursor goes to a peak, one channel on and away by keys (channels ' + ch(s1) + ', ' + ch(s2) + ')');
+  // a run: said by the stage, never by a dead button; a second press starts nothing
+  app.visit('hpfield-betashield'); app.input('#hpf-be-n', '2000'); app.click('#hpf-be-run');
+  const b = app.$('#hpf-be-run'), stage = all('.wb-stage', app.$('#hpf-wb'))[0];
+  ok(b.getAttribute('aria-disabled') === 'true' && !b.disabled && stage.getAttribute('aria-busy') === 'true', 'while the Monte Carlo runs the stage is busy and the button keeps the focus');
+  app.click('#hpf-be-run'); const end = await app.until(() => /Done/.test(app.text('#hpf-be-prog')), 90000);
+  ok(end && P.page().results.length === 4 && stage.getAttribute('aria-busy') !== 'true' && b.getAttribute('aria-disabled') !== 'true', 'the run ends once, with four shields');
+  app.input('#hpf-be-t', '0.3'); ok(P.page().results.length === 0 && /run again/.test(app.text('#hpf-be-prog')), 'a changed shield asks for a new run');
+  ok(!/role: 'status'|\.disabled = |stage: 'surface'|document\.addEventListener/.test(srcPage.slice(srcPage.indexOf('// 8. Page framework'))), 'the pages keep no live region, dead button or document listener of their own');
+}
+// ---------------------------------------------------------------- what a page keeps, what it lets go, and what it says
+{
+  // a working history (the harness has none): one numbered entry for each address, Back returns to an earlier one
+  const h0 = globalThis.history, kind0 = BL.navKind, E = []; let at = -1;
+  globalThis.history = { get state() { return at < 0 ? null : E[at].state; }, replaceState(s, t, u) { if (at < 0) return; E[at].state = JSON.parse(JSON.stringify(s)); const m = /#.*$/.exec(String(u)); if (m) { E[at].hash = m[0]; location._hash = m[0]; } }, pushState() {}, back() {} };
+  const open = h => { if (location.hash === h) location._hash = '#-'; location.hash = h; app.pump(3); };
+  const go = r => { E.length = at + 1; E.push({ hash: '#' + r, state: null }); at++; open('#' + r); }, back = () => { at--; open(E[at].hash); };
+  const tab = id => { app.click('#hpf-tabs-' + id); app.pump(2); }, part = id => { app.click('#hpf-mode-' + id); app.pump(2); };
+  const val = id => app.text('#hpf-t-' + id + '-value'), all = sel => [...app.document.querySelectorAll(sel)];
+  const said = [], ann = BL.ui.announce; BL.ui.announce = function (t, ...a) { said.push(String(t)); return ann.call(this, t, ...a); };
+  const ends = pg => { const L = [], f = pg.wb.busy; pg.wb.busy = (on, o) => { L.push([on, o || {}]); return f(on, o); }; return L; };
+
+  go('home'); BL.store.set('hpfield', { tab: 'survey', mode: 'response' });
+  go('hpfield'); app.input('#hpf-wall', '908'); const wall = P.page().st.wall; tab('dose'); tab('survey');
+  ok(Math.abs(wall - 908) < 10 && P.page().st.wall === wall, 'the plain address keeps the values over a look at another page (' + P.page().st.wall + ')');
+  go('hpfield'); const n0 = P.view().mode; go('hpfield-slab'); back(); ok(P.view().mode === n0 && P.page().st.wall !== undefined, 'Back to the plain address opens the page that stood there, not the one used last');
+  go('hpfield-ion'); app.input('#hpf-e', '0.1'); tab('air'); tab('survey');
+  ok(P.page().st.inst === 'ion' && Math.abs(P.page().st.E - 0.1) < 0.002 && location.hash === '#hpfield-ion', 'the tabs lead back to the set-up that was left (' + location.hash + ')');
+  { const wrong = []; for (const [id, m] of Object.entries(P.PRE)) { if (id !== 'gm-bare') continue; for (const [t, ms] of [['survey', ['response', 'cal', 'walk', 'own']], ['contam', ['probe', 'wipe']], ['counting', ['limits', 'times', 'spectrum', 'eff', 'own']], ['dose', ['sources', 'shield', 'beta', 'task']]]) { go('hpfield-' + id); tab(t); for (const p of ms) { part(p); const s = P.PRE[location.hash.replace('#hpfield-', '')]; if (!s || s.tab !== t || s.mode !== p || P.view().mode !== p || !app.$('#hpf-mode-' + p).title) wrong.push(t + '/' + p + ' ' + location.hash); } } }
+    ok(!wrong.length, 'every part button opens a set-up of its own part and says what it holds' + (wrong.length ? ' (not ' + wrong.join(', ') + ')' : '')); }
+
+  // Reset set-up: the controls go back, the readings stay
+  go('hpfield-walkaround'); app.click('#hpf-walk-read'); app.click('#hpf-walk-read'); app.input('#hpf-walk-tc', '9'); const room = JSON.stringify(P.page().room());
+  app.click('#hpf-wb-setup-reset'); app.pump(4);
+  ok(P.page().st.T === 3 && val('walk-n') === '2' && JSON.stringify(P.page().room()) === room, 'Reset set-up puts the controls back and keeps the readings (time constant ' + P.page().st.T + ' s, ' + val('walk-n') + ' readings)');
+  // the walk: the lead is the reading taken; moving the meter tells nothing
+  go('hpfield-walkaround'); const lead = () => app.text('#hpf-wb .wb-tiles > .lead'), none = lead() + val('walk-live');
+  app.fire('#hpf-walk-canvas', 'keydown', { key: 'ArrowRight' }); app.pump(2);
+  ok(/Last reading/.test(none) && lead() + val('walk-live') === none && !/\d/.test(val('walk-live')), 'the walk shows no value before a reading, wherever the meter is moved');
+  app.click('#hpf-walk-read'); const v1 = val('walk-last'), x1 = val('walk-live'); app.fire('#hpf-walk-canvas', 'keydown', { key: 'ArrowUp', shiftKey: true }); app.pump(2);
+  ok(/\d/.test(v1) && new RegExp('Reading 1: ' + v1.replace('.', '\\.')).test(app.text('#hpf-walk-said')) && val('walk-last') === v1 && val('walk-live') === x1, 'the lead is the reading taken and stays with it (' + v1 + ' µGy/h)');
+  said.length = 0; app.click('#hpf-walk-level-3'); ok(said.filter(t => /new room with three hidden sources/i.test(t)).length === 1 && val('walk-n') === '0', 'another number of sources is said as a new room');
+  said.length = 0; app.click('#hpf-walk-reveal'); app.input('#hpf-walk-inst', 'gm'); ok(said.some(t => /^Sources shown: /.test(t)) && said.some(t => /next reading is taken with/.test(t)), 'revealing the sources and changing the instrument are said');
+
+  // own data: cleared means gone, on earlier visits too
+  go('hpfield-mysurvey'); ok(!all('#hpf-wb .btn.primary').length, 'the own-data page has nothing for a phone\'s bar to call Run'); app.click('#hpf-sample-survey'); go('hpfield-mysurvey'); app.click('#hpf-sample-survey'); const had = val('own-n'); back();
+  ok(had === '24' && val('own-n') === '24', 'Back keeps the own readings while they are not cleared');
+  at++; open(E[at].hash); app.click('#imp-clear-hpfield-survey'); back(); ok(val('own-n') === '0', 'Clear my data also clears the readings of an earlier visit (' + val('own-n') + ')');
+  app.click('#hpf-sample-survey'); go('home'); BL.importer.forgetAll(); back(); ok(val('own-n') === '0', 'own readings are gone after all own data was removed (' + val('own-n') + ')');
+  go('hpfield-mycounts'); app.click('#hpf-sample-counts'); app.click('#hpf-sample-spec'); go('hpfield-mycounts'); app.click('#imp-clear-hpfield-counts'); app.click('#imp-clear-hpfield-spec'); back();
+  ok(val('oc-n') === '0' && !/\d/.test(val('oc-pk')), 'Clear my data clears the counts and the spectrum of an earlier visit');
+
+  // the spectrum's pointer: half-way along the axis is half-way along the channels
+  go('hpfield-spectrum'); { const cv = app.$('#hpf-sp-canvas'), w = cv.getBoundingClientRect().width, l = BL.ui.px(56), rr = BL.ui.px(18); app.fire('#hpf-sp-canvas', 'pointermove', { clientX: l + (w - l - rr) / 2, clientY: 40, pointerId: 1 }); said.length = 0;
+    app.fire('#hpf-sp-canvas', 'keydown', { key: 'ArrowRight' }); const c = +(/channel (\d+)/.exec(said.join(' ')) || [])[1]; ok(Math.abs(c - 513) <= 1, 'the pointer half-way along the axis stands on channel 512 (one on: ' + c + ')'); }
+
+  // runs
+  go('hpfield-slab'); ok(!/\d/.test(val('sh-tvl')) && !/\d/.test(val('sh-hvl')), 'the tenth-value layer is not on the page before it is predicted');
+  app.input('#hpf-pred-tvl-input', '2'); app.click('#hpf-pred-tvl-check'); ok(Math.abs(+val('sh-tvl') - P.layer('cs137', 'lead', 0.1)) < 0.01, 'it follows the prediction (' + val('sh-tvl') + ' cm)');
+  app.input('#hpf-sh-n', '5000'); app.click('#hpf-sh-run'); await app.until(() => /Done/.test(app.text('#hpf-sh-prog')), 60000); const b0 = val('sh-b');
+  app.input('#hpf-sh-mat', 'iron'); ok(/\d/.test(b0) && !/\d/.test(val('sh-b')) && !P.page().points.length && /run again/.test(app.text('#hpf-sh-prog')), 'another shield material takes the result away and asks for a new run');
+  app.click('#hpf-sh-run'); app.pump(2); { const L = ends(P.page()); go('home'); L.length = 0; app.pump(30); await new Promise(r => setTimeout(r, 60)); app.pump(30); ok(!L.length, 'a run ends when its page is left (' + L.length + ' steps after it)'); }
+  go('hpfield-task'); app.input('#hpf-tk-t', '1'); { const L = ends(P.page()); app.click('#hpf-tk-b'); await app.until(() => /^Buildup/.test(app.text('#hpf-tk-prog')), 60000); const o = L[L.length - 1];
+    ok(o[0] === false && /^Buildup [\d.]+ ± .*Dose for the task .* µGy, over your constraint\.$/.test(o[1].say || ''), 'the end of the buildup run says the buildup, the dose and the constraint (' + (o[1].say || '') + ')');
+    app.input('#hpf-tk-t', '1.5'); app.click('#hpf-tk-b'); app.pump(1); app.input('#hpf-tk-t', '3'); await app.until(() => L[L.length - 1][0] === false && L.length > 3 && !/Running/.test(app.text('#hpf-tk-prog')), 60000);
+    ok(P.page().result.B === 1 && /changed: find the buildup again/.test(app.text('#hpf-tk-prog')) && /changed/.test(L[L.length - 1][1].say || ''), 'a buildup of a shield that has changed meanwhile is not used, and the page says so'); }
+  go('hpfield-betashield'); app.input('#hpf-be-n', '2000'); { const pg = P.page(), L = ends(pg), u = pg.upd, ce = app.consoleErrors.length, e0 = console.error; console.error = () => {}; app.click('#hpf-be-run'); pg.upd = () => { throw new Error('made by the test'); };
+    await app.until(() => L.length && L[L.length - 1][0] === false, 60000); console.error = e0; pg.upd = u; ok(L[L.length - 1][1].done === false && all('#hpf-wb .wb-stage')[0].getAttribute('aria-busy') !== 'true' && app.$('#hpf-be-run').getAttribute('aria-disabled') !== 'true' && app.consoleErrors.length === ce, 'a run that fails lets the stage and the button go'); }
+
+  // a page that is left leaves nothing on the document
+  { let n = 0; const D = app.document, a = D.addEventListener, r = D.removeEventListener; D.addEventListener = function (...x) { n++; return a.apply(this, x); }; D.removeEventListener = function (...x) { n--; return r.apply(this, x); };
+    go('hpfield-gm-bare'); go('home'); n = 0; for (let i = 0; i < 20; i++) { go('hpfield-gm-bare'); go('home'); } const v = n; go('hpfield-gm-bare'); for (let i = 0; i < 20; i++) tab(['contam', 'counting', 'dose', 'air', 'survey'][i % 5]); go('home');
+    delete D.addEventListener; delete D.removeEventListener; if (D.addEventListener !== a) { D.addEventListener = a; D.removeEventListener = r; }
+    ok(v <= 0 && n <= 0, '20 visits and 20 changes of page leave no listener on the document (' + v + ', ' + n + ')'); }
+
+  // words: the help on dead time, and the read-outs that the tutorials name
+  const tau = 1e-4, rc = n => P.readCount(n, 100, true); ok(rc(1 / tau) > rc(0.9 / tau) && rc(1 / tau) > rc(1.1 / tau) && Math.abs(rc(1 / tau) - 1 / (Math.E * tau)) < 1e-6 && /never exceeds 1\/\(e tau\) counts per second, and falls once the true rate passes 1\/tau/.test(srcPage), 'the help says where a paralysable tube turns over: at a true rate of 1/tau, reading 1/(e tau)');
+  go('hpfield-calibration'); ok(/Error of the single-distance factor/i.test(app.text('#hpf-wb .wb-tiles')) && /"Error of the single-distance factor" tile/.test(srcTut), 'the read-out that a tutorial names is there by that name');
+  BL.ui.announce = ann; globalThis.history = h0; BL.navKind = kind0;
+}
 // leaving the section stops everything
 ok(app.errors.length === E0(), 'no errors from the interactions'); app.visit('home'); ok(P.view() === null, 'leave clears the view');
 

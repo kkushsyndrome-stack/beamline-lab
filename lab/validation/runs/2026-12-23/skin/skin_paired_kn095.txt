@@ -1,0 +1,20 @@
+skin_paired: 12000000 histories, seed 241229, VARIANT kn095: Compton share 5 % low; bench 14 cm, surface 1.00 cm above the source
+reference: 2400000 histories, seed 231224, deposit engine, coherent cone
+ok   every history was seen by the marking, and no electron moved  12000000 first flights, 0 electron steps
+bin side 1 cm: engine 0.9471 +- 0.0006, reference 0.9453 +- 0.0003, difference 0.0018, z 2.6
+bin side 2 cm: engine 0.9143 +- 0.0009, reference 0.9103 +- 0.0005, difference 0.0041, z 3.9
+bin side 3 cm: engine 0.8800 +- 0.0014, reference 0.8767 +- 0.0006, difference 0.0033, z 2.2
+bin side 4 cm: engine 0.8527 +- 0.0023, reference 0.8486 +- 0.0007, difference 0.0042, z 1.8
+bin side 5 cm: engine 0.8360 +- 0.0022, reference 0.8265 +- 0.0007, difference 0.0096, z 4.2
+bin side 6 cm: engine 0.8152 +- 0.0030, reference 0.8100 +- 0.0011, difference 0.0051, z 1.6
+bin down 1 cm: engine 0.9785 +- 0.0003, reference 0.9770 +- 0.0001, difference 0.0015, z 4.7
+bin down 2 cm: engine 0.9663 +- 0.0006, reference 0.9641 +- 0.0002, difference 0.0022, z 3.3
+bin down 3 cm: engine 0.9593 +- 0.0007, reference 0.9557 +- 0.0003, difference 0.0035, z 4.9
+bin down 4 cm: engine 0.9528 +- 0.0009, reference 0.9501 +- 0.0004, difference 0.0027, z 2.6
+bin down 5 cm: engine 0.9485 +- 0.0011, reference 0.9466 +- 0.0006, difference 0.0018, z 1.5
+bin down 6 cm: engine 0.9484 +- 0.0013, reference 0.9453 +- 0.0006, difference 0.0031, z 2.2
+ok   the page’s own profile function gives the same ratio at 2 cm  0.9143
+FAIL surface/water in the top 5 mm at 2 cm sideways within 0.004 of the reference  engine 0.9143 +- 0.0009 vs reference 0.9103 +- 0.0005, difference 0.0041
+FAIL chi-squared over the 12 bins below 26  121.1
+info against deposit nist, coherent cone (seed 231225): difference at 2 cm 0.0073, chi-squared 544.7
+2 failed; processor time 35 s

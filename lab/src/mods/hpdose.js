@@ -379,8 +379,7 @@
 
   // ================================================================ the page: shared pieces
   const U = () => BL.ui;
-  const OPEN = g => { if (g && g.setAttribute) g.setAttribute('data-fold-open', ''); return g; };   // a group that holds controls to set before the first run: the rail fold keeps it open
-  const REVEAL = ids => { if (BL.calmL2 && BL.calmL2.reveal) setTimeout(() => BL.calmL2.reveal(ids), 0); };   // a script that sets a control inside a fold opens its group
+  const REVEAL = ids => { if (BL.calmL2 && BL.calmL2.reveal) setTimeout(() => BL.calmL2.reveal(ids, { scroll: false }), 0); };   // opens the group round a control the trainee has just called for; the page never moves
   const clone = o => JSON.parse(JSON.stringify(o));
   // ---------- wave 3: missions and predictions ----------
   // Every call is guarded: the mission framework and BL.ui.predict may be missing (the Node harness, an older build).
@@ -390,8 +389,10 @@
     done(id, o) { try { if (BL.missions && BL.missions.complete) BL.missions.complete(id, o || {}); } catch (e) { /* ignore */ } },
     prog(id, f, note) { try { if (BL.missions && BL.missions.progress) BL.missions.progress(id, f, note); } catch (e) { /* ignore */ } },
     step(id, i) { try { if (BL.missions && BL.missions.step) BL.missions.step(id, i); } catch (e) { /* ignore */ } },
-    // a prediction card: the trainee types a number, presses the button and sees the live value; after(v, actual) records it
-    predict(o, actual, after) {
+    // a prediction card: the trainee types a number, presses the button and sees the live value; after(v, actual) records it.
+    // on, for a page that keeps its answer back until then: show() when the answer is asked for without a prediction, again() when
+    // the question is asked anew
+    predict(o, actual, after, on) {
       if (!BL.ui || !BL.ui.predict) return null;
       let p = null;
       try { p = BL.ui.predict(o); } catch (e) { return null; }
@@ -404,7 +405,12 @@
         if (!r || r.predicted === null || r.predicted === undefined) { BL.toast('Type your prediction first.'); return; }   // reveal takes a typed number as the prediction
         if (after) after(r.predicted, a);
       } });
-      return h('div', { class: 'stack', id: o.id + '-card' }, p.el, btn);
+      if (!on) return h('div', { class: 'stack', id: o.id + '-card' }, p.el, btn);
+      const skip = BL.ui.button({ id: o.id + '-skip', label: 'Show it without a prediction', kind: 'quiet', size: 'small', onClick: () => { on.show(); if (skip.hidden && document.activeElement === skip) { try { btn.focus({ preventScroll: true }); } catch (e) { /* the focus is a nicety */ } } } });
+      const box = h('div', { class: 'stack', id: o.id + '-card' }, p.el, h('div', { class: 'row' }, btn, skip));
+      box.addEventListener('click', () => { if (p.el.getAttribute('data-state') === 'open') on.again(); });
+      box.skip = skip;
+      return box;
     },
     miss(v, a) { return Math.abs(v - a) / Math.max(Math.abs(a), 1e-9); },   // relative miss of a prediction: 0 is exact
   };
@@ -439,20 +445,26 @@
   const ST = API.state = {};            // the settings of each workbench
   let live = null;                      // what the open page owns: charts, stages, timers
   const css = `
-.hpdose-top { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; margin: 4px 0 14px; }
-.hpdose-top .wb-eyebrow { flex: 1 1 100%; }
-.hpdose-mem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; align-items: end; padding: 8px 0; border-top: 1px solid var(--line); }
-.hpdose-mem .hpdose-name { grid-column: 1 / -1; font-family: var(--font-d); font-size: var(--t-s); color: var(--ink-2); }
+.hpdose-mem { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); align-items: end; padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
+.hpdose-mem:first-child { border-top: 0; padding-top: 0; }
+.hpdose-mem .hpdose-name { grid-column: 1 / -1; font: var(--w-head) var(--t-s)/var(--lh-head) var(--font-d); color: var(--ink); }
 .hpdose-mem[hidden] { display: none; }
-.hpdose-note { font-size: var(--t-s); color: var(--ink-2); max-width: 70ch; }
-.hpdose-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 14px; align-items: end; }
-.hpdose-ta { width: 100%; min-height: 120px; font-family: var(--font-m); font-size: var(--t-s); }
+/* the page tabs sit a step nearer the purpose line, so the stage under them still fills half of a 1440 by 900 window */
+#hpdose-body .wb-topics { margin-top: 0; }
+#hpdose-body .ui-sort { min-height: 24px; }
+.hpdose-case { align-items: flex-end; }
+/* one picture at a time: the switch in the toolbar names it, so its title band gives its height to the picture */
+#hpdose-body .has-panes[data-layout="single"] .wb-pane-title { display: none; }
+/* a unit or a nuclide keeps its case in the capitals of the strip */
+#hpdose-body .wb-tiles .ui-tile-label .sym { text-transform: none; letter-spacing: 0; }
+.hpdose-note { font-size: var(--t-s); color: var(--ink-2); max-width: 72ch; }
+.hpdose-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--sp-3); align-items: end; }
+.wb-rail .hpdose-two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdose-two, html[data-text="125"] .hpdose-mem, html[data-text="150"] .hpdose-mem { grid-template-columns: minmax(0, 1fr); }
+.hpdose-ta { width: 100%; font: var(--w-num) var(--t-s)/var(--lh) var(--font-m); resize: vertical; }
 .hpdose-ok { color: var(--good); } .hpdose-bad { color: var(--bad); }
-.hpdose-lab { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 2px solid var(--line-2); border-radius: var(--r-s); font-family: var(--font-d); }
-.hpdose-lab.c1 { background: #fff; color: #111; } .hpdose-lab.c2 { background: #f3d32a; color: #111; } .hpdose-lab.c3 { background: #f3b01a; color: #111; }
-.hpdose-q { display: grid; gap: 10px; }
+.hpdose-q { display: grid; gap: var(--sp-3); }
 .hpdose-q .ui-field { max-width: 360px; }
-@media (max-width: 640px) { .hpdose-mem { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 `;
   BL.addStyle('hpdose', css);
   const N = (id, label, value, o) => U().number(Object.assign({ id: id, label: label, value: value }, o || {}));
@@ -461,15 +473,67 @@
   const SELECT = (id, label, items, value, onChange, o) => U().select(Object.assign({ id: id, label: label, items: items, value: value, onChange: onChange }, o || {}));
   const TOG = (id, label, value, onChange, o) => U().toggle(Object.assign({ id: id, label: label, value: value, onChange: onChange }, o || {}));
   const BTN = (id, label, onClick, o) => U().button(Object.assign({ id: id, label: label, onClick: onClick }, o || {}));
-  const TILE = (id, label, o) => U().tile(Object.assign({ id: id, label: label }, o || {}));
+  // a stepper's inner box takes the id of the field round it, so the box gets one of its own
+  const STEP = o => { const el = U().stepper(o), box = Array.from(el.querySelectorAll('.ui-field')).find(e => e.id === el.id); if (box) box.id = o.id + '-box'; return el; };
+  // units and nuclides keep their case where the kit sets capitals (column heads, the labels of the strip): µSv/h in capitals reads as mSv/h
+  const SYMS = /(\([^()]*\)|\b[A-Z][a-z]?-\d+m?\b|\b[\d.]+ (?:[mµn]?Sv(?:\/h)?|cm|m)\b)/;
+  const symNode = t => h('span', null, String(t).split(SYMS).filter(Boolean).map(p => (SYMS.test(p) ? h('span', { class: 'sym', text: p }) : p)));
+  const TILE = (id, label, o) => U().tile(Object.assign({ id: id, label: SYMS.test(label) ? symNode(label) : label }, o || {}));
+  const TABLE = o => U().table(Object.assign({}, o, { columns: o.columns.map(c => (c.label && SYMS.test(c.label) ? Object.assign({ labelHtml: symNode(c.label).innerHTML }, c) : c)) }));
   const g3 = v => (isFinite(v) ? fmt.sig(v, 3) : '–');
   const UNIT_ITEMS = [['s', 's'], ['min', 'min'], ['h', 'h'], ['d', 'd'], ['y', 'y']];
   const addChart = (box, o) => { const c = new BL.Chart(box, o); live.charts.push(c); return c; };
   const addStage = (cv, o) => { const s = BL.ui.stage(cv, o); live.stages.push(s); return s; };
+  // ---- the settings of a page. A set-up is put in place when it is picked or first opened (wb.setup); on Back, and when the
+  // page is built again in the same visit, the trainee's own values stand. KEPT holds them for this session, by page and set-up.
+  const KEPT = {};
+  function settings(wb, tab, fresh) {
+    const key = tab + '|' + live.arg;
+    let st = null;
+    wb.setup(live.arg || tab, () => { st = fresh(); });
+    if (!st) st = KEPT[key] || fresh();
+    return (KEPT[key] = ST[tab] = st);
+  }
+  // a set-up that is about one group of controls opens with that group open and the first one closed
+  const ABOUT = { ibio: 'A bioassay result', motcgen: 'Generator', ereact: 'Responder', epublic: 'Public' };
+  const GROUP = (title, kids, first) => { const a = ABOUT[live.arg]; return U().group(title, kids, first && !a ? undefined : { collapsible: true, open: a === title }); };
+  // the panels of a page; on a set-up that is about one of them, that one comes first
+  const FIRST = { tex: 'hpdose-t-p-ex', tmix: 'hpdose-t-p-mix', epublic: 'hpdose-e-p-pub', etl: 'hpdose-e-p-tl', eloc: 'hpdose-e-p-fit' };
+  const PANELS = (wb, list) => { const f = list.find(p => p.id === FIRST[live.arg]); wb.panels.append(...(f ? [f].concat(list.filter(p => p !== f)) : list)); };
+  // the frame every page of the section has: the section's name in the head, the page's name on the stage, all the set-ups in
+  // the switcher under the name of their page
+  const FRAME = (id, tab, o) => {
+    const wb = U().workbench(Object.assign({ id: id, section: 'hpdose', eyebrow: 'Radiation protection', title: 'Dose assessment and emergencies', stageTitle: TAB_NAME[tab], presets: { view: 'hpdose', current: live.arg, items: PRESET_LIST.map(p => ({ id: p.id, title: p.title, group: TAB_NAME[p.tab] })) } }, o));
+    BL.calmL2.setup(wb, { fold: { key: id + '|' + live.arg }, announce: true });
+    live.wb = wb;
+    return wb;
+  };
+  // the pictures of a page: one alone, or panes side by side. Rebuilt only when the list changes; the traced curve is handed on again
+  function pictures(wb, trace) {
+    let now = '', last = [];
+    // two pictures side by side need more width at a larger text size: at 125 and 150 % one stands alone on most screens
+    const min = () => Math.round(BL.ui.px(400));
+    const P0 = { panes: null, set(list) {
+      const key = list.map(p => p.id).join(' ') + '|' + min(); if (key === now) return this.panes;
+      now = key; last = list; wb.trace(null); wb.panes(null); BL.clear(wb.stage); this.panes = null;
+      if (list.length > 1) this.panes = wb.panes(list.map(p => Object.assign({ min: min() }, p)), { layouts: ['single', 'two'] }); else wb.stage.appendChild(list[0].el);
+      wb.trace(trace);
+      // with one picture at a time, the trace first turns to the picture that holds its curve
+      const b = BL.$(wb.root.id + '-trace'), P = this.panes, k = list.findIndex(p => trace && p.el.contains(trace.chart.canvas));
+      if (b && P && k >= 0) b.addEventListener('click', ev => {
+        if (b.getAttribute('aria-pressed') === 'true' || trace.chart.canvas.getClientRects().length) return;
+        ev.stopImmediatePropagation(); P.show(k); setTimeout(() => { if (b.isConnected) b.click(); }, 120);
+      }, true);
+      return this.panes;
+    } };
+    live.offs.push(BL.onTheme(() => { if (last.length) P0.set(last); }));      // the text size is one of the things it tells of
+    return P0;
+  }
   const callout = (kind, text, title) => U().callout(kind, h('p', { text: text }), title ? { title: title } : undefined);
   const fixedEnergy = ls => { let a = 0, b = 0; for (const l of ls) { a += l.E * l.y; b += l.y; } return b ? a / b : 0; };
 
   // ================================================================ 1. decay and ingrowth
+  const TOLD = new Set();      // the pairs of half-lives whose peak has been on show in this visit
   const DEC0 = { mode: 'chain', n: 2, names: ['Parent', 'Daughter', 'Member 3', 'Member 4', 'Member 5'], hl: [[10, 'd'], [1, 'd'], [1, 'd'], [1, 'd'], [1, 'd']], br: [1, 1, 1, 1], a0: [1, 0, 0, 0, 0], stable: false, span: [10, 'd'], ys: 'lin', xs: 'lin', q: 'act', show: [0, 1, 2, 3], gen: { init: 'equilibrium', eta: 85, every: 24, count: 4, first: 0 } };
   const PD = {
     motc: { title: 'Mo-99 and Tc-99m: transient equilibrium', st: { n: 3, names: ['Mo-99', 'Tc-99m', 'Tc-99'], hl: [[2.7479, 'd'], [6.0067, 'h'], [211.5e3, 'y']], br: [0.876, 1], a0: [1, 0, 0], span: [6, 'd'], show: [0, 1] } },
@@ -486,24 +550,31 @@
   }
   function decayGrid(span, log, n) { const t = []; for (let k = 0; k <= n; k++) t.push(log ? (k === 0 ? span * 1e-5 : span * Math.pow(10, -5 + 5 * k / n)) : span * k / n); return t; }
   function mountDecay(body, pre) {
-    const st = ST.decay = Object.assign(clone(DEC0), pre ? clone(pre.st) : {});
-    st.gen = Object.assign({}, DEC0.gen, st.gen);
-    for (const k of ['hl', 'a0', 'br', 'names']) for (let i = 0; i < DEC0[k].length; i++) if (st[k][i] === undefined) st[k][i] = clone(DEC0[k][i]);
-    const wb = U().workbench({ id: 'hpdose-decay', eyebrow: 'Radiation protection', title: 'Decay and ingrowth', purpose: 'Follow a chain of up to five radionuclides through time, see secular and transient equilibrium, and work a generator through its elutions.',
-      presets: { view: 'hpdose', current: live.arg, items: PRESET_LIST.filter(p => p.tab === 'decay') },
+    const wb = FRAME('hpdose-decay', 'decay', { purpose: 'Follow a chain of up to five radionuclides through time, see secular and transient equilibrium, and work a generator through its elutions.',
       limits: 'Every member decays by a first-order process into the next with the branching fraction you give; nothing else enters or leaves except the elutions. Half-lives are the recommended values read from the LNHB tables (Mo-99, Tc-99m, Sr-90, Y-90, Ra-226, Rn-222) and Julian years are used; the equal-half-life and five-member chains are illustrative.',
       about: [h('p', { html: 'The solution is the matrix exponential of the decay matrix, summed as a series of terms that are all positive. The textbook Bateman formula divides by differences of decay constants, so it loses its digits (and then fails) when two half-lives are equal or nearly equal; this page does not use it for the plots, only for the comparison in the method check panel.' }),
         h('p', { html: 'Branching: the Mo-99 to Tc-99m branch (87.6 %) and the half-lives of Mo-99 (2.7479 d), Tc-99m (6.0067 h) and Tc-99 (211.5 thousand years) are from the LNHB/CEA table for Mo-99 (read 1 December 2026). That table also gives the transient equilibrium ratio A(Tc-99m) / A(Mo-99) = 0.963 (21); this page computes 0.964 from the same numbers.' })] });
-    BL.calmL2.setup(wb, { fold: true, announce: true }); body.appendChild(wb.root);
+    body.appendChild(wb.root);
+    const st = settings(wb, 'decay', () => {
+      const s = Object.assign(clone(DEC0), pre ? clone(pre.st) : {});
+      s.gen = Object.assign({}, DEC0.gen, s.gen);
+      for (const k of ['hl', 'a0', 'br', 'names']) for (let i = 0; i < DEC0[k].length; i++) if (s[k][i] === undefined) s[k][i] = clone(DEC0[k][i]);
+      return s;
+    });
+    // the time of the peak is kept back until it is predicted or asked for (st.told), once for each pair of half-lives in a visit.
+    // st.guess: a checked prediction of the peak, in hours, and the chain it was made for; it stands on the chart as a diamond
+    const pair = () => { const m = decayModel(st); return m.halfs[0] + '|' + m.halfs[1]; }, held = () => !!pcDec && !st.told && !TOLD.has(pair());
+    const chainKey = () => JSON.stringify([st.n, st.stable, st.hl, st.br, st.a0]);
     const rows = [], names = [];
     const upd = () => update();
     // controls
     const tmaxNow = () => { const m = decayModel(st); return tmaxDaughter(m.halfs[0], m.halfs[1]) / 3600; };
     const pcDec = W3.predict({ id: 'hpdose-pred-tmax', prompt: 'After an elution, how many hours until the daughter activity reaches its maximum? (Use the half-lives in the first two members.)', unit: 'h', relative: true, tolerance: 0.1, format: v => g3(v) },
-      tmaxNow, (v, a) => { const m = W3.miss(v, a); W3.step('hpdose-generator-peak', 1); W3.done('hpdose-generator-peak', { stars: 1 + (m <= 0.25 ? 1 : 0) + (m <= 0.1 ? 1 : 0), value: a, unit: 'h' }); });
+      tmaxNow, (v, a) => { st.told = true; st.guess = { h: v, of: chainKey() }; update(); const m = W3.miss(v, a); W3.step('hpdose-generator-peak', 1); W3.done('hpdose-generator-peak', { stars: 1 + (m <= 0.25 ? 1 : 0) + (m <= 0.1 ? 1 : 0), value: a, unit: 'h' }); },
+      { show: () => { st.told = true; update(); }, again: () => { if (st.guess) { st.guess = null; update(); } } });
     const modeSeg = SEG('hpdose-d-mode', 'Mode', [['chain', 'Decay chain'], ['gen', 'Generator']], st.mode, v => { st.mode = v; if (v === 'gen' && st.n !== 2) { st.n = 2; nStep.set(2); } syncVis(); if (v === 'gen') REVEAL('hpdose-d-eta'); upd(); }, { block: true });
-    const nStep = U().stepper({ id: 'hpdose-d-n', label: 'Members in the chain', min: 1, max: 5, step: 1, value: st.n, onChange: v => { st.n = v; syncVis(); upd(); } });
-    wb.rail.appendChild(U().group('Chain', [modeSeg, nStep, TOG('hpdose-d-stable', 'Last member is stable', st.stable, v => { st.stable = v; upd(); })]));
+    const nStep = STEP({ id: 'hpdose-d-n', label: 'Members in the chain', min: 1, max: 5, step: 1, value: st.n, onChange: v => { st.n = v; syncVis(); upd(); } });
+    wb.rail.appendChild(GROUP('Chain', [modeSeg, nStep, TOG('hpdose-d-stable', 'Last member is stable', st.stable, v => { st.stable = v; upd(); })], true));
     const memBody = [];
     for (let i = 0; i < 5; i++) {
       const hl = N('hpdose-d-hl' + i, 'Half-life', st.hl[i][0], { min: 1e-9, max: 1e15, step: 0.1, decimals: undefined, onChange: v => { st.hl[i][0] = v; upd(); } });
@@ -514,79 +585,98 @@
       const row = h('div', { class: 'hpdose-mem', id: 'hpdose-d-row' + i }, nm, hl, un, a0, brn);
       rows.push(row); names.push(nm); memBody.push(row);
     }
-    wb.rail.appendChild(OPEN(U().group('Members', memBody, { collapsible: true, open: true })));
+    wb.rail.appendChild(GROUP('Members', memBody));
     const spanN = N('hpdose-d-span', 'Time span', st.span[0], { min: 1e-6, max: 1e12, step: 1, onChange: v => { st.span[0] = v; upd(); } });
     const spanU = SELECT('hpdose-d-spanu', 'Span unit', UNIT_ITEMS, st.span[1], v => { st.span[1] = v; upd(); });
     const gBody = [SEG('hpdose-d-ginit', 'Generator starts', [['parent', 'Just eluted'], ['equilibrium', 'In equilibrium']], st.gen.init, v => { st.gen.init = v; upd(); }, { block: true }),
       N('hpdose-d-eta', 'Elution efficiency (%)', st.gen.eta, { min: 0, max: 100, step: 1, onChange: v => { st.gen.eta = v; upd(); } }),
       N('hpdose-d-first', 'First elution at (h)', st.gen.first, { min: 0, max: 1e4, step: 1, onChange: v => { st.gen.first = v; upd(); } }),
       N('hpdose-d-every', 'Time between elutions (h)', st.gen.every, { min: 0.1, max: 1e4, step: 1, onChange: v => { st.gen.every = v; upd(); } }),
-      U().stepper({ id: 'hpdose-d-count', label: 'Number of elutions', min: 1, max: 20, step: 1, value: st.gen.count, onChange: v => { st.gen.count = v; upd(); } })];
-    const genGroup = U().group('Generator', gBody); if (st.mode === 'gen') OPEN(genGroup);
+      STEP({ id: 'hpdose-d-count', label: 'Number of elutions', min: 1, max: 20, step: 1, value: st.gen.count, onChange: v => { st.gen.count = v; upd(); } })];
+    const genGroup = GROUP('Generator', gBody);
     const showSeg = SEG('hpdose-d-show', 'Members plotted (at most four)', [0, 1, 2, 3, 4].map(i => [i, String(i + 1)]), st.show, v => { st.show = v.length > 4 ? v.slice(v.length - 4) : v; showSeg.set(st.show); upd(); }, { multi: true, min: 1 });
-    const axisGroup = U().group('Axes', [h('div', { class: 'hpdose-two' }, spanN, spanU),
+    const axisGroup = GROUP('Axes', [h('div', { class: 'hpdose-two' }, spanN, spanU),
       SEG('hpdose-d-q', 'Quantity', [['act', 'Activity'], ['num', 'Atoms']], st.q, v => { st.q = v; upd(); }), SEG('hpdose-d-ys', 'Vertical scale', [['lin', 'Linear'], ['log', 'Log']], st.ys, v => { st.ys = v; upd(); }),
       SEG('hpdose-d-xs', 'Time scale', [['lin', 'Linear'], ['log', 'Log']], st.xs, v => { st.xs = v; upd(); }), showSeg]);
     wb.rail.appendChild(genGroup); wb.rail.appendChild(axisGroup);
-    if (pre && pre.st && pre.st.span) REVEAL('hpdose-d-span');   // a set-up that sets the time span opens the group where it is set
-    if (pcDec) wb.panels.appendChild(pcDec);
-    // stage: the main chart
-    const box = h('div', { id: 'hpdose-d-chartbox', class: 'hpdose-chart' }); wb.stage.appendChild(box);
-    const chart = addChart(box, { aspect: 0.5, maxH: 420, minH: 260, screen: true });
-    wb.toolbar.appendChild(h('span', { class: 'small', style: 'color:var(--screen-dim)', text: 'Chain: activity or number of atoms against time' }));
+    if (pcDec) wb.predictSlot(pcDec);
+    // the stage: the chain against time and, for a chain, the ratio of the first pair beside it. The trace reads the chain; its
+    // line on the ratio stands at the same time
+    const box = h('div', { id: 'hpdose-d-chartbox' }), ratioBox = h('div', { id: 'hpdose-d-ratiobox' });
+    const chart = addChart(box, { fill: true, screen: true }), ratioChart = addChart(ratioBox, { fill: true, screen: true });
+    const pics = pictures(wb, { chart: chart, datum: r => {
+      const g = ratioChart.geo, s0 = ratioChart.spec && ratioChart.spec.series && ratioChart.spec.series[0];
+      if (!g || !g.ok || !s0 || !ratioBox.isConnected) return null;
+      const x = ratioChart.xToPx(r.x), v = BL.chartTicks && BL.chartTicks.valueAt ? BL.chartTicks.valueAt(s0.pts, r.x) : NaN;
+      return { canvas: ratioChart.canvas, line: [x, g.T, x, g.bottom], tag: isFinite(v) ? 'Ratio ' + g3(v) : '' };
+    } });
     // tiles
     const tTmax = TILE('hpdose-d-tile-tmax', 'Daughter activity peaks at', { help: 'For a parent that is longer-lived than its daughter and a daughter that starts at zero, the daughter activity reaches the parent activity exactly at this time, and is at its maximum there.' });
     const tKind = TILE('hpdose-d-tile-kind', 'Equilibrium'), tRat = TILE('hpdose-d-tile-ratio', 'Daughter to parent activity, end of span', { unit: '' }), tLim = TILE('hpdose-d-tile-lim', 'Equilibrium ratio', { help: 'The limit of the daughter to parent activity ratio: lambda_d / (lambda_d - lambda_p) times the branching fraction, for a longer-lived parent.' });
     const tE1 = TILE('hpdose-d-tile-e1', 'First elution yield', { unit: 'GBq' }), tE2 = TILE('hpdose-d-tile-e2', 'Second elution yield', { unit: 'GBq' });
-    wb.tiles.append(tTmax, tKind, tRat, tLim, tE1, tE2);
-    const ratioBox = h('div', { id: 'hpdose-d-ratiobox' }), ratioChart = addChart(ratioBox, { aspect: 0.5, maxH: 300, minH: 200 });
+    wb.strip.set([tTmax, tKind, tRat, tLim, tE1, tE2], { lead: tTmax });
     const tblBox = h('div', { id: 'hpdose-d-tablebox' }), chkBox = h('div', { id: 'hpdose-d-check', class: 'stack' }), genBox = h('div', { id: 'hpdose-d-elutions', class: 'stack' }), noteBox = h('div', { id: 'hpdose-d-notes', class: 'stack' });
-    const pRatio = U().panel('Daughter to parent activity', ratioBox, { id: 'hpdose-d-p-ratio' }), pTable = U().panel('Values at chosen times', tblBox, { id: 'hpdose-d-p-table' }), pGen = U().panel('Generator elutions', genBox, { id: 'hpdose-d-p-gen' }), pCheck = U().panel('Method check: closed form against the matrix exponential', chkBox, { id: 'hpdose-d-p-check', span: 'all' });
-    wb.panels.append(pRatio, pTable, pGen, U().panel('What the chain is doing', noteBox, { id: 'hpdose-d-p-notes' }), pCheck);
+    const pTable = U().panel('Values at chosen times', tblBox, { id: 'hpdose-d-p-table' }), pGen = U().panel('Generator elutions', genBox, { id: 'hpdose-d-p-gen' }), pCheck = U().panel('Method check: closed form against the matrix exponential', chkBox, { id: 'hpdose-d-p-check', span: 'all' });
+    wb.panels.append(pTable, pGen, U().panel('What the chain is doing', noteBox, { id: 'hpdose-d-p-notes' }), pCheck);
     function syncVis() {
       rows.forEach((r, i) => { r.hidden = i >= st.n; });
       for (let i = 0; i < 5; i++) names[i].textContent = 'Member ' + (i + 1) + (st.names[i] ? ': ' + st.names[i] : '');
-      genGroup.hidden = st.mode !== 'gen'; pGen.hidden = st.mode !== 'gen'; pRatio.hidden = st.mode === 'gen'; pCheck.hidden = st.mode === 'gen'; pTable.hidden = st.mode === 'gen';
+      genGroup.hidden = st.mode !== 'gen'; pGen.hidden = st.mode !== 'gen'; pCheck.hidden = st.mode === 'gen'; pTable.hidden = st.mode === 'gen';
       tRat.hidden = tLim.hidden = st.mode === 'gen'; tE1.hidden = tE2.hidden = st.mode !== 'gen';
+      const main = { id: 'chain', title: 'Chain', el: box };
+      pics.set(st.mode === 'gen' ? [main] : [main, { id: 'ratio', title: 'Ratio', el: ratioBox }]);
+    }
+    // the lead tile: the time of the peak in the unit asked for, with the hours under it
+    function peak(t, unit, sub) {
+      const hold = isFinite(t) && held();
+      if (isFinite(t) && !hold) TOLD.add(pair());
+      if (pcDec) pcDec.skip.hidden = !hold;
+      tTmax.update(hold ? { value: NaN, unit: '', sub: 'predict it below' } : { value: t / TU[unit], unit: unit, sub: (isFinite(t) && unit !== 'h' ? g3(t / 3600) + ' h, ' : '') + sub });
     }
     function update() {
       const m = decayModel(st), tl = st.xs === 'log', series = [], T = U();
+      if (st.guess && st.guess.of !== chainKey()) st.guess = null;       // a guess about another chain says nothing about this one
       let tUnit = st.span[1];
       const names2 = st.names.map((x, i) => x || 'Member ' + (i + 1));
       if (st.mode === 'gen') {
         const Tp = m.halfs[0], Td = m.halfs[1], el = []; for (let k = 0; k < st.gen.count; k++) el.push((st.gen.first + k * st.gen.every) * 3600);
         const g = generator({ Tp: Tp, Td: Td, branch: st.br[0], a0: st.a0[0] * 1e9, eta: st.gen.eta / 100, elutions: el, tEnd: m.span, init: st.gen.init });
         const sx = TU[tUnit];
-        series.push({ name: names2[1] + ' activity', color: '--s1', pts: g.pts.map(p => [p[0] / sx, p[2] / 1e9]) }, { name: names2[0] + ' activity', color: '--s2', pts: g.pts.map(p => [p[0] / sx, p[1] / 1e9]), dash: [5, 4] });
-        chart.set({ x: { label: 'Time', unit: tUnit, min: 0, max: m.span / sx }, y: { label: 'Activity', unit: 'GBq', log: st.ys === 'log', min: st.ys === 'log' ? undefined : 0 }, series: series, legendAlways: true, marks: el.filter(t => t <= m.span).map(t => ({ x: t / sx, color: '--s3' })), label: 'Daughter and parent activity of a generator against time, with the elutions marked' });
+        series.push({ name: names2[1] + ' activity', pts: g.pts.map(p => [p[0] / sx, p[2] / 1e9]) }, { name: names2[0] + ' activity', pts: g.pts.map(p => [p[0] / sx, p[1] / 1e9]), dash: [5, 4] });
+        chart.set({ x: { label: 'Time', unit: tUnit, min: 0, max: m.span / sx }, y: { label: 'Activity', unit: 'GBq', log: st.ys === 'log', min: st.ys === 'log' ? undefined : 0 }, series: series, legendAlways: true, marks: el.filter(t => t <= m.span).map((t, i) => ({ x: t / sx, label: i ? '' : 'elution' })), label: 'Daughter and parent activity of a generator against time, with the elutions marked' });
         BL.clear(genBox);
-        genBox.appendChild(U().table({ id: 'hpdose-d-elut', columns: [{ key: 'k', label: 'Elution' }, { key: 't', label: 'Time (h)', num: true }, { key: 'b', label: 'Available (GBq)', num: true }, { key: 'a', label: 'Eluted (GBq)', num: true }, { key: 'f', label: 'Share of the parent activity', num: true }], rows: g.eluted.map((e, i) => ({ k: i + 1, t: g3(e.t / 3600), b: g3(e.before / 1e9), a: g3(e.A / 1e9), f: fmt.fix(100 * e.A / (st.a0[0] * 1e9 * Math.exp(-Math.LN2 * e.t / Tp)), 1) + ' %' })) }));
+        genBox.appendChild(TABLE({ id: 'hpdose-d-elut', columns: [{ key: 'k', label: 'Elution' }, { key: 't', label: 'Time (h)', num: true }, { key: 'b', label: 'Available (GBq)', num: true }, { key: 'a', label: 'Eluted (GBq)', num: true }, { key: 'f', label: 'Share of the parent activity', num: true }], rows: g.eluted.map((e, i) => ({ k: i + 1, t: g3(e.t / 3600), b: g3(e.before / 1e9), a: g3(e.A / 1e9), f: fmt.fix(100 * e.A / (st.a0[0] * 1e9 * Math.exp(-Math.LN2 * e.t / Tp)), 1) + ' %' })) }));
         genBox.appendChild(h('p', { class: 'hpdose-note', text: 'A generator grows its daughter back between elutions. The yield falls with time for two reasons: the parent decays, and the shorter the wait the less daughter has grown.' }));
         const t1 = g.eluted[0], t2 = g.eluted[1];
-        tTmax.update({ value: tmaxDaughter(Tp, Td) / 3600, unit: 'h', sub: 'time to the maximum after an elution' }); tKind.update({ value: eqKind(Tp, Td) === 'transient' ? 'Transient' : eqKind(Tp, Td) === 'secular' ? 'Secular' : 'None', sub: 'for these half-lives' });
+        peak(tmaxDaughter(Tp, Td), 'h', 'time to the maximum after an elution'); tKind.update({ value: eqKind(Tp, Td) === 'transient' ? 'Transient' : eqKind(Tp, Td) === 'secular' ? 'Secular' : 'None', sub: 'for these half-lives' });
         tE1.update({ value: t1 ? t1.A / 1e9 : NaN, sub: t1 ? 'at ' + g3(t1.t / 3600) + ' h' : '' }); tE2.update({ value: t2 ? t2.A / 1e9 : NaN, sub: t2 ? 'at ' + g3(t2.t / 3600) + ' h' : '' });
+        wb.status(names2[1] + ' from ' + names2[0] + ': ' + g.eluted.length + (g.eluted.length === 1 ? ' elution' : ' elutions') + (t1 ? ', the first gives ' + g3(t1.A / 1e9) + ' GBq' : '') + '.');
         BL.clear(noteBox); noteBox.appendChild(h('p', { class: 'hpdose-note', text: 'Elution removes the daughter that has grown in; the parent stays in the column. The next batch starts from nothing and follows the ingrowth curve, so waiting about one daughter half-life gives about half of the equilibrium amount and waiting four gives about 94 %.' }));
         return;
       }
       const times = decayGrid(m.span, tl, 200), sr = chainSeries(m.halfs, m.br, m.a0, times), sx = TU[tUnit];
-      for (const i of st.show) if (i < st.n) series.push({ name: names2[i] + (st.q === 'act' ? ' activity' : ' atoms'), color: ['--s1', '--s2', '--s3', '--s4'][series.length], pts: times.map((t, k) => [t / sx, st.q === 'act' ? sr.A[k][i] / 1e9 : sr.N[k][i]]), dash: series.length === 1 ? [6, 3] : series.length === 3 ? [2, 3] : undefined });
+      for (const i of st.show) if (i < st.n) series.push({ name: names2[i] + (st.q === 'act' ? ' activity' : ' atoms'), pts: times.map((t, k) => [t / sx, st.q === 'act' ? sr.A[k][i] / 1e9 : sr.N[k][i]]), dash: series.length === 1 ? [6, 3] : series.length === 3 ? [2, 3] : undefined });
       chart.set({ x: { label: 'Time', unit: tUnit, min: tl ? m.span * 1e-5 / sx : 0, max: m.span / sx, log: tl }, y: { label: st.q === 'act' ? 'Activity' : 'Number of atoms', unit: st.q === 'act' ? 'GBq' : '', log: st.ys === 'log', min: st.ys === 'log' ? undefined : 0, decades: st.ys === 'log' ? 8 : undefined }, series: series, legendAlways: true, label: 'Activity or atoms of each member of the chain against time' });
+      // a checked prediction of the peak stands on the daughter's curve as a diamond
+      const g = st.guess ? st.guess.h : NaN, late = g * 3600 > m.span;
+      if (g > 0 && !late && st.q === 'act' && st.n >= 2 && st.show.indexOf(1) >= 0 && T.predictMark) T.predictMark(chart, { x: g * 3600 / sx, y: chainState(m.halfs, m.br, m.a0, g * 3600).A[1] / 1e9 });
       // ratio chart and tiles for the first pair
       if (st.n >= 2 && m.halfs[1] > 0) {
         const Tp = m.halfs[0], Td = m.halfs[1], b = st.br[0], lim = ratioLimit(Tp, Td, b), kind = eqKind(Tp, Td), parentOnly = st.a0[1] === 0;
         const rp = []; for (let k = 0; k < times.length; k++) if (sr.A[k][0] > 0) rp.push([times[k] / sx, sr.A[k][1] / sr.A[k][0]]);
-        ratioChart.set({ x: { label: 'Time', unit: tUnit, min: tl ? m.span * 1e-5 / sx : 0, max: m.span / sx, log: tl }, y: { label: 'Activity ratio, member 2 to member 1', min: 0 }, series: [{ name: names2[1] + ' / ' + names2[0], color: '--s1', pts: rp }].concat(isFinite(lim) ? [{ name: 'Equilibrium value ' + g3(lim), color: '--s2', dash: [5, 4], pts: [[(tl ? m.span * 1e-5 : 0) / sx, lim], [m.span / sx, lim]] }] : []), legendAlways: true, label: 'Activity ratio of the first daughter to the parent against time' });
-        tTmax.update({ value: parentOnly && Tp !== Td ? tmaxDaughter(Tp, Td) / TU[tUnit] : (parentOnly ? tmaxDaughter(Tp, Td) / TU[tUnit] : NaN), unit: tUnit, sub: parentOnly ? 'time of maximum daughter activity' : 'needs a daughter that starts at zero' });
+        ratioChart.set({ x: { label: 'Time', unit: tUnit, min: tl ? m.span * 1e-5 / sx : 0, max: m.span / sx, log: tl }, y: { label: 'Activity ratio, member 2 to member 1', min: 0 }, series: [{ name: names2[1] + ' / ' + names2[0], pts: rp }].concat(isFinite(lim) ? [{ name: 'Equilibrium value ' + g3(lim), dash: [5, 4], pts: [[(tl ? m.span * 1e-5 : 0) / sx, lim], [m.span / sx, lim]] }] : []), legendAlways: true, label: 'Activity ratio of the first daughter to the parent against time' });
+        peak(parentOnly ? tmaxDaughter(Tp, Td) : NaN, tUnit, parentOnly ? 'time of maximum daughter activity' : 'needs a daughter that starts at zero');
         if (kind === 'secular') W3.done('hpdose-secular', { stars: 1 + (Tp / Td >= 1000 ? 1 : 0) + (Tp / Td >= 1000 && Tp >= 86400 ? 1 : 0), value: Tp / Td, unit: 'times' });
-        tKind.update({ value: kind === 'secular' ? 'Secular' : kind === 'transient' ? 'Transient' : 'None', sub: kind === 'none' ? 'the parent is not longer-lived' : 'parent half-life is ' + g3(Tp / Td) + ' times the daughter’s' });
+        tKind.update({ value: kind === 'secular' ? 'Secular' : kind === 'transient' ? 'Transient' : 'None', sub: kind === 'none' ? 'parent not longer-lived' : 'half-lives ' + g3(Tp / Td) + ' to 1' });
         const last = sr.A[times.length - 1]; tRat.update({ value: last[0] > 0 ? last[1] / last[0] : NaN, unit: '' }); tLim.update({ value: isFinite(lim) ? lim : NaN, unit: '' });
-      } else { tTmax.update({ value: NaN }); tKind.update({ value: '–' }); tRat.update({ value: NaN }); tLim.update({ value: NaN }); ratioChart.set({ series: [], empty: 'Needs two radioactive members.', x: { label: 'Time' }, y: { label: 'Ratio' }, label: 'Empty' }); }
+        wb.status(names2[0] + ' to ' + names2[1] + ': ' + (kind === 'none' ? 'no equilibrium, the parent is not longer-lived.' : kind + ' equilibrium, the ratio settles at ' + g3(lim) + '.') + (late ? ' Your prediction, ' + g3(g) + ' h, lies beyond the time span.' : ''));
+      } else { wb.status(st.n < 2 ? 'One radionuclide: its activity halves every half-life.' : 'The second member is stable, so there is no activity to compare.'); peak(NaN, tUnit, ''); tKind.update({ value: '–', sub: '' }); tRat.update({ value: NaN }); tLim.update({ value: NaN }); ratioChart.set({ series: [], empty: 'Needs two radioactive members.', x: { label: 'Time' }, y: { label: 'Ratio' }, label: 'Empty' }); }
       // values at chosen times
       const pts = [0.1, 0.5, 1, 2, 5, 10].map(f => f * m.span / 10).filter((v, i, a) => a.indexOf(v) === i);
       const st2 = pts.map(t => chainState(m.halfs, m.br, m.a0, t));
       BL.clear(tblBox);
       const cols = [{ key: 't', label: 'Time (' + tUnit + ')', num: true }].concat(Array.from({ length: st.n }, (_, i) => ({ key: 'm' + i, label: names2[i] + (st.q === 'act' ? ' (GBq)' : ' (atoms)'), num: true })));
-      tblBox.appendChild(U().table({ id: 'hpdose-d-values', columns: cols, rows: pts.map((t, k) => Object.assign({ t: g3(t / sx) }, ...Array.from({ length: st.n }, (_, i) => ({ ['m' + i]: g3(st.q === 'act' ? st2[k].A[i] / 1e9 : st2[k].N[i]) })))) }));
+      tblBox.appendChild(TABLE({ id: 'hpdose-d-values', columns: cols, rows: pts.map((t, k) => Object.assign({ t: g3(t / sx) }, ...Array.from({ length: st.n }, (_, i) => ({ ['m' + i]: g3(st.q === 'act' ? st2[k].A[i] / 1e9 : st2[k].N[i]) })))) }));
       // method check: closed form against the matrix exponential at the end of the span
       BL.clear(chkBox);
       const lam = m.halfs.map(x => (x > 0 ? Math.LN2 / x : 0)), live2 = lam.every(x => x > 0), N1 = m.a0[0] / (lam[0] || 1);
@@ -595,7 +685,7 @@
       if (!live2 || st.n < 2 || m.a0.slice(1).some(a => a > 0)) chkBox.appendChild(h('p', { class: 'hpdose-note', text: 'The comparison needs every member radioactive and only member 1 present at the start.' }));
       else {
         const cf = batemanClosed(lam, m.br, N1, tt);
-        chkBox.appendChild(U().table({ id: 'hpdose-d-checktab', columns: [{ key: 'm', label: 'Member' }, { key: 'x', label: 'Matrix exponential (atoms)', num: true }, { key: 'c', label: 'Closed Bateman form (atoms)', num: true }, { key: 'r', label: 'Relative difference', num: true }], rows: cf.map((c, i) => ({ m: names2[i], x: g3(ex.N[i]), c: g3(c), r: ex.N[i] > 0 ? (Math.abs(c - ex.N[i]) / ex.N[i]).toExponential(1) : '–' })) }));
+        chkBox.appendChild(TABLE({ id: 'hpdose-d-checktab', columns: [{ key: 'm', label: 'Member' }, { key: 'x', label: 'Matrix exponential (atoms)', num: true }, { key: 'c', label: 'Closed Bateman form (atoms)', num: true }, { key: 'r', label: 'Relative difference', num: true }], rows: cf.map((c, i) => ({ m: names2[i], x: g3(ex.N[i]), c: g3(c), r: ex.N[i] > 0 ? (Math.abs(c - ex.N[i]) / ex.N[i]).toExponential(1) : '–' })) }));
         chkBox.appendChild(h('p', { class: 'hpdose-note', id: 'hpdose-d-checknote', text: 'Smallest relative separation of two decay constants: ' + (isFinite(minSep) ? minSep.toExponential(1) : '–') + '. The closed form divides by differences of decay constants, so its error grows as they approach each other and at exactly equal values it cannot be evaluated; the matrix exponential has no such division.' }));
         if (minSep < 1e-9) chkBox.appendChild(callout('warn', 'Two decay constants are equal to better than one part in a billion. The closed form is not safe here, and the table shows what it returns.', 'Equal half-lives'));
       }
@@ -619,42 +709,43 @@
   const MEAS = [['urine', 'Urine (Bq per day)'], ['wb', 'Whole body (Bq)'], ['lung', 'Lung (Bq)'], ['faeces', 'Faeces (Bq per day)']];
   const MEAS_UNIT = { urine: 'Bq/d', wb: 'Bq', lung: 'Bq', faeces: 'Bq/d' };
   function mountInternal(body, pre) {
-    const st = ST.internal = Object.assign(clone(INT0), pre ? clone(pre.st) : {});
-    st.meas = Object.assign({}, INT0.meas, st.meas);
-    let own = BL.importer && BL.importer.recall ? BL.importer.recall('hpdose-bio') : null, ownFit = null;
-    const lam = () => lamDay(NUC[st.nuc].t, NUC[st.nuc].u);
-    const mdl = () => KINDS[st.kind];
-    const wb = U().workbench({ id: 'hpdose-int', eyebrow: 'Radiation protection', title: 'Internal dosimetry', purpose: 'Follow an intake through a teaching compartment model, read the retention and excretion curves, and turn a bioassay result into an intake and a committed dose, with its uncertainty.',
-      presets: { view: 'hpdose', current: live.arg, items: PRESET_LIST.filter(p => p.tab === 'internal') },
+    let own = null, ownFit = null;
+    const wb = FRAME('hpdose-int', 'internal', { purpose: 'Follow an intake through a teaching compartment model, read the retention and excretion curves, and turn a bioassay result into an intake and a committed dose, with its uncertainty.',
       limits: 'The compartment model and its rates are illustrative teaching values chosen to give typical qualitative behaviour; they are not the ICRP biokinetic models. The committed dose is a whole-body average from an energy per decay and a mass that you set, so it is a teaching estimate, not a dose coefficient. No regulatory dose coefficient is used: Table 1 of Appendix B to 10 CFR Part 20 is published as page images and could not be read here.',
       about: [h('p', { html: 'Compartments: lung, gut, blood, a long-term organ and a soft-tissue pool, with urine and faeces as sinks. Every compartment also loses activity by radioactive decay. Retention and excretion are the matrix exponential of the transfer matrix, so any mix of rates is solved without approximation. The 50-year integral of the activity in the body gives the number of decays, and dose = decays × energy absorbed per decay ÷ mass.' }),
         h('p', { html: 'Regulatory definitions (read from 10 CFR 20.1003, CFR 2024 edition, govinfo): an annual limit on intake (ALI) is the intake that would give a committed effective dose equivalent of 5 rem (0.05 Sv); a DAC-hour is the concentration as a fraction of the derived air concentration multiplied by the hours of exposure, and 2000 DAC-hours represent one ALI. The introduction to Appendix B gives the DAC as the inhalation ALI divided by 2.4 × 10<sup>9</sup> mL, the air breathed in a working year at 2 × 10<sup>4</sup> mL per minute. Those definitions are used below for the “model ALI” and “model DAC”, but with the model’s own dose coefficient.' })] });
-    BL.calmL2.setup(wb, { fold: true, announce: true }); body.appendChild(wb.root);
+    body.appendChild(wb.root);
+    const st = settings(wb, 'internal', () => { const s = Object.assign(clone(INT0), pre ? clone(pre.st) : {}); s.meas = Object.assign({}, INT0.meas, s.meas); return s; });
+    const lam = () => lamDay(NUC[st.nuc].t, NUC[st.nuc].u);
+    const mdl = () => KINDS[st.kind];
     const nucItems = NUCS_INT.map(k => [k, k + ' (T½ ' + NUC[k].t + ' ' + NUC[k].u + ')']);
-    wb.rail.appendChild(U().group('Material and intake', [
+    wb.rail.appendChild(GROUP('Material and intake', [
       SELECT('hpdose-i-nuc', 'Radionuclide (half-life read)', nucItems, st.nuc, v => { st.nuc = v; upd(); }),
       SELECT('hpdose-i-kind', 'Biological behaviour (teaching set)', Object.keys(KINDS).map(k => [k, KINDS[k].name]), st.kind, v => { st.kind = v; upd(); }),
       SEG('hpdose-i-route', 'Route of intake', [['inhal', 'Inhaled'], ['ingest', 'Swallowed'], ['inject', 'Injected']], st.route, v => { st.route = v; upd(); }, { block: true }),
       N('hpdose-i-e', 'Energy absorbed per decay (MeV, illustrative)', st.E, { min: 0.001, max: 10, step: 0.05, onChange: v => { st.E = v; upd(); } }),
-      N('hpdose-i-mass', 'Mass of tissue irradiated (kg)', st.mass, { min: 0.01, max: 200, step: 1, onChange: v => { st.mass = v; upd(); } })]));
-    wb.rail.appendChild(U().group('Curves', [SEG('hpdose-i-view', 'Show', [['ret', 'Retention'], ['exc', 'Excretion']], st.view, v => { st.view = v; upd(); }, { block: true }),
+      N('hpdose-i-mass', 'Mass of tissue irradiated (kg)', st.mass, { min: 0.01, max: 200, step: 1, onChange: v => { st.mass = v; upd(); } })], true));
+    wb.rail.appendChild(GROUP('Curves', [SEG('hpdose-i-view', 'Show', [['ret', 'Retention'], ['exc', 'Excretion']], st.view, v => { st.view = v; upd(); }, { block: true }),
       N('hpdose-i-span', 'Time span (days)', st.span, { min: 1, max: 36525, step: 10, onChange: v => { st.span = v; upd(); } }), SEG('hpdose-i-ys', 'Vertical scale', [['lin', 'Linear'], ['log', 'Log']], st.ys, v => { st.ys = v; upd(); })]));
     const mt = st.meas;
-    wb.rail.appendChild(OPEN(U().group('A bioassay result', [SELECT('hpdose-i-mtype', 'What was measured', MEAS, mt.type, v => { mt.type = v; upd(); }),
+    wb.rail.appendChild(GROUP('A bioassay result', [SELECT('hpdose-i-mtype', 'What was measured', MEAS, mt.type, v => { mt.type = v; upd(); }),
       N('hpdose-i-mt', 'Days since the intake', mt.t, { min: 0.01, max: 36525, step: 0.5, onChange: v => { mt.t = v; upd(); } }), N('hpdose-i-mv', 'Measured value (see the unit above)', mt.v, { min: 0, max: 1e15, step: 1, onChange: v => { mt.v = v; upd(); } }),
       N('hpdose-i-mrel', 'Measurement uncertainty, 1 sd (%)', mt.rel, { min: 0, max: 100, step: 1, onChange: v => { mt.rel = v; upd(); } }),
       N('hpdose-i-gsd', 'Model rate uncertainty (geometric sd)', mt.gsd, { min: 1, max: 4, step: 0.1, onChange: v => { mt.gsd = v; upd(); }, help: 'Each transfer rate is multiplied by a random factor with this geometric standard deviation, so 1.5 means about two thirds of rates fall within a factor of 1.5. Use 1 to switch the model uncertainty off.' }),
-      N('hpdose-i-dt', 'Uncertainty in the time of intake (± days)', mt.dt, { min: 0, max: 100, step: 0.5, onChange: v => { mt.dt = v; upd(); } })], { collapsible: true, open: true })));
-    wb.rail.appendChild(U().group('Air sampling', [N('hpdose-i-dacfrac', 'Air concentration (fraction of the model DAC)', st.dac.frac, { min: 0, max: 1000, step: 0.1, onChange: v => { st.dac.frac = v; upd(); } }), N('hpdose-i-dachours', 'Hours breathed', st.dac.hours, { min: 0, max: 8760, step: 1, onChange: v => { st.dac.hours = v; upd(); } })], { collapsible: true, open: false }));
-    const box = h('div', { id: 'hpdose-i-chartbox' }); wb.stage.appendChild(box);
-    const chart = addChart(box, { aspect: 0.5, maxH: 420, minH: 260, screen: true });
-    wb.toolbar.appendChild(h('span', { class: 'small', style: 'color:var(--screen-dim)', text: 'Fraction of one unit of intake, against days after a single intake' }));
-    const tFrac = TILE('hpdose-i-tile-frac', 'Fraction expected at the measurement time', { help: 'The model value of the measured quantity per unit of intake at that time. Intake = measured value divided by this.' }), tInt = TILE('hpdose-i-tile-int', 'Estimated intake', { unit: 'Bq' }), tRange = TILE('hpdose-i-tile-range', 'Intake, 5th to 95th percentile', { unit: 'Bq' }), tDose = TILE('hpdose-i-tile-dose', 'Committed dose (illustrative)', { unit: 'mSv' });
-    wb.tiles.append(tFrac, tInt, tRange, tDose);
-    const pcBox = h('div', { id: 'hpdose-i-coeff', class: 'stack' }), estBox = h('div', { id: 'hpdose-i-est', class: 'stack' }), hist = h('div', { id: 'hpdose-i-histbox' }), histChart = addChart(hist, { aspect: 0.45, maxH: 300, minH: 190 });
-    const ownBox = h('div', { id: 'hpdose-i-own', class: 'stack' }), ownChartBox = h('div', { id: 'hpdose-i-ownchartbox' }), ownChart = addChart(ownChartBox, { aspect: 0.5, maxH: 320, minH: 200 });
-    wb.panels.append(U().panel('Dose coefficient and limits from this model', pcBox, { id: 'hpdose-i-p-coeff' }), U().panel('Distribution of the intake estimate', [hist, estBox], { id: 'hpdose-i-p-est' }),
-      U().panel('Your own bioassay series', [ownBox, ownChartBox], { id: 'hpdose-i-p-own', span: 'all' }));
+      N('hpdose-i-dt', 'Uncertainty in the time of intake (± days)', mt.dt, { min: 0, max: 100, step: 0.5, onChange: v => { mt.dt = v; upd(); } })]));
+    wb.rail.appendChild(GROUP('Air sampling', [N('hpdose-i-dacfrac', 'Air concentration (fraction of the model DAC)', st.dac.frac, { min: 0, max: 1000, step: 0.1, onChange: v => { st.dac.frac = v; upd(); } }), N('hpdose-i-dachours', 'Hours breathed', st.dac.hours, { min: 0, max: 8760, step: 1, onChange: v => { st.dac.hours = v; upd(); } })]));
+    // the stage: the curves and the spread of the intake estimate; a series of the trainee's own joins them once it is loaded
+    const box = h('div', { id: 'hpdose-i-chartbox' }), hist = h('div', { id: 'hpdose-i-histbox' }), ownChartBox = h('div', { id: 'hpdose-i-ownchartbox' });
+    const chart = addChart(box, { fill: true, screen: true }), histChart = addChart(hist, { fill: true, screen: true }), ownChart = addChart(ownChartBox, { fill: true, screen: true });
+    const pics = pictures(wb, { chart: chart });
+    const PANES = [{ id: 'curves', title: 'Curves', el: box }, { id: 'estimate', title: 'Estimate', el: hist }];
+    pics.set(PANES);
+    const tFrac = TILE('hpdose-i-tile-frac', 'Fraction expected at the measurement time'), tInt = TILE('hpdose-i-tile-int', 'Estimated intake', { unit: 'Bq' }), tRange = TILE('hpdose-i-tile-range', 'Intake, 5th to 95th percentile', { unit: 'Bq' }), tDose = TILE('hpdose-i-tile-dose', 'Committed dose (illustrative)', { unit: 'mSv' });
+    wb.strip.set([tInt, tRange, tDose, tFrac], { lead: tInt });
+    const pcBox = h('div', { id: 'hpdose-i-coeff', class: 'stack' }), estBox = h('div', { id: 'hpdose-i-est', class: 'stack' });
+    const ownBox = h('div', { id: 'hpdose-i-own', class: 'stack' });
+    wb.panels.append(U().panel('Dose coefficient and limits from this model', pcBox, { id: 'hpdose-i-p-coeff' }), U().panel('Distribution of the intake estimate', estBox, { id: 'hpdose-i-p-est' }),
+      U().panel('Your own bioassay series', ownBox, { id: 'hpdose-i-p-own', span: 'all' }));
 
     function curves() {
       const p = mdl(), l = lam(), ts = []; for (let k = 0; k <= 120; k++) ts.push(st.span * Math.pow(10, -3 + 3 * k / 120));
@@ -664,14 +755,14 @@
     function upd() {
       const p = mdl(), l = lam(), c = curves(), lg = st.ys === 'log';
       const sel = (f) => c.ts.map((t, i) => [t, f(c.rs[i])]);
-      const series = st.view === 'ret' ? [{ name: 'Whole body', color: '--s1', pts: sel(r => r.wb) }, { name: 'Lung', color: '--s2', pts: sel(r => r.lung), dash: [5, 4] }, { name: 'Gut', color: '--s3', pts: sel(r => r.gut) }, { name: 'Long-term organ', color: '--s4', pts: sel(r => r.organ), dash: [2, 3] }]
-        : [{ name: 'Urine', color: '--s1', pts: sel(r => r.urine) }, { name: 'Faeces', color: '--s2', pts: sel(r => r.faeces), dash: [5, 4] }];
+      const series = st.view === 'ret' ? [{ name: 'Whole body', pts: sel(r => r.wb) }, { name: 'Lung', pts: sel(r => r.lung), dash: [5, 4] }, { name: 'Gut', pts: sel(r => r.gut) }, { name: 'Long-term organ', pts: sel(r => r.organ), dash: [2, 3] }]
+        : [{ name: 'Urine', pts: sel(r => r.urine) }, { name: 'Faeces', pts: sel(r => r.faeces), dash: [5, 4] }];
       chart.set({ x: { label: 'Time after intake', unit: 'd', min: st.span * 1e-3, max: st.span, log: true }, y: { label: st.view === 'ret' ? 'Fraction of the intake in the compartment' : 'Excretion, fraction of the intake per day', log: lg, min: lg ? undefined : 0, decades: lg ? 8 : undefined }, series: series, legendAlways: true,
-        marks: [{ x: Math.min(st.span, Math.max(st.span * 1e-3, mt.t)), label: 'measurement', color: '--s3' }], label: 'Retention or excretion after a single intake, per unit of intake' });
+        marks: [{ x: Math.min(st.span, Math.max(st.span * 1e-3, mt.t)), label: 'measurement' }], label: 'Retention or excretion after a single intake, per unit of intake' });
       // coefficient
       const dc = doseCoeff(p, l, st.route, st.E, st.mass), ALI = 0.05 / dc.perBq, DAC = ALI / 2400;
       BL.clear(pcBox);
-      pcBox.appendChild(U().table({ id: 'hpdose-i-coefftab', columns: [{ key: 'q', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }, { key: 'n', label: 'Note' }], rows: [
+      pcBox.appendChild(TABLE({ id: 'hpdose-i-coefftab', columns: [{ key: 'q', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }, { key: 'n', label: 'Note' }], rows: [
         { q: 'Decays in 50 years per Bq taken in', v: g3(dc.decays), n: 'from the compartment model, with decay' },
         { q: 'Committed dose per unit intake, illustrative', v: g3(dc.perBq) + ' Sv/Bq', n: 'decays × ' + st.E + ' MeV ÷ ' + st.mass + ' kg' },
         { q: 'Model annual limit on intake', v: g3(ALI) + ' Bq', n: '0.05 Sv ÷ the coefficient (the US definition of an ALI)' },
@@ -682,48 +773,54 @@
       const m = estimateIntake(p, l, st.route, mt.type, mt.t, mt.v, { gsd: mt.gsd, rel: mt.rel / 100, dt: mt.dt, n: 2000, seed: 3 });
       tFrac.update({ value: m.frac, unit: '', sub: MEAS.find(x => x[0] === mt.type)[1].replace(/ \(.*\)/, '') + ' at ' + g3(mt.t) + ' d' });
       tInt.update({ value: m.point, sub: 'measured value ÷ fraction' });
-      tRange.update({ value: g3(m.p5) + ' to ' + g3(m.p95), unit: 'Bq', sub: 'median ' + g3(m.p50) + ' Bq; geometric sd ' + g3(m.gsd) });
-      tDose.update({ value: m.point * dc.perBq * 1000, sub: g3(m.p5 * dc.perBq * 1000) + ' to ' + g3(m.p95 * dc.perBq * 1000) + ' mSv (5th to 95th); ' + fmt.fix(100 * m.point / ALI, 1) + ' % of the model ALI' });
+      tRange.update({ value: g3(m.p5) + ' to ' + g3(m.p95), unit: 'Bq', sub: 'median ' + g3(m.p50) + ' Bq' });
+      tDose.update({ value: m.point * dc.perBq * 1000, sub: fmt.fix(100 * m.point / ALI, 1) + ' % of the model ALI' });
+      const what = MEAS.find(x => x[0] === mt.type)[1].replace(/ \(.*\)/, '');
+      wb.status(what + ' at ' + g3(mt.t) + ' d after the intake: the model expects ' + g3(m.frac) + ' of the intake' + (/d$/.test(MEAS_UNIT[mt.type]) ? ' a day' : '') + '.', { chip: m.frac < 1e-4 ? { text: 'Weak measurement', kind: 'warn' } : null });
       // histogram of intake estimates
       const R = rng(3), vals = []; for (let i = 0; i < 2000; i++) { const q = mt.gsd > 1 ? perturb(p, mt.gsd, R) : p, tt = Math.max(1e-4, mt.t + (mt.dt > 0 ? (2 * R.u() - 1) * mt.dt : 0)), mm = mt.v * Math.max(0.01, 1 + mt.rel / 100 * R.g()), f = bio(q, l, st.route, tt); const x = mt.type === 'urine' ? f.urine : mt.type === 'wb' ? f.wb : mt.type === 'lung' ? f.lung : f.faeces; if (x > 0) vals.push(mm / x); }
       const lo = Math.log10(Math.max(1e-30, quant(vals, 0.01))), hi = Math.log10(quant(vals, 0.99)), nb = 28, cnt = new Array(nb).fill(0);
       for (const v of vals) { const k = Math.floor((Math.log10(v) - lo) / (hi - lo + 1e-12) * nb); if (k >= 0 && k < nb) cnt[k]++; }
-      histChart.set({ x: { label: 'Estimated intake', unit: 'Bq', min: Math.pow(10, lo), max: Math.pow(10, hi), log: true }, y: { label: 'Samples (of 2000)', min: 0 }, series: [{ name: 'Intake estimates', color: '--s1', type: 'bars', pts: cnt.map((n, k) => [Math.pow(10, lo + (k + 0.5) * (hi - lo) / nb), n]) }], marks: [{ x: m.point, label: 'point estimate', color: '--s2' }], label: 'Histogram of intake estimates from 2000 random draws of the model rates, the timing and the measurement' });
+      histChart.set({ x: { label: 'Estimated intake', unit: 'Bq', min: Math.pow(10, lo), max: Math.pow(10, hi), log: true }, y: { label: 'Samples (of 2000)', min: 0 }, series: [{ name: 'Intake estimates', type: 'bars', pts: cnt.map((n, k) => [Math.pow(10, lo + (k + 0.5) * (hi - lo) / nb), n]) }], marks: [{ x: m.point, label: 'point estimate' }], label: 'Histogram of intake estimates from 2000 random draws of the model rates, the timing and the measurement' });
       BL.clear(estBox);
-      estBox.appendChild(h('p', { class: 'hpdose-note', id: 'hpdose-i-esttext', text: 'Point estimate ' + g3(m.point) + ' Bq. Each of 2000 draws changes the model rates, the time of intake within ± ' + g3(mt.dt) + ' d and the measured value (' + g3(mt.rel) + ' % sd); the 5th to 95th percentile range is ' + g3(m.p5) + ' to ' + g3(m.p95) + ' Bq. The point estimate assumes one acute intake at the stated time by the stated route.' }));
+      estBox.appendChild(h('p', { class: 'hpdose-note', id: 'hpdose-i-esttext', text: 'Point estimate ' + g3(m.point) + ' Bq: the measured value divided by the fraction the model expects per unit of intake at that time. Each of 2000 draws changes the model rates, the time of intake within ± ' + g3(mt.dt) + ' d and the measured value (' + g3(mt.rel) + ' % sd); the 5th to 95th percentile range is ' + g3(m.p5) + ' to ' + g3(m.p95) + ' Bq (geometric sd ' + g3(m.gsd) + '), or ' + g3(m.p5 * dc.perBq * 1000) + ' to ' + g3(m.p95 * dc.perBq * 1000) + ' mSv of committed dose. The point estimate assumes one acute intake at the stated time by the stated route.' }));
       if (m.frac < 1e-4) estBox.appendChild(callout('warn', 'The model predicts a very small fraction at this time, so a small error in the model or in the timing changes the intake estimate a lot. Prefer a measurement earlier, or a different measured quantity.', 'Weak measurement'));
       st.last = { est: m, coeff: dc, ALI: ALI };
       drawOwn();
     }
 
     // ---- own data
-    function useOwn(res) {
+    let showOwn = false;         // the stage turns to the series when the trainee has just loaded it
+    function useOwn(res, show) {
       const mp = res.map || {}, tv = mp.t ? mp.t.values : [], yv = mp.y ? mp.y.values : [], sv = mp.sd ? mp.sd.values : [];
       const rows = []; tv.forEach((t, i) => { if (typeof t === 'number' && typeof yv[i] === 'number' && t > 0 && yv[i] >= 0) rows.push({ t: t, y: yv[i], sd: typeof sv[i] === 'number' ? sv[i] : 0 }); });
       if (rows.length < 2) throw new Error('At least two rows with a positive time and a measured value are needed.');
-      own = { rows: rows, name: res.name }; BL.importer.remember('hpdose-bio', res, res.keep === true ? true : undefined); drawOwn();
+      own = { rows: rows, name: res.name }; BL.importer.remember('hpdose-bio', res, res.keep === true ? true : undefined); showOwn = !!show; drawOwn();
     }
     API.useBioassay = useOwn;
-    function drawOwn() {
-      BL.clear(ownBox);
-      const intro = h('p', { class: 'hpdose-note', text: 'Load a series of measurements after one intake (time since the intake, and the measured activity of the quantity chosen below). The program fits one intake to all of them with the model above, weighting each by its uncertainty.' });
-      const typ = SEG('hpdose-i-owntype', 'Measured quantity', MEAS.map(x => [x[0], x[1].replace(/ \(.*\)/, '')]), st.own.type, v => { st.own.type = v; drawOwn(); });
-      const rel = N('hpdose-i-ownrel', 'Uncertainty when none is given (%, 1 sd)', st.own.rel, { min: 0.1, max: 100, step: 1, onChange: v => { st.own.rel = v; drawOwn(); } });
-      const imp = BTN('hpdose-i-ownbtn', 'Use my own bioassay series', () => BL.importer.open({ accept: ['table'], title: 'Your bioassay series', help: 'Two columns: the time after the intake and the measured activity. A third column with the 1 sd uncertainty is optional. Use data from a phantom, a standard or a worked example, not from a named person.',
+    const ownOut = h('div', { id: 'hpdose-i-ownout', class: 'stack' });
+    const clr = BL.importer.clearButton('hpdose-bio', () => { own = null; ownFit = null; st.ownFit = null; drawOwn(); const b = BL.$('hpdose-i-ownbtn'); if (b) b.focus(); });
+    ownBox.append(h('p', { class: 'hpdose-note', text: 'Load a series of measurements after one intake (time since the intake, and the measured activity of the quantity chosen below). The program fits one intake to all of them with the model above, weighting each by its uncertainty. The series and the fit then show on the stage.' }),
+      h('div', { class: 'hpdose-two' }, SEG('hpdose-i-owntype', 'Measured quantity', MEAS.map(x => [x[0], x[1].replace(/ \(.*\)/, '')]), st.own.type, v => { st.own.type = v; drawOwn(); }, { block: true }),
+        N('hpdose-i-ownrel', 'Uncertainty when none is given (%, 1 sd)', st.own.rel, { min: 0.1, max: 100, step: 1, onChange: v => { st.own.rel = v; drawOwn(); } })),
+      h('div', { class: 'row' }, BTN('hpdose-i-ownbtn', 'Use my own bioassay series', () => BL.importer.open({ accept: ['table'], title: 'Your bioassay series', help: 'Two columns: the time after the intake and the measured activity. A third column with the 1 sd uncertainty is optional. Use data from a phantom, a standard or a worked example, not from a named person.',
         columns: [{ id: 't', label: 'Time after intake', match: /time|day|\bt\b|after/i, index: 0, units: [['d', 1], ['h', 1 / 24], ['min', 1 / 1440], ['wk', 7]] }, { id: 'y', label: 'Measured activity', match: /act|bq|meas|value|reading|count/i, index: 1, units: [['Bq', 1], ['kBq', 1000], ['mBq', 0.001]] }, { id: 'sd', label: 'Uncertainty, 1 sd (optional)', required: false, match: /sd|unc|err|sigma/i, index: 2, units: [['Bq', 1], ['kBq', 1000], ['mBq', 0.001]] }],
-        sample: () => sampleBio(), onData: r => { try { useOwn(r); } catch (e) { BL.toast(e.message); } } }), { icon: 'table' });
-      const clr = BL.importer.clearButton('hpdose-bio', () => { own = null; drawOwn(); });
-      ownBox.append(intro, h('div', { class: 'hpdose-two' }, typ, rel), h('div', { class: 'row' }, imp, own ? clr : null), BL.importer.privacyNote());
-      if (!own) { ownChart.set({ series: [], empty: 'Load a series to see it against the fit.', x: { label: 'Time', unit: 'd' }, y: { label: 'Measured activity' }, label: 'Empty' }); return; }
+        sample: () => sampleBio(), onData: r => { try { useOwn(r, true); } catch (e) { BL.toast(e.message); } } }), { icon: 'table' }), clr), BL.importer.privacyNote(), ownOut);
+    function drawOwn() {
+      BL.clear(ownOut); clr.hidden = !own;
+      const p3 = pics.set(own ? PANES.concat({ id: 'own', title: 'Your series', el: ownChartBox }) : PANES);
+      if (own && p3 && showOwn) p3.show(2);
+      showOwn = false;
+      if (!own) return;
       const p = mdl(), l = lam(), f = fitIntake(p, l, st.route, st.own.type, own.rows, st.own.rel / 100), tmax = Math.max(...own.rows.map(r => r.t)), tmin = Math.min(...own.rows.map(r => r.t));
       const ts = []; for (let k = 0; k <= 80; k++) ts.push(tmin / 1.5 * Math.pow(tmax * 1.5 / (tmin / 1.5), k / 80));
       const sel = r => (st.own.type === 'urine' ? r.urine : st.own.type === 'wb' ? r.wb : st.own.type === 'lung' ? r.lung : r.faeces);
-      ownChart.set({ x: { label: 'Time after intake', unit: 'd', log: true, min: tmin / 1.5, max: tmax * 1.5 }, y: { label: 'Measured quantity', unit: MEAS_UNIT[st.own.type], log: true, decades: 6 }, series: [{ name: 'Model with the fitted intake', color: '--s1', pts: ts.map(t => [t, f.I * sel(bio(p, l, st.route, t))]) }, { name: 'Your data', color: '--s2', pts: own.rows.map(r => [r.t, r.y]), markers: true, dash: [1, 6], width: 0.01 }], legendAlways: true, label: 'Your measured series and the model curve for the fitted intake' });
+      ownChart.set({ x: { label: 'Time after intake', unit: 'd', log: true, min: tmin / 1.5, max: tmax * 1.5 }, y: { label: 'Measured quantity', unit: MEAS_UNIT[st.own.type], log: true, decades: 6 }, series: [{ name: 'Model with the fitted intake', pts: ts.map(t => [t, f.I * sel(bio(p, l, st.route, t))]) }, { name: 'Your data', pts: own.rows.map(r => [r.t, r.y]), markers: true, dash: [1, 6], width: 0.01 }], legendAlways: true, label: 'Your measured series and the model curve for the fitted intake' });
       const dc = st.last ? st.last.coeff : doseCoeff(p, l, st.route, st.E, st.mass);
-      ownBox.appendChild(h('div', { class: 'ui-tiles' }, TILE('hpdose-i-own-int', 'Fitted intake', { value: f.I, unit: 'Bq', sub: '± ' + g3(f.sd) + ' Bq (1 sd, from the fit)' }), TILE('hpdose-i-own-chi', 'Reduced chi-squared', { value: f.chi2 / f.dof, sub: f.n + ' points, ' + f.dof + ' degrees of freedom', state: f.chi2 / f.dof > 3 ? 'warn' : 'good', stateLabel: f.chi2 / f.dof > 3 ? 'Check' : 'Fits' }), TILE('hpdose-i-own-dose', 'Committed dose (illustrative)', { value: f.I * dc.perBq * 1000, unit: 'mSv', sub: '± ' + g3(f.sd * dc.perBq * 1000) + ' mSv from the fit alone' })));
-      ownBox.appendChild(U().table({ id: 'hpdose-i-owntab', columns: [{ key: 't', label: 'Time (d)', num: true }, { key: 'y', label: 'Measured', num: true }, { key: 'f', label: 'Fitted', num: true }, { key: 'r', label: 'Residual (sd)', num: true }], rows: own.rows.map((r, i) => ({ t: g3(r.t), y: g3(r.y), f: g3(f.fit[i]), r: g3((r.y - f.fit[i]) / (r.sd > 0 ? r.sd : Math.max(1e-30, st.own.rel / 100 * r.y))) })) }));
-      ownBox.appendChild(h('p', { class: 'hpdose-note', text: 'Assumes: one acute intake at time zero by the route set on the left; times are days since that intake; each point has the uncertainty you gave (or ' + st.own.rel + ' % of its value); the model rates are exact. The model rate uncertainty and the timing of the intake are not in the ± above, so the real uncertainty is larger: use the single-result panel to see how much.' }));
-      if (f.chi2 / f.dof > 3) ownBox.appendChild(callout('warn', 'The series does not follow this model’s shape: try another biological behaviour or route, or a different measured quantity.', 'Poor fit'));
+      ownOut.appendChild(h('div', { class: 'ui-tiles' }, TILE('hpdose-i-own-int', 'Fitted intake', { value: f.I, unit: 'Bq', sub: '± ' + g3(f.sd) + ' Bq (1 sd, from the fit)' }), TILE('hpdose-i-own-chi', 'Reduced chi-squared', { value: f.chi2 / f.dof, sub: f.n + ' points, ' + f.dof + ' degrees of freedom', state: f.chi2 / f.dof > 3 ? 'warn' : 'good', stateLabel: f.chi2 / f.dof > 3 ? 'Check' : 'Fits' }), TILE('hpdose-i-own-dose', 'Committed dose (illustrative)', { value: f.I * dc.perBq * 1000, unit: 'mSv', sub: '± ' + g3(f.sd * dc.perBq * 1000) + ' mSv from the fit alone' })));
+      ownOut.appendChild(TABLE({ id: 'hpdose-i-owntab', columns: [{ key: 't', label: 'Time (d)', num: true }, { key: 'y', label: 'Measured', num: true }, { key: 'f', label: 'Fitted', num: true }, { key: 'r', label: 'Residual (sd)', num: true }], rows: own.rows.map((r, i) => ({ t: g3(r.t), y: g3(r.y), f: g3(f.fit[i]), r: g3((r.y - f.fit[i]) / (r.sd > 0 ? r.sd : Math.max(1e-30, st.own.rel / 100 * r.y))) })) }));
+      ownOut.appendChild(h('p', { class: 'hpdose-note', text: 'Assumes: one acute intake at time zero by the route in Set up; times are days since that intake; each point has the uncertainty you gave (or ' + st.own.rel + ' % of its value); the model rates are exact. The model rate uncertainty and the timing of the intake are not in the ± above, so the real uncertainty is larger: the panel “Distribution of the intake estimate” shows how much for one result.' }));
+      if (f.chi2 / f.dof > 3) ownOut.appendChild(callout('warn', 'The series does not follow this model’s shape: try another biological behaviour or route, or a different measured quantity.', 'Poor fit'));
       ownFit = f; st.ownFit = f;
     }
     function sampleBio() {
@@ -733,6 +830,9 @@
     }
     API.sampleBio = sampleBio;
     upd();
+    // a series loaded earlier comes back with the page
+    const kept = BL.importer && BL.importer.recall ? BL.importer.recall('hpdose-bio') : null;
+    if (kept && kept.map) { try { useOwn(kept); } catch (e) { /* kept data no longer fits */ } }
     API.live.internal = { st: st, update: upd, ownFit: () => ownFit };
   }
 
@@ -741,46 +841,49 @@
   const PT = {
     tcs: { title: 'Cs-137 in a lead-lined box', st: { nuc: 'Cs-137', act: 0.3, form: 'normal', a: 20, mat: 'lead', cm: 8 } },
     tir: { title: 'Ir-192 source above the Type A limit', st: { nuc: 'Ir-192', act: 1.5, form: 'special', a: 20, mat: 'lead', cm: 7 } },
-    tco: { title: 'Co-60 in a steel container', st: { nuc: 'Co-60', act: 0.2, form: 'normal', a: 25, mat: 'lead', cm: 14 } },
+    tco: { title: 'Co-60 in a lead container', st: { nuc: 'Co-60', act: 0.2, form: 'normal', a: 25, mat: 'lead', cm: 14 } },
     tmix: { title: 'A mixture of three nuclides', st: { nuc: 'Cs-137', act: 0.1, form: 'normal', a: 20, mat: 'lead', cm: 8, mix: [['Cs-137', 0.2], ['Ir-192', 0.2], ['Co-60', 0.1]] } },
     tex: { title: 'Packaging exercise', st: { seed: 7 } },
   };
   function mountTransport(body, pre) {
-    const st = ST.transport = Object.assign(clone(TR0), pre ? clone(pre.st) : {});
-    const wb = U().workbench({ id: 'hpdose-tr', eyebrow: 'Radiation protection', title: 'Transport of radioactive material', purpose: 'Work out the label category of a package from its transport index and surface dose rate, check the contents against A1 and A2, and practise choosing a package.',
-      presets: { view: 'hpdose', current: live.arg, items: PRESET_LIST.filter(p => p.tab === 'transport') },
+    const wb = FRAME('hpdose-tr', 'transport', { purpose: 'Work out the label category of a package from its transport index and surface dose rate, check the contents against A1 and A2, and practise choosing a package.',
       limits: 'Jurisdiction: United States, 49 CFR (eCFR text of 1 November 2026, read 1 December 2026): sections 172.403 (label categories), 173.403 (transport index), 173.421 (excepted package surface limit), 173.431 and 173.433 (Type A limits and mixtures), 173.435 (A1 and A2) and 173.441 (dose-rate limits). The US values come from the IAEA transport regulations; other jurisdictions use the same scheme with their own wording, which was not read here. The dose rates are a point source at the centre of a box, in narrow-beam attenuation, so they are indicative; always measure the real package.',
       about: [h('p', { html: 'Transport index (49 CFR 173.403): the maximum dose rate in mSv/h at 1 m from the surface, multiplied by 100 and rounded up to the next tenth; a value not above 0.05 is taken as zero (172.403(c), note 2). The label is the higher of the category given by the transport index and the one given by the surface dose rate: WHITE-I up to 0.005 mSv/h, YELLOW-II up to 0.5 mSv/h, YELLOW-III up to 2 mSv/h (and a TI above 1); a package with a TI above 10 or a surface rate above 2 mSv/h must travel under exclusive use, and 10 mSv/h at the surface is the ceiling (173.441).' }),
         h('p', { html: 'A Type A package may hold at most A<sub>1</sub> of special form material or A<sub>2</sub> of other (normal) form (173.431). For a mixture of known nuclides, A<sub>2</sub> of the mixture is 1 ÷ Σ(f<sub>i</sub> ÷ A<sub>2,i</sub>) with f<sub>i</sub> the fraction of the activity (173.433(d)(5)). The dose-rate calculation uses the photon lines and the NIST attenuation data in this program, and a coefficient from air kerma to ambient dose equivalent that depends on photon energy: the ICRP Publication 74 values as reproduced in the Chinese standard GBZ/T 144-2002 and, at 0.66 and 1.25 MeV, in the Japan Radioisotope Association reference sheet of 2019 (1.20 and 1.16), applied to each photon line (about 1.2 near 0.6 to 0.8 MeV, 1.17 near 1 MeV, 1.5 at 140 keV and 1.0 at 27 keV). The original ICRP table was not read. Switch it off under Assumptions to use one flat value instead.' })] });
-    BL.calmL2.setup(wb, { fold: true, announce: true }); body.appendChild(wb.root);
+    body.appendChild(wb.root);
+    const st = settings(wb, 'transport', () => Object.assign(clone(TR0), pre ? clone(pre.st) : {}, { ex: {} }));      // ex: the answers given to each case, by its number
+    const ctl = {};              // the controls a packaging case sets
     const upd = () => update();
-    wb.rail.appendChild(U().group('Contents', [SELECT('hpdose-t-nuc', 'Radionuclide', DOSE_NUC.map(k => [k, k]), st.nuc, v => { st.nuc = v; upd(); }),
-      SL('hpdose-t-act', 'Activity (TBq)', st.act, { min: 1e-4, max: 100, log: true, unit: 'TBq', onChange: v => { st.act = v; upd(); } }),
-      SEG('hpdose-t-form', 'Form of the material', [['normal', 'Normal form'], ['special', 'Special form (sealed)']], st.form, v => { st.form = v; upd(); }, { block: true })]));
-    wb.rail.appendChild(U().group('Package', [SL('hpdose-t-a', 'Half-width of the box (cm)', st.a, { min: 5, max: 50, step: 0.5, unit: 'cm', onChange: v => { st.a = v; upd(); } }),
-      SELECT('hpdose-t-mat', 'Shielding material', ['lead', 'iron', 'concrete', 'tungsten'].map(k => [k, MATNAME[k]]), st.mat, v => { st.mat = v; upd(); }),
-      SL('hpdose-t-cm', 'Shield thickness (cm)', st.cm, { min: 0, max: 30, step: 0.5, unit: 'cm', onChange: v => { st.cm = v; upd(); } })]));
-    wb.rail.appendChild(U().group('Assumptions', [TOG('hpdose-t-bu', 'Crude build-up factor (1 + μx)', st.buildup, v => { st.buildup = v; upd(); }), TOG('hpdose-t-convtab', 'Ambient dose coefficient per photon line (ICRP 74 values, as reproduced)', st.useTab, v => { st.useTab = v; upd(); }), N('hpdose-t-conv', 'Flat ambient dose equivalent per unit air kerma, used when the line above is off (typical, not read)', st.conv, { min: 0.5, max: 2, step: 0.05, onChange: v => { st.conv = v; upd(); } })], { collapsible: true, open: false }));
-    const cv = h('canvas', { id: 'hpdose-t-canvas', role: 'img', 'aria-label': 'Cross-section of the package' }); wb.stage.appendChild(cv);
+    wb.rail.appendChild(GROUP('Contents', [ctl.nuc = SELECT('hpdose-t-nuc', 'Radionuclide', DOSE_NUC.map(k => [k, k]), st.nuc, v => { st.nuc = v; upd(); }),
+      ctl.act = SL('hpdose-t-act', 'Activity (TBq)', st.act, { min: 1e-4, max: 100, log: true, unit: 'TBq', onChange: v => { st.act = v; upd(); } }),
+      ctl.form = SEG('hpdose-t-form', 'Form of the material', [['normal', 'Normal form'], ['special', 'Special form (sealed)']], st.form, v => { st.form = v; upd(); }, { block: true })], true));
+    wb.rail.appendChild(U().group('Package', [ctl.a = SL('hpdose-t-a', 'Half-width of the box (cm)', st.a, { min: 5, max: 50, step: 0.5, unit: 'cm', onChange: v => { st.a = v; upd(); } }),
+      ctl.mat = SELECT('hpdose-t-mat', 'Shielding material', ['lead', 'iron', 'concrete', 'tungsten'].map(k => [k, MATNAME[k]]), st.mat, v => { st.mat = v; upd(); }),
+      ctl.cm = SL('hpdose-t-cm', 'Shield thickness (cm)', st.cm, { min: 0, max: 30, step: 0.5, unit: 'cm', onChange: v => { st.cm = v; upd(); } })]));
+    wb.rail.appendChild(GROUP('Assumptions', [ctl.buildup = TOG('hpdose-t-bu', 'Crude build-up factor (1 + μx)', st.buildup, v => { st.buildup = v; upd(); }), ctl.useTab = TOG('hpdose-t-convtab', 'Ambient dose coefficient per photon line (ICRP 74 values, as reproduced)', st.useTab, v => { st.useTab = v; upd(); }), N('hpdose-t-conv', 'Flat ambient dose equivalent per unit air kerma, used when the line above is off (typical, not read)', st.conv, { min: 0.5, max: 2, step: 0.05, onChange: v => { st.conv = v; upd(); } })]));
+    const cv = h('canvas', { id: 'hpdose-t-canvas' }); wb.stage.appendChild(cv);
     let cur = null;
-    const stage = addStage(cv, { world: { x0: -50, x1: 180, y0: -60, y1: 60 }, yUp: true, pad: { l: 14, r: 14, t: 14, b: 14 }, aspect: 0.5, minH: 220, maxH: 420, draw: draw });
-    wb.toolbar.appendChild(h('span', { class: 'small', style: 'color:var(--screen-dim)', text: 'Section through the centre of the package' }));
+    const stage = addStage(cv, { world: { x0: -50, x1: 180, y0: -60, y1: 60 }, yUp: true, pad: { l: 14, r: 14, t: 14, b: 14 }, aspect: 0.7, minH: 240, maxH: 760, draw: draw,
+      label: 'Section through the centre of the package',
+      describe: () => (cur ? g3(st.act) + ' TBq of ' + st.nuc + ' behind ' + g3(st.cm) + ' cm of ' + MATNAME[st.mat].toLowerCase() + ', in a box of half-width ' + g3(st.a) + ' cm. ' + g3(cur.r.surface) + ' mSv/h at the surface, ' + g3(cur.r.oneM) + ' mSv/h at 1 m. Label ' + cur.lab.name + ', transport index ' + g3(cur.TI) + '.' : '') });
+    wb.toolbar.append(...stage.tools('hpdose-t'));
     const tS = TILE('hpdose-t-tile-surf', 'Surface dose rate', { unit: 'mSv/h' }), t1 = TILE('hpdose-t-tile-1m', 'Dose rate at 1 m', { unit: 'mSv/h' }), tTI = TILE('hpdose-t-tile-ti', 'Transport index'), tL = TILE('hpdose-t-tile-label', 'Label category'), tA = TILE('hpdose-t-tile-a', 'Activity as a multiple of A1 or A2');
-    wb.tiles.append(tS, t1, tTI, tL, tA);
+    wb.strip.set([tL, tTI, tS, t1, tA], { lead: tL });
     const reqBox = h('div', { id: 'hpdose-t-req', class: 'stack' }), aaBox = h('div', { id: 'hpdose-t-aa' }), mixBox = h('div', { id: 'hpdose-t-mix', class: 'stack' }), exBox = h('div', { id: 'hpdose-t-ex', class: 'stack' });
-    wb.panels.append(U().panel('Checks against 49 CFR', reqBox, { id: 'hpdose-t-p-req' }), U().panel('A mixture of nuclides', mixBox, { id: 'hpdose-t-p-mix' }), U().panel('A1 and A2 values, 49 CFR 173.435', aaBox, { id: 'hpdose-t-p-aa', span: 'all' }), U().panel('Packaging exercise', exBox, { id: 'hpdose-t-p-ex', span: 'all' }));
+    PANELS(wb, [U().panel('Checks against 49 CFR', reqBox, { id: 'hpdose-t-p-req' }), U().panel('A mixture of nuclides', mixBox, { id: 'hpdose-t-p-mix' }), U().panel('A1 and A2 values, 49 CFR 173.435', aaBox, { id: 'hpdose-t-p-aa', span: 'all' }), U().panel('Packaging exercise', exBox, { id: 'hpdose-t-p-ex', span: 'all' })]);
     const aaRows = Object.keys(AA).map(k => ({ n: k, a1: AA[k][0], a2: AA[k][1], sa: AA[k][2] === null ? 'see 173.435' : AA[k][2], f: AA[k][3] || '' }));
-    aaBox.appendChild(U().table({ id: 'hpdose-t-aatab', sortable: true, columns: [{ key: 'n', label: 'Nuclide' }, { key: 'a1', label: 'A1 (TBq)', num: true, format: g3 }, { key: 'a2', label: 'A2 (TBq)', num: true, format: g3 }, { key: 'sa', label: 'Specific activity (TBq/g)', num: true, format: v => (typeof v === 'number' ? g3(v) : v) }, { key: 'f', label: 'Notes' }], rows: aaRows }));
+    aaBox.appendChild(TABLE({ id: 'hpdose-t-aatab', sortable: true, columns: [{ key: 'n', label: 'Nuclide' }, { key: 'a1', label: 'A1 (TBq)', num: true, format: g3 }, { key: 'a2', label: 'A2 (TBq)', num: true, format: g3 }, { key: 'sa', label: 'Specific activity (TBq/g)', num: true, format: v => (typeof v === 'number' ? g3(v) : v) }, { key: 'f', label: 'Notes' }], rows: aaRows }));
     aaBox.appendChild(h('p', { class: 'hpdose-note', text: 'Notes: a, the values include daughters with half-lives under 10 days; c, the activity of Ir-192 in special form may be found from a dose-rate measurement; i, A2 for Mo-99 is 0.74 TBq for domestic use. A selection of nuclides, not the whole table.' }));
+    // the mixture's boxes are built once; the answer is drawn again under them, so the focus stays in a box
+    const mixOut = h('div', { id: 'hpdose-t-mixout', class: 'stack' });
+    mixBox.append(...st.mix.map((m, i) => h('div', { class: 'hpdose-two' }, SELECT('hpdose-t-mixn' + i, 'Nuclide ' + (i + 1), [['', '(none)']].concat(Object.keys(AA).map(k => [k, k])), m[0], v => { m[0] = v; mixture(); }), N('hpdose-t-mixa' + i, 'Activity of nuclide ' + (i + 1) + ' (TBq)', m[1], { min: 0, max: 1e4, step: 0.01, onChange: v => { m[1] = v; mixture(); } }))), mixOut);
     function mixture() {
-      BL.clear(mixBox);
-      const rows = st.mix.map((m, i) => h('div', { class: 'hpdose-two' }, SELECT('hpdose-t-mixn' + i, 'Nuclide ' + (i + 1), [['', '(none)']].concat(Object.keys(AA).map(k => [k, k])), m[0], v => { m[0] = v; mixture(); }), N('hpdose-t-mixa' + i, 'Activity (TBq)', m[1], { min: 0, max: 1e4, step: 0.01, onChange: v => { m[1] = v; mixture(); } })));
+      BL.clear(mixOut);
       const list = st.mix.filter(m => m[0] && m[1] > 0), tot = list.reduce((a, m) => a + m[1], 0);
-      mixBox.append(...rows);
-      if (!list.length) { mixBox.appendChild(h('p', { class: 'hpdose-note', text: 'Enter at least one nuclide with an activity.' })); return; }
+      if (!list.length) { mixOut.appendChild(h('p', { class: 'hpdose-note', text: 'Enter at least one nuclide with an activity.' })); return; }
       const a2m = mixA2(list.map(m => [m[1] / tot, AA[m[0]][1]])), sumFrac = list.reduce((a, m) => a + m[1] / AA[m[0]][1], 0), a1m = mixA2(list.map(m => [m[1] / tot, AA[m[0]][0]]));
-      mixBox.appendChild(h('p', { class: 'hpdose-note', id: 'hpdose-t-mixres', text: 'Total ' + g3(tot) + ' TBq. A2 of the mixture (normal form) = ' + g3(a2m) + ' TBq, so the contents are ' + g3(tot / a2m) + ' times A2 (the sum of the individual ratios activity ÷ A2 is ' + g3(sumFrac) + ', the same number). A1 of the mixture (special form) = ' + g3(a1m) + ' TBq. A Type A package is allowed while the ratio is 1 or less.' }));
-      mixBox.appendChild(callout(sumFrac <= 1 ? 'good' : 'warn', sumFrac <= 1 ? 'Within the Type A limit for normal form.' : 'Above the Type A limit for normal form: Type B or a split into packages.'));
+      mixOut.appendChild(h('p', { class: 'hpdose-note', id: 'hpdose-t-mixres', text: 'Total ' + g3(tot) + ' TBq. A2 of the mixture (normal form) = ' + g3(a2m) + ' TBq, so the contents are ' + g3(tot / a2m) + ' times A2 (the sum of the individual ratios activity ÷ A2 is ' + g3(sumFrac) + ', the same number). A1 of the mixture (special form) = ' + g3(a1m) + ' TBq. A Type A package is allowed while the ratio is 1 or less.' }));
+      mixOut.appendChild(callout(sumFrac <= 1 ? 'good' : 'warn', sumFrac <= 1 ? 'Within the Type A limit for normal form.' : 'Above the Type A limit for normal form: Type B or a split into packages.'));
     }
     function update() {
       const r = packageRates(st.nuc, st.act, st.a, { mat: st.mat, cm: st.cm }, st.buildup, st.useTab ? undefined : st.conv), TI = transportIndex(r.oneM), lab = labelCategory(TI, r.surface), A = aOf(st.nuc, st.form), ratio = st.act / A;
@@ -788,64 +891,98 @@
       tS.update({ value: r.surface, sub: 'bare: ' + g3(r.bare) + ' mSv/h' }); t1.update({ value: r.oneM });
       tTI.update({ value: TI, sub: lab.exclusive ? 'exclusive use' : '' });
       tL.update({ value: lab.name, sub: lab.forbidden ? 'surface rate above 10 mSv/h: not allowed' : lab.byTI !== lab.bySurf ? 'set by the ' + (lab.byTI > lab.bySurf ? 'transport index' : 'surface rate') : 'TI and surface rate agree' });
-      tA.update({ value: ratio, sub: ratio <= 1 ? 'Type A is allowed' : 'Type B is needed', state: ratio <= 1 ? 'good' : 'bad', stateLabel: ratio <= 1 ? 'Type A' : 'Type B' });
+      tA.update({ value: ratio, sub: ratio <= 1 ? 'Type A is allowed' : 'Type B is needed' });
       BL.clear(reqBox);
       const chk = (ok, text) => h('li', { class: ok ? 'hpdose-ok' : 'hpdose-bad', text: (ok ? 'Pass: ' : 'Fail: ') + text });
       reqBox.appendChild(h('ul', { id: 'hpdose-t-reqlist', class: 'hpdose-note' }, chk(r.surface <= 2, 'surface dose rate ' + g3(r.surface) + ' mSv/h against 2 mSv/h for a normal shipment (173.441(a))'), chk(TI <= 10, 'transport index ' + g3(TI) + ' against 10 (173.441(a))'), chk(!lab.forbidden, 'surface rate not above 10 mSv/h even under exclusive use (173.441(b))'), chk(ratio <= 1, 'activity ' + g3(st.act) + ' TBq against ' + g3(A) + ' TBq (' + (st.form === 'special' ? 'A1, special form' : 'A2, normal form') + ') for a Type A package (173.431)'), chk(r.surface <= 0.005, 'surface rate not above 0.005 mSv/h, a necessary condition of an excepted limited-quantity package (173.421(b); the activity limits there were not read)')));
       reqBox.appendChild(h('p', { class: 'hpdose-note', text: 'A “Fail” for the 2 mSv/h and TI 10 limits means the shipment needs exclusive use with the extra controls of 173.441(b), not that it cannot travel.' }));
-      stage.redraw(); mixture();
+      if (st.cm > st.a) reqBox.appendChild(callout('warn', 'The shield is ' + g3(st.cm) + ' cm thick and the box is only ' + g3(st.a) + ' cm from its centre to its side, so this package cannot be built. The picture shows the shield as far as the box goes; the dose rates use the whole thickness.', 'The shield does not fit'));
+      const wait = live.arg === 'tex' && !exIn();        // the exercise is waiting: say so, the picture is of another package
+      wb.status(wait ? 'Case ' + st.seed + ' waits below, under Packaging exercise. The picture still shows the ' + st.nuc + ' package of Set up.' : 'Label ' + lab.name + (lab.forbidden ? '.' : lab.exclusive ? ', exclusive use only.' : ', transport index ' + g3(TI) + '.'), { chip: lab.forbidden ? { text: 'Not allowed to travel', kind: 'bad' } : ratio > 1 ? { text: 'Type B package', kind: 'warn' } : null });
+      stage.redraw(); mixture(); exSay();
     }
     function draw(c, s) {
       if (!cur) return;
       const a = st.a, ink = BL.css('--screen-ink'), dim = BL.css('--screen-dim');
-      s.setWorld({ x0: -a - 22, x1: a + 130, y0: -a - 24, y1: a + 24 });
+      s.setWorld({ x0: -a - 12, x1: a + 110, y0: -a - 24, y1: a + 24 });
       const P = (x, y) => s.toScreen(x, y), tl = P(-a, a), br = P(a, -a), sh = Math.min(a, Math.max(0.5, st.cm)), stl = P(-sh, sh), sbr = P(sh, -sh);
       c.save(); c.fillStyle = BL.ui.mat('plastic'); c.fillRect(tl[0], tl[1], br[0] - tl[0], br[1] - tl[1]);
       if (st.cm > 0) { c.fillStyle = BL.ui.mat(st.mat === 'iron' ? 'iron' : st.mat); c.fillRect(stl[0], stl[1], sbr[0] - stl[0], sbr[1] - stl[1]); }
       c.strokeStyle = ink; c.lineWidth = 2; c.strokeRect(tl[0], tl[1], br[0] - tl[0], br[1] - tl[1]);
       const o = P(0, 0); c.fillStyle = BL.css('--lamp') || '#f4b860'; c.beginPath(); c.arc(o[0], o[1], 5, 0, 6.2832); c.fill(); c.restore();
-      s.text('source', o[0], o[1] - 12, { size: 12, align: 'center' });
+      const narrow = s.w < 560;
+      s.text('source', o[0], o[1] - 12, { align: 'center' });
+      // what the two colours are: the shield's name above it, inside the box where that leaves room, and the box's name under it
+      const mid = (t, y) => { const w = s.textWidth(t); s.text(t, Math.max(4, o[0] - w / 2), y); return w; };
+      if (st.cm > 0) {
+        const t = MATNAME[st.mat].toLowerCase() + ', ' + g3(st.cm) + ' cm', inside = stl[1] - tl[1] >= BL.ui.px(22) && s.textWidth(t) < br[0] - tl[0] - 12;
+        mid(t, inside ? stl[1] - BL.ui.px(6) : tl[1] - BL.ui.px(8));
+      }
+      mid('box', br[1] + BL.ui.px(18));
       const pS = P(a, 0), p1 = P(a + 100, 0);
       c.save(); c.fillStyle = ink; for (const p of [pS, p1]) { c.beginPath(); c.arc(p[0], p[1], 4, 0, 6.2832); c.fill(); } c.restore();
-      s.dim(o[0], o[1] + 22, pS[0], o[1] + 22, g3(a) + ' cm', { offset: 0 });
-      s.dim(pS[0], o[1] + 22, p1[0], o[1] + 22, '100 cm', { offset: 0 });
-      s.text(g3(cur.r.surface) + ' mSv/h at the surface', pS[0] + 6, pS[1] - 26, { size: 12, mono: true, align: 'left' });
-      s.text(g3(cur.r.oneM) + ' mSv/h at 1 m', p1[0], p1[1] - 12, { size: 12, mono: true, align: 'right' });
-      const w = Math.min(190, s.w - 30), x0 = s.w - w - 12, y0 = 14;
-      c.save(); c.fillStyle = cur.lab.cat === 1 ? '#f2f2f2' : cur.lab.cat === 2 ? '#f3d32a' : '#f3a81a'; c.strokeStyle = '#111'; c.lineWidth = 2; c.fillRect(x0, y0, w, 46); c.strokeRect(x0, y0, w, 46);
-      c.fillStyle = '#111'; c.font = '600 14px ' + (BL.css('--font-d') || 'sans-serif'); c.textAlign = 'center'; c.fillText('RADIOACTIVE ' + cur.lab.name, x0 + w / 2, y0 + 20); c.font = '12px ' + (BL.css('--font-m') || 'monospace'); c.fillText('TI ' + g3(cur.TI) + '   ' + g3(st.act) + ' TBq', x0 + w / 2, y0 + 38); c.restore();
-      s.fonts.push(12, 14);
+      const row = o[1] + BL.ui.px(22);
+      s.dim(o[0], row, pS[0], row, g3(a) + ' cm', { offset: 0 });
+      s.dim(pS[0], row, p1[0], row, '100 cm', { offset: 0 });
+      s.text(narrow ? 'surface' : g3(cur.r.surface) + ' mSv/h at the surface', pS[0] + 8, pS[1] - BL.ui.px(26), { mono: !narrow });
+      s.text(narrow ? '1 m' : g3(cur.r.oneM) + ' mSv/h at 1 m', p1[0], p1[1] - 12, { mono: !narrow, align: 'right' });
+      // the package's own label, in the colours the regulation gives it: they are the drawing, so they are not tokens
+      const LABEL = { 1: '#f2f2f2', 2: '#f3d32a', 3: '#f3a81a', ink: '#111' }, t1 = 'RADIOACTIVE ' + cur.lab.name, t2 = 'TI ' + g3(cur.TI) + '   ' + g3(st.act) + ' TBq';
+      const f1 = BL.ui.px(14), f2 = BL.ui.px(12), font1 = '600 ' + f1 + 'px ' + (BL.css('--font-d') || 'sans-serif'), font2 = '500 ' + f2 + 'px ' + (BL.css('--font-m') || 'monospace');
+      c.save(); c.font = font1; let w = c.measureText(t1).width; c.font = font2; w = Math.min(s.w - 24, Math.max(w, c.measureText(t2).width) + 24);
+      const hh = f1 + f2 + 22, x0 = s.w - w - 12, y0 = 12;
+      c.fillStyle = LABEL[cur.lab.cat]; c.strokeStyle = LABEL.ink; c.lineWidth = 2; c.fillRect(x0, y0, w, hh); c.strokeRect(x0, y0, w, hh);
+      c.fillStyle = LABEL.ink; c.textAlign = 'center'; c.font = font1; c.fillText(t1, x0 + w / 2, y0 + 7 + f1); c.font = font2; c.fillText(t2, x0 + w / 2, y0 + 13 + f1 + f2); c.restore();
+      s.fonts.push(f1, f2);
     }
     // ---- the exercise
-    let ex = { c: null, shown: false };
-    function newCase(seed) { ex = { c: transportCase(seed), shown: false, seed: seed }; st.seed = seed; drawEx(); }
-    function drawEx() {
-      BL.clear(exBox);
-      exBox.appendChild(h('p', { class: 'hpdose-note', text: 'You are preparing a shipment. Load the case into the calculator above, read the dose rates, then answer. Cases come from a numbered seed, so a number gives the same case again.' }));
-      const sd = N('hpdose-t-ex-seed', 'Case number', st.seed, { min: 1, max: 99999, step: 1, onChange: v => newCase(Math.round(v)) });
-      exBox.appendChild(h('div', { class: 'row' }, sd, BTN('hpdose-t-ex-new', 'New case', () => newCase(Math.floor(1 + Math.random() * 9999)), { kind: 'primary' })));
-      if (!ex.c) ex.c = transportCase(st.seed);
-      const c = ex.c, ans = transportAnswer(c, true, CONV);   // CONV is undefined: per-line coefficients, as in the calculator
-      exBox.appendChild(h('p', { id: 'hpdose-t-ex-text', class: 'prose', text: g3(c.act) + ' TBq of ' + c.nuc + ' as ' + (c.form === 'special' ? 'special form (sealed) material' : 'normal form material') + ' sits at the centre of a box of half-width ' + c.a + ' cm, inside a ' + c.cm + ' cm thickness of ' + MATNAME[c.mat].toLowerCase() + '. What are the transport index and label, and is a Type A package allowed?' }));
-      exBox.appendChild(BTN('hpdose-t-ex-load', 'Load this case into the calculator', () => { Object.assign(st, { nuc: c.nuc, act: c.act, form: c.form, a: c.a, mat: c.mat, cm: c.cm, buildup: true, useTab: true }); mountTransportAgain(); }, { kind: 'quiet' }));
-      const q = { ti: '', lab: '', typeA: '', excl: '' };
-      const fb = h('div', { id: 'hpdose-t-ex-fb', class: 'stack' });
-      exBox.appendChild(h('div', { class: 'hpdose-q' }, N('hpdose-t-ex-ti', 'Transport index', 0, { min: 0, max: 100000, step: 0.1, onChange: v => { q.ti = v; } }),
-        SEG('hpdose-t-ex-lab', 'Label category', [['WHITE-I', 'WHITE-I'], ['YELLOW-II', 'YELLOW-II'], ['YELLOW-III', 'YELLOW-III']], '', v => { q.lab = v; }),
-        SEG('hpdose-t-ex-typea', 'Type A package allowed on activity?', [['yes', 'Yes'], ['no', 'No, Type B']], '', v => { q.typeA = v; }),
-        SEG('hpdose-t-ex-excl', 'Exclusive use needed?', [['yes', 'Yes'], ['no', 'No']], '', v => { q.excl = v; })));
-      exBox.appendChild(BTN('hpdose-t-ex-check', 'Check my answers', () => {
-        BL.clear(fb);
-        const okTI = Math.abs(q.ti - ans.TI) <= Math.max(0.15, 0.05 * ans.TI), okL = q.lab === ans.label.name, okA = q.typeA === (ans.typeA ? 'yes' : 'no'), okE = q.excl === (ans.label.exclusive ? 'yes' : 'no');
-        const line = (ok, t) => h('li', { class: ok ? 'hpdose-ok' : 'hpdose-bad', text: (ok ? 'Correct. ' : 'Not quite. ') + t });
-        fb.appendChild(h('ul', { class: 'hpdose-note' }, line(okTI, 'The transport index is ' + g3(ans.TI) + ' (' + g3(ans.rates.oneM) + ' mSv/h at 1 m, times 100, rounded up to a tenth).'), line(okL, 'The label is ' + ans.label.name + ' (surface ' + g3(ans.rates.surface) + ' mSv/h gives category ' + ans.label.bySurf + ', the TI gives ' + ans.label.byTI + '; the higher applies).'), line(okA, 'The activity is ' + g3(ans.ratio) + ' times ' + (c.form === 'special' ? 'A1' : 'A2') + ' (' + g3(ans.A) + ' TBq), so ' + (ans.typeA ? 'Type A is allowed' : 'Type B is needed') + '.'), line(okE, ans.label.exclusive ? 'The TI is above 10 or the surface rate above 2 mSv/h, so exclusive use is needed.' : 'The TI is not above 10 and the surface rate is not above 2 mSv/h, so a normal shipment will do.')));
-        ex.tries = (ex.tries || 0) + 1;
-        if (okTI && okL) W3.done('hpdose-package', { stars: 1 + (okA && okE ? 1 : 0) + (okA && okE && ex.tries === 1 ? 1 : 0), value: ex.tries, unit: ex.tries === 1 ? 'check' : 'checks' });
-        if (ans.label.forbidden) fb.appendChild(callout('bad', 'The surface rate is above 10 mSv/h: this package cannot be shipped at all and needs more shielding.'));
-      }, { kind: 'primary' }));
-      exBox.appendChild(fb);
+    let ex = { c: transportCase(st.seed), seed: st.seed };
+    const seedN = N('hpdose-t-ex-seed', 'Case number', st.seed, { min: 1, max: 99999, step: 1, onChange: v => newCase(Math.round(v)) }), exCase = h('div', { id: 'hpdose-t-ex-case', class: 'stack' });
+    exBox.append(h('p', { class: 'hpdose-note', text: 'You are preparing a shipment. Load the case into the calculator, read the dose rates, then answer. Cases come from a numbered seed, so a number gives the same case again.' }),
+      h('div', { class: 'row hpdose-case' }, seedN, BTN('hpdose-t-ex-new', 'New case', () => { newCase(Math.floor(1 + Math.random() * 9999)); BL.ui.announce('Case ' + st.seed + '. ' + T0('hpdose-t-ex-text')); })), exCase);
+    const T0 = id => { const e = BL.$(id); return e ? e.textContent : ''; };
+    // the calculator's settings for a case; whether it holds the case now; and the line beside "Load this case"
+    const exSet = c => ({ nuc: c.nuc, act: c.act, form: c.form, a: c.a, mat: c.mat, cm: c.cm, buildup: true, useTab: true });
+    function exIn() { const v = exSet(transportCase(st.seed)); return Object.keys(v).every(k => st[k] === v[k]); }
+    function exSay() {
+      const row = BL.$('hpdose-t-ex-in'), t = BL.$('hpdose-t-ex-in-text'); if (!row || !t || !cur) return;
+      row.hidden = !exIn(); t.textContent = row.hidden ? '' : 'Loaded. Dose rate at 1 m: ' + g3(cur.r.oneM) + ' mSv/h; at the surface: ' + g3(cur.r.surface) + ' mSv/h.';
     }
-    function mountTransportAgain() { live.remount('transport', { st: clone(st) }); }
+    function newCase(seed) { ex = { c: transportCase(seed), seed: seed }; st.seed = seed; seedN.set(seed); drawEx(); update(); }
+    function drawEx() {
+      BL.clear(exCase);
+      const c = ex.c, ans = transportAnswer(c, true, CONV);   // CONV is undefined: per-line coefficients, as in the calculator
+      exCase.appendChild(h('p', { id: 'hpdose-t-ex-text', class: 'prose', text: g3(c.act) + ' TBq of ' + c.nuc + ' as ' + (c.form === 'special' ? 'special form (sealed) material' : 'normal form material') + ' sits at the centre of a box of half-width ' + c.a + ' cm, inside a ' + c.cm + ' cm thickness of ' + MATNAME[c.mat].toLowerCase() + '. What are the transport index and label, and is a Type A package allowed?' }));
+      exCase.append(BTN('hpdose-t-ex-load', 'Load this case into the calculator', () => {
+        const v = exSet(c); Object.assign(st, v); for (const k of Object.keys(v)) ctl[k].set(v[k]); update();
+        BL.ui.announce(T0('hpdose-t-ex-in-text'));
+      }), h('div', { class: 'row', id: 'hpdose-t-ex-in', hidden: true }, h('p', { class: 'hpdose-note', id: 'hpdose-t-ex-in-text' }), BTN('hpdose-t-ex-pic', 'Show the picture', () => { try { wb.stageEl.scrollIntoView({ block: 'nearest' }); cv.focus({ preventScroll: true }); } catch (e) { /* the page can still be scrolled */ } }, { kind: 'quiet', size: 'small' })));
+      const A = st.ex[ex.seed] || (st.ex[ex.seed] = { ti: null, lab: '', typeA: '', excl: '', tries: 0, done: false });      // kept with the page
+      const fb = h('div', { id: 'hpdose-t-ex-fb', class: 'stack' });
+      exCase.appendChild(h('div', { class: 'hpdose-q' }, N('hpdose-t-ex-ti', 'Transport index', A.ti, { min: 0, max: 100000, step: 0.1, empty: true, onChange: v => { A.ti = v; } }),
+        SEG('hpdose-t-ex-lab', 'Label category', [['WHITE-I', 'WHITE-I'], ['YELLOW-II', 'YELLOW-II'], ['YELLOW-III', 'YELLOW-III']], A.lab, v => { A.lab = v; }),
+        SEG('hpdose-t-ex-typea', 'Type A package allowed on activity?', [['yes', 'Yes'], ['no', 'No, Type B']], A.typeA, v => { A.typeA = v; }),
+        SEG('hpdose-t-ex-excl', 'Exclusive use needed?', [['yes', 'Yes'], ['no', 'No']], A.excl, v => { A.excl = v; })));
+      // marks what has been answered; a question left open says so and keeps its answer to itself
+      function mark() {
+        BL.clear(fb);
+        const hasTI = A.ti !== null && A.ti !== undefined, okTI = hasTI && Math.abs(A.ti - ans.TI) <= Math.max(0.15, 0.05 * ans.TI), okL = A.lab === ans.label.name, okA = A.typeA === (ans.typeA ? 'yes' : 'no'), okE = A.excl === (ans.label.exclusive ? 'yes' : 'no');
+        const line = (given, ok, what, t) => h('li', { class: given && ok ? 'hpdose-ok' : 'hpdose-bad', text: given ? (ok ? 'Correct. ' : 'Not quite. ') + t : what + ': no answer given.' });
+        fb.appendChild(h('ul', { class: 'hpdose-note' }, line(hasTI, okTI, 'Transport index', 'The transport index is ' + g3(ans.TI) + ' (' + g3(ans.rates.oneM) + ' mSv/h at 1 m, times 100, rounded up to a tenth).'), line(A.lab, okL, 'Label category', 'The label is ' + ans.label.name + ' (surface ' + g3(ans.rates.surface) + ' mSv/h gives category ' + ans.label.bySurf + ', the TI gives ' + ans.label.byTI + '; the higher applies).'), line(A.typeA, okA, 'Type A package', 'The activity is ' + g3(ans.ratio) + ' times ' + (c.form === 'special' ? 'A1' : 'A2') + ' (' + g3(ans.A) + ' TBq), so ' + (ans.typeA ? 'Type A is allowed' : 'Type B is needed') + '.'), line(A.excl, okE, 'Exclusive use', ans.label.exclusive ? 'The TI is above 10 or the surface rate above 2 mSv/h, so exclusive use is needed.' : 'The TI is not above 10 and the surface rate is not above 2 mSv/h, so a normal shipment will do.')));
+        if (ans.label.forbidden && hasTI && A.lab && A.typeA && A.excl) fb.appendChild(callout('bad', 'The surface rate is above 10 mSv/h: this package cannot be shipped at all and needs more shielding.'));
+        return okTI && okL ? 1 + (okA && okE ? 1 : 0) + (okA && okE && A.tries === 1 ? 1 : 0) : 0;
+      }
+      exCase.appendChild(BTN('hpdose-t-ex-check', 'Check my answers', () => {
+        const any = A.ti !== null || A.lab || A.typeA || A.excl;
+        if (any) { A.tries++; A.done = true; }
+        const stars = mark();
+        if (stars) W3.done('hpdose-package', { stars: stars, value: A.tries, unit: A.tries === 1 ? 'check' : 'checks' });
+        BL.ui.announce(fb.textContent);
+      }, { kind: 'primary' }));
+      exCase.appendChild(fb);
+      if (A.done) mark();
+      exSay();
+    }
     API.live.transport = { st: st, update: update, newCase: newCase };
     update(); drawEx();
   }
@@ -881,47 +1018,73 @@
   API.parseTimeline = parseTimeline; API.surveyText = surveyText;
 
   function mountEmerg(body, pre) {
-    const st = ST.emerg = Object.assign(clone(EM0), pre ? clone(pre.st) : {});
-    for (const k of ['shield', 'wall', 'resp', 'pub', 'fit']) st[k] = Object.assign({}, EM0[k], st[k]);
     let readings = null, fitRes = null;
-    const wb = U().workbench({ id: 'hpdose-em', eyebrow: 'Radiation protection', title: 'Emergencies: a lost or damaged source', purpose: 'See the dose-rate contours round a point source, with and without shielding, plan responder time and distance against a dose guidance, decide protective actions, reconstruct a dose, and locate a source from readings.',
-      presets: { view: 'hpdose', current: live.arg, items: PRESET_LIST.filter(p => p.tab === 'emerg') },
+    const wb = FRAME('hpdose-em', 'emerg', { purpose: 'See the dose-rate contours round a point source, with and without shielding, plan responder time and distance against a dose guidance, decide protective actions, reconstruct a dose, and locate a source from readings.',
       limits: 'A point source with inverse-square falloff and narrow-beam attenuation through a uniform shield or wall (with an optional crude build-up factor), no scatter from the ground or air, no skyshine, and only the photon lines that were read. The strength comes from the source activity and an air-kerma rate constant computed here from those lines; the conversion from air kerma to ambient dose equivalent uses the ICRP Publication 74 coefficient for each photon line, as reproduced in the Chinese standard GBZ/T 144-2002 (two of its values checked against the Japan Radioisotope Association sheet of 2019): the original ICRP table was not read, and the standard’s rounding applies. Behind a shield each photon line is attenuated and given its own coefficient, so the effective coefficient falls as the shield hardens the spectrum. It is the ambient dose equivalent for a point in free air, not a personal or organ dose. Guidance values are US ones: emergency worker guidelines, Table 3-1, and the public protective action guide, Table 2-1, of the EPA PAG Manual (EPA-400/R-17/001, January 2017). The shelter factor and the evacuation delay are teaching values.',
       about: [h('p', { html: 'The dose rate at distance r from a bare point source is its strength divided by r<sup>2</sup>. A shield multiplies it by the transmission of the photon spectrum, calculated line by line from the NIST attenuation data of this program and weighted by each line’s share of the air kerma. A wall is a segment: points whose line of sight from the source crosses it are attenuated along the slanting path through it, and the others are not, which makes the shadow.' }),
         h('p', { html: 'EPA PAG Manual, Table 3-1: 5 rem (50 mSv) for all occupational exposures when all reasonably achievable actions have been taken; 10 rem (100 mSv) to protect critical infrastructure and 25 rem (250 mSv) for lifesaving or protecting large populations, where exceeding 5 rem is unavoidable, monitoring is available and the person is informed of the risks. Table 2-1: sheltering or evacuation of the public is justified when the projected dose is 1 rem (10 mSv) over four days; the range of the guide is 1 to 5 rem. The projected dose is the external dose plus the committed dose from inhaled material (only the external part is calculated here).' })] });
-    BL.calmL2.setup(wb, { fold: true, announce: true }); body.appendChild(wb.root);
+    body.appendChild(wb.root);
+    const st = settings(wb, 'emerg', () => { const s = Object.assign(clone(EM0), pre ? clone(pre.st) : {}); for (const k of ['shield', 'wall', 'resp', 'pub', 'fit']) s[k] = Object.assign({}, EM0[k], s[k]); s.choice = {}; return s; });
     const upd = () => update();
-    wb.rail.appendChild(U().group('Source', [SELECT('hpdose-e-nuc', 'Radionuclide', DOSE_NUC.filter(k => k !== 'I-125').map(k => [k, k]), st.nuc, v => { st.nuc = v; upd(); }),
+    wb.rail.appendChild(GROUP('Source', [SELECT('hpdose-e-nuc', 'Radionuclide', DOSE_NUC.filter(k => k !== 'I-125').map(k => [k, k]), st.nuc, v => { st.nuc = v; upd(); }),
       SL('hpdose-e-act', 'Activity (GBq)', st.A, { min: 0.1, max: 1e5, log: true, unit: 'GBq', onChange: v => { st.A = v; upd(); } }),
       h('div', { class: 'hpdose-two' }, N('hpdose-e-sx', 'Source x (m)', st.x, { min: -500, max: 500, step: 1, onChange: v => { st.x = v; upd(); } }), N('hpdose-e-sy', 'Source y (m)', st.y, { min: -500, max: 500, step: 1, onChange: v => { st.y = v; upd(); } })),
-      SL('hpdose-e-l', 'Half-width of the map (m)', st.L, { min: 20, max: 600, step: 10, unit: 'm', onChange: v => { st.L = v; upd(); } })]));
-    wb.rail.appendChild(U().group('Shielding', [TOG('hpdose-e-sh', 'Source in a shield (a pig or a container)', st.shield.on, v => { st.shield.on = v; upd(); }), SELECT('hpdose-e-shm', 'Shield material', ['lead', 'iron', 'concrete', 'tungsten'].map(k => [k, MATNAME[k]]), st.shield.mat, v => { st.shield.mat = v; upd(); }),
+      SL('hpdose-e-l', 'Half-width of the map (m)', st.L, { min: 20, max: 600, step: 10, unit: 'm', onChange: v => { st.L = v; upd(); } })], true));
+    wb.rail.appendChild(GROUP('Shielding', [TOG('hpdose-e-sh', 'Source in a shield (a pig or a container)', st.shield.on, v => { st.shield.on = v; upd(); }), SELECT('hpdose-e-shm', 'Shield material', ['lead', 'iron', 'concrete', 'tungsten'].map(k => [k, MATNAME[k]]), st.shield.mat, v => { st.shield.mat = v; upd(); }),
       N('hpdose-e-shc', 'Shield thickness (cm)', st.shield.cm, { min: 0, max: 50, step: 0.5, onChange: v => { st.shield.cm = v; upd(); } }),
       TOG('hpdose-e-wall', 'A wall east of the source', st.wall.on, v => { st.wall.on = v; upd(); }), N('hpdose-e-wc', 'Concrete wall thickness (cm)', st.wall.cm, { min: 0, max: 200, step: 5, onChange: v => { st.wall.cm = v; upd(); } }),
       h('div', { class: 'hpdose-two' }, N('hpdose-e-wd', 'Wall distance (m)', st.wall.d, { min: 1, max: 300, step: 1, onChange: v => { st.wall.d = v; upd(); } }), N('hpdose-e-wh', 'Wall half-length (m)', st.wall.half, { min: 1, max: 300, step: 1, onChange: v => { st.wall.half = v; upd(); } })),
-      TOG('hpdose-e-bu', 'Crude build-up factor (1 + μx)', st.buildup, v => { st.buildup = v; upd(); })], { collapsible: true, open: true }));
-    const pxN = N('hpdose-e-px', 'Responder x (m)', st.px, { min: -1000, max: 1000, step: 1, onChange: v => { st.px = v; upd(); } }), pyN = N('hpdose-e-py', 'Responder y (m)', st.py, { min: -1000, max: 1000, step: 1, onChange: v => { st.py = v; upd(); } });
-    wb.rail.appendChild(U().group('Responder', [h('div', { class: 'hpdose-two' }, pxN, pyN), SELECT('hpdose-e-guide', 'Dose guidance (EPA PAG Manual, Table 3-1)', Object.keys(GUIDE).map(k => [k, GUIDE[k][0]]), st.resp.guide, v => { st.resp.guide = v; upd(); }),
+      TOG('hpdose-e-bu', 'Crude build-up factor (1 + μx)', st.buildup, v => { st.buildup = v; upd(); })]));
+    const pxN = N('hpdose-e-px', 'Responder x (m)', st.px, { min: -1000, max: 1000, step: 1, onChange: v => { st.px = v; placed(); } }), pyN = N('hpdose-e-py', 'Responder y (m)', st.py, { min: -1000, max: 1000, step: 1, onChange: v => { st.py = v; placed(); } });
+    wb.rail.appendChild(GROUP('Responder', [h('div', { class: 'hpdose-two' }, pxN, pyN), SELECT('hpdose-e-guide', 'Dose guidance (EPA PAG Manual, Table 3-1)', Object.keys(GUIDE).map(k => [k, GUIDE[k][0]]), st.resp.guide, v => { st.resp.guide = v; upd(); }),
       N('hpdose-e-custom', 'Your own limit (mSv)', st.resp.custom, { min: 0.01, max: 1000, step: 1, onChange: v => { st.resp.custom = v; upd(); } }),
       h('div', { class: 'hpdose-two' }, N('hpdose-e-d0', 'Start walking from (m)', st.resp.d0, { min: 1, max: 1000, step: 5, onChange: v => { st.resp.d0 = v; upd(); } }), N('hpdose-e-d', 'Working distance (m)', st.resp.d, { min: 0.1, max: 1000, step: 0.5, onChange: v => { st.resp.d = v; upd(); } })),
       h('div', { class: 'hpdose-two' }, N('hpdose-e-tmin', 'Time at the working distance (min)', st.resp.tmin, { min: 0, max: 600, step: 1, onChange: v => { st.resp.tmin = v; upd(); } }), N('hpdose-e-v', 'Walking speed (m/s)', st.resp.v, { min: 0.2, max: 6, step: 0.1, onChange: v => { st.resp.v = v; upd(); } })),
-      N('hpdose-e-work', 'Total work needed at that distance (person-hours)', st.resp.work, { min: 0, max: 1000, step: 0.5, onChange: v => { st.resp.work = v; upd(); } })], { collapsible: true, open: false }));
-    wb.rail.appendChild(U().group('Public', [N('hpdose-e-shf', 'Shelter factor (dose with sheltering ÷ without; teaching value)', st.pub.shelter, { min: 0.05, max: 1, step: 0.05, onChange: v => { st.pub.shelter = v; upd(); } }), N('hpdose-e-delay', 'Time to evacuate (h; teaching value)', st.pub.delay, { min: 0.1, max: 48, step: 0.5, onChange: v => { st.pub.delay = v; upd(); } }),
-      N('hpdose-e-pguide', 'Projected dose guide over four days (mSv)', st.pub.guide, { min: 1, max: 100, step: 1, onChange: v => { st.pub.guide = v; upd(); } })], { collapsible: true, open: false }));
-    // stage
-    const cv = h('canvas', { id: 'hpdose-e-canvas', role: 'img', 'aria-label': 'Map of dose-rate contours round the source' }); wb.stage.appendChild(cv);
+      N('hpdose-e-work', 'Total work needed at that distance (person-hours)', st.resp.work, { min: 0, max: 1000, step: 0.5, onChange: v => { st.resp.work = v; upd(); } })]));
+    wb.rail.appendChild(GROUP('Public', [N('hpdose-e-shf', 'Shelter factor (dose with sheltering ÷ without; teaching value)', st.pub.shelter, { min: 0.05, max: 1, step: 0.05, onChange: v => { st.pub.shelter = v; upd(); } }), N('hpdose-e-delay', 'Time to evacuate (h; teaching value)', st.pub.delay, { min: 0.1, max: 48, step: 0.5, onChange: v => { st.pub.delay = v; upd(); } }),
+      N('hpdose-e-pguide', 'Projected dose guide over four days (mSv)', st.pub.guide, { min: 1, max: 100, step: 1, onChange: v => { st.pub.guide = v; upd(); } })]));
+    // the stage: the map, and the time to the guidance against distance beside it. The responder is placed by a click or a tap,
+    // a drag with the mouse or a pen, or the arrow keys (or the two boxes in Responder); the trace of the curve stands on the map at the same distance west
+    const cv = h('canvas', { id: 'hpdose-e-canvas' }), stayBox = h('div', { id: 'hpdose-e-staybox' });
     let rateF = null, grid = null, key = '';
     const cmap = U().colormap('dose');
-    const stage = addStage(cv, { world: { x0: -150, x1: 150, y0: -150, y1: 150 }, yUp: true, pad: { l: 40, r: 64, t: 14, b: 34 }, aspect: 0.82, minH: 280, maxH: 640, draw: draw,
-      onPointer: (kind, w) => { if (kind === 'down') { st.px = Math.round(w[0] * 10) / 10; st.py = Math.round(w[1] * 10) / 10; pxN.set(st.px); pyN.set(st.py); upd(); return true; } return false; } });
-    wb.toolbar.append(...stage.tools('hpdose-e'), h('span', { class: 'small', style: 'color:var(--screen-dim);margin-left:8px', text: 'Click the map to place the responder' }));
+    const place = (x, y) => { st.px = Math.max(-1000, Math.min(1000, Math.round(x * 10) / 10)); st.py = Math.max(-1000, Math.min(1000, Math.round(y * 10) / 10)); pxN.set(st.px); pyN.set(st.py); placed(); return true; };
+    const ARROW = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+    const far = () => Math.max(0.05, Math.hypot(st.px - st.x, st.py - st.y));
+    const stayChart = addChart(stayBox, { fill: true, screen: true });
+    const pics = pictures(wb, { chart: stayChart, datum: r => {
+      const o = stage.toScreen(st.x, st.y), p = stage.toScreen(st.x - r.x, st.y);
+      return p[0] < 0 ? null : { canvas: cv, line: [o[0], o[1], p[0], p[1]], ring: p, tag: g3(r.x) + ' m' };
+    } });
+    pics.set([{ id: 'map', title: 'Map', el: cv }, { id: 'stay', title: 'Stay time', el: stayBox }]);
+    // a finger that moves is scrolling the page: it places the responder only by a tap, when it lifts where it came down
+    let tap = null;
+    const point = (kind, w, ev, p) => {
+      if (kind !== 'down' && kind !== 'move' && kind !== 'up') return false;
+      if (ev && ev.pointerType === 'touch') {
+        if (kind === 'down') tap = p.slice();
+        else if (kind === 'move') { if (tap && Math.hypot(p[0] - tap[0], p[1] - tap[1]) > 8) tap = null; }
+        else { const t = tap; tap = null; if (t && ev.type === 'pointerup' && Math.hypot(p[0] - t[0], p[1] - t[1]) <= 8) place(w[0], w[1]); }
+        return true;
+      }
+      return kind === 'up' ? false : place(w[0], w[1]);
+    };
+    // where the map is narrow for its text the colour bar gives way: each contour carries its value
+    const slim = () => (cv.clientWidth || 640) < BL.ui.px(300);
+    const stage = addStage(cv, { world: { x0: -150, x1: 150, y0: -150, y1: 150 }, yUp: true, pad: { get l() { return BL.ui.px(44); }, get r() { return BL.ui.px(slim() ? 14 : 68); }, get t() { return BL.ui.px(26); }, get b() { return BL.ui.px(40); } }, aspect: 1.2, minH: 240, maxH: 760, draw: draw,
+      label: 'Map of dose-rate contours round the source', keys: 'Click or tap to place the responder, drag with a mouse or a pen, or use the arrow keys, 1 m a step and 10 m with Shift. Plus and minus zoom.',
+      describe: () => (rateF ? 'Responder at x ' + g3(st.px) + ' m, y ' + g3(st.py) + ' m, ' + g3(far()) + ' m from the source: ' + g3(rateF(st.px, st.py)) + ' mSv/h. ' + g3(rateF(st.x + 1, st.y)) + ' mSv/h at 1 m; 0.1 mSv/h reaches ' + g3(westDist(rateF, 0.1)) + ' m.' : ''),
+      onKey: ev => { const d = ARROW[ev.key]; if (!d || ev.ctrlKey || ev.metaKey || ev.altKey) return false; const k = ev.shiftKey ? 10 : 1; return place(st.px + k * d[0], st.py + k * d[1]); },
+      onPointer: point });
+    wb.toolbar.append(...stage.tools('hpdose-e'));
     const tH = TILE('hpdose-e-tile-1m', 'Dose rate at 1 m', { unit: 'mSv/h' }), tD1 = TILE('hpdose-e-tile-d1', 'Distance to 0.1 mSv/h', { unit: 'm' }), tD2 = TILE('hpdose-e-tile-d2', 'Distance to 0.01 mSv/h', { unit: 'm' }), tR = TILE('hpdose-e-tile-resp', 'Dose rate at the responder', { unit: 'mSv/h' }), tS = TILE('hpdose-e-tile-stay', 'Time to reach the guidance there', { unit: 'min' });
-    wb.tiles.append(tH, tD1, tD2, tR, tS);
-    const respBox = h('div', { id: 'hpdose-e-resp', class: 'stack' }), stayBox = h('div', { id: 'hpdose-e-staybox' }), stayChart = addChart(stayBox, { aspect: 0.5, maxH: 320, minH: 210 });
-    const pubBox = h('div', { id: 'hpdose-e-pub', class: 'stack' }), tlBox = h('div', { id: 'hpdose-e-tl', class: 'stack' }), fitBox = h('div', { id: 'hpdose-e-fit', class: 'stack' });
+    wb.strip.set([tS, tR, tH, tD1, tD2], { lead: tS });
+    const respBox = h('div', { id: 'hpdose-e-resp', class: 'stack' });
+    const pubBox = h('div', { id: 'hpdose-e-pub', class: 'stack' }), tlBox = h('div', { id: 'hpdose-e-tl', class: 'stack' }), fitBox = h('div', { id: 'hpdose-e-locate', class: 'stack' });
     const pcEm = W3.predict({ id: 'hpdose-pred-rate20', prompt: 'What is the dose rate, in mSv per hour, 20 m from the source on the open side (the source and shielding set on this page)?', unit: 'mSv/h', relative: true, tolerance: 0.25, format: v => g3(v) },
       () => (rateF ? rateF(st.x - 20, st.y) : NaN), () => { W3.step('hpdose-responder', 0); });
-    wb.panels.append(U().panel('Time and distance for a responder', [pcEm, respBox, stayBox].filter(Boolean), { id: 'hpdose-e-p-resp' }), U().panel('Protective actions for the public', pubBox, { id: 'hpdose-e-p-pub' }), U().panel('Dose reconstruction from a timeline', tlBox, { id: 'hpdose-e-p-tl' }), U().panel('Locate a source from your readings', fitBox, { id: 'hpdose-e-p-fit', span: 'all' }));
+    PANELS(wb, [U().panel('Time and distance for a responder', respBox, { id: 'hpdose-e-p-resp', span: 'all' }), U().panel('Protective actions for the public', pubBox, { id: 'hpdose-e-p-pub', span: 'all' }), U().panel('Dose reconstruction from a timeline', tlBox, { id: 'hpdose-e-p-tl' }), U().panel('Locate a source from your readings', fitBox, { id: 'hpdose-e-p-fit', span: 'all' })]);
+    if (pcEm) wb.predictSlot(pcEm);
 
     const src = () => ({ nuc: st.nuc, A: st.A, x: st.x, y: st.y, shield: st.shield, wall: st.wall, buildup: st.buildup });
     const guideMSv = () => (st.resp.guide === 'custom' ? st.resp.custom : GUIDE[st.resp.guide][1]);
@@ -932,10 +1095,16 @@
       const r1 = rateF(st.x + 1, st.y);
       tH.update({ value: r1 });
       tD1.update({ value: westDist(rateF, 0.1) }); tD2.update({ value: westDist(rateF, 0.01) });
-      const dr = Math.max(0.05, Math.hypot(st.px - st.x, st.py - st.y)), rr = rateF(st.px, st.py), G = guideMSv();
-      tR.update({ value: rr, sub: g3(dr) + ' m from the source' }); tS.update({ value: rr > 0 ? G / rr * 60 : Infinity, sub: 'guidance ' + g3(G) + ' mSv' });
-      stage.redraw(); respPanel(); pubPanel(); tlPanel(); fitPanel();
-      stage.canvas.setAttribute('aria-label', 'Map of dose-rate contours: ' + g3(r1) + ' mSv/h at 1 m, 0.1 mSv/h out to ' + g3(westDist(rateF, 0.1)) + ' m');
+      placed(); respPanel(); pubPanel(); tlPanel(); fitPanel();
+    }
+    // what follows the responder's place alone: two read-outs, the status line and the picture
+    function placed() {
+      if (!rateF) return;
+      const dr = far(), rr = rateF(st.px, st.py), G = guideMSv();
+      const min = rr > 0 ? G / rr * 60 : Infinity, long = !isFinite(min) || min < 120 ? '' : 'about ' + (min < 2880 ? g3(min / 60) + ' h' : g3(min / 1440) + ' days') + '; ';      // thousands of minutes say little
+      tR.update({ value: rr, sub: g3(dr) + ' m from the source' }); tS.update({ value: min, sub: long + 'guidance ' + g3(G) + ' mSv' });
+      wb.status(readings && fitRes ? 'Fitted source at x ' + g3(fitRes.x) + ' m, y ' + g3(fitRes.y) + ' m. The contours belong to the source in Set up.' : 'Responder ' + g3(dr) + ' m from the source: ' + g3(rr) + ' mSv/h.');
+      stage.redraw();
     }
     function draw(c, s) {
       if (!grid) return;
@@ -943,25 +1112,53 @@
       s.image(grid, cmap, { min: -3, max: 3, alpha: t => Math.min(0.92, 0.12 + t * 1.5) });
       const levels = [-2, -1, 0, 1, 2];
       s.isolines(grid, levels, { color: lv => cmap.css(Math.min(1, 0.55 + (lv + 3) / 14)), width: 1.3 });
-      for (const lv of levels) { const m = westDist(rateF, Math.pow(10, lv)); if (m < L * 0.95 && m > 2) { const p = s.toScreen(st.x - m, st.y); s.text(g3(Math.pow(10, lv)) + ' mSv/h', p[0] - 4, p[1] - 5, { size: 11, align: 'right', mono: true }); } }
-      s.axis({ edge: 'bottom', from: -L, to: L, at: -L, label: 'x', unit: 'm' }); s.axis({ edge: 'left', from: -L, to: L, at: -L, label: 'y', unit: 'm' });
-      s.scaleBar({ x: 52, y: s.h - 40 });
+      let ds = BL.ui.nice(2 * L / 5); while (ds < L && s.len(ds) < s.textWidth('-' + L, { mono: true }) + 12) ds = Math.min(L, 2 * ds);       // the ticks stay apart on a phone and at large text
+      s.axis({ edge: 'bottom', from: -L, to: L, at: -L, step: ds }); s.axis({ edge: 'left', from: -L, to: L, at: -L, step: ds });
+      const c0 = s.toScreen(-L, -L), c1 = s.toScreen(L, L), dim = BL.css('--screen-dim');
+      s.text('x (m)', c1[0], c0[1] + BL.ui.px(35), { align: 'right', color: dim, halo: false }); s.text('y (m)', c0[0], c1[1] - BL.ui.px(11), { align: 'center', color: dim, halo: false });
+      // the value of each contour stands on it, on the side away from the wall, at the first bearing where it meets nothing drawn there
+      const taken = [], fh = BL.ui.px(12), box = (x, y, w) => taken.push([x - 5, y - fh, w + 10, fh + 4]), free = (x, y, w) => x > c0[0] && x + w < c1[0] && y - fh > c1[1] && y + 4 < c0[1] && !taken.some(b => x < b[0] + b[2] && x + w > b[0] && y - fh < b[1] + b[3] && y + 4 > b[1]);
+      const numbers = !(readings && s.w < BL.ui.px(400));       // on a narrow map the readings need the room of the site numbers
+      if (numbers) SITES.forEach(q => { const p = s.toScreen(q[1], q[2]); box(p[0] - 5, p[1] + 4, 20); });
+      for (const r of readings || []) { const p = s.toScreen(r.x, r.y); taken.push([p[0] - 6, p[1] - 6, 12, 12]); }
+      if (fitRes) { const p = s.toScreen(fitRes.x, fitRes.y); taken.push([p[0] - 10, p[1] - 10, 20, 20]); box(p[0] + 10, p[1] + 14, s.textWidth('fitted source')); }
+      const o = s.toScreen(st.x, st.y), r = s.toScreen(st.px, st.py), rw = s.textWidth('responder');
+      taken.push([o[0] - 12, o[1] - 12, 24, 24]);
+      // with a survey on the map there are two sources: the one of Set up is named as well as the fitted one
+      const on = 'source as set', ow = s.textWidth(on), name = readings ? [[14, -9], [-14 - ow, -9], [14, fh + 9], [-14 - ow, fh + 9], [-ow / 2, -18], [-ow / 2, fh + 18]].find(d => free(o[0] + d[0], o[1] + d[1], ow)) : null;
+      if (name) box(o[0] + name[0], o[1] + name[1], ow);
+      const spots = [[9, -7], [-9 - rw, -7], [9, fh + 7], [-9 - rw, fh + 7], [-rw / 2, -12], [-rw / 2, fh + 12], ...[26, 42, 58, 74].flatMap(d => [[9, -d], [-9 - rw, -d], [-rw / 2, -d], [9, fh + d], [-9 - rw, fh + d], [-rw / 2, fh + d]])], spot = spots.find(d => free(r[0] + d[0], r[1] + d[1], rw));
+      box(r[0] - 8, r[1] + 6, 16); if (spot) box(r[0] + spot[0], r[1] + spot[1], rw);
+      for (const lv of levels.slice().sort((a, b) => a - b)) {
+        const m = westDist(rateF, Math.pow(10, lv)), t = g3(Math.pow(10, lv)) + ' mSv/h', w = s.textWidth(t, { mono: true });
+        if (s.len(m) < 12) continue;
+        for (let k = 0; k < (st.wall.on ? 13 : 26); k++) {
+          const a = Math.PI * (1 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) / 13), p = s.toScreen(st.x + m * Math.cos(a), st.y + m * Math.sin(a)), x = p[0] - w / 2, y = p[1] + fh / 2 - 1;
+          if (free(x, y, w)) { s.text(t, x, y, { mono: true }); box(x, y, w); break; }
+        }
+      }
       const pS = s.toScreen(st.x, st.y); c.save(); c.strokeStyle = BL.css('--lamp'); c.fillStyle = BL.css('--lamp'); c.lineWidth = 2; c.beginPath(); c.arc(pS[0], pS[1], 6, 0, 6.2832); c.stroke(); c.beginPath(); c.moveTo(pS[0] - 10, pS[1]); c.lineTo(pS[0] + 10, pS[1]); c.moveTo(pS[0], pS[1] - 10); c.lineTo(pS[0], pS[1] + 10); c.stroke();
-      if (st.wall.on) { const a = s.toScreen(st.x + st.wall.d, st.y - st.wall.half), b = s.toScreen(st.x + st.wall.d, st.y + st.wall.half); c.strokeStyle = BL.ui.mat('concrete'); c.lineWidth = 5; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); s.text('wall', b[0] + 6, b[1], { size: 11 }); }
+      if (st.wall.on) { const a = s.toScreen(st.x + st.wall.d, st.y - st.wall.half), b = s.toScreen(st.x + st.wall.d, st.y + st.wall.half); c.strokeStyle = BL.ui.mat('concrete'); c.lineWidth = 5; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); s.text('wall', b[0] + 6, b[1]); }
       const pR = s.toScreen(st.px, st.py); c.strokeStyle = BL.css('--screen-ink'); c.lineWidth = 2; c.strokeRect(pR[0] - 5, pR[1] - 5, 10, 10); c.restore();
-      s.text('responder', pR[0] + 9, pR[1] - 7, { size: 11 });
-      SITES.forEach((q, i) => { const p = s.toScreen(q[1], q[2]); c.save(); c.fillStyle = BL.css('--screen-ink'); c.beginPath(); c.arc(p[0], p[1], 3.5, 0, 6.2832); c.fill(); c.restore(); s.text(String(i + 1), p[0] + 6, p[1] - 5, { size: 11 }); });
-      if (readings) { readings.forEach(r => { const f = Math.max(0, Math.min(1, (Math.log10(Math.max(1e-9, r.v)) + 3) / 6)), p = s.toScreen(r.x, r.y); c.save(); c.fillStyle = cmap.css(f); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(p[0], p[1], 4.5, 0, 6.2832); c.fill(); c.stroke(); c.restore(); }); }
-      if (fitRes) { const p = s.toScreen(fitRes.x, fitRes.y); c.save(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.setLineDash([4, 3]); c.beginPath(); c.arc(p[0], p[1], Math.max(6, s.len(Math.max(fitRes.sx || 0, fitRes.sy || 0))), 0, 6.2832); c.stroke(); c.setLineDash([]); c.beginPath(); c.moveTo(p[0] - 8, p[1] - 8); c.lineTo(p[0] + 8, p[1] + 8); c.moveTo(p[0] - 8, p[1] + 8); c.lineTo(p[0] + 8, p[1] - 8); c.stroke(); c.restore(); s.text('fitted source', p[0] + 10, p[1] + 14, { size: 11 }); }
-      s.colorBar(cmap, { x: s.w - 54, y: 24, h: Math.min(170, s.h - 90), min: -3, max: 3, ticks: [], label: 'mSv/h' });
-      const bh = Math.min(170, s.h - 90); [-3, -2, -1, 0, 1, 2, 3].forEach(v => s.text(g3(Math.pow(10, v)), s.w - 38, 24 + bh - (v + 3) / 6 * bh, { size: 11, baseline: 'middle', mono: true, halo: false, color: BL.css('--screen-dim') }));
+      if (spot) {
+        if (spots.indexOf(spot) >= 6) { c.save(); c.strokeStyle = BL.css('--screen-ink'); c.lineWidth = 1; c.beginPath(); c.moveTo(pR[0], pR[1] + (spot[1] > 0 ? 6 : -6)); c.lineTo(pR[0] + Math.max(spot[0], Math.min(spot[0] + rw, 0)), pR[1] + spot[1] + (spot[1] > 0 ? -fh : 4)); c.stroke(); c.restore(); }
+        s.text('responder', pR[0] + spot[0], pR[1] + spot[1]);
+      }
+      if (name) s.text(on, o[0] + name[0], o[1] + name[1]);
+      SITES.forEach((q, i) => { const p = s.toScreen(q[1], q[2]); c.save(); c.fillStyle = BL.css('--screen-ink'); c.beginPath(); c.arc(p[0], p[1], 3.5, 0, 6.2832); c.fill(); c.restore(); if (numbers) s.text(String(i + 1), p[0] + 6, p[1] - 5); });
+      if (readings) { readings.forEach(r => { const f = Math.max(0, Math.min(1, (Math.log10(Math.max(1e-9, r.v)) + 3) / 6)), p = s.toScreen(r.x, r.y); c.save(); c.fillStyle = cmap.css(f); c.strokeStyle = BL.css('--screen-ink'); c.lineWidth = 1.5; c.beginPath(); c.arc(p[0], p[1], 4.5, 0, 6.2832); c.fill(); c.stroke(); c.restore(); }); }
+      if (fitRes) { const p = s.toScreen(fitRes.x, fitRes.y); c.save(); c.strokeStyle = BL.css('--screen-ink'); c.lineWidth = 2; c.setLineDash([4, 3]); c.beginPath(); c.arc(p[0], p[1], Math.max(6, s.len(Math.max(fitRes.sx || 0, fitRes.sy || 0))), 0, 6.2832); c.stroke(); c.setLineDash([]); c.beginPath(); c.moveTo(p[0] - 8, p[1] - 8); c.lineTo(p[0] + 8, p[1] + 8); c.moveTo(p[0] - 8, p[1] + 8); c.lineTo(p[0] + 8, p[1] - 8); c.stroke(); c.restore(); const fw = s.textWidth('fitted source'); s.text('fitted source', p[0] + (p[0] + 10 + fw > c1[0] ? -10 - fw : 10), p[1] + 14); }
+      if (slim()) return;
+      const bx = s.w - BL.ui.px(54), by = BL.ui.px(26), bh = Math.min(170, s.h - by - BL.ui.px(44));
+      s.colorBar(cmap, { x: bx, y: by, h: bh, min: -3, max: 3, ticks: [] }); s.text('mSv/h', bx, by - BL.ui.px(11), { color: BL.css('--screen-dim'), halo: false });
+      [-3, -2, -1, 0, 1, 2, 3].forEach(v => s.text(g3(Math.pow(10, v)), bx + 16, by + bh - (v + 3) / 6 * bh, { baseline: 'middle', mono: true, halo: false, color: BL.css('--screen-dim') }));
     }
     // ---- responders
     function respPanel() {
       BL.clear(respBox);
       const G = guideMSv(), R = st.resp, rate = d => rateF(st.x - d, st.y), dd = responderDose(rate, R.d0, R.d, R.v, R.tmin), at = rate(R.d), maxMin = at > 0 ? G / at * 60 : Infinity, people = at > 0 && R.work > 0 ? Math.ceil(R.work * at / G - 1e-9) : 0;
       if (R.tmin >= 45 && dd.total < 1) W3.done('hpdose-responder', { stars: 1 + (R.d <= 15 ? 1 : 0) + (R.tmin >= 60 && R.d <= 20 ? 1 : 0), value: dd.total, unit: 'mSv' });
-      respBox.appendChild(U().table({ id: 'hpdose-e-resptab', columns: [{ key: 'q', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }, { key: 'n', label: 'Note' }], rows: [
+      respBox.appendChild(TABLE({ id: 'hpdose-e-resptab', columns: [{ key: 'q', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }, { key: 'n', label: 'Note' }], rows: [
         { q: 'Dose rate at the working distance', v: g3(at) + ' mSv/h', n: g3(R.d) + ' m from the source, on the side away from any wall' },
         { q: 'Dose while walking in and out', v: g3(dd.transit) + ' mSv', n: 'from ' + g3(R.d0) + ' m at ' + g3(R.v) + ' m/s, both ways' },
         { q: 'Dose while working there', v: g3(dd.stay) + ' mSv', n: g3(R.tmin) + ' min' }, { q: 'Total dose for the task', v: g3(dd.total) + ' mSv', n: fmt.fix(100 * dd.total / G, 0) + ' % of the guidance of ' + g3(G) + ' mSv' },
@@ -970,18 +1167,18 @@
       respBox.appendChild(callout(dd.total <= G ? 'good' : 'warn', dd.total <= G ? 'This plan keeps the responder within the guidance; the guidance is a ceiling to optimise below, not a target.' : 'This plan exceeds the guidance for one person: shorten the stay, add distance or shielding, or share the work.', 'Time, distance, shielding'));
       const ds = []; for (let k = 0; k <= 60; k++) ds.push(1 * Math.pow(200, k / 60));
       const bare = makeRate(Object.assign(src(), { shield: { on: false }, wall: { on: false } })), cur = ds.map(d => rate(d));
-      const ser = [{ name: st.shield.on ? 'With the shield' : 'As set', color: '--s1', pts: ds.map((d, i) => [d, G / cur[i] * 60]) }];
-      if (st.shield.on) ser.push({ name: 'Bare source', color: '--s2', dash: [5, 4], pts: ds.map(d => [d, G / bare(st.x - d, st.y) * 60]) });
-      stayChart.set({ x: { label: 'Distance from the source', unit: 'm', min: 1, max: 200, log: true }, y: { label: 'Time to reach the dose guidance', unit: 'min', log: true, decades: 6 }, series: ser, legendAlways: true, marks: [{ x: R.d, label: 'working distance', color: '--s3' }], label: 'Time to reach the dose guidance against distance from the source' });
+      const ser = [{ name: st.shield.on ? 'With the shield' : 'As set', pts: ds.map((d, i) => [d, G / cur[i] * 60]) }];
+      if (st.shield.on) ser.push({ name: 'Bare source', dash: [5, 4], pts: ds.map(d => [d, G / bare(st.x - d, st.y) * 60]) });
+      stayChart.set({ x: { label: 'Distance from the source (m)', name: 'Distance from the source', unit: 'm', min: 1, max: 200, log: true }, y: { label: 'Time to reach the dose guidance', unit: 'min', log: true, decades: 6 }, series: ser, legendAlways: true, marks: [{ x: R.d, label: 'working distance' }], label: 'Time to reach the dose guidance against distance from the source' });
     }
     // ---- public
-    const choice = {};
+    const choice = st.choice || (st.choice = {});
     function pubPanel() {
       BL.clear(pubBox);
       const T = halfSec(st.nuc), rows = SITES.map((q, i) => { const r0 = rateF(q[1], q[2]), a = publicAction(r0, T, { shelter: st.pub.shelter, delayH: st.pub.delay, guide: st.pub.guide }); return { i: i, q: q, r0: r0, a: a }; });
       const sel = rows.map(r => SELECT('hpdose-e-act' + r.i, null, [['', '(choose)'], ['none', 'No action'], ['shelter', 'Shelter in place'], ['evacuate', 'Evacuate']], choice[r.i] || '', v => { choice[r.i] = v; }, { ariaLabel: 'Action for site ' + (r.i + 1) }));
       pubBox.appendChild(h('p', { class: 'hpdose-note', text: 'Projected external dose over four days for someone who stays at each site, with the source decaying as it should. Choose the least disruptive action that keeps the projected dose under the guide of ' + g3(st.pub.guide) + ' mSv (the lower end of the EPA range: 1 rem = 10 mSv).' }));
-      pubBox.appendChild(U().table({ id: 'hpdose-e-pubtab', columns: [{ key: 'n', label: 'Site' }, { key: 'd', label: 'Distance (m)', num: true }, { key: 'r', label: 'Dose rate (mSv/h)', num: true }, { key: 'a', label: 'No action (mSv)', num: true }, { key: 's', label: 'Sheltered (mSv)', num: true }, { key: 'e', label: 'Evacuated (mSv)', num: true }, { key: 'c', label: 'Your choice' }],
+      pubBox.appendChild(TABLE({ id: 'hpdose-e-pubtab', columns: [{ key: 'n', label: 'Site' }, { key: 'd', label: 'Distance (m)', num: true }, { key: 'r', label: 'Dose rate (mSv/h)', num: true }, { key: 'a', label: 'No action (mSv)', num: true }, { key: 's', label: 'Sheltered (mSv)', num: true }, { key: 'e', label: 'Evacuated (mSv)', num: true }, { key: 'c', label: 'Your choice' }],
         rows: rows.map((r, i) => ({ n: (i + 1) + ' ' + r.q[0], d: g3(Math.hypot(r.q[1] - st.x, r.q[2] - st.y)), r: g3(r.r0), a: g3(r.a.none), s: g3(r.a.shelter), e: g3(r.a.evac), c: sel[i] })) }));
       const fb = h('div', { id: 'hpdose-e-pubfb', class: 'stack' });
       pubBox.appendChild(BTN('hpdose-e-pubcheck', 'Check my choices', () => {
@@ -989,7 +1186,7 @@
         rows.forEach(r => { const c = choice[r.i]; if (!c) { items.push(h('li', { class: 'hpdose-bad', text: 'Site ' + (r.i + 1) + ': no choice made.' })); return; }
           const dose = c === 'none' ? r.a.none : c === 'shelter' ? r.a.shelter : r.a.evac, ok = c === r.a.best;
           items.push(h('li', { class: ok ? 'hpdose-ok' : 'hpdose-bad', text: 'Site ' + (r.i + 1) + ': ' + (ok ? 'correct' : 'not the best choice') + '. ' + (c === 'none' ? 'No action' : c === 'shelter' ? 'Sheltering' : 'Evacuating') + ' leaves ' + g3(dose) + ' mSv; the least disruptive action under ' + g3(st.pub.guide) + ' mSv is ' + (r.a.best === 'none' ? 'no action' : r.a.best === 'shelter' ? 'sheltering' : 'evacuation') + (r.a.best === 'evacuate' && !r.a.evacEnough ? ' (and even then the guide is exceeded: shield the source or widen the cordon)' : '') + '.' })); });
-        fb.appendChild(h('ul', { class: 'hpdose-note' }, items));
+        fb.appendChild(h('ul', { class: 'hpdose-note' }, items)); BL.ui.announce(fb.textContent);
       }, { kind: 'primary' }));
       pubBox.appendChild(fb);
     }
@@ -1000,14 +1197,14 @@
       ta.addEventListener('change', () => { st.tl = ta.value; tlOut(); });
       const sg = N('hpdose-e-tlsigma', 'Uncertainty in each position (m, 1 sd)', st.tlSigma, { min: 0, max: 50, step: 0.5, onChange: v => { st.tlSigma = v; tlOut(); } });
       const out = h('div', { id: 'hpdose-e-tlout', class: 'stack' });
-      tlBox.append(h('p', { class: 'hpdose-note', text: 'One line per period: hours after the source was exposed, minutes there, then x and y in metres. Lines starting with # are comments. The dose is the integral of the dose rate over each period, with the source decaying, using the source and shielding set on the left.' }), ta, sg, out);
+      tlBox.append(h('p', { class: 'hpdose-note', text: 'One line per period: hours after the source was exposed, minutes there, then x and y in metres. Lines starting with # are comments. The dose is the integral of the dose rate over each period, with the source decaying, using the source and shielding in Set up.' }), ta, sg, out);
       function tlOut() {
         BL.clear(out);
         const p = parseTimeline(st.tl);
         if (p.bad.length) out.appendChild(callout('warn', 'Lines ' + p.bad.join(', ') + ' were not understood and were left out.'));
         if (!p.segs.length) { out.appendChild(h('p', { class: 'hpdose-note', text: 'No periods yet.' })); return; }
         const r = reconstruct(p.segs, src(), { sigma: st.tlSigma, n: 400, seed: 5 });
-        out.appendChild(U().table({ id: 'hpdose-e-tltab', columns: [{ key: 'i', label: 'Period' }, { key: 't', label: 'Start (h)', num: true }, { key: 'm', label: 'Minutes', num: true }, { key: 'd', label: 'Distance (m)', num: true }, { key: 'dose', label: 'Dose (mSv)', num: true }], rows: p.segs.map((s, i) => ({ i: i + 1, t: g3(s.t0), m: g3(s.min), d: g3(Math.hypot(s.x - st.x, s.y - st.y)), dose: g3(r.per[i]) })) }));
+        out.appendChild(TABLE({ id: 'hpdose-e-tltab', columns: [{ key: 'i', label: 'Period' }, { key: 't', label: 'Start (h)', num: true }, { key: 'm', label: 'Minutes', num: true }, { key: 'd', label: 'Distance (m)', num: true }, { key: 'dose', label: 'Dose (mSv)', num: true }], rows: p.segs.map((s, i) => ({ i: i + 1, t: g3(s.t0), m: g3(s.min), d: g3(Math.hypot(s.x - st.x, s.y - st.y)), dose: g3(r.per[i]) })) }));
         out.appendChild(h('div', { class: 'ui-tiles' }, TILE('hpdose-e-tl-total', 'Reconstructed dose', { value: r.total, unit: 'mSv', sub: '5th to 95th percentile ' + g3(r.p5) + ' to ' + g3(r.p95) + ' mSv' }), TILE('hpdose-e-tl-frac', 'Share of an occupational limit of 50 mSv', { value: 100 * r.total / 50, unit: '%', sub: 'a comparison, not a finding' })));
         out.appendChild(h('p', { class: 'hpdose-note', text: 'The range comes from 400 draws of each position with the uncertainty above. It does not include uncertainty in the source activity, the shielding, the times or the model, which would widen it. Where a dosimeter reading exists it should replace this estimate; this is for the case where there is none.' }));
         API.live.emerg.recon = r;
@@ -1015,81 +1212,104 @@
       tlOut();
     }
     // ---- locate
+    // the sample survey belongs to its set-up alone (st.sample): it is never kept as the trainee's data and never takes its place
+    let clr = null, unload = null;
+    const buttons = () => { clr.hidden = !readings || !!st.sample; unload.hidden = !readings || !st.sample; };
+    const own = () => (BL.importer && BL.importer.recall ? BL.importer.recall('hpdose-fit') : null);
     function fitPanel() {
-      BL.clear(fitBox);
+      if (fitBox._res) { buttons(); runFit(); return; }
       const F = st.fit;
       const imp = BTN('hpdose-e-fitbtn', 'Use my own readings', () => BL.importer.open({ accept: ['table'], title: 'Dose-rate readings round an incident', help: 'Three columns: x and y position (metres, in any grid with the same origin) and the dose-rate reading. Use exercise data, not data from a real person or site.',
         columns: [{ id: 'x', label: 'x position', match: /^x|east|easting/i, index: 0, units: [['m', 1], ['cm', 0.01], ['km', 1000]] }, { id: 'y', label: 'y position', match: /^y|north|northing/i, index: 1, units: [['m', 1], ['cm', 0.01], ['km', 1000]] }, { id: 'v', label: 'Dose-rate reading', match: /dose|rate|read|sv|value/i, index: 2, units: [['mSv/h', 1], ['µSv/h', 0.001], ['nSv/h', 1e-6], ['mrem/h', 0.01]] }],
         sample: () => surveyText(), onData: r => { try { useReadings(r); } catch (e) { BL.toast(e.message); } } }), { icon: 'table' });
-      const clr = BL.importer.clearButton('hpdose-fit', () => { readings = null; fitRes = null; stage.redraw(); fitPanel(); });
+      clr = BL.importer.clearButton('hpdose-fit', () => { readings = null; fitRes = null; stage.redraw(); fitPanel(); imp.focus(); });
+      unload = BTN('hpdose-e-unload', 'Remove the sample readings', () => { st.sample = false; readings = null; fitRes = null; const o = own(); if (o && o.map) takeReadings(o); fitPanel(); imp.focus(); }, { kind: 'quiet', size: 'small' });
+      buttons();
       fitBox.append(h('p', { class: 'hpdose-note', text: 'Load readings taken round a lost source (position and dose rate). The program fits a point source with inverse-square falloff, a background and a strength, then gives the position, its uncertainty, and the activity for the nuclide you choose.' }),
         h('div', { class: 'hpdose-two' }, N('hpdose-e-fbg', 'Background (µSv/h)', F.bg, { min: 0, max: 1000, step: 0.1, onChange: v => { F.bg = v; runFit(); } }), N('hpdose-e-frel', 'Reading uncertainty (%, 1 sd)', F.rel, { min: 0.5, max: 100, step: 0.5, onChange: v => { F.rel = v; runFit(); } }),
           SELECT('hpdose-e-fnuc', 'Assume the nuclide is', DOSE_NUC.filter(k => k !== 'I-125').map(k => [k, k]), F.nuc, v => { F.nuc = v; runFit(); })), TOG('hpdose-e-ffit', 'Fit the background too', F.fitBg, v => { F.fitBg = v; runFit(); }),
-        h('div', { class: 'row' }, imp, readings ? clr : null), BL.importer.privacyNote());
+        h('div', { class: 'row' }, imp, clr, unload), BL.importer.privacyNote());
       const res = h('div', { id: 'hpdose-e-fitout', class: 'stack' }); fitBox.appendChild(res); fitBox._res = res; runFit();
     }
-    function useReadings(r) {
+    function takeReadings(r) {
       const m = r.map || {}, xs = m.x ? m.x.values : [], ys = m.y ? m.y.values : [], vs = m.v ? m.v.values : [], rd = [];
       xs.forEach((x, i) => { if (typeof x === 'number' && typeof ys[i] === 'number' && typeof vs[i] === 'number' && vs[i] >= 0) rd.push({ x: x, y: ys[i], v: vs[i] }); });
       if (rd.length < 5) throw new Error('At least five readings with a position and a value are needed.');
-      readings = rd; BL.importer.remember('hpdose-fit', r, r.keep === true ? true : undefined); fitPanel();
+      readings = rd;
+    }
+    function useReadings(r) {
+      takeReadings(r); st.sample = false; BL.importer.remember('hpdose-fit', r, r.keep === true ? true : undefined); fitPanel();
     }
     API.useReadings = useReadings;
     function runFit() {
       const res = fitBox._res; if (!res) return; BL.clear(res);
-      if (!readings) { fitRes = null; res.appendChild(h('p', { class: 'hpdose-note', text: 'No readings loaded. Press “Use my own readings”, then “Sample” for a synthetic survey.' })); stage.redraw(); return; }
+      if (!readings) { fitRes = null; res.appendChild(h('p', { class: 'hpdose-note', text: 'No readings loaded. Press “Use my own readings”, then “Load a sample” for a synthetic survey.' })); placed(); return; }
       const F = st.fit, f = locate(readings, { bg: F.bg / 1000, rel: F.rel / 100, fitBg: F.fitBg, eps: 0.3 });
       fitRes = f; st.fitRes = f;
       const Gm = gammaK(F.nuc), Agbq = f.k / (Gm * effConv(F.nuc)), sA = f.sk / (Gm * effConv(F.nuc));
       res.appendChild(h('div', { class: 'ui-tiles' }, TILE('hpdose-e-fit-x', 'Fitted x', { value: f.x, unit: 'm', sub: '± ' + g3(f.sx) + ' m' }), TILE('hpdose-e-fit-y', 'Fitted y', { value: f.y, unit: 'm', sub: '± ' + g3(f.sy) + ' m' }),
         TILE('hpdose-e-fit-a', 'Apparent activity of ' + F.nuc, { value: Agbq, unit: 'GBq', sub: '± ' + g3(sA) + ' GBq; a lower bound if the source is shielded' }), TILE('hpdose-e-fit-chi', 'Reduced chi-squared', { value: f.red, sub: (readings.length) + ' readings, ' + f.dof + ' degrees of freedom', state: f.red > 3 ? 'warn' : 'good', stateLabel: f.red > 3 ? 'Check' : 'Fits' })));
-      res.appendChild(U().table({ id: 'hpdose-e-fittab', columns: [{ key: 'x', label: 'x (m)', num: true }, { key: 'y', label: 'y (m)', num: true }, { key: 'v', label: 'Reading (µSv/h)', num: true }, { key: 'f', label: 'Fitted (µSv/h)', num: true }, { key: 'r', label: 'Residual (sd)', num: true }], rows: readings.map((r, i) => ({ x: g3(r.x), y: g3(r.y), v: g3(r.v * 1000), f: g3(f.fit[i] * 1000), r: g3((r.v - f.fit[i]) / f.sd[i]) })) }));
-      res.appendChild(h('p', { class: 'hpdose-note', text: 'Assumes: one point source; readings in the open with no shielding between source and detector; the readings share one coordinate grid in metres; each has the uncertainty above (or 0.5 µSv/h, whichever is larger is not applied: the percentage alone is used); the background is ' + (F.fitBg ? 'fitted (' + g3(f.B * 1000) + ' µSv/h)' : 'the value entered') + '. The quoted uncertainties come from the curvature of the fit and are optimistic when a reading is perturbed by a wall or the ground.' }));
+      res.appendChild(TABLE({ id: 'hpdose-e-fittab', columns: [{ key: 'x', label: 'x (m)', num: true }, { key: 'y', label: 'y (m)', num: true }, { key: 'v', label: 'Reading (µSv/h)', num: true }, { key: 'f', label: 'Fitted (µSv/h)', num: true }, { key: 'r', label: 'Residual (sd)', num: true }], rows: readings.map((r, i) => ({ x: g3(r.x), y: g3(r.y), v: g3(r.v * 1000), f: g3(f.fit[i] * 1000), r: g3((r.v - f.fit[i]) / f.sd[i]) })) }));
+      res.appendChild(h('p', { class: 'hpdose-note', text: 'Assumes: one point source; readings in the open with no shielding between source and detector; the readings share one coordinate grid in metres; each reading has the percentage uncertainty above; the background is ' + (F.fitBg ? 'fitted (' + g3(f.B * 1000) + ' µSv/h)' : 'the value entered') + '. The quoted uncertainties come from the curvature of the fit and are optimistic when a reading is perturbed by a wall or the ground.' }));
       if (f.red > 3) res.appendChild(callout('warn', 'The readings do not follow a single point source well. Look for a reading that sits far from the fit: shielding, a second source or a mis-keyed position would each do this.', 'Poor fit'));
-      stage.redraw();
+      placed();
     }
-    const saved = BL.importer && BL.importer.recall ? BL.importer.recall('hpdose-fit') : null;
-    if (st.sample) { st.fit.nuc = 'Ir-192'; BL.importer.parse(surveyText(), ['table']).then(r => { r.map = { x: { values: r.rows.map(q => q[0]) }, y: { values: r.rows.map(q => q[1]) }, v: { values: r.rows.map(q => q[2] * 0.001) } }; useReadings(r); }).catch(() => {}); }
-    else if (saved && saved.map) { try { useReadings(saved); } catch (e) { /* kept data no longer fits */ } }
-    API.live.emerg = { st: st, update: update, fit: () => fitRes, readings: () => readings };
+    const saved = own();
+    if (st.sample) { BL.importer.parse(surveyText(), ['table']).then(r => { r.map = { x: { values: r.rows.map(q => q[0]) }, y: { values: r.rows.map(q => q[1]) }, v: { values: r.rows.map(q => q[2] * 0.001) } }; if (live && live.wb === wb && st.sample) { takeReadings(r); fitPanel(); } }).catch(() => {}); }
+    else if (saved && saved.map) { try { takeReadings(saved); } catch (e) { /* kept data no longer fits */ } }
+    API.live.emerg = { st: st, update: update, point: point, fit: () => fitRes, readings: () => readings };
     update();
   }
 
   // ================================================================ the section: tabs, presets, registration
   const TAB_LIST = [['decay', 'Decay and ingrowth'], ['internal', 'Internal dosimetry'], ['transport', 'Transport'], ['emerg', 'Emergencies']];
   // one line under the tabs: where to start on each page
-  const TRY = { decay: 'Open the Mo-99 and Tc-99m set-up, predict when the daughter peaks, then check the tile.', internal: 'Change the intake route and watch the retention and excretion curves move.',
-    transport: 'Load a packaging exercise, work out the transport index and the label, then check your answers.', emerg: 'Set a working distance and a stay for the responder and watch the dose against the guidance.' };
+  const TRY = { decay: 'Open the Mo-99 and Tc-99m set-up, predict when the daughter peaks, then check the tile.', internal: 'Change the intake route and watch the curves move; Curves in Set up switches between the body and the excreta.',
+    transport: 'Load a packaging exercise, work out the transport index and the label, then check your answers.', emerg: 'Open Responder in the set-up, choose how far off and how long the work is, and watch the dose against the guidance.' };
+  const TAB_NAME = {}; for (const [k, t] of TAB_LIST) TAB_NAME[k] = t;
+  // the address of each page (#hpdose-<this>); the decay page's own word is taken by its workbench's id, so it is "chain" there
+  const PAGE_ROUTE = { decay: 'chain', internal: 'internal', transport: 'transport', emerg: 'emerg' };
   const TABS = { decay: mountDecay, internal: mountInternal, transport: mountTransport, emerg: mountEmerg };
   const PRESET_LIST = [];
   for (const [tab, set] of [['decay', PD], ['internal', PI], ['transport', PT], ['emerg', PE]]) for (const id of Object.keys(set)) PRESET_LIST.push({ id: id, title: set[id].title, tab: tab, st: set[id].st });
 
   function teardown() {
     if (!live) return;
+    for (const f of live.offs.splice(0)) f();
+    if (live.wb) { live.wb.trace(null); live.wb.panes(null); live.wb.topics(null); live.wb = null; }
     for (const c of live.charts) { try { c.destroy(); } catch (e) { /* already gone */ } }
     for (const s of live.stages) { try { s.destroy(); } catch (e) { /* already gone */ } }
     live.charts.length = 0; live.stages.length = 0;
   }
   function enter(root, arg) {
     API.live = {};
-    const pre = PRESET_LIST.find(p => p.id === arg), saved = BL.store.get('hpdose', {}) || {};
-    const tab = pre ? pre.tab : TABS[arg] ? arg : TABS[saved.tab] ? saved.tab : 'decay';
-    live = { arg: pre ? arg : '', charts: [], stages: [], root: root, tab: tab, body: null, remount: null };
+    const pre = PRESET_LIST.find(p => p.id === arg), saved = BL.store.get('hpdose', {}) || {}, page = Object.keys(PAGE_ROUTE).find(k => PAGE_ROUTE[k] === arg || k === arg);
+    const tab = pre ? pre.tab : page || (TABS[saved.tab] ? saved.tab : 'decay');
     const body = h('div', { id: 'hpdose-body' });
-    live.body = body;
-    live.remount = (name, st) => { teardown(); BL.clear(body); live.tab = name; API.live = {}; TABS[name](body, st ? { st: st.st || st } : null); };
-    const tabs = U().tabs({ id: 'hpdose-tabs', label: 'Dose assessment and emergencies', items: TAB_LIST, value: tab, onChange: v => { BL.store.set('hpdose', { tab: v }); live.arg = ''; live.remount(v, null); } });
-    // the page head comes first; the page tabs and the one-line start sit under it, above the controls
-    const place = () => {
-      const w = body.querySelector('.wb'), under = w && w.querySelector('.wb-body');
-      if (w && under) w.insertBefore(tabs, under); else root.insertBefore(tabs, body);
-      BL.calmL2.hintIn(w, 'hpdose-try', TRY[live.tab]);
+    live = { arg: pre ? arg : '', charts: [], stages: [], root: root, tab: tab, body: body, wb: null, at: {}, offs: [] };      // at: the set-up last open on each page in this visit
+    const mount = name => {
+      const p = PRESET_LIST.find(q => q.id === live.arg);
+      live.tab = name; live.at[name] = live.arg; API.live = {};
+      TABS[name](body, p ? { st: p.st } : null);
+      // the page tabs: the last line of the head, with the workbench's body as their panel. A tab goes back to the set-up that was
+      // last open on its page in this visit; the address follows in place, with no new entry in the history
+      const wb = live.wb, tabs = U().tabs({ id: 'hpdose-tabs', label: 'Pages of this lab', items: TAB_LIST, value: name, panel: wb.root.querySelector('.wb-body'), onChange: v => {
+        BL.store.set('hpdose', { tab: v });
+        teardown(); BL.clear(body); live.arg = live.at[v] || '';
+        mount(v);
+        const q = PRESET_LIST.find(x => x.id === live.arg);
+        if (BL.link) BL.link('hpdose-' + (live.arg || PAGE_ROUTE[v]), q ? q.title : TAB_NAME[v]);
+        const b = BL.$('hpdose-tabs-' + v); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { /* the focus is a nicety */ } }
+      } });
+      wb.topics(tabs);
+      BL.calmL2.hint(wb, 'hpdose-try', TRY[name]);
     };
-    live.remount = (name, st) => { teardown(); BL.clear(body); live.tab = name; API.live = {}; TABS[name](body, st ? { st: st.st || st } : null); place(); };
     W3.add(MISSIONS);
     root.appendChild(body);
-    TABS[tab](body, pre ? { st: pre.st } : null); place();
-    if (pre) BL.store.set('hpdose', { tab: tab });
+    mount(tab);
+    if (pre || page) BL.store.set('hpdose', { tab: tab });
+    if (page && BL.setTitle) BL.setTitle(TAB_NAME[tab]);
+    if (arg && !pre && !page && BL.unknownArg) BL.unknownArg('hpdose', arg);
   }
   BL.views.hpdose = { enter: enter, leave() { teardown(); live = null; API.live = {}; } };
   BL.addSection('protect', 'hpdose', 'Dose assessment and emergencies', 20, ['hp']);

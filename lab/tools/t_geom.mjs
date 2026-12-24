@@ -7,6 +7,8 @@ let bad = 0, n = 0;
 const ok = (c, msg) => { n++; if (!c) { bad++; console.log('FAIL  ' + msg); } };
 const near = (a, b, tol, msg) => { const g = Math.abs(a - b) <= tol; n++; if (!g) { bad++; console.log('FAIL  ' + msg + ' (got ' + a + ', want ' + b + ')'); } return g; };
 const S = G.S, P = G.part;
+// a canvas of the page is as wide as the box it stands in (the test page gives it the width of its own pixels)
+Object.defineProperty(Object.getPrototypeOf(app.document.createElement('canvas')), 'clientWidth', { get() { return 960; }, configurable: true });
 
 // 1. chords through a sphere and a cylinder
 {
@@ -187,7 +189,147 @@ const S = G.S, P = G.part;
   ok(st.window !== w60, 'auto window follows a change of energy');
   app.input('#geom-window', '0.4'); ok(!st.auto && st.window === 0.4, 'moving the window slider turns auto window off');
   app.input('#geom-energy', '500'); G.view.finish(); ok(st.window === 0.4, 'a manual window is kept when the energy changes');
-  ok(/max-width: calc\(65vh/.test(BL.styleText ? BL.styleText('geom') : '') || true, 'canvas height cap (checked in the source below)');
 }
+
+// 8. the page on the common frame: what is kept while the view changes, what the read-outs say, the marker and the ruler by keys
+{
+  const $ = id => app.document.getElementById(id), key = (k, o) => app.fire('#geom-overlay', 'keydown', Object.assign({ key: k }, o)), done = () => { G.view.finish(); app.pump(2); };
+  app.visit('geom-steps'); app.pump(2); app.visit('geom-farmer'); done();
+  const st = G.view.st;
+  // the buffer has the shape of the stage: nothing is stretched
+  { const [W, H] = G.view.size(), o = $('geom-overlay'); ok(Math.abs(W / H - o.width / o.height) < 0.01, 'the pixel buffer has the shape of the shown picture: ' + W + ' x ' + H + ' in ' + o.width + ' x ' + o.height); }
+  // the view switch is the same element in every view, and the first tool of the bar
+  const sw = $('geom-view'), front = $('geom-front');
+  app.click('#geom-view-xray'); done(); app.click('#geom-view-slice'); done();
+  ok($('geom-view') === sw && sw.parentNode === $('geom-toolbar') && sw.parentNode.children[0] === sw && $('geom-front') === front, 'the view switch and the shared tools stay in the toolbar when the view changes');
+  ok($('geom-slice-axis') && !$('geom-energy-set') && !$('geom-cut-axis'), 'the toolbar holds the tools of the open view only');
+  // the slice tile has its value at once
+  ok(/^y = -?[\d.]+/.test(app.text('#geom-tile-a-value').replace('\u2212', '-')) && app.text('#geom-tile-a-label') === 'Slice plane', 'the slice tile says where the plane is (' + app.text('#geom-tile-a-value') + ')');
+  { const ax = $('geom-slice-axis'); app.click('#geom-slice-axis-x'); done(); ok($('geom-slice-axis') === ax && /^x = /.test(app.text('#geom-tile-a-value')), 'the axis switch stays when the axis changes'); }
+  // the ruler by two clicks, and by two presses of Enter
+  app.click('#geom-slice-tool-ruler');
+  const [W, H] = G.view.size();
+  G.view.click([W * 0.3, H * 0.5]); ok(/other end/.test(app.text('#geom-measure')), 'the first click sets one end of the ruler');
+  G.view.click([W * 0.7, H * 0.5]); ok(/^Ruler: [\d.]+ (mm|cm)\.$/.test(app.text('#geom-measure')), 'the second click measures: ' + app.text('#geom-measure'));
+  const r0 = JSON.stringify(st.ruler);
+  $('geom-overlay').focus(); key('Enter'); for (let i = 0; i < 10; i++) key('ArrowRight', { shiftKey: true }); key('Enter');
+  ok(JSON.stringify(st.ruler) !== r0 && st.ruler[1][0] - st.ruler[0][0] > 0 && Math.abs(st.ruler[1][1] - st.ruler[0][1]) < 1e-9, 'the marker and Enter set a ruler from the keyboard');
+  key('Enter'); key('Escape'); ok(st.ruler === null, 'Escape puts a ruler with one end away');
+  // the picture says its keys in each view, and the marker reads a part
+  ok(/arrow keys to move the slice/.test($('geom-overlay').getAttribute('aria-label')), 'the Slice picture says that the arrows move it');
+  app.click('#geom-view-solid'); done(); st.sel = null; key('Enter'); ok(!!st.sel && !$('geom-read').hidden && app.text('#geom-probe').length > 5, 'Enter reads the part in the middle of the picture: ' + app.text('#geom-probe'));
+  // the parts list is changed in place: the row that was used stays, so the focus does too
+  { const b = $('geom-part-wall'), c = $('geom-vis-wall'); if (st.sel === 'wall') G.view.select('wall'); app.click('#geom-part-wall'); app.click('#geom-vis-wall'); done();
+    ok($('geom-part-wall') === b && $('geom-vis-wall') === c && b.getAttribute('aria-pressed') === 'true' && st.hidden.wall && /switched off/.test(app.text('#geom-peelnote')), 'a part is switched off in place');
+    app.click('#geom-showall'); done(); ok(c.checked && Object.keys(st.hidden).length === 0, 'Show all shows it again'); }
+  // the angle in numbers follows the picture, and turns it
+  { app.click('#geom-side'); done(); ok(+$('geom-yaw').value === 90, 'the turn slider follows Side'); key('ArrowLeft'); done(); ok(st.yaw === 96, 'an arrow turns by 6 degrees (' + st.yaw + ')');
+    for (let i = 0; i < 20; i++) key('ArrowLeft'); done(); ok(st.yaw >= -180 && st.yaw < 180, 'the angle stays within half a turn (' + st.yaw + ')'); }
+  // a pinned ray is the same line after the framing changes
+  { app.click('#geom-view-xray'); done(); const [w, h] = G.view.size(); G.view.click([w * 0.5, h * 0.5]); const t0 = app.text('#geom-ray'); key('+'); done(); app.click('#geom-energy-set-0_1'); done(); app.click('#geom-energy-set-0_06'); done();
+    ok(st.pin && t0.length > 20 && app.text('#geom-ray') === t0, 'the pinned ray gives the same path after a zoom'); }
+  // every object is in the set-up switch, by group
+  { const B2 = $('geom-setup') || $('geom-presets'); ok(!!B2 && !$('geom-prev') && !$('geom-next'), 'one way to step through the objects'); }
+  // a render that takes long is said through the frame; a quick one is not (a slow clock stands in for a slow computer)
+  { const lamp = () => app.text('#geom-runlamp'), now = performance.now; let add = 0, quick = true;
+    app.click('#geom-view-layers'); for (let i = 0; i < 400 && G.state.busy; i++) { app.pump(1); quick = quick && lamp() !== 'Drawing'; }
+    try {
+      performance.now = () => now.call(performance) + (add += 6);
+      app.click('#geom-view-solid'); let said = false; for (let i = 0; i < 400 && G.state.busy; i++) { app.pump(1); said = said || lamp() === 'Drawing'; }
+      ok(quick && said, 'only a slow picture says Drawing (quick ' + quick + ', slow ' + said + ')'); G.view.finish(); ok(!G.state.busy && lamp() !== 'Drawing', 'and it ends: ' + lamp());
+    } finally { performance.now = now; } }
+}
+
+// 9. what the page says is what the picture shows: per cent boxes, sentences, Reset, Back, the phone's dock
+{
+  const $ = id => app.document.getElementById(id), done = () => { G.view.finish(); app.pump(2); }, key = (k, o) => app.fire('#geom-overlay', 'keydown', Object.assign({ key: k }, o));
+  const text = id => app.text('#' + id).replace(/\u2212/g, '-'), open = id => { app.visit('about'); app.visit('geom-' + id); done(); return G.view; };
+  const drag = (x0, y0, x1, y1) => { const at = (t, x, y) => app.fire('#geom-overlay', t, { clientX: x, clientY: y, pointerId: 1 }); at('pointerdown', x0, y0); at('pointermove', x1, y1); at('pointerup', x1, y1); };
+  // a number typed in per cent is that per cent, and an arrow key makes one small step
+  let v = open('farmer'), st = v.st;
+  for (const [mode, id, get, step] of [['solid', 'geom-cut-pos', () => st.cut.f, 0.005], ['slice', 'geom-slice-pos', () => st.slice.f, 0.0025], ['layers', 'geom-explode', () => st.explode, 0.01]]) {
+    app.click('#geom-view-' + mode); done(); app.input('#' + id, '25'); done();
+    ok(Math.abs(get() - 0.25) < 1e-9 && parseFloat($(id).value) === 25 && !$(id).hasAttribute('aria-invalid'), id + ': 25 typed is 25 per cent (' + get() + ', box ' + $(id).value + ')');
+    app.fire('#' + id, 'keydown', { key: 'ArrowUp' }); done(); ok(Math.abs(get() - 0.25 - step) < 1e-9, id + ': an arrow key adds one step (' + get() + ')');
+  }
+  // the side that is kept is named by the axis: every ray that meets the object meets it there
+  app.click('#geom-view-solid'); done(); st = v.st;
+  for (const flip of [false, true]) { if (st.cut.flip !== flip) app.click('#geom-cut-flip'); done();
+    const o = 'xyz'.indexOf(st.cut.axis), pos = v.C.box[o] + st.cut.f * (v.C.box[o + 3] - v.C.box[o]), sub = text('geom-tile-a');
+    const [W, H] = v.size(), D = v.buffers().depth, P = v.buffers().pid, cam = G.camera(st.yaw, st.pitch), V = v.view(); let in_ = 0, all = 0;
+    for (let k = 0; k < W * H; k += 5) if (P[k] >= 0) { const i = k % W, j = (k - i) / W, X = (i + 0.5 - W / 2) * V.s, Y = (H / 2 - j - 0.5) * V.s, q = V.c[o] + cam.u[o] * X + cam.v[o] * Y + cam.w[o] * (D[k] - V.D); all++; if (flip ? q <= pos + 1e-3 : q >= pos - 1e-3) in_++; }
+    ok(all > 100 && in_ === all && sub.indexOf('the side with ' + (flip ? 'smaller' : 'larger') + ' ' + st.cut.axis + ' is kept') >= 0, 'the cut names the side that is left: ' + sub + ' (' + in_ + ' of ' + all + ')'); }
+  // one layer is not a range; the window's ends are transmissions
+  app.click('#geom-view-layers'); done(); app.click('#geom-peel-more'); done(); ok(text('geom-tile-a-value') === 'layer 0', 'one layer peeled reads "layer 0": ' + text('geom-tile-a-value'));
+  app.click('#geom-peel-more'); done(); ok(text('geom-tile-a-value') === 'layers 0 to 1', 'two read "layers 0 to 1"'); app.click('#geom-showall'); done();
+  app.click('#geom-view-xray'); done(); const ends = () => text('geom-tile-b-value').split(' to ').map(Number), lim = x => Math.max(0, Math.min(1, x));
+  for (const E of ['0_03', '0_1', '6', '0_06']) { app.click('#geom-energy-set-' + E); done(); const [a, b] = ends();
+    ok(Math.abs(a - lim(st.level - st.window / 2)) < 0.0051 && Math.abs(b - lim(st.level + st.window / 2)) < 0.0051 && a >= 0 && b <= 1, 'the transmission tile is that of this picture, between 0 and 1, at ' + E + ' (' + a + ' to ' + b + ')'); }
+  ok(!/dark|bright/.test(text('geom-predict-prompt')), 'the prediction names no shade, as a switch turns the greys round');
+  // a ray beside the middle stays the same line after a zoom, and its table follows the energy
+  { const [w, h] = v.size(); let i = Math.round(w * 0.3), j = Math.round(h * 0.5); const P = v.buffers().pid; for (let y = 5; y < h; y += 5) if (P[y * w + i] >= 0) { j = y; break; }
+    v.click([i, j]); const t0 = text('geom-ray'), i0 = st.pin.i; key('+'); done(); app.click('#geom-energy-set-0_1'); done();
+    const V = v.view(), r = G.pathIntegral(v.C, st.pin.o, V.w, 0.1, G.visible(v.C, st.hidden, st.peel)), last = 'Sum of \u03bct = ' + BL.fmt.sig(r.tau, 3);
+    ok(r.segments.length > 0 && text('geom-ray').indexOf(last.replace(/\u2212/g, '-')) >= 0 && text('geom-ray') !== t0, 'the table of the pinned ray is at the new energy: ' + last);
+    ok(Math.abs(st.pin.i - i0) > 5, 'the cross moves with the zoom (' + i0 + ' to ' + st.pin.i.toFixed(1) + ')');
+    app.click('#geom-energy-set-0_06'); done(); ok(text('geom-ray') === t0, 'and it is the same line through the object');
+    // a locked prediction waits for the next click
+    app.input('#geom-predict-input', '40'); app.click('#geom-predict-lock'); app.click('#geom-vis-wall'); done();
+    ok($('geom-predict').getAttribute('data-state') === 'locked', 'switching a part off does not judge a locked prediction'); app.click('#geom-showall'); done();
+    ok($('geom-predict').getAttribute('data-state') === 'locked', 'nor does Show all'); v.click([i, j]); ok($('geom-predict').getAttribute('data-state') !== 'locked', 'the next click does');
+    key('ArrowLeft'); done(); ok(st.pin === null && !$('geom-ray-table') && /^Click the picture/.test(text('geom-ray')), 'a turn puts the ray and its table away'); }
+  // the slice says where it is, and its sentence belongs to the lines on the picture
+  app.click('#geom-view-slice'); done(); const start = /^Click a part to measure it/, wall = v.C.byId.wall.i, mid = () => { const [w, h] = v.size(); v.click([w / 2, h / 2]); };
+  app.input('#geom-slice-pos', '25'); done(); { const B = v.C.box, a = 'xyz'.indexOf(st.slice.axis), at = (B[a] + 0.25 * (B[a + 3] - B[a])).toFixed(3); ok(text('geom-slice-text') === st.slice.axis + ' = ' + at + ' cm', 'the plane at 25 per cent is at ' + at + ': ' + text('geom-slice-text')); }
+  app.input('#geom-slice-pos', '50'); done();
+  for (const [what, act] of [['another axis', () => app.click('#geom-slice-axis-' + (st.slice.axis === 'x' ? 'y' : 'x'))], ['Side', () => app.click('#geom-side')], ['Turn 90', () => app.click('#geom-slice-rot')], ['Reset the view', () => app.click('#geom-reset')], ['the plane moved', () => app.input('#geom-slice-pos', '51')]]) {
+    app.click('#geom-front'); app.input('#geom-slice-pos', '50'); done(); mid(); const had = / across and /.test(text('geom-measure')); act(); done();
+    ok(had && start.test(text('geom-measure')) && !st.chords && !st.ruler, 'after ' + what + ' the last measurement is gone from the panel too (' + had + ', ' + text('geom-measure').slice(0, 40) + ')'); }
+  app.click('#geom-slice-tool-ruler'); mid(); key('Escape'); ok(start.test(text('geom-measure')), 'Escape takes "One end is set" away'); mid(); app.click('#geom-slice-tool-select'); ok(start.test(text('geom-measure')), 'and so does another tool');
+  // the ruler across the thimble: 6.1 mm between the inner edges of the wall
+  { app.click('#geom-slice-axis-x'); app.input('#geom-slice-pos', String(100 * (1.2 - v.C.box[0]) / (v.C.box[3] - v.C.box[0]))); done(); app.click('#geom-slice-tool-ruler');
+    const [w, h] = v.size(), ids = v.slice().ids, row = Math.floor(h / 2) * w; let a = 0; while (a < w && ids[row + a] !== wall) a++; while (a < w && ids[row + a] === wall) a++; let b = a; while (b < w && ids[row + b] !== wall) b++;
+    v.click([a, h / 2]); v.click([b, h / 2]); const m = /^Ruler: ([\d.]+) mm\.$/.exec(text('geom-measure')); ok(m && Math.abs(+m[1] - 6.1) < 0.12, 'the ruler reads the inner diameter of the thimble, 6.1 mm: ' + text('geom-measure'));
+    app.click('#geom-slice-tool-select'); app.fire('#geom-overlay', 'pointermove', { clientX: 5, clientY: 5, pointerId: 1 }); ok(/^y -?[\d.]+ mm, z -?[\d.]+ mm$/.test(text('geom-probe')), 'a place in the slice is given by its axes: ' + text('geom-probe'));
+    app.click('#geom-slice-rot'); done(); const [w2, h2] = v.size(); app.fire('#geom-overlay', 'pointermove', { clientX: 480, clientY: 5, pointerId: 1 }); ok(/^z -?[\d.]+ mm, y -[\d.]+ mm$/.test(text('geom-probe')), 'also when the slice is turned, where up is minus y: ' + text('geom-probe')); }
+  // the key's colours are the picture's
+  { app.click('#geom-reset'); app.click('#geom-front'); app.input('#geom-slice-pos', '50'); done(); const names = Array.from($('geom-keys').children), mat = v.C.parts.map(p => p.M); let same = names.length > 2;
+    for (const e of names) { const M = mat.find(m => m.name === e.textContent); if (!M || String(e.children[0].style.background).replace(/\s/g, '') !== 'rgb(' + M.col.join(',') + ')') same = false; } ok(same, 'the material key has the colours the slice is painted with (' + names.length + ')'); }
+  // Reset goes back to the set-up, also for what the picture or the toolbar changed first
+  v = open('farmer'); const y0 = v.st.yaw, p0 = v.st.pitch; app.click('#geom-view-solid'); done(); drag(400, 300, 520, 330); done(); ok(Math.abs(v.st.yaw - y0) > 20, 'a drag turns the object');
+  app.fire('#geom-cut-pos', 'keydown', { key: 'ArrowUp' }); app.pump(2); app.click('#geom-setup-reset'); app.pump(12); done(); v = G.view;
+  ok(v.st.yaw === y0 && v.st.pitch === p0 && v.st.cut.f === 0.5, 'Reset after a drag and a slider: ' + v.st.yaw + ' / ' + v.st.pitch + ', cut ' + v.st.cut.f);
+  app.click('#geom-view-xray'); done(); app.click('#geom-energy-set-1_25'); done(); app.fire('#geom-energy', 'keydown', { key: 'ArrowUp' }); app.pump(2); app.click('#geom-setup-reset'); app.pump(12); done(); v = G.view;
+  ok(Math.abs(v.st.E - 0.06) < 1e-9 && v.st.auto && v.st.mode === 'xray', 'Reset after an energy of the toolbar and the slider: ' + v.st.E + ' MeV, auto window ' + v.st.auto);
+}
+await (async () => {        // what is said after keys, Back, leaving in a slow picture, the shape of the buffer, the phone
+  const $ = id => app.document.getElementById(id), done = () => { G.view.finish(); app.pump(2); }, key = (k, o) => app.fire('#geom-overlay', 'keydown', Object.assign({ key: k }, o)), words = [], say0 = BL.ui.announce;
+  BL.ui.announce = (...a) => { words.push(String(a[0])); return say0(...a); };
+  const said = async re => { done(); words.length = 0; await app.sleep(700); return words.find(w => re.test(w)) || 'nothing of ' + JSON.stringify(words); };      // a slow computer also says that it draws
+  app.visit('about'); app.visit('geom-farmer'); done(); app.click('#geom-view-solid'); done(); let t;
+  key('ArrowRight'); key('ArrowRight'); key('ArrowUp'); t = await said(/^Turned/); ok(t === 'Turned to ' + G.view.st.yaw + ' degrees, tilted ' + G.view.st.pitch + '.', 'a turn by keys is said once they rest: ' + t);
+  key('+'); t = await said(/^Zoom/); ok(t === 'Zoom 125 per cent.', 'and a zoom: ' + t);
+  app.click('#geom-view-layers'); done(); app.click('#geom-peel-more'); t = await said(/removed/); ok(t === 'Layer 0 removed, 6 of 9 parts shown.', 'Peel says what went: ' + t);
+  app.click('#geom-peel-less'); t = await said(/put back/); BL.ui.announce = say0; ok(/^Layer 0 put back, \d of 9 parts shown\.$/.test(t), 'Restore says what came back: ' + t);
+  // Back: a history that keeps the state of its entries, as a browser's does
+  { const H0 = history.replaceState; history.replaceState = s => { history.state = s; };
+    const push = r => { history.state = null; location.hash = r; app.pump(3); return history.state.bl; }, back = (r, bl) => { history.state = { bl: bl }; location.hash = r; app.pump(3); };
+    push('about'); const e1 = push('geom-farmer'); done(); app.click('#geom-view-solid'); done(); key('ArrowLeft'); app.input('#geom-cut-pos', '30'); done(); const yaw = G.view.st.yaw, cut = G.view.st.cut.f; push('about'); back('geom-farmer', e1); done();
+    ok(G.view.st.yaw === yaw && G.view.st.cut.f === cut && cut === 0.3, 'Back keeps the angle and the cut (' + G.view.st.yaw + ', ' + G.view.st.cut.f + ')');
+    push('about'); push('geom-farmer'); done(); ok(G.view.st.yaw !== yaw && G.view.st.cut.f === 0.5, 'a new visit starts from the set-up');
+    push('about'); const e2 = push('geom'), first = G.view.C.id; done(); push('geom-hdr'); done(); back('geom', e2); done(); ok(first === 'farmer' && G.view.C.id === 'farmer', 'Back to the plain route shows the object it showed: ' + first + ', ' + G.view.C.id);
+    history.replaceState = H0; history.state = null; }
+  // leaving in the middle of a slow picture ends it
+  { const now = performance.now; let add = 0; app.visit('geom-farmer'); done();
+    try { performance.now = () => now.call(performance) + (add += 6); app.click('#geom-view-layers'); app.pump(2); const was = G.state.busy; app.visit('about'); const still = G.state.busy; app.pump(3); ok(was && !still && !G.state.busy && G.view === null, 'leaving ends a picture that is being drawn (' + was + ', ' + still + ')'); } finally { performance.now = now; } }
+  // the buffer follows a stage of another shape
+  { const g0 = globalThis.getComputedStyle; globalThis.getComputedStyle = (e, p) => { const c = g0(e, p), f = c.getPropertyValue; return new Proxy(c, { get: (o, k) => (k === 'getPropertyValue' ? n => (n === '--stage-h' ? '540px' : f.call(o, n)) : o[k]) }); };
+    try { app.visit('about'); app.visit('geom-farmer'); done(); const [W, H] = G.view.size(), o = $('geom-overlay'); ok(Math.abs(o.height / o.width - 0.5625) < 0.01 && Math.abs(W / H - o.width / o.height) < 0.01, 'a flatter stage gets a flatter buffer: ' + W + ' x ' + H + ' in ' + o.width + ' x ' + o.height); } finally { globalThis.getComputedStyle = g0; } }
+  // on a phone the dock holds the tools that its toolbar can show only out of sight, and the object stands beside the scale
+  { const t0 = BL.ui.tier; app.visit('about'); app.visit('geom-farmer'); done(); app.click('#geom-view-solid'); done(); const hid = e => !!e.closest('[hidden]'); ok(hid($('geom-dock-cut')) && hid($('geom-dock-flip')), 'on a wide page the dock does not repeat the toolbar');
+    try { BL.ui.tier = () => 'compact'; app.visit('about'); app.visit('geom-farmer'); done(); ok(!hid($('geom-dock-cut')), 'on a phone it holds the axis of the cut'); app.click('#geom-dock-cut-x'); done(); ok(G.view.st.cut.axis === 'x' && $('geom-cut-axis-x').getAttribute('aria-checked') === 'true', 'and both choices stay the same');
+      app.click('#geom-view-slice'); done(); app.click('#geom-dock-axis-z'); done(); app.click('#geom-dock-tool-ruler'); done(); ok(G.view.st.slice.axis === 'z' && G.view.st.slice.tool === 'ruler' && $('geom-slice-tool-ruler').getAttribute('aria-checked') === 'true', 'so do the slice axis and its tool');
+      app.click('#geom-view-xray'); done(); const [W, H] = G.view.size(), P = G.view.buffers().pid; let x1 = 0; for (let k = 0; k < W * H; k++) if (P[k] >= 0 && k % W > x1) x1 = k % W; ok(x1 > W / 2 && x1 <= 0.92 * W * (1 - 69 / 960) + 2, 'the object is fitted into the room left of the transmission scale (' + x1 + ' of ' + W + ')'); } finally { BL.ui.tier = t0; } }
+})();
 console.log(n + ' checks, ' + bad + ' failed');
 process.exit(bad ? 1 : 0);

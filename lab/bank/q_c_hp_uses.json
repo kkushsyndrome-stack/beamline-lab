@@ -25,7 +25,7 @@
    "Whether the cancer risk of a patient calls for follow-up"
   ],
   "a": 0,
-  "x": "A DRL is an investigation level, a tool for optimisation. It is typically the 75th percentile of a survey of doses for a standard examination, and it is compared with the median dose of a group of standard-sized patients. A site that stays above it reviews its technique. It does not show that a patient has had more than a permitted dose, because no dose limit applies to patients. It does not show that the typical dose is the lowest that gives good images: it comes from a survey of practice, not from a test of image quality. It gives no cancer risk either: it is not meant for one person."
+  "x": "A DRL is an investigation level, a tool for optimisation. It is typically the 75th percentile of the facility medians found in a survey of a standard examination, and a site compares it with its own median dose for a group of standard-sized patients. A site that stays above it reviews its technique. It does not show that a patient has had more than a permitted dose, because no dose limit applies to patients. It does not show that the typical dose is the lowest that gives good images: it comes from a survey of practice, not from a test of image quality. It gives no cancer risk either: it is not meant for one person."
  },
  {
   "id": "hus-003",
@@ -381,7 +381,7 @@
   "id": "hus-028",
   "t": "hpnuclear",
   "lv": 2,
-  "q": "Steel with Co-60 at 400 Bq g<sup>−1</sup> is stored until it reaches 0.1 Bq g<sup>−1</sup>, a clearance level assumed for this exercise. The half-life is 5.27 y. How long does the storage take?",
+  "q": "Steel with Co-60 at 400 Bq g<sup>−1</sup> is stored until it reaches the clearance level, here 0.1 Bq g<sup>−1</sup>. The half-life is 5.27 y. How long does the storage take?",
   "o": [
    "19 y",
    "44 y",
@@ -389,7 +389,7 @@
    "63 y"
   ],
   "a": 3,
-  "x": "The activity must fall by a factor of 4000, which is 2<sup>n</sup> with n = log<sub>2</sub>4000 = 11.97, so t = 11.97 × 5.27 = 63 y. Using the common logarithm of 4000, 3.60, with the half-life gives 19 y. Using the natural logarithm, 8.29, with the half-life gives 44 y. Using the mean life, 7.60 y, with log<sub>2</sub>4000 gives 91 y. A storage time of 63 y shows why decay storage is not a practical route for Co-60."
+  "x": "The activity must fall by a factor of 4000, which is 2<sup>n</sup> with n = log<sub>2</sub>4000 = 11.97, so t = 11.97 × 5.27 = 63 y. Using the common logarithm of 4000, 3.60, with the half-life gives 19 y. Using the natural logarithm, 8.29, with the half-life gives 44 y. Using the mean life, 7.60 y, with log<sub>2</sub>4000 gives 91 y. A storage time of 63 y shows why decay storage is not a practical route for Co-60. The level of 0.1 Bq g<sup>−1</sup> is the European Union default for any amount of solid material; the local regulator's value governs."
  },
  {
   "id": "hus-w01",
@@ -502,7 +502,7 @@
    "The apron protects the trunk but not the eyes, which is why the eyes need separate protection and a dosimeter near them."
   ],
   "ans": "(a) 92 h; (b) 138 mSv per year; (c) reduction factor 6.9 (transmission 0.145); (d) 5.5 mSv per year",
-  "num": [{ "label": "(a)", "v": "92", "unit": "h" }, { "label": "(b)", "v": "138", "unit": "mSv" }, { "label": "(c)", "v": "6.9", "unit": "" }, { "label": "(c)", "v": "0.145", "unit": "" }, { "label": "(d)", "v": "5.5", "unit": "mSv" }],
+  "num": [{ "label": "(a)", "of": "beam-on time per year", "v": "92", "unit": "h" }, { "label": "(b)", "of": "unprotected annual eye dose", "v": "138", "unit": "mSv" }, { "label": "(c)", "of": "reduction factor needed for the eyes", "v": "6.9", "unit": "" }, { "label": "(c)", "of": "transmission needed for the eyes", "v": "0.145", "unit": "" }, { "label": "(d)", "of": "annual trunk dose under the apron", "v": "5.5", "unit": "mSv" }],
   "x": "Common mistakes: treating the apron as protecting the eyes; using minutes for hours; applying the limit of 20 mSv as a single-year limit without the five-year average and the 50 mSv single-year provision."
  },
  {
@@ -520,7 +520,7 @@
    "Advice: avoid contact for about 4 days; from then on, occupancy 0.5 gives about 1 mSv. Any dose received in the first 4 days comes on top. At occupancy 0.25 from the start, no restriction on this basis is needed."
   ],
   "ans": "(a) 173 h; (b) 0.87 mSv; (c) 1.73 mSv; (d) about 4 days",
-  "num": [{ "label": "(a)", "v": "173", "unit": "h" }, { "label": "(b)", "v": "0.87", "unit": "mSv" }, { "label": "(c)", "v": "1.73", "unit": "mSv" }, { "label": "(d)", "v": "4", "unit": "days" }],
+  "num": [{ "label": "(a)", "of": "total time at the initial dose rate", "v": "173", "unit": "h" }, { "label": "(b)", "of": "partner dose, occupancy factor 0.25", "v": "0.87", "unit": "mSv" }, { "label": "(c)", "of": "partner dose, occupancy factor 0.5", "v": "1.73", "unit": "mSv" }, { "label": "(d)", "of": "waiting time before close contact", "v": "4", "unit": "days" }],
   "x": "Common mistakes: using the physical half-life (8.02 d) instead of the effective half-life; forgetting the factor of 24 between days and hours; ignoring the occupancy factor, which is the largest uncertainty in the estimate."
  },
  {
@@ -528,16 +528,16 @@
   "t": "hpindustrial",
   "kind": "wp",
   "marks": 8,
-  "q": "A site radiography team uses a 1.85 TBq Ir-192 source (air-kerma rate constant 0.11 mGy m<sup>2</sup> GBq<sup>−1</sup> h<sup>−1</sup>, half-value layer in lead 5 mm). Take 1 Sv per Gy and neglect scatter and attenuation in air. (a) Find the air kerma rate at 1 m. (b) Find the distance at which the rate falls to 7.5 µSv per hour in air. (c) Find the distance if a 25 mm thick lead shield is placed round the source (narrow beam). (d) Find the time at 1 m to receive 1 mSv.",
+  "q": "A site radiography team uses a 1.85 TBq Ir-192 source (air-kerma rate constant 0.11 mGy m<sup>2</sup> GBq<sup>−1</sup> h<sup>−1</sup>, half-value layer in lead for shielding 5 mm). Take 1 Sv per Gy and neglect scatter and attenuation in air. (a) Find the air kerma rate at 1 m. (b) Find the distance at which the rate falls to 7.5 µSv per hour in air. (c) Find the distance if a 25 mm thick lead shield is placed round the source (use the half-value layer given). (d) Find the time at 1 m to receive 1 mSv.",
   "steps": [
    "(a) Rate at 1 m = 0.11 × 1850 GBq = 203.5 mGy/h.",
    "(b) In µGy/h the rate is 203 500 at 1 m; the distance is r = √(203 500/7.5) = √27 133 = 165 m.",
    "(c) 25 mm is 5 half-value layers, a factor of 2<sup>−5</sup> = 1/32, so the rate at 1 m falls to 6.36 mGy/h and the distance becomes 165/√32 = 29 m.",
    "(d) 1 mGy at 203.5 mGy/h takes 1/203.5 h = 17.7 s.",
-   "Comment: the real shield would be thicker in some directions and the build-up and scatter would add to the distance, so the boundary is confirmed by survey."
+   "Comment: the real shield would be thicker in some directions, and scatter round the shield would add to the distance, so the boundary is confirmed by survey."
   ],
   "ans": "(a) 203.5 mGy/h; (b) 165 m; (c) 29 m; (d) 17.7 s",
-  "num": [{ "label": "(a)", "v": "203.5", "unit": "mGy/h" }, { "label": "(b)", "v": "165", "unit": "m" }, { "label": "(c)", "v": "29", "unit": "m" }, { "label": "(d)", "v": "17.7", "unit": "s" }],
+  "num": [{ "label": "(a)", "of": "air kerma rate at 1 m", "v": "203.5", "unit": "mGy/h" }, { "label": "(b)", "of": "distance to 7.5 µSv/h, unshielded", "v": "165", "unit": "m" }, { "label": "(c)", "of": "distance to 7.5 µSv/h, lead shield", "v": "29", "unit": "m" }, { "label": "(d)", "of": "time at 1 m for 1 mSv", "v": "17.7", "unit": "s" }],
   "x": "Common mistakes: entering the activity in TBq in a constant expressed per GBq; confusing mSv/h with µSv/h in the boundary calculation (a factor of about 32 in distance); applying the shield factor to the distance instead of the rate."
  },
  {
@@ -555,7 +555,7 @@
    "A check of C at two points across the stream tests mixing, and the injection record gives the decay correction time."
   ],
   "ans": "(a) 100.1 kBq/mL; (b) 12.0 m<sup>3</sup>/min (0.200 m<sup>3</sup>/s); (c) 240 MBq; (d) +11%",
-  "num": [{ "label": "(a)", "v": "100.1", "unit": "kBq/mL" }, { "label": "(b)", "v": "12.0", "unit": "m<sup>3</sup>/min" }, { "label": "(c)", "v": "240", "unit": "MBq" }, { "label": "(d)", "v": "+11", "unit": "%" }],
+  "num": [{ "label": "(a)", "of": "injected concentration", "v": "100.1", "unit": "kBq/mL" }, { "label": "(b)", "of": "river flow rate per minute", "v": "12.0", "unit": "m<sup>3</sup>/min" }, { "label": "(c)", "of": "activity injected", "v": "240", "unit": "MBq" }, { "label": "(d)", "of": "change in the flow estimate", "v": "+11", "unit": "%" }],
   "x": "Common mistakes: forgetting the decay correction between the calibration and the injection (a factor of 2 here); mixing mL and m<sup>3</sup>; using the concentration before the tracer has mixed across the channel."
  },
  {
@@ -573,7 +573,7 @@
    "The shield is well justified, but the dose of installing and removing it, and the waste it makes, must still be counted."
   ],
   "ans": "(a) 60 person-mSv; (b) 19.4 person-mSv; (c) 40.6 person-mSv saved; (d) 2.0 h and 8.3 h; (e) about 9 h",
-  "num": [{ "label": "(a)", "v": "60", "unit": "person-mSv" }, { "label": "(b)", "v": "19.4", "unit": "person-mSv" }, { "label": "(c)", "v": "40.6", "unit": "person-mSv" }, { "label": "(d)", "v": "2.0", "unit": "h" }, { "label": "(d)", "v": "8.3", "unit": "h" }, { "label": "(e)", "v": "9", "unit": "h" }],
+  "num": [{ "label": "(a)", "of": "collective dose without the shield", "v": "60", "unit": "person-mSv" }, { "label": "(b)", "of": "collective dose with the shield", "v": "19.4", "unit": "person-mSv" }, { "label": "(c)", "of": "collective dose saved", "v": "40.6", "unit": "person-mSv" }, { "label": "(d)", "of": "individual stay time without the shield", "v": "2.0", "unit": "h" }, { "label": "(d)", "of": "individual stay time with the shield", "v": "8.3", "unit": "h" }, { "label": "(e)", "of": "break-even installation time", "v": "9", "unit": "h" }],
   "x": "Common mistakes: leaving the installation dose out; ignoring the dose from removal; assuming that a lower collective dose also means lower individual doses (check each worker)."
  },
  {
@@ -591,7 +591,7 @@
    "Other nuclides in the aluminium (and its impurities) would remain, so the cooling is confirmed by a survey before work."
   ],
   "ans": "(a) 3.75 GBq; (b) 1.24 GBq; (c) 2.18 mGy/h; (d) 121 h (about 5 days)",
-  "num": [{ "label": "(a)", "v": "3.75", "unit": "GBq" }, { "label": "(b)", "v": "1.24", "unit": "GBq" }, { "label": "(c)", "v": "2.18", "unit": "mGy/h" }, { "label": "(d)", "v": "121", "unit": "h" }],
+  "num": [{ "label": "(a)", "of": "activity at the end of irradiation", "v": "3.75", "unit": "GBq" }, { "label": "(b)", "of": "activity after 24 h cooling", "v": "1.24", "unit": "GBq" }, { "label": "(c)", "of": "dose rate at 0.5 m after cooling", "v": "2.18", "unit": "mGy/h" }, { "label": "(d)", "of": "total cooling time needed", "v": "121", "unit": "h" }],
   "x": "Common mistakes: using the saturation activity R instead of R(1 − e<sup>−λt</sup>); forgetting that 30 h is two half-lives, not 30 days; using 0.5 m without squaring."
  }
 ]

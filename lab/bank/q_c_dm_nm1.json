@@ -448,7 +448,7 @@
    "Geometry: readings are compared for different volumes, containers and heights in the well, to give correction factors for syringes and vials.",
    "Records, action levels and repetition after repair or relocation, with the correct calibration factor (dial setting) selected for each nuclide."
   ],
-  "x": "Constancy: a long-lived source such as Cs-137 is read daily and compared with its decay-corrected baseline, which detects drift. Accuracy: traceable sources of several energies are read and compared with their certified activity, which ties the instrument to the standard. Linearity: the decay method or calibrated sleeves cover the range from the smallest dispensed activity to several GBq, and show saturation at the top and offset at the bottom. Geometry: readings for different volumes, containers and heights in the well give correction factors for syringes and vials. Tolerances and frequencies come from the local protocol and the standards in use; 5% is typical for accuracy and linearity. Results are recorded, and out-of-tolerance results trigger action before further patient doses are measured. The tests are repeated after repair or relocation, and the correct calibration factor is selected for each nuclide."
+  "x": "Constancy: a long-lived source such as Cs-137 is read daily and compared with its decay-corrected baseline, which detects drift. Accuracy: traceable sources of several energies are read and compared with their certified activity, which ties the instrument to the standard. Linearity: the decay method or calibrated sleeves cover the range from the smallest dispensed activity to the largest one measured, often the first eluate of a new generator (more than 10 GBq), and show saturation at the top and offset at the bottom. Geometry: readings for different volumes, containers and heights in the well give correction factors for syringes and vials. Tolerances and frequencies come from the local protocol and the standards in use; 5% is typical for accuracy and linearity. Results are recorded, and out-of-tolerance results trigger action before further patient doses are measured. The tests are repeated after repair or relocation, and the correct calibration factor is selected for each nuclide."
  },
  {
   "id": "dna-w03",
@@ -527,7 +527,7 @@
    "At 11:00 the Mo-99 has decayed by 2<sup>−3/66.0</sup> = 0.969 and the Tc-99m by 0.7071, so the ratio rises to 0.0765 × 0.969/0.7071 = 0.105 kBq per MBq, which is still below the limit of 0.15 kBq per MBq."
   ],
   "ans": "(a) 13.8 GBq; (b) 11.8 GBq; (c) 8.3 GBq; (d) 0.077 kBq per MBq at elution and 0.105 at 11:00, so within the limit.",
-  "num": [{"label": "(a)", "v": "13.8", "unit": "GBq"}, {"label": "(b)", "v": "11.8", "unit": "GBq"}, {"label": "(c)", "v": "8.3", "unit": "GBq"}, {"label": "(d)", "v": "0.077", "unit": "kBq per MBq"}, {"label": "(d)", "v": "0.105", "unit": ""}],
+  "num": [{"label": "(a)", "of": "Tc-99m on the column on Tuesday", "v": "13.8", "unit": "GBq"}, {"label": "(b)", "of": "Tc-99m collected in the elution", "v": "11.8", "unit": "GBq"}, {"label": "(c)", "of": "Tc-99m remaining at 11:00", "v": "8.3", "unit": "GBq"}, {"label": "(d)", "of": "Mo-99 breakthrough at elution", "v": "0.077", "unit": "kBq per MBq"}, {"label": "(d)", "of": "Mo-99 breakthrough at 11:00, kBq per MBq", "v": "0.105", "unit": ""}],
   "x": "A frequent error is to forget the branching fraction or to subtract the activities as if the daughter did not decay. The breakthrough ratio increases with time because Mo-99 decays more slowly than Tc-99m, so the limit applies at the time of administration."
  },
  {
@@ -545,7 +545,7 @@
    "Causes to investigate: a long-lived impurity (such as Mo-99 from a generator eluate) that decays more slowly than Tc-99m and raises the late readings, or background or electrometer offset not subtracted, which matters most at low activity."
   ],
   "ans": "Expected values 500, 250 and 62.5 MBq; deviations +1.0%, −0.4% and +5.6%. The 24 h point fails (limit ±5%); check the radionuclidic purity of the source, and the background and offset.",
-  "num": [{"label": "", "v": "500", "unit": ""}, {"label": "", "v": "250", "unit": ""}, {"label": "", "v": "62.5", "unit": "MBq"}, {"label": "", "v": "+1.0", "unit": "%"}, {"label": "", "v": "−0.4", "unit": "%"}, {"label": "", "v": "+5.6", "unit": "%"}],
+  "num": [{"label": "", "of": "expected activity after 6 h, MBq", "v": "500", "unit": ""}, {"label": "", "of": "expected activity after 12 h, MBq", "v": "250", "unit": ""}, {"label": "", "of": "expected activity after 24 h", "v": "62.5", "unit": "MBq"}, {"label": "", "of": "deviation of the 6 h reading", "v": "+1.0", "unit": "%"}, {"label": "", "of": "deviation of the 12 h reading", "v": "−0.4", "unit": "%"}, {"label": "", "of": "deviation of the 24 h reading", "v": "+5.6", "unit": "%"}],
   "x": "The test source should be of high purity and the readings background-corrected; a failure at the low end is not a reason to change the calibration factor."
  },
  {
@@ -562,7 +562,7 @@
    "(d) Number of patients: 14 800 MBq/447 MBq = 33.1, so 33 doses."
   ],
   "ans": "(a) 31.5 GBq; (b) 14.8 GBq; (c) 447 MBq; (d) 33 patients.",
-  "num": [{"label": "(a)", "v": "31.5", "unit": "GBq"}, {"label": "(b)", "v": "14.8", "unit": "GBq"}, {"label": "(c)", "v": "447", "unit": "MBq"}, {"label": "(d)", "v": "33", "unit": "patients"}],
+  "num": [{"label": "(a)", "of": "activity at EOB", "v": "31.5", "unit": "GBq"}, {"label": "(b)", "of": "activity at delivery", "v": "14.8", "unit": "GBq"}, {"label": "(c)", "of": "activity to draw for each patient", "v": "447", "unit": "MBq"}, {"label": "(d)", "of": "number of patients that can be dosed", "v": "33", "unit": "patients"}],
   "x": "Common errors: using 60 min of decay instead of 1 − e<sup>−λt</sup> for production, and forgetting to decay-correct the dose to the time of injection."
  },
  {
@@ -580,7 +580,7 @@
    "The sensitivity ratio is (29.26/59.26)² = 0.244, so the longer collimator has 24% of the original sensitivity, for a 42% smaller R<sub>c</sub>."
   ],
   "ans": "(a) 29.3 mm; (b) R<sub>c</sub> = 7.35 mm, system 8.28 mm; (c) 9.0 × 10<sup>−5</sup>; (d) yes, minimum 0.092 mm; (e) R<sub>c</sub> = 4.24 mm with 0.24 times the sensitivity.",
-  "num": [{"label": "(a)", "v": "29.3", "unit": "mm"}, {"label": "(b)", "v": "7.35", "unit": "mm"}, {"label": "(b)", "v": "8.28", "unit": "mm"}, {"label": "(c)", "v": "9.0 × 10<sup>−5</sup>", "unit": ""}, {"label": "(d)", "v": "0.092", "unit": "mm"}, {"label": "(e)", "v": "4.24", "unit": "mm"}, {"label": "(e)", "v": "0.24", "unit": "times"}],
+  "num": [{"label": "(a)", "of": "effective hole length Leff", "v": "29.3", "unit": "mm"}, {"label": "(b)", "of": "collimator resolution Rc at 150 mm", "v": "7.35", "unit": "mm"}, {"label": "(b)", "of": "system resolution at 150 mm", "v": "8.28", "unit": "mm"}, {"label": "(c)", "of": "collimator efficiency g", "v": "9.0 × 10<sup>−5</sup>", "unit": ""}, {"label": "(d)", "of": "minimum septal thickness", "v": "0.092", "unit": "mm"}, {"label": "(e)", "of": "collimator resolution Rc, longer holes", "v": "4.24", "unit": "mm"}, {"label": "(e)", "of": "relative sensitivity, longer holes", "v": "0.24", "unit": "times"}],
   "x": "Do not mix the intrinsic and collimator resolution by simple addition: independent blurs combine in quadrature."
  },
  {
@@ -606,16 +606,16 @@
   "t": "gammaspect",
   "kind": "wp",
   "marks": 7,
-  "q": "A SPECT study uses a 40 cm field of view with a 128 × 128 matrix. The system resolution at the orbit radius is 16 mm FWHM and the patient is 30 cm wide. (a) Find the pixel size and test it against the rule that the pixel should be no larger than one third of the FWHM; would a 64 × 64 matrix satisfy it? (b) Find the number of pixels across the patient and the number of projections for 360° from the rule of (π/2) × the pixel number. (c) With two opposed heads and 25 s per stop, how long is the acquisition (round the stops up)? (d) Find the Nyquist frequency and a filter cut-off of 0.6 of Nyquist.",
+  "q": "A SPECT study uses a 40 cm field of view with a 128 × 128 matrix. The system resolution at the orbit radius is 16 mm FWHM and the patient is 30 cm wide. (a) Find the pixel size and test it against the rule that the pixel should be no larger than one third of the FWHM; would a 64 × 64 matrix satisfy it? (b) Find the number of pixels across the patient and the number of projections for full angular sampling over 360°, from the rule that a rotation of 180° needs (π/2) × the pixel number. (c) With two opposed heads and 25 s per stop, how long is the acquisition (round the stops up)? (d) Find the Nyquist frequency and a filter cut-off of 0.6 of Nyquist.",
   "steps": [
    "(a) The pixel is 400/128 = 3.125 mm. The limit is 16/3 = 5.33 mm, so 3.125 mm satisfies it. A 64 × 64 matrix has 6.25 mm pixels, which exceeds the limit.",
-   "(b) The patient spans 300/3.125 = 96 pixels, so the rule gives about (π/2) × 96 = 151 projections for 360°.",
-   "(c) Two opposed heads record two views per stop, so 151/2 = 75.5, rounded up to 76 stops; the time is 76 × 25 s = 1 900 s = 31.7 min.",
+   "(b) The patient spans 300/3.125 = 96 pixels, so the rule gives (π/2) × 96 = 151 projections over 180° and twice as many, 302, over 360°.",
+   "(c) Two opposed heads record two views per stop, so 302/2 = 151 stops are needed; the time is 151 × 25 s = 3 775 s = 62.9 min.",
    "(d) The Nyquist frequency is 1/(2 × 3.125) = 0.160 mm<sup>−1</sup> and 0.6 of it is 0.096 mm<sup>−1</sup>."
   ],
-  "ans": "(a) 3.125 mm (acceptable; 64 × 64 would not be); (b) 96 pixels and 151 projections; (c) 31.7 min; (d) Nyquist 0.160 mm<sup>−1</sup>, cut-off 0.096 mm<sup>−1</sup>.",
-  "num": [{"label": "(a)", "v": "3.125", "unit": "mm"}, {"label": "(b)", "v": "96", "unit": "pixels"}, {"label": "(b)", "v": "151", "unit": "projections"}, {"label": "(c)", "v": "31.7", "unit": "min"}, {"label": "(d)", "v": "0.160", "unit": "mm<sup>−1</sup>"}, {"label": "(d)", "v": "0.096", "unit": "mm<sup>−1</sup>"}],
-  "x": "The rule used here is a working rule, not full angular sampling at this pixel size: strictly, (π/2) × the pixel number counts different directions over 180°, and opposed views over 360° repeat the same directions. Clinical protocols often use still fewer projections and accept some streaking."
+  "ans": "(a) 3.125 mm (acceptable; 64 × 64 would not be); (b) 96 pixels and 302 projections; (c) 62.9 min; (d) Nyquist 0.160 mm<sup>−1</sup>, cut-off 0.096 mm<sup>−1</sup>.",
+  "num": [{"label": "(a)", "of": "pixel size, 128 × 128 matrix", "v": "3.125", "unit": "mm"}, {"label": "(b)", "of": "pixels across the patient", "v": "96", "unit": "pixels"}, {"label": "(b)", "of": "number of projections for 360°", "v": "302", "unit": "projections"}, {"label": "(c)", "of": "acquisition time", "v": "62.9", "unit": "min"}, {"label": "(d)", "of": "Nyquist frequency", "v": "0.160", "unit": "mm<sup>−1</sup>"}, {"label": "(d)", "of": "filter cut-off frequency", "v": "0.096", "unit": "mm<sup>−1</sup>"}],
+  "x": "A common mistake is to take 151 as the number for 360°. The rule counts different directions over 180°, and the two opposed heads view the same directions, so 76 stops (31.7 min) would give only half of the directions needed. An hour is too long for most patients: clinical protocols use fewer projections, typically 60 to 120 over 360°, and accept some streaking."
  },
  {
   "id": "dna-p07",
@@ -632,7 +632,7 @@
    "The applied factor is e<sup>−0.227</sup> = 0.797 times the correct one, so the correction is about 20% too low and the region looks cold."
   ],
   "ans": "(a) 0.0996 and 0.02395 cm<sup>−1</sup>; (b) ACF 9.78 (10.2% survive); (c) 21.4; (d) the correction is 0.80 times the correct value (about 20% too low).",
-  "num": [{"label":"(a)","v":"0.0996","unit":""},{"label":"(a)","v":"0.02395","unit":"cm<sup>−1</sup>"},{"label":"(b)","v":"9.78","unit":""},{"label":"(b)","v":"10.2","unit":"%"},{"label":"(c)","v":"21.4","unit":""},{"label":"(d)","v":"0.80","unit":"times"}],
+  "num": [{"label":"(a)","of":"attenuation coefficient μ, soft tissue, per cm","v":"0.0996","unit":""},{"label":"(a)","of":"attenuation coefficient μ, lung","v":"0.02395","unit":"cm<sup>−1</sup>"},{"label":"(b)","of":"attenuation correction factor","v":"9.78","unit":""},{"label":"(b)","of":"fraction of coincidences that survive","v":"10.2","unit":"%"},{"label":"(c)","of":"correction factor if all were water","v":"21.4","unit":""},{"label":"(d)","of":"applied correction relative to the correct one","v":"0.80","unit":"times"}],
   "x": "In PET the total path matters, so the position of the lung region along the line does not change the factor. Errors in the map pass directly into the image."
  },
  {
@@ -649,7 +649,7 @@
    "The noise ratio is √(65.5/102.9) = 0.80, so the noise falls by about 20%, not 29% as simple counting of trues would suggest."
   ],
   "ans": "(a) Scatter fraction 25% at both; NEC 65.5 kcps and 102.9 kcps; (b) 63.2% and 54.5%; (c) NEC rises 1.57-fold and the noise falls to 0.80 of its value.",
-  "num": [{"label": "(a)", "v": "25", "unit": "%"}, {"label": "(a)", "v": "65.5", "unit": "kcps"}, {"label": "(a)", "v": "102.9", "unit": "kcps"}, {"label": "(b)", "v": "63.2", "unit": "%"}, {"label": "(b)", "v": "54.5", "unit": "%"}, {"label": "(c)", "v": "1.57", "unit": "-fold"}, {"label": "(c)", "v": "0.80", "unit": ""}],
+  "num": [{"label": "(a)", "of": "scatter fraction", "v": "25", "unit": "%"}, {"label": "(a)", "of": "NEC at the given activity", "v": "65.5", "unit": "kcps"}, {"label": "(a)", "of": "NEC at the doubled activity", "v": "102.9", "unit": "kcps"}, {"label": "(b)", "of": "true fraction of prompts, given activity", "v": "63.2", "unit": "%"}, {"label": "(b)", "of": "true fraction of prompts, doubled activity", "v": "54.5", "unit": "%"}, {"label": "(c)", "of": "factor by which the NEC rises", "v": "1.57", "unit": "-fold"}, {"label": "(c)", "of": "factor by which the noise changes", "v": "0.80", "unit": ""}],
   "x": "NEC gains less than the trues because randoms grow with the square of the activity; in this simple model it only levels off, at 240 kcps. In a real scanner dead time also reduces the trues at high rates, so the NEC passes through a peak and then falls, and more activity can make the image worse."
  },
  {
@@ -666,7 +666,7 @@
    "(e) A variance gain of 4 needs D = 4Δx = 4 × 6.75 = 27 cm."
   ],
   "ans": "(a) 6.75 cm; (b) 5.93 and 2.44; (c) about 1.7 min (ideal); (d) 2.97 and 1.72; (e) 27 cm.",
-  "num": [{"label": "(a)", "v": "6.75", "unit": "cm"}, {"label": "(b)", "v": "5.93", "unit": ""}, {"label": "(b)", "v": "2.44", "unit": ""}, {"label": "(c)", "v": "1.7", "unit": "min"}, {"label": "(d)", "v": "2.97", "unit": ""}, {"label": "(d)", "v": "1.72", "unit": ""}, {"label": "(e)", "v": "27", "unit": "cm"}],
+  "num": [{"label": "(a)", "of": "localisation along the line of response", "v": "6.75", "unit": "cm"}, {"label": "(b)", "of": "variance gain, adult", "v": "5.93", "unit": ""}, {"label": "(b)", "of": "SNR gain, adult", "v": "2.44", "unit": ""}, {"label": "(c)", "of": "scan time with ideal TOF gain", "v": "1.7", "unit": "min"}, {"label": "(d)", "of": "variance gain, child", "v": "2.97", "unit": ""}, {"label": "(d)", "of": "SNR gain, child", "v": "1.72", "unit": ""}, {"label": "(e)", "of": "object diameter for the stated gain", "v": "27", "unit": "cm"}],
   "x": "These are ideal gains for a uniform object. Real gains are smaller because activity is not uniform and corrections reduce the benefit; the pattern that larger patients gain more is real."
  }
 ]

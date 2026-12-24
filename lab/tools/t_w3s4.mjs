@@ -34,8 +34,9 @@ app.visit('xray-tube-80'); ok('xray: head, then tabs, then the body', order('#xr
 app.click('#xray-tabs-ct'); ok('xray: after a tab change the tabs are still under the new head', order('#xray-ct', 'wb-head', 'xray-tabs') && !!app.$('#xray-ct-scan'));
 app.visit('iq-edge'); ok('iq: head, then tabs', order('#iq-mtf', 'wb-head', 'iq-tabs'));
 app.click('#iq-tabs-nps'); ok('iq: tab change keeps the order', order('#iq-nps', 'wb-head', 'iq-tabs'));
-app.visit('nm-cal-const'); ok('nm: head, then tabs', order('#nm-cal', 'wb-head', 'nm-tabs'));
-app.click('#nm-tabs-cam'); ok('nm: tab change keeps the order', order('#nm-cam', 'wb-head', 'nm-tabs'));
+const inHead = sel => kids(sel)[0].indexOf('wb-head') >= 0 && !!app.$(sel + ' .wb-head #nm-tabs');
+app.visit('nm-cal-const'); ok('nm: the head is first and holds the tabs', inHead('#nm-cal'));
+app.click('#nm-tabs-cam'); ok('nm: tab change keeps the tabs in the head', inHead('#nm-cam'));
 app.visit('imaging-contrast'); { // the topics stand in the page head, as the frame's own row of tabs (wb.topics), and the body follows the head
   const hd = app.$('#imaging .wb-head'), t = app.$('#imaging-tab-pet'), k = kids('#imaging');
   ok('imaging: head, then the body, with the tabs of the topics in the head', !!hd && !!t && hd.contains(t) && t.getAttribute('role') === 'tab' && k.findIndex(c => c.indexOf('wb-head') >= 0) >= 0 && k.findIndex(c => c.indexOf('wb-head') >= 0) < k.findIndex(c => c.indexOf('wb-body') >= 0) && !app.$('.img-nav')); }

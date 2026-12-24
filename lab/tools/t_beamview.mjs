@@ -1,5 +1,6 @@
 // Tests for src/mods/beamview.js: the pure curve functions against known answers, the table parser, the models as
 // sampled by the page, and the page itself (model picker, charts, import, gamma, export, leave).
+import { readFileSync } from 'node:fs';
 import { boot } from './dom.mjs';
 const app = boot({ mods: ['mods/a_beams.js', 'mods/beamview.js'], quiet: true });
 if (app.errors.length) { console.log(app.errors); process.exit(1); }
@@ -243,6 +244,123 @@ ok(!V.hasAxis({ oar: function (x, d, fs, ssd) { return 1; } }), 'an oar without 
 const two = Object.assign({}, BL.beams.get('x6'), { id: 'x6ax', name: 'Axis test', oar(x, d, fs, ssd, axis) { const k = axis === 'y' ? 1.2 : 1; return BL.beams.get('x6').oar(x / k, d, fs, ssd); } });
 BL.beams.add(two); app.visit('beams-x6ax'); app.click('#beams-tab-prof'); app.click('#beams-axis-both');
 app.input('#beams-cmp', ''); app.click('#beams-fs-20'); ok(V.curves().length === 2 && (i => V.curves()[0].pts[i][1] !== V.curves()[1].pts[i][1])(Math.round(V.curves()[0].pts.length * 0.78)) && V.curves().some(c => c.dash), 'a model with an axis argument draws x and y');
+
+// ---- the common frame: a dark stage, the tabs in the head, the notice and the prediction in their own places
+app.visit('home'); BL.store.set('beams', {}); app.visit('beams-x6pdd');
+const has = (sel, up) => { const e = app.$(sel); return !!e && !!e.closest(up); };
+const tiles = () => Array.from(app.$('#beams-tiles').querySelectorAll('.ui-tile')), lead = () => tiles().find(t => t.classList.contains('lead'));
+ok(app.$('#beams-stage').classList.contains('screen') && !app.$('#beams-stage').classList.contains('surface'), 'the stage is the dark one');
+ok(has('#beams-tab', '.wb-topics') && !has('#beams-tab', '.wb-toolbar'), 'the tabs are the last line of the head, not in the toolbar');
+ok(has('#beams-notice', '.wb-notice-slot') && has('#beams-more', '.wb-toolbar-end'), 'the notice is at the foot of the dock and More closes the toolbar');
+ok(!has('#beams-predict', '.wb-panels') && !!app.$('#beams-predict'), 'the prediction is in the frame\'s own slot, not among the panels');
+ok(app.$('#beams-imp-msg').getAttribute('role') === null, 'the import message is no live region of its own');
+ok(!!lead() && lead().id === 'beams-tile-dmax' && !!app.$('#beams-tile-d10'), 'the lead tile of a photon beam is the depth of maximum: the dose at 10 cm, which the prediction asks for, stands beside it');
+ok(tiles().length > 0 && tiles().every(t => { const s = t.querySelector('.ui-tile-sub'); return !!s && !!s.textContent; }), 'every tile says what it stands for');
+// a change keeps the controls (and with them the focus) in place
+{ const same = ['#beams-tab-pdd', '#beams-m-x6', '#beams-fs-10', '#beams-ssd', '#beams-cmp', '#beams-more', '#beams-tile-d10'], before = same.map(s => app.$(s));
+  app.click('#beams-fs-40'); app.input('#beams-ssd', '90'); app.input('#beams-cmp', 'x10');
+  ok(before.every(e => !!e) && same.every((s, i) => app.$(s) === before[i]), 'a redraw keeps the tabs, the controls of the dock and the tiles'); app.input('#beams-cmp', ''); app.input('#beams-ssd', '100'); }
+// another kind of beam draws the first beam of that kind at once: the dock never names a beam that is not drawn
+if (app.$('#beams-kind')) {
+  app.input('#beams-kind', 'electron');
+  ok(BL.beams.get(V.state.id).kind === 'electron' && app.$('#beams-m-' + V.state.id).getAttribute('aria-checked') === 'true' && !has('#beams-m-e9', '[hidden]') && has('#beams-m-x6', '[hidden]'), 'another kind of beam draws its first beam (' + V.state.id + ')');
+} else ok(false, 'the dock has a list of the kinds of beam');
+app.click('#beams-m-e9'); ok(V.state.id === 'e9' && !!lead() && lead().id === 'beams-tile-rp' && !!app.$('#beams-tile-r50'), 'the lead tile of an electron beam is the practical range: R50, which the prediction asks for, stands beside it');
+// a tab is an address, the reading line is no live region, and the dose along the axis stands beside the picture
+app.visit('beams-iso');
+ok(V.state.tab === 'iso' && app.$('#beams-tab-iso').getAttribute('aria-selected') === 'true', 'a tab can be named in the address');
+ok(!!app.$('#beams-iso-probe') && app.$('#beams-iso-probe').getAttribute('role') === null && !!app.$('#beams-iso-axis'), 'the reading line is no live region, and the dose along the axis has its own chart');
+// a set-up is applied when it is opened, and going back finds what the trainee had
+{ const hs = globalThis.history, kind = BL.navKind;
+  hs.state = { bl: 901 }; app.visit('beams-x6pdd'); app.click('#beams-fs-5'); const had = V.state.fs.slice().join();
+  hs.state = { bl: 902 }; app.visit('beams-electrons'); ok(V.state.id === 'e9', 'the next set-up is applied');
+  BL.navKind = () => 'back'; hs.state = { bl: 901 }; app.visit('beams-x6pdd');
+  ok(V.state.id === 'x6' && V.state.fs.join() === had && had === '10,20,30', 'back finds the fields the trainee had: ' + V.state.fs.join());
+  BL.navKind = kind; hs.state = null; }
+{ const src = readFileSync(new URL('../src/mods/beamview.js', import.meta.url), 'utf8');
+  ok(!/\bstyle: '/.test(src) && !/role: 'status'/.test(src) && !/stage: 'surface'/.test(src) && !/document.addEventListener/.test(src), 'no inline style, no live region and no listener on the document'); }
+// ---- numbers: what the page shows, copies and draws is what the model gives
+{ const start = r => { app.visit('home'); BL.store.set('beams', {}); V.session.curves = []; V.session.active = null; app.visit(r); app.pump(4); };
+  const m = BL.beams.get('x6'), opt = { fx: 10, fy: 10, ssd: m.ssd0 }, sub = id => app.$(id).querySelector('.ui-tile-sub').textContent;
+  const said = []; { const a = BL.ui.announce; BL.ui.announce = (t, o) => { said.push(String(t)); return a(t, o); }; const r = BL.ui.announceResults; BL.ui.announceResults = t => { said.push(String(t)); return r(t); }; }
+  const specs = []; { const set = BL.Chart.prototype.set; BL.Chart.prototype.set = function (sp) { specs.push(sp); return set.apply(this, arguments); }; }
+  const last = f => specs.filter(f).pop();
+  // the lead tile says which SSD it stands for, whatever the box says
+  start('beams-x6pdd'); app.input('#beams-ssd', '80');
+  ok(/SSD 100 cm/.test(sub('#beams-tile-d10')) && /SSD 100 cm/.test(sub('#beams-tile-dmax')), 'the tiles name their SSD: ' + sub('#beams-tile-d10'));
+  ok(app.$('#beams-ssd').value === '80' && /SSD 80 cm/.test(app.text('#beams-statusline')), 'the box and the status line name the SSD that is drawn');
+  // a corrected value is said in one sentence with the new result
+  said.length = 0; app.input('#beams-ssd', '20');
+  ok(/Set to 50 cm\..*curves/.test(said[said.length - 1]), 'a corrected SSD and the redraw are said together: ' + said[said.length - 1]);
+  // the fifth curve: the one that goes is named
+  start('beams-x6pdd'); said.length = 0; app.click('#beams-fs-15');
+  ok(V.state.fs.join() === '10,20,30,15' && /make room: 5 × 5 cm/.test(said.join(' ')) && /chosen first/.test(app.text('#beams-field-hint')), 'a fifth field size names the one that makes room: ' + said.join(' '));
+  said.length = 0; app.click('#beams-fs-15'); ok(!/make room/.test(said.join(' ')), 'a size taken off by hand is not called that');
+  // no tissue-phantom ratio for electrons: no empty series and no buttons that change nothing
+  start('beams-e9'); app.click('#beams-tab-tpr'); ok(V.curves().length === 0 && has('#beams-fs-10', '[hidden]'), 'TPR of an electron beam: no series, no field buttons');
+  app.input('#beams-cmp', 'x6'); ok(V.curves().length > 0 && !has('#beams-fs-10', '[hidden]'), 'with a photon beam to compare they are there');
+  // the axis curve and the tiles of the isodose picture
+  start('beams-iso'); const axis = last(x => /^Dose along the axis/.test(x.label)).series[0].pts, top = Math.max(...axis.map(p => m.dose(0, 0, p[0], opt))), a10 = C.interp(axis, 10);
+  near(a10, 100 * m.dose(0, 0, 10, opt) / top, 0.05, 'the curve on the axis at 10 cm is the dose of the model');
+  ok(app.text('#beams-iso-d10').indexOf(m.dose(0, 0, 10, opt).toFixed(3)) >= 0 && app.text('#beams-iso-d20').indexOf(m.dose(0, 0, 20, opt).toFixed(3)) >= 0, 'the tiles give the dose per monitor unit at 10 and 20 cm: ' + app.text('#beams-iso-d10'));
+  let grid = null; const oc2 = BL.copy; BL.copy = t => { grid = t; }; app.click('#beams-more'); app.click('#beams-copy'); BL.copy = oc2;
+  const rows = grid.trim().split('\n').map(r => r.split('\t')), xs = rows[0].slice(1).map(Number); let off = 0;
+  for (const [j, i] of [[20, Math.floor(xs.length / 2)], [40, 6]]) { const want = m.dose(xs[i], 0, +rows[j][0], opt); off = Math.max(off, Math.abs(+rows[j][i + 1] / want - 1)); }
+  ok(off < 0.02, 'two cells of the copied grid are cGy per MU at the place their row and column name (off by ' + (100 * off).toFixed(2) + '%)');
+  // a zoom ends when the plane, the field or the beam changes
+  const texts = []; { const x = app.$('#beams-iso-canvas').getContext('2d'); const f = x.fillText; x.fillText = function (t, px, py) { texts.push([String(t), px, py]); return f && f.apply(x, arguments); }; }
+  const drawnNow = act => { texts.length = 0; act(); app.pump(3); return texts.map(t => t[0]).join(' '); };
+  const whole = drawnNow(() => app.input('#beams-iso-fx', '11')); drawnNow(() => app.input('#beams-iso-fx', '10'));
+  for (let k = 0; k < 4; k++) app.click('#beams-iso-zoom-in');
+  const zoomed = drawnNow(() => BL.beamview.redraw()), after = drawnNow(() => app.input('#beams-iso-fx', '11'));
+  ok(whole.length > 0 && zoomed !== whole && after === whole, 'another field is shown whole after a zoom (' + after.slice(0, 60) + ')');
+  ok(/90% 50% 10%/.test(drawnNow(() => app.click('#beams-m-e9') || app.input('#beams-kind', 'electron'))), 'the 90, 50 and 10% lines of an electron beam are named');
+  ok(/90, 50 and 10% are named/.test(app.text('.wb-words')), 'and the words below say which');
+  // the prediction: every lock-in gives its result; another beam opens the question again
+  start('beams-x6pdd'); const guess = async v => { app.input('#beams-predict-d10-input', String(v)); app.$('#beams-predict-d10-input').focus(); app.fire('#beams-predict-d10-input', 'keydown', { key: 'Enter' }); await app.sleep(5); app.pump(2); };
+  const state = () => app.$('#beams-predict-d10').getAttribute('data-state'), mark = () => { const sp = last(x => /^Depth dose of/.test(x.label)); return (sp.series.find(q => q.prediction) || {}).pts; };
+  await guess(60); ok(state() === 'revealed' && JSON.stringify(mark()) === '[[10,60]]', 'the guess is drawn at 10 cm, at the guess: ' + JSON.stringify(mark()));
+  ok(document.activeElement === app.$('#beams-predict-d10-lock'), 'the focus moves on from the box that was switched off');
+  app.click('#beams-predict-d10-lock'); await app.sleep(5); await guess(73); ok(state() === 'revealed' && JSON.stringify(mark()) === '[[10,73]]', 'after Change the next guess gets its result too');
+  app.click('#beams-m-x10'); ok(state() === 'open' && !mark(), 'another beam opens the question again');
+  app.input('#beams-predict-d10-input', '61'); app.click('#beams-m-x6'); ok(app.$('#beams-predict-d10-input').value === '61', 'a guess that is still being typed stays');
+  // the distance criterion is wired to its own box; pasted text is kept for the visit
+  start('beams-import'); app.input('#beams-gam-dta', '1.5'); ok(V.state.gam.dta === 1.5 && V.state.gam.dd === 2, 'the distance criterion sets the distance');
+  app.input('#beams-imp-text', 'hello'); app.click('#beams-imp-add'); ok(/: 1 line read/.test(app.text('#beams-imp-msg')), 'one line is one line');
+  app.visit('home'); app.visit('beams-import'); ok(app.$('#beams-imp-text').value === 'hello', 'the pasted text is there after a look at another page'); app.input('#beams-imp-text', ''); }
+// large text in a low stage: the isodose picture keeps most of the height, and its labels stay inside its frame
+{ app.visit('home'); BL.store.set('beams', {}); const px = BL.ui.px, gcs = globalThis.getComputedStyle, W = 577, H = 240; app.visit('beams-iso'); app.pump(3);
+  const cv = app.$('#beams-iso-canvas'), c = cv.getContext('2d'), P0 = Object.getPrototypeOf(document.createElement('div')), oh = Object.getOwnPropertyDescriptor(P0, 'offsetHeight') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(P0), 'offsetHeight');
+  const size = () => +/([\d.]+)px/.exec(c.font)[1], lab = []; let box = null;
+  BL.ui.px = n => 1.5 * n; Object.defineProperty(cv, 'clientWidth', { configurable: true, get: () => W });
+  globalThis.getComputedStyle = window.getComputedStyle = e => (e === cv ? { getPropertyValue: k => (k === '--stage-h' ? H + 'px' : '') } : gcs(e));
+  Object.defineProperty(P0, 'offsetHeight', { configurable: true, get() { return H; } });
+  c.measureText = t => ({ width: 0.6 * size() * String(t).length }); c.strokeRect = (x, y, w, h) => { box = box || [x, y, x + w, y + h]; };      // the frame comes first, the colour bar after it
+  c.fillText = (t, x, y) => { if (/^\d+%$/.test(t)) lab.push([t, x, y - 0.8 * size(), x + 0.6 * size() * t.length, y]); };
+  V.redraw(); app.pump(3);
+  ok(!!box && box[3] - box[1] > 0.75 * H, 'at 150 % text the picture has ' + (box ? Math.round(box[3] - box[1]) : 0) + ' of ' + H + ' px');
+  ok(lab.length >= 4 && lab.every(q => q[1] >= box[0] && q[2] >= box[1] && q[3] <= box[2] + 1 && q[4] <= box[3]), 'every line label stands inside the frame: ' + lab.map(q => q[0]).join(' '));
+  BL.ui.px = px; globalThis.getComputedStyle = window.getComputedStyle = gcs; if (Object.prototype.hasOwnProperty.call(P0, 'offsetHeight')) { delete P0.offsetHeight; if (oh && !('offsetHeight' in P0)) Object.defineProperty(P0, 'offsetHeight', oh); } }
+// a visit that ends on the isodoses takes its panes, and what they listen to, with it
+{ let on = 0; const a = document.addEventListener, r = document.removeEventListener;
+  document.addEventListener = function (t) { if (t === 'bl:stagebudget') on++; return a.apply(document, arguments); }; document.removeEventListener = function (t) { if (t === 'bl:stagebudget') on--; return r.apply(document, arguments); };
+  app.visit('home'); const was = on; for (let i = 0; i < 5; i++) { app.visit('beams-iso'); app.pump(4); app.visit('home'); app.pump(4); }
+  document.addEventListener = a; document.removeEventListener = r; ok(on === was, 'five visits to the isodoses leave no listener on the document (' + (on - was) + ')'); }
+// Reset set-up with a history that makes entries as a browser does: the set-up comes back, also after another tab, with no new entry
+{ const L = location, set = Object.getOwnPropertyDescriptor(L, 'hash').set, was = globalThis.history, ents = [{ state: null, hash: L._hash }]; let at = 0;
+  Object.defineProperty(L, 'hash', { configurable: true, get() { return L._hash; }, set(x) { const n = x ? '#' + String(x).replace(/^#/, '') : ''; if (n === L._hash) return; ents.length = at + 1; ents.push({ state: null, hash: n }); at++; set.call(L, n); } });
+  globalThis.history = { get state() { return ents[at].state; }, get length() { return ents.length; }, replaceState(s, t, u) { ents[at].state = s; const i = u ? String(u).indexOf('#') : -1; if (i >= 0) ents[at].hash = L._hash = String(u).slice(i); }, pushState() {} };
+  const go = r => { L.hash = r; app.pump(8); }, press = s => { app.fire(s, 'pointerdown'); app.click(s); app.pump(3); };
+  const reset = () => { const b = Array.from(document.querySelectorAll('button')).find(q => /Reset set-up/.test(q.textContent + (q.getAttribute('aria-label') || ''))); if (b) b.click(); app.pump(12); return !!b; };
+  const trial = (route, acts, seen, want, msg) => { go('home'); BL.store.set('beams', {}); go(route); const n = ents.length; for (const x of acts) typeof x === 'string' ? press(x) : (app.fire(x[0], 'pointerdown'), app.input(x[0], x[1]), app.pump(3)); const did = reset(); ok(did && seen() === want && ents.length === n, msg + ': ' + seen() + ', new entries ' + (ents.length - n)); };
+  const kindShown = () => V.state.id + ' ' + app.$('#beams-kind').value + ' ' + has('#beams-m-x6', '[hidden]');
+  trial('beams-import', ['#beams-m-x10', '#beams-tab-prof'], () => V.state.id + ' ' + V.state.tab, 'x6 pdd', 'Reset after another beam and another tab');
+  trial('beams-x6pdd', ['#beams-fs-5', '#beams-fs-40'], () => V.state.fs.join(), '5,10,20,30', 'Reset puts the field sizes back');
+  trial('beams-import', ['#beams-fs-40', '#beams-fs-5'], () => V.state.fs.join(), '5,10,20', 'and the field sizes that the set-up itself does not name');
+  trial('beams-x6pdd', [['#beams-kind', 'electron'], '#beams-fs-20'], kindShown, 'x6 photon false', 'Reset after another kind of beam');
+  go('home'); BL.store.set('beams', { id: 'e9' }); app.consoleErrors.length = 0; go('beams-import'); app.fire('#beams-kind', 'pointerdown'); app.input('#beams-kind', 'photon'); app.pump(3); press('#beams-m-x6'); reset();
+  ok(V.state.id === 'e9' && app.consoleErrors.length === 0, 'Reset from photons to a saved electron beam logs no error: ' + app.consoleErrors.slice(0, 1).join('').slice(0, 120));
+  globalThis.history = was; Object.defineProperty(L, 'hash', { configurable: true, get() { return L._hash; }, set: set }); L._hash = ''; }
 // leave
 app.visit('home'); app.visit('beams'); app.visit('home');
 ok(app.errors.length === 0, 'no errors collected: ' + JSON.stringify(app.errors.slice(0, 2)));

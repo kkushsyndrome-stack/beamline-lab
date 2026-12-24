@@ -8,7 +8,7 @@
 .wb-tracebar .seg button { min-height: var(--hit); }
 .trace-steps, .trace-end, .trace-mode { display: inline-flex; align-items: center; gap: var(--sp-1); flex: none; }
 .trace-end { margin-left: auto; }
-.trace-label { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--screen-dim); padding-left: var(--sp-1); }
+.trace-label { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls); text-transform: none; color: var(--screen-dim); padding-left: var(--sp-1); }
 .trace-read { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-0) var(--sp-4); margin: 0 var(--sp-2); min-width: 0; flex: 1 1 calc(240px * var(--ts)); }
 .trace-x, .trace-s { display: inline-flex; align-items: baseline; gap: var(--sp-2); min-width: 0; }
 .trace-n { font-size: var(--t-xs); line-height: var(--lh-head); color: var(--screen-dim); }
@@ -22,7 +22,7 @@
 .wb-stage-body.has-trace-table .wb-tracetable { width: min(calc(272px * var(--ts, 1)), 36%); }
 #view[data-tier="compact"] .wb-stage-body.has-trace-table, #view[data-tier="medium"] .wb-stage-body.has-trace-table { padding-right: 0; }
 #view[data-tier="compact"] .wb-tracetable, #view[data-tier="medium"] .wb-tracetable { position: static; width: auto; max-height: max(calc(200px * var(--ts)), 32dvh); border-left: 0; border-top: 1px solid var(--screen-line); }
-.trace-table-title { flex: none; margin: 0; padding: var(--sp-3) var(--sp-3) var(--sp-2); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--screen-dim); }
+.trace-table-title { flex: none; margin: 0; padding: var(--sp-3) var(--sp-3) var(--sp-2); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls); text-transform: none; color: var(--screen-dim); }
 .trace-table-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .wb-tracetable table.tbl { font-size: var(--t-s); }
 .wb-tracetable .tbl th, .wb-tracetable .tbl td { padding: var(--sp-1) var(--sp-2); white-space: nowrap; border-bottom: 1px solid var(--screen-line); background: var(--screen-2); color: var(--screen-ink); text-align: right; }

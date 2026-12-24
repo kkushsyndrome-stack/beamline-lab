@@ -372,7 +372,11 @@
     sf: { path: 15, speed: 30, away: 100, sk: 40000, wk: 20, occ: 1, limit: 20, d: 300, mat: 'concrete', t: 120, step: 0, log: [] } };
   function loadState() {
     const s = BL.store.get(SKEY, {}), o = JSON.parse(JSON.stringify(DEF));
-    for (const k of Object.keys(s)) { if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) && o[k] && typeof o[k] === 'object') Object.assign(o[k], s[k]); else if (typeof s[k] === typeof o[k]) o[k] = s[k]; }
+    // a saved value that is null where the page needs one is left out
+    for (const k of Object.keys(s)) {
+      const v = s[k], d = o[k];
+      if (d && typeof d === 'object') { if (v && typeof v === 'object' && !Array.isArray(v)) for (const q of Object.keys(v)) { if (v[q] !== null || d[q] === null) d[q] = v[q]; } } else if (v !== null && typeof v === typeof d) o[k] = v;
+    }
     return o;
   }
   const dataMC = id => { const d = BL.brachyData && BL.brachyData.gMC; return d && d[id] ? d[id] : null; };
@@ -404,64 +408,107 @@
     const st = step === 'any' || !(step > 0) ? Math.max(0.1, Math.pow(10, Math.floor(Math.log10(Math.abs(value) || 1)) - 1)) : step;
     return U().number({ id: id, label: label, value: value, unit: unit || null, step: st, min: o.min, max: o.max, onChange: onChange });
   }
-  const segU = (id, items, cur, onPick) => U().seg({ id: id, items: items, value: cur, onChange: onPick });
-  const fieldU = (label, control) => U().field(label, control, { id: control.id || undefined });
+  // a choice with its name: the name belongs to the group of buttons and is read out with it
+  const segL = (id, label, items, cur, onPick) => U().seg({ id: id, label: label, items: items, value: cur, onChange: onPick });
   const cardL = (title, ...kids) => U().panel(title, kids, { span: 'all' });
   const para = (t, c) => h('p', { class: c || 'prose', text: t });
   const limits = t => U().callout('note', t, { title: 'Limits' });
-  function table(head, rows, cls) {
-    return h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, head.map((c, i) => h('th', { class: cls && cls[i] === 'n' ? 'n' : null, text: c })))),
-      h('tbody', null, rows.map(r => h('tr', null, r.map((c, i) => (c instanceof Node ? h('td', null, c) : h('td', { class: cls && cls[i] === 'n' ? 'n' : null, text: String(c) }))))))));
-  }
   let STATE = null; const save = () => BL.store.set(SKEY, STATE);
-  const nucSeg = (id, st, pick, list) => segU(id, (list || SRC_ORDER).map(k => [k, SRC[k].short]), st.nuc, v => { st.nuc = v; save(); pick(); });
-  function chartBox(spec, o) { const el = h('div'), c = new BL.Chart(el, o || { aspect: 0.5, maxH: 300, minH: 190 }); c.set(spec); return { el: el, chart: c }; }
-  const R = (a, b, c, id) => U().tile({ id: id || undefined, label: a, value: b, unit: c || '' });
+  const nucSeg = (id, label, st, pick, list) => segL(id, label, (list || SRC_ORDER).map(k => [k, SRC[k].short]), st.nuc, v => { st.nuc = v; save(); pick(); });
+  // a table: heads are texts or [text, unit]; the first column names the row, the others are numbers unless o.text lists their places
+  function tableU(id, caption, heads, rows, o) {
+    o = o || {};
+    return U().table(Object.assign({ id: id, caption: caption, showCaption: true, rows: rows,
+      columns: heads.map((c, i) => ({ label: Array.isArray(c) ? c[0] : c, unit: Array.isArray(c) ? c[1] : null, num: i > 0 && !(o.text && o.text.indexOf(i) >= 0), rowHeader: i === 0 })) }, o));
+  }
+  const put = (box, ...kids) => { BL.clear(box); for (const k of kids) if (k) box.appendChild(k); return box; };
+  // a symbol in a read-out's name keeps its case where the strip sets names in capitals: g_L is not G_L
+  const SYMBOLS = /(G_L ÷ G_L\(r₀, θ₀\)|G_L\(r, θ\)|g_L\(r\)|F\(r, θ\)|1\/r²|S_K Λ|S_K|k_TP)/;
+  const named = t => h('span', null, t.split(SYMBOLS).filter(Boolean).map(p => (SYMBOLS.test(p) ? h('span', { class: 'sym', text: p }) : p)));
+  // a change in per cent: what rounds to nothing has no sign
+  const pct1 = v => fix(100 * v, 1).replace(/^[-−](?=0\.0$)/, '') + '%';
+  // segments of a contour joined end to end, so that a dashed line runs on from one to the next
+  function joined(segs) {
+    const key = p => p[0].toFixed(5) + ' ' + p[1].toFixed(5), ends = new Map(), used = new Set(), out = [];
+    segs.forEach((q, i) => { for (const k of [key([q[0], q[1]]), key([q[2], q[3]])]) { if (!ends.has(k)) ends.set(k, []); ends.get(k).push(i); } });
+    segs.forEach((q, i) => {
+      if (used.has(i)) return;
+      used.add(i); const line = [[q[0], q[1]], [q[2], q[3]]];
+      for (const last of [true, false]) for (;;) {
+        const k = key(last ? line[line.length - 1] : line[0]), j = ends.get(k).find(n => !used.has(n)); if (j === undefined) break;
+        used.add(j); const a = [segs[j][0], segs[j][1]], b = [segs[j][2], segs[j][3]], next = key(a) === k ? b : a; if (last) line.push(next); else line.unshift(next);
+      }
+      out.push(line);
+    });
+    return out;
+  }
+  const markOf = (name, x, y) => ({ name: name, color: '--s3', markers: 'circle', width: 0, pts: [[x, y]] });
+  // Where the parts of a page go: its picture on the stage, its controls in the dock, its numbers in the strip (the first one
+  // leads), the rest under them. What a page must let go of when it is left goes to leave().
+  function placesOf(wb) {
+    const offs = []; let tiles = [], key = '';
+    return {
+      wb: wb,
+      leave: fn => offs.push(fn),
+      off: () => { for (const f of offs.splice(0).concat(() => wb.panes(null))) { try { f(); } catch (e) { console.error(e); } } },
+      dock: (title, kids, o) => { const g = U().group(title, kids, o); wb.rail.appendChild(g); return g; },
+      tool: b => wb.own(b),
+      primary: b => { wb.own(b); wb.primary(b); return b; },
+      panel: (title, kids) => { wb.panels.appendChild(cardL(title, ...kids)); },
+      limits: t => { wb.panels.appendChild(limits(t)); },
+      curve: o => { const el = h('div'), c = new BL.Chart(el, o || { aspect: 0.5, fill: true }); offs.push(() => c.destroy()); return { el: el, chart: c }; },
+      picture: el => { wb.stage.appendChild(el); },
+      // rows of { id, label, value, unit, sub, state, stateLabel }: the same tiles are updated while their ids stay the same
+      read: rows => {
+        const k = rows.map(r => r.id + r.label).join('|');
+        if (k !== key) { key = k; tiles = rows.map(r => U().tile({ id: r.id, label: named(r.label) })); wb.strip.set(tiles, { lead: 0 }); }
+        rows.forEach((r, i) => tiles[i].update({ value: r.value, unit: r.unit || '', sub: r.sub || '', state: r.state || '', stateLabel: r.stateLabel || '' }));
+      },
+    };
+  }
 
   // =====================================================================================================
   // 4. Tab: sources, decay and exchange
   // =====================================================================================================
-  function sourcesTab(box, wb) {
+  function sourcesTab(at) {
     const st = STATE.src, hv = {};
     for (const id of SRC_ORDER) { try { hv[id] = hvlLead(LINES[id]); } catch (e) { hv[id] = NaN; } }
     const rows = SRC_ORDER.map(id => { const s = SRC[id]; return [s.name + ' (' + s.role + ')', unitT(s), s.eRead, fix(s.gamma, 4), s.typicalSk, hv[id] >= 0.1 ? fix(hv[id] * 10, 1) + ' mm' : fix(hv[id] * 10, 3) + ' mm', fix(s.lambda, 3)]; });
-    box.appendChild(cardL('The five sources',
-      table(['Source', 'Half-life (read)', 'Mean photon energy (read)', 'Air-kerma rate constant, µGy m² MBq⁻¹ h⁻¹ (I-125, Pd-103 read; others typical)', 'Typical strength S_K', 'Lead half-value layer (computed)', 'Dose-rate constant Λ, cGy h⁻¹ U⁻¹ (read)'], rows, ['', 'n', '', 'n', '', 'n', 'n']),
-      h('p', { class: 'small muted', html: '<b>read</b>: taken from a document read in this project: mean photon energies of the spectrum leaving an encapsulated source, and consensus dose-rate constants, from Safigholi et al. (2020, low-energy sources, arXiv:2005.02842; 2023, high-energy sources, arXiv:2212.03948). A Λ value belongs to one source model (the iridium-192 value to a microSelectron-v2 type, the iodine-125 and palladium-103 values to one seed each). Half-lives of Ir-192 (73.827 d), Co-60 (5.2711 a) and Cs-137 (30.018 a) are from the LNHB/CEA recommended-data tables; those of I-125 (59.40 d) and Pd-103 (16.991 d), and the air-kerma rate constants of the two seeds (0.0355 and 0.0361 µGy m² MBq⁻¹ h⁻¹, 5 keV cutoff, Table XIII), are from TG-43U1. Table XIII prints the unit of the two constants as per Bq; per MBq is the unit that fits, by arithmetic: Appendix E of the same report gives S<sub>K</sub> per unit apparent activity as 1.270 (iodine-125) and 1.293 (palladium-103) µGy m² h⁻¹ per mCi, which is 0.0343 and 0.0349 per MBq, within 4% of the two constants, whereas per Bq would be a million times larger; the typical iridium-192 pair on this page, 4 × 10⁴ U from 370 GBq, is likewise 0.108 per MBq. <b>typical</b>: the air-kerma rate constants of Ir-192, Co-60 and Cs-137 and all typical strengths are textbook-level values that were not read in a document; check them before real use. <b>computed</b>: narrow-beam half-value layer in lead from the NIST attenuation data inside this program, weighting the photon lines of the nuclide (approximate line lists); broad-beam values are larger.' }),
-      h('p', { class: 'small muted', text: 'S_K is the air-kerma strength, in U = µGy m² h⁻¹ = cGy cm² h⁻¹. For low-energy seeds the ratio of S_K to apparent activity depends on the seed model, so the constant above is only a rough guide.' })));
-    wb.tiles.style.display = ''; const out = wb.tiles, ctl = h('div', { class: 'stack' }), chartHold = h('div'), actOut = h('p', { class: 'small', id: 'br-actout' });
-    let chart = null;
+    const cv = at.curve(), actOut = h('p', { class: 'small', id: 'br-actout' });
+    at.picture(cv.el);
     function draw() {
       const s = SRC[st.nuc], f = decayFactor(st.days, s.T), Snow = st.s0 * f, tnew = timeScale(st.t0, st.s0, Snow);
-      BL.clear(out);
-      out.appendChild(R('Half-life', unitT(s))); out.appendChild(R('Strength today', sig(Snow, 4), 'U', 'br-snow')); out.appendChild(R('Fraction left', fix(100 * f, 2), '%', 'br-frac'));
-      out.appendChild(R('Time for the same dose', fix(tnew, 1), 's', 'br-tnew')); out.appendChild(R('Change in time', fix(100 * (tnew / st.t0 - 1), 1), '%'));
-      out.appendChild(R('Equivalent activity', fix(skToActivity(Snow, s.gamma) / 1000, 2), 'GBq (typical Γ)'));
+      at.read([
+        { id: 'br-snow', label: 'Strength today', value: sig(Snow, 4), unit: 'U', sub: 'from ' + sig(st.s0, 4) + ' U at calibration' },
+        { id: 'br-frac', label: 'Fraction left', value: fix(100 * f, 2), unit: '%', sub: 'after ' + sig(st.days, 4) + ' d' },
+        { id: 'br-tnew', label: 'Time, same dose', value: fix(tnew, 1), unit: 's', sub: 'planned: ' + sig(st.t0, 4) + ' s' },
+        { id: 'br-tchange', label: 'Change in time', value: fix(100 * (tnew / st.t0 - 1), 1), unit: '%', sub: 'against the plan' },
+        { id: 'br-half', label: 'Half-life', value: unitT(s), sub: s.short },
+        { id: 'br-eqact', label: 'Equivalent activity', value: fix(skToActivity(Snow, s.gamma) / 1000, 2), unit: 'GBq', sub: 'today, typical Γ' }]);
       actOut.textContent = fix(st.act, 1) + ' GBq of ' + s.short + ' is about ' + sig(activityToSK(st.act * 1000, s.gamma), 4) + ' U (' + fix(st.act / 37, 2) + ' Ci), using the typical constant ' + fix(s.gamma, 4) + ' µGy m² MBq⁻¹ h⁻¹.';
       const span = Math.min(4 * s.T, 3 * 365.25), pts = []; for (let i = 0; i <= 60; i++) { const t = span * i / 60; pts.push([t, 100 * decayFactor(t, s.T)]); }
-      if (chart) chart.destroy(); BL.clear(chartHold);
-      const cb = chartBox({ x: { label: 'days since calibration', name: 'time', unit: 'd', min: 0 }, y: { label: 'source strength, % of calibration', unit: '%', min: 0, max: 100 }, series: [{ name: s.short + ' decay', color: '--s1', pts: pts }], marks: [{ x: Math.min(st.days, span), label: 'today' }], label: 'Radioactive decay of the source strength' });
-      chart = cb.chart; chartHold.appendChild(cb.el);
+      cv.chart.set({ x: { label: 'days since calibration', name: 'time', unit: 'd', min: 0 }, y: { label: 'source strength, % of calibration', unit: '%', min: 0, max: 100 }, series: [{ name: s.short + ' decay', color: '--s1', pts: pts }], marks: [{ x: Math.min(st.days, span), label: 'today' }], label: 'Radioactive decay of the source strength' });
     }
-    function ctls() {
-      BL.clear(ctl);
-      ctl.appendChild(fieldU('Nuclide', nucSeg('br-nuc', st, () => { st.s0 = SRC[st.nuc].sk; ctls(); draw(); })));
-      ctl.appendChild(num('br-s0', 'Strength at calibration', st.s0, 'U', 'any', v => { st.s0 = v; save(); draw(); }, { min: 0 }));
-      ctl.appendChild(num('br-days', 'Days since calibration', st.days, 'd', 1, v => { st.days = v; save(); draw(); }, { min: 0 }));
-      ctl.appendChild(num('br-t0', 'Planned time at calibration', st.t0, 's', 1, v => { st.t0 = v; save(); draw(); }, { min: 0.001 }));
-      ctl.appendChild(num('br-act', 'Activity', st.act, 'GBq', 1, v => { st.act = v; save(); draw(); }, { min: 0 }));
-    }
-    box.appendChild(cardL('Decay and source exchange',
-      para('Strength falls as 2 raised to minus (time ÷ half-life). A plan made for one strength is rescaled to another by the ratio of the strengths: the dose is rate times time, so the new time is the planned time × planned strength ÷ strength today.'), actOut, chartHold,
-      h('p', { class: 'small muted', text: 'Worked example: an iridium-192 source of 40 000 U that is 74 days old has lost about half its strength, so every dwell time must roughly double (300 s becomes about 600 s). This is why an afterloader needs a new source about every three months.' })));
+    const s0 = num('br-s0', 'Strength at calibration', st.s0, 'U', 'any', v => { st.s0 = v; save(); draw(); }, { min: 0 });
+    at.dock('Source and time', [
+      nucSeg('br-nuc', 'Nuclide', st, () => { st.s0 = SRC[st.nuc].sk; save(); s0.set(st.s0); draw(); }), s0,
+      num('br-days', 'Days since calibration', st.days, 'd', 1, v => { st.days = v; save(); draw(); }, { min: 0 }),
+      num('br-t0', 'Planned time at calibration', st.t0, 's', 1, v => { st.t0 = v; save(); draw(); }, { min: 0.001 })]);
+    at.dock('Activity to strength', [num('br-act', 'Activity', st.act, 'GBq', 1, v => { st.act = v; save(); draw(); }, { min: 0 }), actOut], { collapsible: true });
     const tnewNow = () => timeScale(st.t0, st.s0, st.s0 * decayFactor(st.days, SRC[st.nuc].T));
     const pcSrc = W3.predict({ id: 'br-pred-time', prompt: 'With the source as it is today (see Days since calibration), how long must the dwell now run to give the planned dose?', unit: 's', relative: true, tolerance: 0.1, format: v => fix(v, 1) },
       tnewNow, (v, a) => { const m = W3.miss(v, a); W3.step('brachy-source-exchange', 1); W3.done('brachy-source-exchange', { stars: 1 + (m <= 0.1 ? 1 : 0) + (m <= 0.03 ? 1 : 0), value: a, unit: 's' }); });
-    if (pcSrc) box.appendChild(pcSrc);
-    wb.rail.appendChild(U().group('Source and time', [ctl]));
-    box.appendChild(limits('Half-lives are from the LNHB and TG-43U1 tables; the air-kerma rate constants of the iridium, cobalt and caesium sources are typical values. The calculator is exact for the numbers you enter and is only as good as they are. Real source certificates give S_K with a reference date and time: always use the certificate.'));
-    ctls(); draw();
-    return () => { if (chart) chart.destroy(); };
+    if (pcSrc) at.wb.predictSlot(pcSrc);
+    at.panel('Decay and source exchange', [
+      para('Strength falls as 2 raised to minus (time ÷ half-life). A plan made for one strength is rescaled to another by the ratio of the strengths: the dose is rate times time, so the new time is the planned time × planned strength ÷ strength today.'),
+      h('p', { class: 'small muted', text: 'Worked example: an iridium-192 source of 40 000 U that is 74 days old has lost about half its strength, so every dwell time must roughly double (300 s becomes about 600 s). This is why an afterloader needs a new source about every three months.' })]);
+    at.panel('The five sources', [
+      tableU('br-sources', 'Half-life, energy, strength and shielding of the five sources', ['Source', 'Half-life (read)', 'Mean photon energy (read)', ['Air-kerma rate constant (I-125, Pd-103 read; others typical)', 'µGy m² MBq⁻¹ h⁻¹'], 'Typical strength S_K', 'Lead half-value layer (computed)', ['Dose-rate constant Λ (read)', 'cGy h⁻¹ U⁻¹']], rows, { text: [2, 4] }),
+      h('p', { class: 'small muted', html: '<b>read</b>: taken from a document read in this project: mean photon energies of the spectrum leaving an encapsulated source, and consensus dose-rate constants, from Safigholi et al. (2020, low-energy sources, arXiv:2005.02842; 2023, high-energy sources, arXiv:2212.03948). A Λ value belongs to one source model (the iridium-192 value to a microSelectron-v2 type, the iodine-125 and palladium-103 values to one seed each). Half-lives of Ir-192 (73.827 d), Co-60 (5.2711 a) and Cs-137 (30.018 a) are from the LNHB/CEA recommended-data tables; those of I-125 (59.40 d) and Pd-103 (16.991 d), and the air-kerma rate constants of the two seeds (0.0355 and 0.0361 µGy m² MBq⁻¹ h⁻¹, 5 keV cutoff, Table XIII), are from TG-43U1. Table XIII prints the unit of the two constants as per Bq; per MBq is the unit that fits, by arithmetic: Appendix E of the same report gives S<sub>K</sub> per unit apparent activity as 1.270 (iodine-125) and 1.293 (palladium-103) µGy m² h⁻¹ per mCi, which is 0.0343 and 0.0349 per MBq, within 4% of the two constants, whereas per Bq would be a million times larger; the typical iridium-192 pair on this page, 4 × 10⁴ U from 370 GBq, is likewise 0.108 per MBq. <b>typical</b>: the air-kerma rate constants of Ir-192, Co-60 and Cs-137 and all typical strengths are textbook-level values that were not read in a document; check them before real use. <b>computed</b>: narrow-beam half-value layer in lead from the NIST attenuation data inside this program, weighting the photon lines of the nuclide (approximate line lists); broad-beam values are larger.' }),
+      h('p', { class: 'small muted', text: 'S_K is the air-kerma strength, in U = µGy m² h⁻¹ = cGy cm² h⁻¹. For low-energy seeds the ratio of S_K to apparent activity depends on the seed model, so the constant above is only a rough guide.' })]);
+    at.limits('Half-lives are from the LNHB and TG-43U1 tables; the air-kerma rate constants of the iridium, cobalt and caesium sources are typical values. The calculator is exact for the numbers you enter and is only as good as they are. Real source certificates give S_K with a reference date and time: always use the certificate.');
+    draw();
+    at.wb.trace({ chart: cv.chart });
   }
 
   // =====================================================================================================
@@ -480,112 +527,117 @@
     ctx.fillStyle = BL.css('--ss1') || '#6fb1ff'; ctx.beginPath(); ctx.arc(pp[0], pp[1], 5, 0, 6.2832); ctx.fill();
     ctx.strokeStyle = BL.css('--ss1') || '#6fb1ff'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(o[0], o[1], 30, -Math.PI / 2, -Math.PI / 2 + t, false); ctx.stroke();
     ctx.restore();
-    S.text('P', pp[0] + 9, pp[1] - 7, { size: 13, weight: 600 });
-    S.text('r', (o[0] + pp[0]) / 2 + 8, (o[1] + pp[1]) / 2 + 14, { color: BL.css('--ss1') });
-    S.text('θ', o[0] + 12, o[1] - 36, { color: BL.css('--ss1'), size: 13 });
-    S.text('long axis (z)', top[0] + 8, S.toScreen(0, ex)[1] + 12, { color: dim, halo: false });
-    S.text('transverse axis', S.toScreen(ex * 1.3, 0)[0] - 4, o[1] + 16, { color: dim, align: 'right', halo: false });
-    S.dim(top[0] - 0, top[1], bot[0], bot[1], 'L = ' + fix(L, 2) + ' cm', { offset: -26 });
-    S.text('β = ' + fix(beta(r, g.th, L) / D2R, 2) + '°, the angle L subtends at P', 12, 20, { color: ink });
-    S.text('r = ' + fix(r, 2) + ' cm, θ = ' + fix(g.th, 1) + '°', 12, 38, { color: ink, mono: true });
+    S.text('P', pp[0] + 9, pp[1] - 7, { size: 13, weight: 600 }); const px = U().px;
+    // near the long axis the letters need room: the name of the axis goes to its other end, and r goes when θ stands there
+    const rx = (o[0] + pp[0]) / 2 + 8, ry = (o[1] + pp[1]) / 2 - 6, tx = o[0] + 12, ty = o[1] - 36;
+    if (Math.abs(rx - tx) > px(14) || Math.abs(ry - ty) > px(18)) S.text('r', rx, ry, { color: BL.css('--ss1') });
+    S.text('θ', tx, ty, { color: BL.css('--ss1'), size: 13 });
+    S.text('long axis (z)', top[0] + 8, g.th < 25 ? S.toScreen(0, -ex * 0.62)[1] : S.toScreen(0, ex)[1] + px(12), { color: dim });
+    S.text('transverse axis', S.toScreen(ex * 1.3, 0)[0] - 4, o[1] + px(16), { color: dim, align: 'right' });
+    const lt = 'L = ' + fix(L, 2) + ' cm', left = o[0] - 16 > px(7.5 * lt.length);
+    S.text(lt, left ? o[0] - 10 : o[0] + 10, bot[1] + px(18), { color: ink, mono: true, align: left ? 'right' : 'left' });
     S.scaleBar({ x: 12, y: S.h - 16 });
   }
-  function tg43Tab(box, wb) {
-    const st = STATE.t43, ctl = h('div', { class: 'stack' }); wb.tiles.style.display = ''; const outs = wb.tiles; wb.stageEl.style.display = '';
-    const cv = h('canvas', { id: 'br-geom', role: 'img', 'aria-label': 'Geometry of the TG-43 line source: active length, point P, distance r and angle θ' }); wb.stage.appendChild(cv);
-    const gs = { L: 0.36, r: 1, th: 90, ex: 2 };
-    const geo = U().stage(cv, { world: { x0: -1, x1: 4, y0: -2, y1: 2 }, yUp: true, aspect: 0.62, minH: 250, maxH: 420, draw: (c, S) => geomDraw(c, S, gs) });
-    wb.toolbar.appendChild(h('span', { class: 'ui-stage-title', text: 'TG-43 geometry: length to scale; width schematic' })); for (const b of geo.tools('br-geom')) wb.toolbar.appendChild(b);
-    const holds = [h('div'), h('div'), h('div'), h('div')], charts = [];
-    const nameG = () => (st.nuc === 'ir192' && st.gsrc === 'pub' ? 'published fit (mHDR-v2 type)' : st.nuc === 'i125' && st.gsrc === 'pub' ? 'consensus data (TG-43U1)' : 'computed by this program');
+  function tg43Tab(at) {
+    const st = STATE.t43;
+    const cv = h('canvas', { id: 'br-geom' }), gs = { L: 0.36, r: 1, th: 90, ex: 2 };
+    const geo = U().stage(cv, { world: { x0: -1, x1: 4, y0: -2, y1: 2 }, yUp: true, aspect: 1.4, minH: 200, label: 'Geometry of the TG-43 line source: active length, point P, distance r and angle θ', keys: 'Plus and minus zoom, 0 fits the picture.',
+      describe: () => 'The point P is ' + fix(gs.r, 2) + ' cm from the source centre at ' + fix(gs.th, 1) + ' degrees to its long axis; the active length is ' + fix(gs.L, 2) + ' cm. The length is to scale, the width is schematic.', draw: (c, S) => geomDraw(c, S, gs) });
+    at.leave(() => geo.destroy());
+    const cg = at.curve({ aspect: 0.5 }), cG = at.curve({ aspect: 0.5 }), cF = at.curve({ aspect: 0.5 }), cD = at.curve({ aspect: 0.5, maxH: 300, minH: 190 });
+    const nameG = () => (st.nuc === 'ir192' && st.gsrc === 'pub' ? 'published fit' : st.nuc === 'i125' && st.gsrc === 'pub' ? 'TG-43U1 data' : 'computed here');
     function draw() {
       const s = SRC[st.nuc], L = st.L > 0 ? st.L : s.L, m = model(st.nuc, { gsrc: st.gsrc, useF: st.useF, L: L });
       const r = st.r, th = st.th, SK = s.sk, gl = GL(r, th, L), glr = gl / GL(1, 90, L), gg = m.g(r), F = m.F(r, th), rate = m.rate(SK, r, th);
-      BL.clear(outs);
-      outs.appendChild(R('G_L(r, θ)', sig(gl, 5), 'cm⁻²', 'br-gl')); outs.appendChild(R('G_L ÷ G_L(r₀, θ₀)', sig(glr, 5), '', 'br-glr')); outs.appendChild(R('1/r², point source', sig(GP(r), 5), 'cm⁻²', 'br-gp'));
-      outs.appendChild(R('g_L(r)', sig(gg, 4), '', 'br-g')); outs.appendChild(R('F(r, θ)', sig(F, 4), '', 'br-f')); outs.appendChild(R('Dose rate, S_K = ' + sig(SK, 3) + ' U', sig(rate, 5), 'cGy/h', 'br-rate'));
-      outs.appendChild(R('Reference-point rate S_K Λ', sig(SK * s.lambda, 5), 'cGy/h', 'br-ref'));
-      gs.L = L; gs.r = r; gs.th = th; gs.ex = Math.max(r, L) * 1.35; geo.setWorld({ x0: -gs.ex * 0.3, x1: gs.ex * 1.45, y0: -gs.ex, y1: gs.ex });
-      for (const c of charts) c.destroy(); charts.length = 0; for (const x of holds) BL.clear(x);
+      at.read([
+        { id: 'br-rate', label: 'Dose rate', value: sig(rate, 5), unit: 'cGy/h', sub: 'at P, for S_K = ' + sig(SK, 3) + ' U' },
+        { id: 'br-gl', label: 'G_L(r, θ)', value: sig(gl, 5), unit: 'cm⁻²', sub: 'line-source geometry' },
+        { id: 'br-gp', label: '1/r², point source', value: sig(GP(r), 5), unit: 'cm⁻²', sub: 'for comparison' },
+        { id: 'br-glr', label: 'G_L ÷ G_L(r₀, θ₀)', value: sig(glr, 5), sub: 'relative to r₀, θ₀' },
+        { id: 'br-g', label: 'g_L(r)', value: sig(gg, 4), sub: 'attenuation and scatter' },
+        { id: 'br-f', label: 'F(r, θ)', value: sig(F, 4), sub: !st.useF ? 'set to 1' : st.nuc === 'i125' ? 'TG-43U1 table' : 'illustrative shape' },
+        { id: 'br-ref', label: 'Reference-point rate S_K Λ', value: sig(SK * s.lambda, 5), unit: 'cGy/h', sub: 'at 1 cm and 90°' }]);
+      gs.L = L; gs.r = r; gs.th = th; gs.ex = Math.max(r, L) * 1.35; geo.setWorld({ x0: -gs.ex * 0.3, x1: gs.ex * 1.45, y0: -gs.ex, y1: gs.ex }); geo.say();
+      at.wb.status('β = ' + fix(beta(r, th, L) / D2R, 2) + '°, the angle L subtends at P; r = ' + fix(r, 2) + ' cm, θ = ' + fix(th, 1) + '°. Length to scale, width schematic.');
       const rs = []; for (let i = 0; i <= 60; i++) rs.push(0.2 + 12 * Math.pow(i / 60, 1.6));
-      const add = (k, spec) => { const cb = chartBox(spec); charts.push(cb.chart); holds[k].appendChild(cb.el); };
-      add(0, { x: { label: 'distance r, cm', name: 'r', unit: 'cm', min: 0 }, y: { label: 'G_L × r² (1 for a point source)', min: 0 }, label: 'Line-source geometry function times r squared', legendAlways: true,
-        series: [0, 45, 90].map((a, i) => ({ name: 'θ = ' + a + '°', color: ['--s1', '--s2', '--s3'][i], dash: i === 1 ? [5, 3] : null, pts: rs.filter(x => a !== 0 || x > L / 2 + 0.05).map(x => [x, GL(x, a, L) * x * x]) })) });
+      const look = i => ({ color: ['--s1', '--s4', '--s3'][i], dash: [null, [5, 3], [2, 3]][i] });
+      cG.chart.set({ x: { label: 'distance r, cm', name: 'r', unit: 'cm', min: 0 }, y: { label: 'G_L × r² (1 for a point source)', min: 0 }, label: 'Line-source geometry function times r squared', legendAlways: true,
+        series: [0, 45, 90].map((a, i) => Object.assign({ name: 'θ = ' + a + '°', pts: rs.filter(x => a !== 0 || x > L / 2 + 0.05).map(x => [x, GL(x, a, L) * x * x]) }, look(i))) });
       const sers = [{ name: nameG(), color: '--s1', pts: rs.map(x => [x, m.g(x)]) }];
       // the engine's curve is a point-source g_P: draw it in the line form, like the published curve beside it
-      if (st.gsrc === 'pub' && dataMC(st.nuc)) { const mm = model(st.nuc, { gsrc: 'mc', useF: false, L: L }); sers.push({ name: 'computed by this program', color: '--s2', dash: [5, 3], pts: dataMC(st.nuc).r.map(x => [x, mm.g(x)]) }); }
-      add(1, { x: { label: 'distance r, cm', name: 'r', unit: 'cm', min: 0 }, y: { label: 'radial dose function g_L(r)', min: 0 }, series: sers, legendAlways: sers.length > 1, label: 'Radial dose function' });
+      if (st.gsrc === 'pub' && dataMC(st.nuc)) { const mm = model(st.nuc, { gsrc: 'mc', useF: false, L: L }); sers.push({ name: 'computed here', color: '--s4', dash: [5, 3], pts: dataMC(st.nuc).r.map(x => [x, mm.g(x)]) }); }
+      sers.push(markOf('point P', r, gg));
+      cg.chart.set({ x: { label: 'distance r, cm', name: 'r', unit: 'cm', min: 0 }, y: { label: 'radial dose function g_L(r)', min: 0 }, series: sers, legendAlways: true, label: 'Radial dose function' });
       const ths = []; for (let a = 0; a <= 180; a += 3) ths.push(a);
-      add(2, { x: { label: 'angle θ from the long axis, degrees', name: 'θ', unit: '°', min: 0, max: 180 }, y: { label: 'anisotropy function F(r, θ)', min: 0, max: 1.1 }, label: st.nuc === 'i125' ? 'Anisotropy function (TG-43U1 consensus data)' : 'Anisotropy function (illustrative)', legendAlways: true,
-        series: (st.nuc === 'i125' ? [1, 2, 5] : [1, 2, 5]).map((x, i) => ({ name: 'r = ' + x + ' cm', color: ['--s1', '--s2', '--s3'][i], dash: i === 1 ? [5, 3] : null, pts: ths.map(a => [a, m.F(x, a)]) })) });
-      add(3, { x: { label: 'distance r, cm', name: 'r', unit: 'cm', min: 0 }, y: { label: 'dose rate, cGy/h (log scale)', log: true, decades: 4 }, label: 'Dose rate against distance', legendAlways: true,
+      cF.chart.set({ x: { label: 'angle θ from the long axis, degrees', name: 'θ', unit: '°', min: 0, max: 180 }, y: { label: 'anisotropy function F(r, θ)', min: 0, max: 1.1 }, label: st.nuc === 'i125' ? 'Anisotropy function (TG-43U1 consensus data)' : 'Anisotropy function (illustrative)', legendAlways: true,
+        series: [1, 2, 5].map((x, i) => Object.assign({ name: 'r = ' + x + ' cm', pts: ths.map(a => [a, m.F(x, a)]) }, look(i))) });
+      cD.chart.set({ x: { label: 'distance r, cm', name: 'r', unit: 'cm', min: 0 }, y: { label: 'dose rate, cGy/h (log scale)', log: true, decades: 4 }, label: 'Dose rate against distance', legendAlways: true,
         series: [[90, 'transverse axis, θ = 90°', '--s1', null], [0, 'long axis, θ = 0°', '--s2', [5, 3]]].map(a => ({ name: a[1], color: a[2], dash: a[3], pts: rs.filter(x => x > L / 2 + 0.05 && x >= 0.3).map(x => [x, Math.max(m.rate(SK, x, a[0]), 1e-3)]) })) });
     }
-    function ctls() {
-      BL.clear(ctl);
-      ctl.appendChild(fieldU('Source', nucSeg('br-t43-nuc', st, () => { st.L = 0; ctls(); draw(); }, ['ir192', 'i125'])));
-      ctl.appendChild(num('br-L', 'Active length L (0 = source default)', st.L, 'cm', 0.05, v => { st.L = v; save(); draw(); }, { min: 0, max: 10 }));
-      ctl.appendChild(num('br-r', 'Distance r', st.r, 'cm', 0.1, v => { st.r = v; save(); draw(); }, { min: 0.1, max: 30 }));
-      ctl.appendChild(num('br-th', 'Angle θ', st.th, '°', 5, v => { st.th = v; save(); draw(); }, { min: 0, max: 180 }));
-      ctl.appendChild(fieldU('Radial dose function', segU('br-gsrc', [['pub', 'Published fit'], ['mc', 'Computed here']], st.gsrc, v => { st.gsrc = v; save(); ctls(); draw(); })));
-      ctl.appendChild(U().toggle({ id: 'br-usef', label: st.nuc === 'i125' ? 'Anisotropy F (TG-43U1 table)' : 'Illustrative anisotropy F', value: st.useF, onChange: v => { st.useF = v; save(); draw(); } }));
-    }
-    box.appendChild(cardL('The two-dimensional formalism',
-      h('p', { class: 'prose', html: 'Dose rate to water at P(r, θ): <b>Ḋ = S<sub>K</sub> Λ [G<sub>L</sub>(r, θ) ÷ G<sub>L</sub>(r<sub>0</sub>, θ<sub>0</sub>)] g<sub>L</sub>(r) F(r, θ)</b>, with the reference point r<sub>0</sub> = 1 cm, θ<sub>0</sub> = 90° on the transverse axis. S<sub>K</sub> is the air-kerma strength (U), Λ the dose-rate constant (cGy h⁻¹ U⁻¹) of the source model, G<sub>L</sub> the line-source geometry function, g<sub>L</sub> the radial dose function (everything that is not geometry: attenuation and scatter in water) and F the anisotropy function (the angular dependence at fixed r, caused by the structure of the source). The geometry function is pure geometry: G<sub>L</sub> = β ÷ (L r sin θ) off the long axis, with β the angle that the active length L subtends at P, and 1 ÷ (r² − L²/4) on the long axis. Far from the source it tends to the point-source function 1/r².' }),
-      h('div', { class: 'split even' }, holds[0], holds[1]), h('div', { class: 'split even' }, holds[2], holds[3])));
-    wb.rail.appendChild(U().group('Source and point', [ctl]));
-    box.appendChild(cardL('Where each factor comes from here',
+    const g1 = at.dock('Source and point', []), g2 = at.dock('Which data', [], { collapsible: true });
+    const nameF = () => (st.nuc === 'i125' ? 'Anisotropy F (TG-43U1 table)' : 'Illustrative anisotropy F');
+    const len = num('br-L', 'Active length L (0 = source default)', st.L, 'cm', 0.05, v => { st.L = v; save(); draw(); }, { min: 0, max: 10 });
+    const useF = U().toggle({ id: 'br-usef', label: nameF(), value: st.useF, onChange: v => { st.useF = v; save(); draw(); } });
+    put(g1.body,
+        nucSeg('br-t43-nuc', 'Source', st, () => { st.L = 0; save(); len.set(0); useF.querySelector('.ui-toggle-text').textContent = nameF(); draw(); }, ['ir192', 'i125']),
+        num('br-r', 'Distance r', st.r, 'cm', 0.1, v => { st.r = v; save(); draw(); }, { min: 0.1, max: 30 }),
+        num('br-th', 'Angle θ', st.th, '°', 5, v => { st.th = v; save(); draw(); }, { min: 0, max: 180 }),
+        len);
+    put(g2.body, segL('br-gsrc', 'Radial dose function', [['pub', 'Published fit'], ['mc', 'Computed here']], st.gsrc, v => { st.gsrc = v; save(); draw(); }), useF);
+    at.panel('The two-dimensional formalism', [
+      h('p', { class: 'prose', html: 'Dose rate to water at P(r, θ): <b>Ḋ = S<sub>K</sub> Λ [G<sub>L</sub>(r, θ) ÷ G<sub>L</sub>(r<sub>0</sub>, θ<sub>0</sub>)] g<sub>L</sub>(r) F(r, θ)</b>, with the reference point r<sub>0</sub> = 1 cm, θ<sub>0</sub> = 90° on the transverse axis. S<sub>K</sub> is the air-kerma strength (U), Λ the dose-rate constant (cGy h⁻¹ U⁻¹) of the source model, G<sub>L</sub> the line-source geometry function, g<sub>L</sub> the radial dose function (everything that is not geometry: attenuation and scatter in water) and F the anisotropy function (the angular dependence at fixed r, caused by the structure of the source). The geometry function is pure geometry: G<sub>L</sub> = β ÷ (L r sin θ) off the long axis, with β the angle that the active length L subtends at P, and 1 ÷ (r² − L²/4) on the long axis. Far from the source it tends to the point-source function 1/r².' })]);
+    at.panel('Dose rate against distance', [cD.el]);
+    at.panel('Where each factor comes from here', [
       h('ul', { class: 'prose small' },
         h('li', { html: '<b>Iridium-192, the generic HDR source.</b> Active core 0.36 cm (the published core of one source type); Λ = 1.109 cGy h⁻¹ U⁻¹ (read); g<sub>L</sub> is the published fit by Taylor and Rogers (CLRP database page, 2008), valid from 0.2 to 20 cm. This program\'s own Monte Carlo curve is drawn beside it; they agree within about 2% to 8 cm and within about 6% at 10 to 15 cm (finite bench and statistics).' }),
         h('li', { html: '<b>Iodine-125 seed.</b> Consensus data for the model in TG-43U1 (Rivard et al. 2004): Λ = 0.965 cGy h⁻¹ U⁻¹ (Table I), active length 3.0 mm, g<sub>L</sub>(r) from Table II (0.1 to 10 cm) and F(r, θ) from Table V (r = 0.5 to 5 cm, outside which the nearest radius is used). The own Monte Carlo curve of this program is drawn beside the consensus table. It agrees to 2% at 2 cm and 4% at 3 cm but falls below the consensus data further out (about 10% low at 4 to 5 cm, 14% at 6 cm, 22% at 8 cm and 26% at 10 cm, comparing point-source forms), because the curves were computed with the engine before 14 December 2026 (coherent scattering booked as absorption) and the engine has no electron binding, which removes scatter build-up from 28 keV photons. The iodine-125 and palladium-103 curves are the tables computed before 14 December 2026: with the current engine these sources read above the consensus (iodine-125 1.111 times at 3 cm and 1.290 times at 10 cm), so the earlier tables are kept until the cause is found (D-19). Use the consensus table for the dose; the computed curve shows what the engine can and cannot do.' }),
         h('li', { html: '<b>Palladium-103 seed</b> (dose calculator and permanent implants). Consensus data for one seed model (Theragenics 200) in TG-43U1: Λ = 0.686 cGy h⁻¹ U⁻¹ (Table I), active length 4.23 mm, g<sub>L</sub> and g<sub>P</sub> from Table III (0.1 to 10 cm) and the 1D anisotropy factor φ<sub>an</sub> from Table X. This program\'s own Monte Carlo curve for palladium-103 is not used for dose: against the consensus g<sub>P</sub> it is 14% high at 0.5 cm, 5% low at 2 cm, 11% low at 3 cm and 24% low at 5 cm, for the same reasons as for iodine-125.' }),
-        h('li', { html: '<b>Anisotropy.</b> For the iodine-125 seed F is the consensus table (bilinear interpolation, symmetric about 90°). For the iridium-192 source (and palladium-103) F is an illustrative shape: 1 on the transverse axis, with a dip towards the long axis; it is not a published table. For palladium-103 the point-source form uses the published φ<sub>an</sub>. The engine cannot compute F, because its 2D slice cannot hold a source axis in the plane.' }))));
-    box.appendChild(limits('The radial dose functions are for a source in unbounded water. TG-43 does not model the applicator, shields, air or the edge of the patient: see the Beyond TG-43 tab.'));
-    ctls(); draw();
-    return () => { for (const c of charts) c.destroy(); geo.destroy(); };
+        h('li', { html: '<b>Anisotropy.</b> For the iodine-125 seed F is the consensus table (bilinear interpolation, symmetric about 90°). For the iridium-192 source (and palladium-103) F is an illustrative shape: 1 on the transverse axis, with a dip towards the long axis; it is not a published table. For palladium-103 the point-source form uses the published φ<sub>an</sub>. The engine cannot compute F, because its 2D slice cannot hold a source axis in the plane.' }))]);
+    at.limits('The radial dose functions are for a source in unbounded water. TG-43 does not model the applicator, shields, air or the edge of the patient: see the Beyond TG-43 tab.');
+    draw();
+    const P = at.wb.panes([{ id: 'geom', title: 'Geometry', el: cv, min: 340 }, { id: 'g', title: 'Radial function', el: cg.el, min: 340 }, { id: 'gl', title: 'Geometry function', el: cG.el, min: 340 }, { id: 'f', title: 'Anisotropy', el: cF.el, min: 340 }], { layout: 'two' });
+    paneTools(P, 0, geo.tools('br-geom'));
+    at.wb.trace({ chart: cg.chart });
   }
 
   // =====================================================================================================
   // 6. Tab: dose calculator
   // =====================================================================================================
-  function doseTab(box, wb) {
-    wb.tiles.style.display = ''; const st = STATE.dose, ctl = h('div', { class: 'stack' }), outs = wb.tiles, t1 = h('div'), t2 = h('div'), t3 = h('div'), chartHold = h('div'); let chart = null;
+  function doseTab(at) {
+    const st = STATE.dose, t1 = h('div'), t2 = h('div'), t3 = h('div'), cv = at.curve();
+    at.picture(cv.el);
     function draw() {
       const s = SRC[st.nuc], L = st.L > 0 ? st.L : s.L, m = model(st.nuc, { gsrc: 'pub', useF: st.useF, L: L }), SK = st.dsk;
       const z = st.al, y = Math.max(st.aw, 0.05), r = Math.hypot(z, y), th = Math.atan2(y, z) / D2R, rate = m.rate(SK, r, th), rp = m.ratePoint(SK, r), D = rate * st.dtime / 3600;
-      BL.clear(outs);
-      outs.appendChild(R('r, θ', fix(r, 2) + ' cm, ' + fix(th, 1) + '°')); outs.appendChild(R('Dose rate', sig(rate, 4), 'cGy/h', 'br-d-rate')); outs.appendChild(R('Dose in the time', sig(D, 4), 'cGy', 'br-d-dose'));
-      outs.appendChild(R('Point-source approximation', sig(rp, 4), 'cGy/h', 'br-d-pt')); outs.appendChild(R('Error of the approximation', fix(100 * (rp / rate - 1), 2), '%', 'br-d-err'));
+      at.read([
+        { id: 'br-d-rate', label: 'Dose rate', value: sig(rate, 4), unit: 'cGy/h', sub: 'line source' },
+        { id: 'br-d-dose', label: 'Dose in the time', value: sig(D, 4), unit: 'cGy', sub: 'in ' + sig(st.dtime, 4) + ' s' },
+        { id: 'br-d-pos', label: 'Distance r', value: fix(r, 2), unit: 'cm', sub: 'at θ = ' + fix(th, 1) + '° to the axis' },
+        { id: 'br-d-pt', label: 'Point-source rate', value: sig(rp, 4), unit: 'cGy/h', sub: '1/r², g_P and φan' },
+        { id: 'br-d-err', label: 'Point-source error', value: fix(100 * (rp / rate - 1), 2), unit: '%', sub: 'against the line source' }]);
       const aw = [0.5, 1, 2, 3, 5, 10], al = [0, 1, 2, 3, 5];
-      BL.clear(t1); t1.appendChild(table(['along \\ away, cm'].concat(aw.map(a => a + '')), al.map(a => [a + ''].concat(aw.map(w => sig(m.rate(SK, Math.hypot(a, w), Math.atan2(w, a) / D2R), 3)))), ['', 'n', 'n', 'n', 'n', 'n', 'n']));
+      put(t1, tableU('br-d-map', 'Dose rate, cGy/h, along and away', ['along \\ away, cm'].concat(aw.map(a => a + '')), al.map(a => [a + ''].concat(aw.map(w => sig(m.rate(SK, Math.hypot(a, w), Math.atan2(w, a) / D2R), 3)))), { stack: false }));
       const rr = [0.25, 0.5, 1, 2, 5, 10], tt = [0, 15, 30, 60, 90];
-      BL.clear(t2); t2.appendChild(table(['r, cm \\ θ'].concat(tt.map(a => a + '°')), rr.map(x => [x + ''].concat(tt.map(a => { if (x <= L / 2 + 0.02 && a < 5) return '–'; const q = m.rate(SK, x, a); return fix(100 * (m.ratePoint(SK, x) / q - 1), 1) + '%'; }))), ['', 'n', 'n', 'n', 'n', 'n']));
-      BL.clear(t3); const base = m.rate(SK, 1, 90);
-      t3.appendChild(table(['Distance, transverse axis', 'Dose rate, cGy/h', 'Relative to 1 cm', '1/r² alone', 'Rate ÷ (1/r² alone)'], [0.5, 1, 2, 3, 5, 10].map(x => { const q = m.rate(SK, x, 90); return [x + ' cm', sig(q, 4), fix(q / base, 4), fix(1 / (x * x), 4), fix(q / base * x * x, 3)]; }), ['', 'n', 'n', 'n', 'n']));
-      if (chart) chart.destroy(); BL.clear(chartHold);
+      put(t2, tableU('br-d-errs', 'Point-source approximation: error against the line source', ['r, cm \\ θ'].concat(tt.map(a => a + '°')), rr.map(x => [x + ''].concat(tt.map(a => { if (x <= L / 2 + 0.02 && a < 5) return '–'; const q = m.rate(SK, x, a); return fix(100 * (m.ratePoint(SK, x) / q - 1), 1) + '%'; }))), { stack: false }));
+      const base = m.rate(SK, 1, 90);
+      put(t3, tableU('br-d-isl', 'Inverse-square dominance on the transverse axis', ['Distance, transverse axis', ['Dose rate', 'cGy/h'], 'Relative to 1 cm', '1/r² alone', 'Rate ÷ (1/r² alone)'], [0.5, 1, 2, 3, 5, 10].map(x => { const q = m.rate(SK, x, 90); return [x + ' cm', sig(q, 4), fix(q / base, 4), fix(1 / (x * x), 4), fix(q / base * x * x, 3)]; })));
       const rs = []; for (let i = 0; i <= 50; i++) rs.push(0.3 + 11.7 * Math.pow(i / 50, 1.5));
-      const cb = chartBox({ x: { label: 'distance on the transverse axis, cm', name: 'r', unit: 'cm', min: 0 }, y: { label: 'dose rate, cGy/h (log scale)', log: true, decades: 4 }, label: 'Dose rate against distance',
-        series: [{ name: 'TG-43 line source', color: '--s1', pts: rs.map(x => [x, m.rate(SK, x, 90)]) }, { name: 'inverse square only', color: '--s2', dash: [5, 3], pts: rs.map(x => [x, base / (x * x)]) }], legendAlways: true });
-      chart = cb.chart; chartHold.appendChild(cb.el);
+      cv.chart.set({ x: { label: 'distance r from the source, cm', name: 'r', unit: 'cm', min: 0 }, y: { label: 'dose rate, cGy/h (log scale)', log: true, decades: 4 }, label: 'Dose rate against distance', empty: 'A source with no strength gives no dose.',
+        series: [{ name: 'line source, θ = 90°', color: '--s1', pts: rs.map(x => [x, m.rate(SK, x, 90)]) }, { name: 'inverse square only', color: '--s4', dash: [5, 3], pts: rs.map(x => [x, base / (x * x)]) }, markOf('your point', r, rate)], marks: [{ x: r, label: 'your point' }], legendAlways: true });
     }
-    function ctls() {
-      BL.clear(ctl);
-      ctl.appendChild(fieldU('Source', nucSeg('br-d-nuc', st, () => { st.dsk = SRC[st.nuc].sk; st.L = 0; ctls(); draw(); })));
-      ctl.appendChild(num('br-d-sk', 'Air-kerma strength', st.dsk, 'U', 'any', v => { st.dsk = v; save(); draw(); }, { min: 0 }));
-      ctl.appendChild(num('br-d-al', 'Along the source axis', st.al, 'cm', 0.5, v => { st.al = v; save(); draw(); }));
-      ctl.appendChild(num('br-d-aw', 'Away from the axis', st.aw, 'cm', 0.5, v => { st.aw = v; save(); draw(); }, { min: 0.05 }));
-      ctl.appendChild(num('br-d-t', 'Time', st.dtime, 's', 10, v => { st.dtime = v; save(); draw(); }, { min: 0 }));
-      ctl.appendChild(num('br-d-L', 'Active length (0 = default)', st.L, 'cm', 0.1, v => { st.L = v; save(); draw(); }, { min: 0, max: 10 }));
-    }
-    box.appendChild(cardL('Dose at any point from one source',
+    const dsk = num('br-d-sk', 'Air-kerma strength', st.dsk, 'U', 'any', v => { st.dsk = v; save(); draw(); }, { min: 0 }), len = num('br-d-L', 'Active length (0 = default)', st.L, 'cm', 0.1, v => { st.L = v; save(); draw(); }, { min: 0, max: 10 });
+    at.dock('Source and point', [
+      nucSeg('br-d-nuc', 'Source', st, () => { st.dsk = SRC[st.nuc].sk; st.L = 0; save(); dsk.set(st.dsk); len.set(0); draw(); }), dsk,
+      num('br-d-al', 'Along the source axis', st.al, 'cm', 0.5, v => { st.al = v; save(); draw(); }),
+      num('br-d-aw', 'Away from the axis', st.aw, 'cm', 0.5, v => { st.aw = v; save(); draw(); }, { min: 0.05 }),
+      num('br-d-t', 'Time', st.dtime, 's', 10, v => { st.dtime = v; save(); draw(); }, { min: 0 }), len]);
+    at.panel('Dose at any point from one source', [
       para('Position is given along and away from the source axis, with the source centre at the origin. The dose rate uses the TG-43 equation of the previous tab, with the published radial dose function for iridium-192, the TG-43U1 consensus data of one seed model each for iodine-125 and palladium-103, and this program\'s computed functions for cobalt-60 and caesium-137. The point-source form (TG-43U1 Eq. 10) uses 1/r² with the point-source radial dose function g_P and the solid-angle-averaged anisotropy φan: the published g_P and φan for the two seeds; for the other sources g_P follows from g_L by the ratio of the two geometry functions, because both describe the same dose on the transverse axis. Pairing 1/r² with the line-source g_L instead mixes the two forms, which TG-43U1 recommends against.'),
-      h('div', { class: 'split even' }, h('div', { class: 'stack' }, h('div', { class: 'legend', text: 'Dose rate, cGy/h, along and away' }), t1), h('div', { class: 'stack' }, h('div', { class: 'legend', text: 'Point-source approximation: error against the line source' }), t2)),
-      h('div', { class: 'split even' }, h('div', { class: 'stack' }, h('div', { class: 'legend', text: 'Inverse-square dominance on the transverse axis' }), t3), chartHold)));
-    box.appendChild(h('div', { class: 'callout' }, h('p', { class: 'small', html: '<b>What to see.</b> From 1 cm to 10 cm the dose rate falls by a factor of about a hundred because of 1/r² alone; the radial dose function changes it by only about 10% to 20% for iridium-192 (attenuation and build-up nearly cancel at these energies) but by a factor of several for iodine-125 and palladium-103. The point-source form gives the solid-angle-averaged dose: on the transverse axis it differs from the line source by the factor φan alone (here up to about 2% for iridium-192 with the illustrative F, 3% to 6% for the iodine-125 seed and 8% to 15% for the palladium-103 seed beyond 0.5 cm), towards the long axis it misses the dip of the anisotropy function and over-estimates by tens of percent, and within about one active length the angular change of the geometry function alone is tens of percent. That is why the line-source form is used for dose points close to a source, for instance at the surface of a cylinder, and why the point-source form with φan is kept for many seeds of random orientation, as in a permanent implant. Pairing 1/r² with the line-source g_L instead of g_P adds an error of its own: 2% to 4% at 0.5 cm and 10% to 19% at 0.25 cm for these sources.' })));
-    box.appendChild(limits('F is the TG-43U1 consensus table for the iodine-125 seed and an illustrative shape for the other sources, so their angular dependence is indicative only. For palladium-103 the point form uses the published φan of TG-43U1 Table X while the line form uses the illustrative F, so the off-axis columns for that seed compare a published average with an illustrative shape. The point-source table compares two ways of writing the same TG-43 model; it does not show the error of TG-43 itself.'));
-    wb.rail.appendChild(U().group('Source and point', [ctl]));
-    ctls(); draw();
-    return () => { if (chart) chart.destroy(); };
+      t1, t2, t3]);
+    at.wb.panels.appendChild(h('div', { class: 'callout' }, h('p', { class: 'small', html: '<b>What to see.</b> From 1 cm to 10 cm the dose rate falls by a factor of about a hundred because of 1/r² alone; the radial dose function changes it by only about 10% to 20% for iridium-192 (attenuation and build-up nearly cancel at these energies) but by a factor of several for iodine-125 and palladium-103. The point-source form gives the solid-angle-averaged dose: on the transverse axis it differs from the line source by the factor φan alone (here up to about 2% for iridium-192 with the illustrative F, 3% to 6% for the iodine-125 seed and 8% to 15% for the palladium-103 seed beyond 0.5 cm), towards the long axis it misses the dip of the anisotropy function and over-estimates by tens of percent, and within about one active length the angular change of the geometry function alone is tens of percent. That is why the line-source form is used for dose points close to a source, for instance at the surface of a cylinder, and why the point-source form with φan is kept for many seeds of random orientation, as in a permanent implant. Pairing 1/r² with the line-source g_L instead of g_P adds an error of its own: 2% to 4% at 0.5 cm and 10% to 19% at 0.25 cm for these sources.' })));
+    at.limits('F is the TG-43U1 consensus table for the iodine-125 seed and an illustrative shape for the other sources, so their angular dependence is indicative only. For palladium-103 the point form uses the published φan of TG-43U1 Table X while the line form uses the illustrative F, so the off-axis columns for that seed compare a published average with an illustrative shape. The point-source table compares two ways of writing the same TG-43 model; it does not show the error of TG-43 itself.');
+    draw();
+    at.wb.trace({ chart: cv.chart });
   }
 
   // =====================================================================================================
@@ -701,20 +753,13 @@
     const g = { nx: res.gx, ny: res.gy, x0: v[0], y0: v[2], dx: res.dx, dy: res.dy, v: res.pct };
     S.grid({ step: 1 });
     if (T.kind === 'mould') { const a = S.toScreen(v[0], 0), b = S.toScreen(v[1], v[2]); ctx.fillStyle = U().mat('tissue'); ctx.globalAlpha = 0.25; ctx.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); ctx.globalAlpha = 1; }
-    // the target on this plane, as a soft fill
-    ctx.save(); ctx.fillStyle = BL.css('--ss3') || '#5fd0c0'; ctx.globalAlpha = 0.16;
-    const cw = S.len(res.dx) + 1, ch = S.len(res.dy) + 1;
-    for (let j = 0; j < res.gy; j++) for (let i = 0; i < res.gx; i++) { const x = v[0] + i * res.dx, y = v[2] + j * res.dy; if (T.target(x, y)) { const q = S.toScreen(x, y); ctx.fillRect(q[0] - cw / 2, q[1] - ch / 2, cw, ch); } }
-    ctx.restore();
     S.image(g, U().colormap('dose'), { min: 0, max: 200, alpha: t => Math.min(0.8, t * 1.5) });
     S.isolines(g, LEVELS, { width: L => (L === 100 ? 2.4 : 1.5) });
-    // isodose labels at the right-most end of each line
-    for (const L of LEVELS) {
-      const segs = U().contour(g, L); if (!segs.length) continue;
-      let best = null;
-      for (const q of segs) { const mx = Math.max(q[0], q[2]); if (!best || mx > best.mx) best = { mx: mx, x: q[0] >= q[2] ? q[0] : q[2], y: q[0] >= q[2] ? q[1] : q[3] }; }
-      const q = S.toScreen(best.x, best.y); S.text(L + '%', q[0] + 5, q[1] + 4, { size: 11, color: U().isoColor(L), mono: true });
-    }
+    // the edge of the target on this plane, dashed over the dose
+    if (!res.edge) res.edge = joined(U().contour(Object.assign({}, g, { v: res.pct.map((q, k) => (T.target(v[0] + (k % res.gx) * res.dx, v[2] + Math.floor(k / res.gx) * res.dy) ? 1 : 0)) }), 0.5));
+    ctx.save(); ctx.strokeStyle = ink; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]); ctx.beginPath();
+    for (const line of res.edge) line.forEach((q, i) => { const o = S.toScreen(q[0], q[1]); if (i) ctx.lineTo(o[0], o[1]); else ctx.moveTo(o[0], o[1]); });
+    ctx.stroke(); ctx.restore();
     // the applicator: filled body, then outline
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     const body = BL.css('--screen-3') || '#2a3342';
@@ -745,103 +790,128 @@
     ctx.fillStyle = BL.css('--ss2') || '#f2995a';
     T.checks.forEach((q, i) => { const o = S.toScreen(q.x, q.y); ctx.beginPath(); ctx.moveTo(o[0], o[1] - 6); ctx.lineTo(o[0] + 6, o[1]); ctx.lineTo(o[0], o[1] + 6); ctx.lineTo(o[0] - 6, o[1]); ctx.closePath(); ctx.fill(); ctx.stroke(); S.text(CHECK_LETTERS[i] || '', o[0] + 9, o[1] - 6, { size: 12, weight: 600, color: ink }); });
     ctx.restore();
+    // isodose labels, the prescription line first: each where its line is farthest from the points and from the labels before it,
+    // clear of the applicator where the line leaves it; a picture too small for a label goes without, but the prescription line
+    // never does: with no room on the line its label stands beside it on a short leader
+    const px = U().px, lw = px(16), taken = T.checks.concat(T.rx, res.timed).map(q => S.toScreen(q.x, q.y)).concat(T.checks.map(q => { const o = S.toScreen(q.x, q.y); return [o[0] + 13, o[1] - 10]; }));
+    if (T.kind === 'cylinder') for (const q of [-1, 0, 1]) taken.push(S.toScreen(q, v[2] + 0.9));
+    const cyl = T.kind === 'cylinder' && T.arcs && T.arcs.length ? T.arcs[0] : null, within = (x, y) => !!cyl && Math.abs(x) < cyl[2] + 0.1 && y < cyl[1] + cyl[2];
+    const outside = (x, y) => x < lw + 4 || x > S.w - px(62) - lw || y < px(12) || y > S.h - px(40), clear = (x, y) => { let near = px(60); for (const t of taken) near = Math.min(near, Math.hypot((x - t[0]) * 0.55, y - t[1])); return near; };
+    for (const L of [100].concat(LEVELS.filter(q => q !== 100))) {
+      let best = null, room = -1; const line = U().contour(g, L);
+      for (const q of line) {
+        const o = S.toScreen(q[0], q[1]); if (outside(o[0], o[1])) continue;
+        let near = clear(o[0], o[1]);
+        near += 6 * (o[0] - S.w / 2) / S.w - (within(q[0], q[1]) ? px(12) : 0); if (near > room) { room = near; best = o; }
+      }
+      if (L === 100 && room <= px(10)) {
+        // outwards from the middle of the line, no farther than the label needs
+        let far = -1, from = null; const mid = line.reduce((a, q) => a + S.toScreen(q[0], q[1])[0], 0) / Math.max(1, line.length);
+        for (const dx of [2, 3, 4, 5]) if (far < px(16)) for (const q of line) { const o = S.toScreen(q[0], q[1]), x = o[0] + (o[0] < mid ? -dx : dx) * lw; if (outside(x, o[1])) continue; const near = clear(x, o[1]); if (near > far + 1) { far = near; from = o; best = [x, o[1]]; } }
+        if (from) { ctx.save(); ctx.strokeStyle = U().isoColor(L); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(from[0], from[1]); ctx.lineTo(best[0], best[1]); ctx.stroke(); ctx.restore(); taken.push([best[0] - lw, best[1]], [best[0] + lw, best[1]], [(from[0] + best[0]) / 2, best[1]]); }
+      }
+      if (best && (L === 100 || room > px(10))) { S.text(L + '%', best[0], best[1], { size: 11, color: U().isoColor(L), mono: true, align: 'center', baseline: 'middle' }); taken.push(best); }
+    }
     if (T.kind === 'cylinder' && T.arcs && T.arcs.length) { const rc = T.arcs[0][2], a = S.toScreen(-rc, v[2] + 0.8), b = S.toScreen(rc, v[2] + 0.8); S.dim(a[0], a[1], b[0], b[1], fix(2 * rc * 10, 0) + ' mm', { offset: 0, labelGap: -10 }); }
-    S.colorBar(U().colormap('dose'), { x: S.w - 56, y: 40, h: Math.min(150, S.h - 100), min: 0, max: 200, ticks: [0, 50, 100, 150, 200], label: 'Dose', unit: '% of Rx' });
+    S.colorBar(U().colormap('dose'), { x: S.w - U().px(48), y: U().px(34), h: Math.min(150, S.h - U().px(80)), min: 0, max: 200, ticks: [0, 50, 100, 150, 200] }); S.text('% of Rx', S.w - 6, U().px(20), { align: 'right', color: dim });
     S.scaleBar({ x: 14, y: S.h - 14 });
-    S.text('dot area = dwell time   square = Rx point   diamond = check point   shaded = target', 14, 18, { size: 11, color: dim, halo: false });
   }
-  function planTab(box, wb) {
-    const st = STATE.plan; if (!st.hand) st.hand = {};
-    const ctl = h('div', { class: 'stack' }), ctl2 = h('div', { class: 'stack' }), cv = h('canvas', { id: 'br-plan-cv', role: 'img', 'aria-label': 'Plan plane: applicator, dwell positions, isodoses and dose points' });
-    wb.stageEl.style.display = ''; wb.tiles.style.display = ''; wb.stage.appendChild(cv);
+  function planTab(at) {
+    const st = STATE.plan, wb = at.wb; if (!st.hand) st.hand = {};
+    const cv = h('canvas', { id: 'br-plan-cv' }), dvh = at.curve({ aspect: 0.6 });
     const cur = { res: null, p: st, selected: 0, point: 0 };
-    const inspect = h('div', { class: 'stack', id: 'br-p-inspect' }), contribution = h('p', { id: 'br-p-contribution', class: 'small', 'aria-live': 'polite' });
-    wb.rail.appendChild(U().group('Inspect a dwell', [inspect]));
-    wb.stageEl.appendChild(contribution);
-    function inspectDwell(rebuild) {
+    const inspect = h('div', { class: 'stack', id: 'br-p-inspect' }), contribution = h('p', { id: 'br-p-contribution', class: 'small' });
+    function inspectDwell(rebuild, tell) {
       if (!cur.res) return;
       const rr = cur.res, points = rr.T.rx.concat(rr.T.checks);
       cur.selected = Math.min(cur.selected, rr.timed.length - 1); cur.point = Math.min(cur.point, points.length - 1);
       const d = rr.timed[cur.selected], q = points[cur.point], pt = [q.x, q.y, q.z || 0], dg = dwellGeom(d, ...pt);
       const one = superpose(rr.src, [d], st.SK, [pt])[0], total = superpose(rr.src, rr.timed, st.SK, [pt])[0];
       cur.scoring = q;
-      if (rebuild || !inspect.children.length) {
-      BL.clear(inspect);
-      inspect.appendChild(U().select({ id: 'br-p-dwell', label: 'Selected dwell', items: rr.timed.map((d, i) => [String(i), 'Dwell ' + (i + 1) + ': ' + fix(d.t, 1) + ' s']), value: String(cur.selected), onChange: v => { cur.selected = +v; inspectDwell(); } }));
-      inspect.appendChild(U().select({ id: 'br-p-point', label: 'Scoring point', items: points.map((q, i) => [String(i), (i < rr.T.rx.length ? 'Rx ' : 'Check ') + (q.name || (i + 1))]), value: String(cur.point), onChange: v => { cur.point = +v; inspectDwell(); } }));
-      }
+      if (rebuild || !inspect.children.length) put(inspect,
+        U().select({ id: 'br-p-dwell', label: 'Selected dwell', items: rr.timed.map((d, i) => [String(i), 'Dwell ' + (i + 1) + ': ' + fix(d.t, 1) + ' s']), value: String(cur.selected), onChange: v => { cur.selected = +v; inspectDwell(false, true); } }),
+        U().select({ id: 'br-p-point', label: 'Scoring point', items: points.map((q, i) => [String(i), /^Rx /.test(q.name || '') ? q.name : (i < rr.T.rx.length ? 'Rx ' : 'Check ') + (q.name || (i + 1))]), value: String(cur.point), onChange: v => { cur.point = +v; inspectDwell(false, true); } }));
       contribution.textContent = 'TG-43 dwell ' + (cur.selected + 1) + ' → ' + (q.name || 'scoring point') + ': r = ' + fix(dg.r, 2) + ' cm, θ = ' + fix(dg.th, 1) + '°, active source length ' + fix(rr.src.L, 2) + ' cm; ' + fix(d.t, 1) + ' s gives ' + fix(one / 100, 4) + ' Gy (' + fix(100 * one / total, 1) + '% of ' + fix(total / 100, 3) + ' Gy from all dwells). Analytic superposition, not an MC tally. Ring and dashed connector mark the selected dwell and point in projection; capsule width is schematic.';
+      if (tell && U().announce) U().announce(contribution.textContent);
       stg.redraw();
     }
-    const stg = U().stage(cv, { world: { x0: -6, x1: 6, y0: -5, y1: 5 }, yUp: true, aspect: 0.8, minH: 300, maxH: 560, pad: { l: 10, r: 66, t: 28, b: 24 }, draw: (c, S) => planDraw(c, S, cur) });
-    wb.toolbar.appendChild(h('span', { class: 'ui-stage-title', text: 'Planning plane' })); for (const b of stg.tools('br-plan')) wb.toolbar.appendChild(b);
-    const outs = wb.tiles, tbls = h('div', { class: 'stack' }), dvh = h('div'), hand = h('div'), notes = h('p', { class: 'small muted' }); let chart = null, res = null;
+    const nameOfPlan = () => 'Plan plane, ' + (KINDS.find(k => k[0] === st.kind) || KINDS[0])[1].toLowerCase();
+    const stg = U().stage(cv, { world: { x0: -6, x1: 6, y0: -5, y1: 5 }, yUp: true, aspect: 1.4, minH: 200, pad: { l: 10, r: U().px(62), t: 12, b: U().px(30) }, label: nameOfPlan(), keys: 'Plus and minus zoom, 0 fits the picture.',
+      describe: () => (cur.res ? fix(cur.res.m.coverage * 100, 0) + '% of the target lies within the prescription isodose; ' + cur.res.timed.length + ' dwells take ' + fix(cur.res.m.total, 0) + ' seconds in all.' : ''), draw: (c, S) => planDraw(c, S, cur) });
+    at.leave(() => stg.destroy());
+    const tbls = h('div', { class: 'stack' }), notes = h('p', { class: 'small muted' }); let res = null;
     function draw() {
       res = planCompute(st); const m = res.m, T = res.T;
       if (st.kind === 'cylinder' && m.coverage >= 0.85) W3.done('brachy-cylinder-cover', { stars: 1 + (m.d90 >= 0.95 ? 1 : 0) + (m.v150 <= 0.15 ? 1 : 0), value: 100 * m.coverage, unit: '% covered' });
-      cur.res = res; cur.p = st; inspectDwell(true); const vv = res.T.view; stg.setWorld({ x0: vv[0], x1: vv[1], y0: vv[2], y1: vv[3] }); cv.setAttribute('aria-label', 'Plan plane for the ' + st.kind + ': ' + fix(res.m.coverage * 100, 0) + '% of the target within the prescription isodose');
-      BL.clear(outs);
-      outs.appendChild(R('Total dwell time', fix(m.total, 0), 's, today', 'br-p-time')); outs.appendChild(R('Total time', fix(m.total / 60, 1), 'min'));
-      outs.appendChild(R('Total reference air kerma', fix(m.trak, 1), 'µGy m²', 'br-p-trak')); outs.appendChild(R('Mean dose at the Rx points', fix(m.meanRx / 100, 3), 'Gy', 'br-p-rx'));
-      outs.appendChild(R('Target covered by the Rx isodose', fix(100 * m.coverage, 1), '% of area', 'br-p-cov')); outs.appendChild(R('Dose to 90% of the target area (D90)', fix(100 * m.d90, 0), '% of Rx', 'br-p-d90'));
-      outs.appendChild(R('Target area at ≥ 150%', fix(100 * m.v150, 1), '%')); outs.appendChild(R('Target area at ≥ 200%', fix(100 * m.v200, 1), '%'));
-      outs.appendChild(R('Homogeneity (V100 − V150) ÷ V100', fix(m.hi, 2))); outs.appendChild(R('Plane area at ≥ 150% (all)', fix(m.hot150, 2), 'cm²')); outs.appendChild(R('Plane area at ≥ 200% (all)', fix(m.hot200, 2), 'cm²'));
+      cur.res = res; cur.p = st; inspectDwell(true); const vv = res.T.view; stg.setWorld({ x0: vv[0], x1: vv[1], y0: vv[2], y1: vv[3] });
+      cv.setAttribute('aria-label', nameOfPlan() + '. Plus and minus zoom, 0 fits the picture.'); stg.say();
+      at.read([
+        { id: 'br-p-time', label: 'Total dwell time', value: fix(m.total, 0), unit: 's', sub: fix(m.total / 60, 1) + ' min with today’s strength' },
+        { id: 'br-p-cov', label: 'Target covered', value: fix(100 * m.coverage, 1), unit: '%', sub: 'by the Rx isodose' },
+        { id: 'br-p-d90', label: 'Target D90', value: fix(100 * m.d90, 0), unit: '% of Rx', sub: 'dose to 90% of the area' },
+        { id: 'br-p-v150', label: 'Area at ≥ 150%', value: fix(100 * m.v150, 1), unit: '%', sub: 'at ≥ 200%: ' + fix(100 * m.v200, 1) + '%' },
+        { id: 'br-p-rx', label: 'Mean Rx-point dose', value: fix(m.meanRx / 100, 3), unit: 'Gy', sub: 'prescription: ' + fix(st.Rx / 100, 2) + ' Gy' },
+        { id: 'br-p-trak', label: 'Total reference air kerma', value: fix(m.trak, 1), unit: 'µGy m²', sub: 'strength × time' }]);
       const sh = planShift(st, res, st.shift), sh2 = planShift(st, res, -st.shift);
-      const rows = T.rx.length <= 8 ? T.rx.map((q, i) => [q.name || 'Rx point', fix(res.rxD[i] / 100, 3) + ' Gy', fix(100 * res.rxD[i] / st.Rx, 1) + '%', fix(100 * sh.rx[i], 1) + '%']) : [];
+      const rows = T.rx.length <= 8 ? T.rx.map((q, i) => [q.name || 'Rx point', fix(res.rxD[i] / 100, 3) + ' Gy', fix(100 * res.rxD[i] / st.Rx, 1) + '%', pct1(sh.rx[i])]) : [];
       T.checks.forEach((q, i) => rows.push([(CHECK_LETTERS[i] || '') + ': ' + q.name, fix(res.chD[i] / 100, 3) + ' Gy', fix(100 * res.chD[i] / st.Rx, 1) + '%', '']));
-      BL.clear(tbls);
-      tbls.appendChild(h('div', { class: 'legend', text: 'Dose at named points' }));
-      tbls.appendChild(table(['Point', 'Dose', '% of Rx', 'Change if all sources are ' + fix(st.shift * 10, 0) + ' mm too far along'], rows, ['', 'n', 'n', 'n']));
-      tbls.appendChild(h('p', { class: 'small', id: 'br-p-shift-out', text: 'A source-position error of ' + fix(st.shift * 10, 1) + ' mm along every catheter changes the dose at the Rx points by ' + fix(100 * Math.min.apply(null, sh.rx.concat(sh2.rx)), 1) + '% to ' + fix(100 * Math.max.apply(null, sh.rx.concat(sh2.rx)), 1) + '%, and at the dose points used for the fit by at most ' + fix(100 * Math.max(sh.maxFit, sh2.maxFit), 1) + '%. The effect is largest where the dose gradient is steepest (close to the sources and at the ends of the active length), and it falls as the point moves away from the catheters.' }));
-      // dwell list
-      const lines = res.timed.length <= 40 ? res.timed.map((d, i) => [T.chan[d.ch] || '', '(' + fix(d.x, 2) + ', ' + fix(d.y, 2) + ', ' + fix(d.z, 2) + ')', fix(d.t, 1) + ' s']) : T.chan.map((c, ci) => { const ds = res.timed.filter(d => d.ch === ci); return [c, ds.length + ' dwells', fix(ds.reduce((a, d) => a + d.t, 0), 1) + ' s']; });
-      tbls.appendChild(h('div', { class: 'legend', text: res.timed.length <= 40 ? 'Dwell positions (cm) and times' : 'Time per catheter' }));
-      tbls.appendChild(h('div', { style: 'max-height:220px;overflow:auto' }, table(['Channel', res.timed.length <= 40 ? 'Position' : 'Dwells', 'Time'], lines, ['', 'n', 'n'])));
+      const each = res.timed.length <= 40, lines = each ? res.timed.map((d, i) => [(i + 1) + ', ' + (T.chan[d.ch] || ''), '(' + fix(d.x, 2) + ', ' + fix(d.y, 2) + ', ' + fix(d.z, 2) + ')', fix(d.t, 1) + ' s']) : T.chan.map((c, ci) => { const ds = res.timed.filter(d => d.ch === ci); return [c, ds.length + ' dwells', fix(ds.reduce((a, d) => a + d.t, 0), 1) + ' s']; });
+      put(tbls,
+        tableU('br-p-points', 'Dose at named points', ['Point', 'Dose', '% of Rx', 'Change if all sources are ' + fix(st.shift * 10, 0) + ' mm too far along'], rows),
+        h('p', { class: 'small', id: 'br-p-shift-out', text: 'A source-position error of ' + fix(st.shift * 10, 1) + ' mm along every catheter changes the dose at the Rx points by ' + Array.from(new Set([Math.min, Math.max].map(f => pct1(f.apply(null, sh.rx.concat(sh2.rx)))))).join(' to ') + ', and at the dose points used for the fit by at most ' + fix(100 * Math.max(sh.maxFit, sh2.maxFit), 1) + '%. The effect is largest where the dose gradient is steepest (close to the sources and at the ends of the active length), and it falls as the point moves away from the catheters.' }),
+        tableU('br-p-dwells', each ? 'Dwell positions (cm) and times' : 'Time per catheter', [each ? 'Dwell and channel' : 'Channel', each ? 'Position' : 'Dwells', 'Time'], lines),
+        tableU('br-p-more', 'Hot spots and homogeneity', ['Measure', 'Value'], [['Homogeneity (V100 − V150) ÷ V100', fix(m.hi, 2)], ['Plane area at ≥ 150% (all)', fix(m.hot150, 2) + ' cm²'], ['Plane area at ≥ 200% (all)', fix(m.hot200, 2) + ' cm²']]));
       // cumulative area-dose curve in the target
-      if (chart) chart.destroy(); BL.clear(dvh);
       const tg = m.tg, pts = []; for (let f = 0; f <= 3.001; f += 0.05) { let lo = 0, hi = tg.length; const lv = f * st.Rx; while (lo < hi) { const mid = (lo + hi) >> 1; if (tg[mid] < lv) lo = mid + 1; else hi = mid; } pts.push([100 * f, tg.length ? 100 * (tg.length - lo) / tg.length : 0]); }
-      const cb = chartBox({ x: { label: 'dose, % of Rx', name: 'dose', unit: '%', min: 0, max: 300 }, y: { label: 'target area receiving at least this dose, %', unit: '%', min: 0, max: 100 }, series: [{ name: 'cumulative area', color: '--s1', pts: pts }], marks: [{ x: 100, label: '100%' }], label: 'Cumulative area against dose in the target (the plane, not a volume)' }, { aspect: 0.6, maxH: 260, minH: 180 });
-      chart = cb.chart; dvh.appendChild(cb.el);
+      dvh.chart.set({ x: { label: 'dose, % of Rx', name: 'dose', unit: '%', min: 0, max: 300 }, y: { label: 'target area receiving at least this dose, %', unit: '%', min: 0, max: 100 }, series: [{ name: 'cumulative area', color: '--s1', pts: pts }], marks: [{ x: 100, label: '100%' }], label: 'Cumulative area against dose in the target (the plane, not a volume)' });
       notes.textContent = T.notes + ' Prescription: ' + st.Rx / 100 + ' Gy (an example value, not a recommendation) at ' + T.rxName + '.';
-      // hand-edit boxes
-      BL.clear(hand);
-      if (st.mode === 'hand') {
-        const n = res.timed.length, single = n <= 30;
-        hand.appendChild(h('div', { class: 'legend', text: single ? 'Relative weight of each dwell (hand edit)' : 'Relative weight of each catheter (hand edit)' }));
-        const items = single ? res.timed.map((d, i) => ['d' + i, 'y ' + fix(d.y, 1) + (d.z ? ', z ' + fix(d.z, 1) : '')]) : T.chan.map((c, i) => ['c' + i, c]);
-        hand.appendChild(h('div', { class: 'row', style: 'flex-wrap:wrap' }, items.map((it, i) => { const inp = h('input', { class: 'input num', type: 'number', id: 'br-w-' + it[0], step: '0.1', min: '0', style: 'width:72px' }); inp.value = st.hand[it[0]] === undefined ? '1' : String(st.hand[it[0]]); inp.addEventListener('change', () => { const v = parseFloat(inp.value); if (isFinite(v)) { st.hand[it[0]] = Math.max(0, v); save(); draw(); } }); return h('label', { class: 'field small' }, h('span', { text: it[1] }), inp); })));
-      }
+      weights();
     }
-    function ctls() {
-      BL.clear(ctl); BL.clear(ctl2);
-      ctl.appendChild(fieldU('Applicator', segU('br-p-kind', KINDS, st.kind, v => { st.kind = v; st.hand = {}; const d = { single: 500, cylinder: 700, tandem: 700, implant: 500, mould: 400 }; st.Rx = d[v]; save(); ctls(); draw(); })));
-      ctl.appendChild(fieldU('Dwell times', segU('br-p-mode', [['equal', 'Equal'], ['geo', 'Geometric'], ['fit', 'Least-squares fit'], ['hand', 'By hand']], st.mode, v => { st.mode = v; save(); ctls(); draw(); })));
-      ctl2.appendChild(fieldU('Source', nucSeg('br-p-nuc', st, () => { st.SK = SRC[st.nuc].sk; ctls(); draw(); }, ['ir192', 'co60'])));
-      ctl2.appendChild(num('br-p-sk', 'Air-kerma strength today', st.SK, 'U', 'any', v => { st.SK = v; save(); draw(); }, { min: 1 }));
-      ctl2.appendChild(num('br-p-rxd', 'Prescription', st.Rx / 100, 'Gy', 0.5, v => { st.Rx = v * 100; save(); draw(); }, { min: 0.1 }));
-      ctl2.appendChild(num('br-p-shift', 'Position error', st.shift * 10, 'mm', 0.5, v => { st.shift = v / 10; save(); draw(); }, { min: 0, max: 5 }));
-      if (st.kind === 'cylinder') {
-        ctl2.appendChild(fieldU('Cylinder diameter', segU('br-p-rc', [[1.25, '2.5 cm'], [1.5, '3 cm'], [1.75, '3.5 cm'], [2, '4 cm']], st.rc, v => { st.rc = +v; save(); ctls(); draw(); })));
-        ctl2.appendChild(fieldU('Dwell train length', segU('br-p-len', [[3, '3 cm'], [4, '4 cm'], [5, '5 cm'], [6, '6 cm']], st.len, v => { st.len = +v; save(); ctls(); draw(); })));
-      }
-      if (st.kind === 'tandem') ctl2.appendChild(fieldU('With', segU('br-p-tandem', [['ovoid', 'Ovoids'], ['ring', 'Ring']], st.tandem, v => { st.tandem = v; save(); ctls(); draw(); })));
+    // the weights of a plan by hand: one number for each dwell, or for each catheter when there are many
+    let shownW = '';
+    function weights() {
+      const T = res.T, single = res.timed.length <= 30, items = single ? res.timed.map((d, i) => ['d' + i, 'y ' + fix(d.y, 1) + (d.z ? ', z ' + fix(d.z, 1) : '')]) : T.chan.map((c, i) => ['c' + i, c]);
+      const key = st.mode === 'hand' ? st.kind + ' ' + items.map(q => q.join(' ')).join('|') : '';
+      if (key === shownW) return;
+      shownW = key; gW.hidden = !key; BL.clear(gW.body); if (!key) return;
+      gW.body.appendChild(h('p', { class: 'ui-hint', text: single ? 'Relative weight of each dwell (hand edit)' : 'Relative weight of each catheter (hand edit)' }));
+      for (const it of items) gW.body.appendChild(num('br-w-' + it[0], it[1], st.hand[it[0]] === undefined ? 1 : st.hand[it[0]], '', 0.1, v => { st.hand[it[0]] = v; save(); draw(); }, { min: 0 }));
     }
-    box.appendChild(cardL('A plane through the applicator',
-      para('Pick an applicator, choose how the dwell times are found, and read the isodose lines (percent of the prescription: 50, 75, 100 thick, 150, 200). Filled squares are prescription points, diamonds are check points, the shaded region is the target on this plane. Dot size shows the dwell time. Dose is the sum over dwells of the TG-43 dose rate times the time, evaluated on a grid in the plane.'),
-      notes, dvh, hand, tbls));
+    const g1 = at.dock('Applicator and times', []), gW = at.dock('Weights by hand', []), g2 = at.dock('Source and prescription', [], { collapsible: true });
+    at.dock('Inspect a dwell', [inspect, contribution], { collapsible: true });
+    gW.hidden = true;
+    // the controls stay in the dock while another choice is made (those that do not apply are hidden), so that the change is seen
+    const dia = segL('br-p-rc', 'Cylinder diameter', [[1.25, '2.5 cm'], [1.5, '3 cm'], [1.75, '3.5 cm'], [2, '4 cm']], st.rc, v => { st.rc = +v; save(); draw(); });
+    const train = segL('br-p-len', 'Dwell train length', [[3, '3 cm'], [4, '4 cm'], [5, '5 cm'], [6, '6 cm']], st.len, v => { st.len = +v; save(); draw(); });
+    const mate = segL('br-p-tandem', 'With', [['ovoid', 'Ovoids'], ['ring', 'Ring']], st.tandem, v => { st.tandem = v; save(); draw(); });
+    const skN = num('br-p-sk', 'Air-kerma strength today', st.SK, 'U', 'any', v => { st.SK = v; save(); draw(); }, { min: 1 });
+    const rxN = num('br-p-rxd', 'Prescription', st.Rx / 100, 'Gy', 0.5, v => { st.Rx = v * 100; save(); draw(); }, { min: 0.1 });
+    const fits = () => { dia.hidden = train.hidden = st.kind !== 'cylinder'; mate.hidden = st.kind !== 'tandem'; };
+    put(g1.body,
+        segL('br-p-kind', 'Applicator', KINDS, st.kind, v => { st.kind = v; st.hand = {}; const d = { single: 500, cylinder: 700, tandem: 700, implant: 500, mould: 400 }; st.Rx = d[v]; save(); rxN.set(st.Rx / 100); fits(); draw(); }),
+        segL('br-p-mode', 'Dwell times', [['equal', 'Equal'], ['geo', 'Geometric'], ['fit', 'Least-squares fit'], ['hand', 'By hand']], st.mode, v => { st.mode = v; save(); draw(); }), dia, train, mate);
+    put(g2.body,
+        nucSeg('br-p-nuc', 'Source', st, () => { st.SK = SRC[st.nuc].sk; save(); skN.set(st.SK); draw(); }, ['ir192', 'co60']), skN, rxN,
+        num('br-p-shift', 'Position error', st.shift * 10, 'mm', 0.5, v => { st.shift = v / 10; save(); draw(); }, { min: 0, max: 5 }));
+    fits();
     const pcPlan = W3.predict({ id: 'br-pred-cov', prompt: 'With the applicator and dwell-time method chosen now, what share of the target area will the prescription isodose cover?', unit: '%', tolerance: 10, format: v => fix(v, 0) },
-      () => (res ? 100 * res.m.coverage : NaN), () => { W3.step('brachy-cylinder-cover', 0); });
-    if (pcPlan) box.appendChild(pcPlan);
-    wb.rail.appendChild(U().group('Applicator and times', [ctl])); wb.rail.appendChild(U().group('Source and prescription', [ctl2]));
-    box.appendChild(cardL('How the times are found',
+      () => (res ? 100 * res.m.coverage : NaN), v => { W3.step('brachy-cylinder-cover', 0); if (U().predictMark) U().predictMark(dvh.chart, { x: 100, y: v }); });
+    if (pcPlan) wb.predictSlot(pcPlan);
+    at.panel('A plane through the applicator', [
+      para('Pick an applicator, choose how the dwell times are found, and read the isodose lines (percent of the prescription: 50, 75, 100 thick, 150, 200). Filled squares are prescription points, diamonds are check points, the dashed outline is the target on this plane. Dot size shows the dwell time. Dose is the sum over dwells of the TG-43 dose rate times the time, evaluated on a grid in the plane.'),
+      notes, tbls]);
+    at.panel('How the times are found', [
       h('ul', { class: 'prose small' },
         h('li', { html: '<b>Equal</b>: every dwell has the same time; the times are scaled so that the mean dose at the prescription points is the prescription. Ends of a line of dwells are underdosed because they have neighbours on one side only.' }),
         h('li', { html: '<b>Geometric</b>: the weight of a dwell is 1 ÷ (1 + sum of 1/r² to the other dwells), so dwells that already get dose from close neighbours are given less time. This is a simple form of the idea behind commercial geometric optimisation; real algorithms differ.' }),
         h('li', { html: '<b>Least-squares fit</b>: non-negative least squares (Lawson and Hanson) finds the times that make the dose at the listed dose points closest to their goals, in a relative sense. The dose points are written by this program for each applicator (the diamonds and the periphery of the target); they are not a clinical constraint set.' }),
-        h('li', { html: '<b>By hand</b>: edit the weights; the plan is rescaled so that the mean dose at the Rx points equals the prescription.' }))));
-    box.appendChild(limits('This is a teaching plane, not a planning system: no patient anatomy, no organs at risk, no applicator attenuation, TG-43 in unbounded water, and the anisotropy of the source is the illustrative F. Area on one plane is not volume: a real dose-volume histogram is three-dimensional. The prescription values are examples, not recommendations.'));
-    ctls(); draw();
-    return () => { if (chart) chart.destroy(); stg.destroy(); };
+        h('li', { html: '<b>By hand</b>: edit the weights; the plan is rescaled so that the mean dose at the Rx points equals the prescription.' }))]);
+    at.limits('This is a teaching plane, not a planning system: no patient anatomy, no organs at risk, no applicator attenuation, TG-43 in unbounded water, and the anisotropy of the source is the illustrative F. Area on one plane is not volume: a real dose-volume histogram is three-dimensional. The prescription values are examples, not recommendations.');
+    draw();
+    wb.status('Dot area: dwell time. Square: Rx point. Diamond: check point. Dashed outline: target. Ring: selected dwell.');
+    const P = wb.panes([{ id: 'plan', title: 'Planning plane', el: cv, min: 340 }, { id: 'dvh', title: 'Dose in the target', el: dvh.el, min: 340 }]);
+    paneTools(P, 0, stg.tools('br-plan'));
+    wb.trace({ chart: dvh.chart });
   }
 
   // =====================================================================================================
@@ -861,45 +931,43 @@
     return { N: seeds.length, Dmin: Dmin, Dmean: Dmean, Dcentre: Dc, skNeeded: o.sk * scale, total: seeds.length * o.sk * scale, scale: scale, Dpoint: dinf, seeds: seeds };
   }
   BL.brachy.ldrImplant = ldrImplant;
-  function ldrTab(box, wb) {
-    wb.tiles.style.display = ''; const st = STATE.ldr, ctl = h('div', { class: 'stack' }), outs = wb.tiles, tblDecay = h('div'), tblBed = h('div'), chartHold = h('div'); let chart = null;
+  function ldrTab(at) {
+    const st = STATE.ldr, tblDecay = h('div'), tblBed = h('div'), cv = at.curve();
+    at.picture(cv.el);
     function draw() {
       const s = SRC[st.nuc], Thr = s.T * 24, R0 = st.D / (Thr / LN2), imp = ldrImplant({ nuc: st.nuc, dia: st.dia, sp: st.sp, sk: s.sk, D: st.D });
-      BL.clear(outs);
-      outs.appendChild(R('Initial dose rate', fix(R0, 2), 'cGy/h', 'br-l-r0')); outs.appendChild(R('Total dose ÷ initial rate', fix(Thr / LN2, 0), 'h (' + fix(1 / LN2, 4) + ' half-lives)', 'br-l-mean'));
-      outs.appendChild(R('Seeds in the lattice', fix(imp.N, 0), '', 'br-l-n')); outs.appendChild(R('Strength per seed', fix(imp.skNeeded, 3), 'U', 'br-l-sk')); outs.appendChild(R('Total strength', fix(imp.total, 2), 'U'));
-      outs.appendChild(R('Mean surface dose ÷ minimum', fix(imp.Dmean / imp.Dmin, 2))); outs.appendChild(R('Centre dose ÷ prescription', fix(imp.Dcentre * imp.scale / st.D, 1), '×', 'br-l-centre'));
-      BL.clear(tblDecay);
-      tblDecay.appendChild(table(['Time', 'Fraction of the total dose delivered', 'Dose, Gy'], [1, 2, 3, 4, 6].map(k => [k + ' half-live' + (k > 1 ? 's' : '') + ' (' + fix(k * s.T, 0) + ' d)', fix(100 * (1 - Math.pow(0.5, k)), 1) + '%', fix(permanentDoseAt(R0 / 100, Thr, k * Thr) , 1)]).concat([['no end (total)', '100%', fix(st.D / 100, 1)]]), ['', 'n', 'n']));
-      BL.clear(tblBed);
+      at.read([
+        { id: 'br-l-r0', label: 'Initial dose rate', value: fix(R0, 2), unit: 'cGy/h', sub: 'for ' + sig(st.D / 100, 4) + ' Gy in all' },
+        { id: 'br-l-n', label: 'Seeds in the lattice', value: fix(imp.N, 0), sub: sig(st.sp, 3) + ' cm apart' },
+        { id: 'br-l-sk', label: 'Strength per seed', value: fix(imp.skNeeded, 3), unit: 'U', sub: 'total: ' + fix(imp.total, 2) + ' U' },
+        { id: 'br-l-mean', label: 'Dose ÷ initial rate', value: fix(Thr / LN2, 0), unit: 'h', sub: fix(1 / LN2, 4) + ' half-lives' },
+        { id: 'br-l-centre', label: 'Centre dose', value: fix(imp.Dcentre * imp.scale / st.D, 1), unit: '× Rx', sub: 'middle of a lattice cell' },
+        { id: 'br-l-surf', label: 'Mean surface dose ÷ minimum', value: fix(imp.Dmean / imp.Dmin, 2), sub: 'over 120 surface points' }]);
+      put(tblDecay, tableU('br-l-decay', 'Dose delivered over time', ['Time', 'Fraction of the total dose delivered', ['Dose', 'Gy']], [1, 2, 3, 4, 6].map(k => [k + ' half-li' + (k > 1 ? 'ves' : 'fe') + ' (' + fix(k * s.T, 0) + ' d)', fix(100 * (1 - Math.pow(0.5, k)), 1) + '%', fix(permanentDoseAt(R0 / 100, Thr, k * Thr), 1)]).concat([['no end (total)', '100%', fix(st.D / 100, 1)]])));
       const rows = ['i125', 'pd103'].map(id => { const q = SRC[id], T = q.T * 24, r0 = st.D / (T / LN2), bed = bedPermanent(r0 / 100, T, st.mu, st.ab), eq = bed / (1 + 2 / st.ab); return [q.short + ', ' + unitT(q), fix(r0, 2) + ' cGy/h', fix(bed, 1) + ' Gy', fix(eq, 1) + ' Gy']; });
       const nB = 30, d2 = 2, nEq = (st.D / 100) / d2; rows.push(['External beam, 2 Gy per fraction, same total dose', '(acute)', fix(bedAcute(nEq, d2, st.ab), 1) + ' Gy', fix(bedAcute(nEq, d2, st.ab) / (1 + 2 / st.ab), 1) + ' Gy']);
-      tblBed.appendChild(table(['Same total dose, different nuclide', 'Initial dose rate', 'BED (α/β = ' + st.ab + ' Gy)', 'EQD2'], rows, ['', 'n', 'n', 'n']));
-      if (chart) chart.destroy(); BL.clear(chartHold);
+      put(tblBed, tableU('br-l-bed', 'Radiobiology: biologically effective dose', ['Same total dose, different nuclide', 'Initial dose rate', 'BED (α/β = ' + st.ab + ' Gy)', 'EQD2'], rows));
       const pts = id => { const out = []; for (let i = 0; i <= 60; i++) { const t = 240 * i / 60; out.push([t, 100 * (1 - decayFactor(t, SRC[id].T))]); } return out; };
-      const cb = chartBox({ x: { label: 'days after implant', name: 'time', unit: 'd', min: 0 }, y: { label: 'share of the total dose delivered, %', unit: '%', min: 0, max: 100 }, series: [{ name: 'I-125', color: '--s1', pts: pts('i125') }, { name: 'Pd-103', color: '--s2', dash: [5, 3], pts: pts('pd103') }], legendAlways: true, label: 'Dose delivered over time by two permanent-implant nuclides' });
-      chart = cb.chart; chartHold.appendChild(cb.el);
+      cv.chart.set({ x: { label: 'days after implant', name: 'time', unit: 'd', min: 0 }, y: { label: 'share of the total dose delivered, %', unit: '%', min: 0, max: 100 }, series: [{ name: 'I-125', color: '--s1', pts: pts('i125') }, { name: 'Pd-103', color: '--s4', dash: [5, 3], pts: pts('pd103') }], marks: [{ x: s.T, label: 'half-life' }], legendAlways: true, label: 'Dose delivered over time by two permanent-implant nuclides' });
     }
-    function ctls() {
-      BL.clear(ctl);
-      ctl.appendChild(fieldU('Nuclide', nucSeg('br-l-nuc', st, () => { ctls(); draw(); }, ['i125', 'pd103'])));
-      ctl.appendChild(num('br-l-d', 'Total dose to the periphery', st.D / 100, 'Gy', 5, v => { st.D = v * 100; save(); draw(); }, { min: 1 }));
-      ctl.appendChild(num('br-l-dia', 'Target diameter (sphere)', st.dia, 'cm', 0.5, v => { st.dia = v; save(); draw(); }, { min: 1, max: 6 }));
-      ctl.appendChild(num('br-l-sp', 'Seed spacing (cubic lattice)', st.sp, 'cm', 0.1, v => { st.sp = v; save(); draw(); }, { min: 0.5, max: 2 }));
-      ctl.appendChild(num('br-l-ab', 'α/β', st.ab, 'Gy', 0.5, v => { st.ab = v; save(); draw(); }, { min: 0.5 }));
-      ctl.appendChild(num('br-l-mu', 'Repair rate μ', st.mu, 'h⁻¹', 0.05, v => { st.mu = v; save(); draw(); }, { min: 0.01 }));
-    }
-    box.appendChild(cardL('A permanent implant',
+    at.dock('Implant', [
+      nucSeg('br-l-nuc', 'Nuclide', st, () => draw(), ['i125', 'pd103']),
+      num('br-l-d', 'Total dose to the periphery', st.D / 100, 'Gy', 5, v => { st.D = v * 100; save(); draw(); }, { min: 1 }),
+      num('br-l-dia', 'Target diameter (sphere)', st.dia, 'cm', 0.5, v => { st.dia = v; save(); draw(); }, { min: 1, max: 6 }),
+      num('br-l-sp', 'Seed spacing (cubic lattice)', st.sp, 'cm', 0.1, v => { st.sp = v; save(); draw(); }, { min: 0.5, max: 2 })]);
+    at.dock('Biology', [
+      num('br-l-ab', 'α/β', st.ab, 'Gy', 0.5, v => { st.ab = v; save(); draw(); }, { min: 0.5 }),
+      num('br-l-mu', 'Repair rate μ', st.mu, 'h⁻¹', 0.05, v => { st.mu = v; save(); draw(); }, { min: 0.01 })], { collapsible: true });
+    at.panel('A permanent implant', [
       h('p', { class: 'prose', html: 'A seed that stays in the patient decays as 2<sup>−t/T</sup>, so the dose rate does too. The dose delivered to infinity is the initial dose rate times the mean life, T ÷ ln 2 = 1.44 half-lives. Half is delivered in the first half-life, three quarters in two. The initial dose rate sets the biology: for the same total dose a short half-life (palladium-103) is a higher dose rate than a long one (iodine-125), and less time is available for repair.' }),
-      h('div', { class: 'split even' }, h('div', { class: 'stack' }, h('div', { class: 'legend', text: 'Dose delivered over time' }), tblDecay), chartHold), h('div', { class: 'stack' }, h('div', { class: 'legend', text: 'Radiobiology: biologically effective dose' }), tblBed)));
-    box.appendChild(cardL('How the tool works',
+      tblDecay, tblBed]);
+    at.panel('How the tool works', [
       h('ul', { class: 'prose small' },
         h('li', { html: '<b>Seed number and strength</b> for a sphere: seeds fill a cubic lattice inside the sphere; the dose to infinity is summed over seeds at 120 points on the surface with the point-source TG-43 equation, Ḋ = S<sub>K</sub> Λ (r<sub>0</sub>/r)² g<sub>P</sub>(r) φ<sub>an</sub>(r), using the point-source radial dose function g<sub>P</sub> (not the line-source g<sub>L</sub>, which belongs with the line geometry) and the anisotropy factor φ<sub>an</sub> of the TG-43U1 consensus data of one seed model of each nuclide (iodine-125: Tables II and V; palladium-103, Theragenics model 200: Tables III and X). Interseed attenuation and the seed orientation are ignored; the strength per seed is scaled so the lowest surface dose equals the prescription. The centre dose (readout) shows how much the uniform lattice overdoses the middle compared with the prescribed minimum; real plans change the loading of the periphery. This is a worked tool, <b>not a clinical nomogram</b>: no published nomogram was read.' }),
-        h('li', { html: '<b>BED of a permanent implant</b> (linear-quadratic model, exponential repair rate μ, no repopulation): BED = (R<sub>0</sub> ÷ λ) [1 + R<sub>0</sub> ÷ ((μ + λ)(α/β))], with R<sub>0</sub> the initial dose rate and λ = ln 2 ÷ T. When μ is large or R<sub>0</sub> is small it reduces to the physical dose. EQD2 = BED ÷ (1 + 2 ÷ (α/β)). α/β, μ and the dose are example values (typical), not recommendations; tissue values are uncertain and debated.' }))));
-    box.appendChild(limits('Point sources in unbounded water (the seed’s geometry is not modelled); no interseed attenuation, no tissue heterogeneity, no oedema, no seed migration, and the radial dose function and anisotropy are the TG-43U1 consensus values of one seed model of each nuclide, not computed by this program. The palladium-103 anisotropy values at 0.25 and 0.5 cm (1.130 and 0.880) are printed in italics in TG-43U1 Table X: they come from candidate datasets and are not consensus values, and the sum uses them between 0.2 and 0.5 cm. Not for clinical use.'));
-    wb.rail.appendChild(U().group('Implant', [ctl]));
-    ctls(); draw();
-    return () => { if (chart) chart.destroy(); };
+        h('li', { html: '<b>BED of a permanent implant</b> (linear-quadratic model, exponential repair rate μ, no repopulation): BED = (R<sub>0</sub> ÷ λ) [1 + R<sub>0</sub> ÷ ((μ + λ)(α/β))], with R<sub>0</sub> the initial dose rate and λ = ln 2 ÷ T. When μ is large or R<sub>0</sub> is small it reduces to the physical dose. EQD2 = BED ÷ (1 + 2 ÷ (α/β)). α/β, μ and the dose are example values (typical), not recommendations; tissue values are uncertain and debated.' }))]);
+    at.limits('Point sources in unbounded water (the seed’s geometry is not modelled); no interseed attenuation, no tissue heterogeneity, no oedema, no seed migration, and the radial dose function and anisotropy are the TG-43U1 consensus values of one seed model of each nuclide, not computed by this program. The palladium-103 anisotropy values at 0.25 and 0.5 cm (1.130 and 0.880) are printed in italics in TG-43U1 Table X: they come from candidate datasets and are not consensus values, and the sum uses them between 0.2 and 0.5 cm. Not for clinical use.');
+    draw();
+    at.wb.trace({ chart: cv.chart });
   }
 
   // =====================================================================================================
@@ -922,43 +990,48 @@
     return { zs: zs, M: M, kTP: k_tp, SK: SK, dev: dev, nScan: lg.length };
   }
   BL.brachy.cal = { day: calDay, read: calRead, evaluate: calEvaluate };
-  function calTab(box, wb) {
-    const st = STATE.cal; if (!st.day) { st.day = calDay(); save(); }
-    const top = h('div', { class: 'row' }), left = h('div', { class: 'stack' }), right = h('div', { class: 'stack' }), chartHold = h('div'); let chart = null;
-    function draw() {
+  function calTab(at) {
+    const st = STATE.cal, wb = at.wb; if (!st.day) { st.day = calDay(); save(); }
+    const cv = at.curve(), facts = h('div'), say = t => { if (U().announce) U().announce(t); };
+    at.picture(cv.el);
+    const zText = () => (st.z > 0 ? '+' : '') + fix(st.z, 1) + ' cm', take = z => st.day.log.push({ z: z, m: calRead(st.day, z) });
+    const scan = U().button({ id: 'br-c-scan', label: 'Scan −4 to +4 cm', icon: 'play', kind: 'primary', onClick: () => { for (const z of rng(-4, 4, 0.5)) take(z); save(); draw(true); } });
+    const readB = U().button({ id: 'br-c-read', label: 'Take a reading at ' + zText(), onClick: () => {
+      take(st.z); save(); draw(); const n = st.day.log.length;
+      say('Reading ' + fix(st.day.log[n - 1].m, 3) + ' nA at ' + zText() + '. ' + n + (n === 1 ? ' reading' : ' readings') + ' in the log.');
+    } });
+    const clearB = U().button({ id: 'br-c-clear', label: 'Clear the log', kind: 'quiet', onClick: () => { st.day.log = []; save(); scan.focus(); draw(); say('The log is empty.'); } });
+    const newB = U().button({ id: 'br-c-new', label: 'A new day (new numbers)', kind: 'quiet', onClick: () => { st.day = calDay(); save(); draw(); say('A new day: new chamber numbers and an empty log.'); } });
+    at.primary(scan); for (const b of [readB, clearB, newB]) at.tool(b);
+    function draw(tell) {
       const day = st.day, ev = calEvaluate(day), k = kTP(day.T, day.P);
-      BL.clear(left); BL.clear(right); BL.clear(chartHold);
-      left.appendChild(cardL('The set-up (an invented chamber and source)',
-        h('p', { class: 'prose', text: 'A re-entrant well chamber with the source in its catheter. The reading depends on where the source sits along the well: it is nearly flat at the sweet spot and falls on either side. The chamber certificate gives a calibration coefficient N for iridium-192 at 20 °C and 101.325 kPa (typical reference values). The source certificate gives its strength on a reference date. All numbers here are invented for the exercise.' }),
-        h('div', { class: 'ui-tiles' }, R('Calibration coefficient N', fix(day.N, 1), 'U per nA'), R('Certificate strength', fix(day.cert, 0), 'U'), R('Days since the certificate date', fix(day.days, 0), 'd'), R('Chamber temperature', fix(day.T, 1), '°C'), R('Pressure', fix(day.P, 2), 'kPa'))));
-      const fire = z => h('button', { class: 'btn', type: 'button', id: 'br-c-read', text: 'Take a reading at ' + (z > 0 ? '+' : '') + fix(z, 1) + ' cm', on: { click: () => { day.log.push({ z: z, m: calRead(day, z) }); save(); draw(); } } });
-      const zin = h('input', { class: 'input num', type: 'number', id: 'br-c-z', step: '0.5', min: '-4', max: '4', style: 'width:84px' }); zin.value = String(st.z);
-      zin.addEventListener('change', () => { const v = parseFloat(zin.value); if (isFinite(v)) { st.z = Math.max(-4, Math.min(4, v)); save(); draw(); } });
-      left.appendChild(h('div', { class: 'screen' }, h('div', { class: 'screen-bar' }, h('span', { class: 'lamp' }, h('i'), 'Charge meter'), h('span', null, 'Last reading ', h('b', { text: day.log.length ? fix(day.log[day.log.length - 1].m, 3) + ' nA' : '–' }))),
-        h('div', { style: 'padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center' }, h('label', { class: 'small', style: 'color:var(--screen-dim)' }, 'Source position, cm from the marker ', zin), fire(st.z),
-          h('button', { class: 'btn', type: 'button', id: 'br-c-scan', text: 'Scan −4 to +4 cm', on: { click: () => { for (const z of rng(-4, 4, 0.5)) day.log.push({ z: z, m: calRead(day, z) }); save(); draw(); } } }),
-          day.log.length ? h('button', { class: 'btn quiet small', type: 'button', id: 'br-c-clear', style: 'color:var(--screen-dim)', text: 'Clear the log', on: { click: () => { day.log = []; save(); draw(); } } }) : null)));
       const pts = day.log.slice().sort((a, b) => a.z - b.z).map(p => [p.z, p.m]);
-      if (chart) chart.destroy();
-      const cb = chartBox({ x: { label: 'source position along the well, cm', name: 'position', unit: 'cm', min: -4, max: 4 }, y: { label: 'reading, nA', min: 0 }, series: [{ name: 'readings', color: '--s1', pts: pts }], marks: ev ? [{ x: ev.zs, label: 'sweet spot' }] : [], label: 'Well-chamber reading against source position', empty: 'Take readings, or scan, to draw the sweet-spot curve.' }, { aspect: 0.55, maxH: 280, minH: 190 });
-      chart = cb.chart; chartHold.appendChild(cb.el); left.appendChild(h('div', { class: 'card pad' }, chartHold));
       const cmp = ev ? ev.dev : NaN, ok = Math.abs(cmp) <= 0.03, warn = Math.abs(cmp) <= 0.05;
-      right.appendChild(cardL('Result',
-        h('div', { class: 'ui-tiles' }, R('Sweet spot (from your readings)', ev ? fix(ev.zs, 2) : '–', 'cm', 'br-c-zs'), R('Reading at the sweet spot', ev ? fix(ev.M, 3) : '–', 'nA'), R('k_TP', fix(k, 4)), R('Measured S_K today', ev ? fix(ev.SK, 0) : '–', 'U', 'br-c-sk'),
-          R('Certificate S_K decayed to today', fix(day.exp, 0), 'U', 'br-c-exp'), R('Measured ÷ certificate − 1', ev ? fix(100 * cmp, 2) : '–', '%', 'br-c-dev')),
-        ev ? h('div', { class: 'callout' + (ok ? '' : ' warn') }, h('p', { class: 'small', text: ok ? 'Within 3%: acceptable by the typical criterion used here (the tolerance in your own protocol applies; many centres use 3% to 5%, so check yours).' : warn ? 'Between 3% and 5%: repeat the measurement and check the set-up, the chamber coefficient and the decay date before accepting.' : 'More than 5% from the certificate: do not use the source clinically until the difference is explained (positioning, decay date, temperature and pressure, chamber coefficient, a second chamber, the manufacturer).' })) : h('p', { class: 'small dim', text: 'Scan the well first: the strength is read at the sweet spot.' }),
-        h('ul', { class: 'prose small' },
-          h('li', { html: 'k<sub>TP</sub> = [(273.15 + T) ÷ 293.15] × [101.325 ÷ P] (for chamber coefficients stated at 20 °C and 101.325 kPa).' }), h('li', { html: 'S<sub>K</sub> = M<sub>max</sub> k<sub>TP</sub> N, with M<sub>max</sub> the reading at the sweet spot.' }),
-          h('li', { html: 'Certificate decayed to today = S<sub>cert</sub> × 2<sup>−days ÷ 73.827</sup> (LNHB half-life).' })),
-        h('p', { class: 'small dim', text: 'The simulated source is within ±3% of its certificate decayed to today (this is hidden from you), plus 0.1% noise per reading. Ion recombination, electrometer calibration and the stem effect are not simulated.' }),
-        h('button', { class: 'btn', type: 'button', id: 'br-c-new', text: 'A new day (new numbers)', on: { click: () => { st.day = calDay(); save(); draw(); } } })));
+      at.read([
+        { id: 'br-c-sk', label: 'Measured S_K today', value: ev ? fix(ev.SK, 0) : '–', unit: 'U', sub: ev ? 'M k_TP N at the sweet spot' : 'scan the well first' },
+        { id: 'br-c-exp', label: 'Certificate today', value: fix(day.exp, 0), unit: 'U', sub: 'from ' + fix(day.cert, 0) + ' U, ' + fix(day.days, 0) + ' d ago' },
+        { id: 'br-c-dev', label: 'Difference', value: ev ? fix(100 * cmp, 2) : '–', unit: '%', state: ev ? (ok ? 'good' : warn ? 'warn' : 'bad') : '', stateLabel: ok ? 'within 3%' : warn ? '3% to 5%' : 'over 5%', sub: 'against certificate' },
+        { id: 'br-c-zs', label: 'Sweet spot', value: ev ? fix(ev.zs, 2) : '–', unit: 'cm', sub: 'from your readings' },
+        { id: 'br-c-m', label: 'Peak reading', value: ev ? fix(ev.M, 3) : '–', unit: 'nA', sub: day.log.length ? 'last reading: ' + fix(day.log[day.log.length - 1].m, 3) + ' nA' : 'no readings yet' },
+        { id: 'br-c-ktp', label: 'k_TP', value: fix(k, 4), sub: fix(day.T, 1) + ' °C, ' + fix(day.P, 2) + ' kPa' }]);
+      wb.words(ev ? (ok ? 'Within 3%: acceptable by the typical criterion used here (the tolerance in your own protocol applies; many centres use 3% to 5%, so check yours).' : warn ? 'Between 3% and 5%: repeat the measurement and check the set-up, the chamber coefficient and the decay date before accepting.' : 'More than 5% from the certificate: do not use the source clinically until the difference is explained (positioning, decay date, temperature and pressure, chamber coefficient, a second chamber, the manufacturer).') : 'Scan the well first: the strength is read at the sweet spot.', { say: !!tell });
+      clearB.hidden = !day.log.length;
+      put(facts, tableU('br-c-facts', 'Today’s numbers', ['Quantity', 'Value'], [['Calibration coefficient N', fix(day.N, 1) + ' U per nA'], ['Certificate strength', fix(day.cert, 0) + ' U'], ['Days since the certificate date', fix(day.days, 0) + ' d'], ['Chamber temperature', fix(day.T, 1) + ' °C'], ['Pressure', fix(day.P, 2) + ' kPa']]));
+      cv.chart.set({ x: { label: 'source position along the well, cm', name: 'position', unit: 'cm', min: -4, max: 4 }, y: { label: 'reading, nA', min: 0 }, series: [{ name: 'readings', color: '--s1', markers: 'circle', pts: pts }], marks: ev ? [{ x: ev.zs, label: 'sweet spot' }] : [], label: 'Well-chamber reading against source position', empty: 'Take readings, or scan, to draw the sweet-spot curve.' });
     }
-    box.appendChild(top);
-    box.appendChild(cardL('Checking a new source with a well chamber', para('Before an HDR source is used, the physicist measures its air-kerma strength in a well chamber and compares it with the vendor certificate. Find the sweet spot, read there, correct for temperature and pressure, apply the chamber coefficient and compare with the certificate decayed to today.')));
-    box.appendChild(h('div', { class: 'split even' }, left, right));
-    box.appendChild(limits('An invented chamber and source; the sweet-spot curve is a model and a real one must be measured. The 3% and 5% levels are typical values, not read from a protocol: use the criteria of your department and your national protocol.'));
+    at.dock('Source in the well', [num('br-c-z', 'Source position from the marker', st.z, 'cm', 0.5, v => { st.z = Math.max(-4, Math.min(4, v)); save(); readB.setLabel('Take a reading at ' + zText()); }, { min: -4, max: 4 })]);
+    at.dock('The set-up (invented)', [facts]);
+    at.panel('Checking a new source with a well chamber', [
+      para('Before an HDR source is used, the physicist measures its air-kerma strength in a well chamber and compares it with the vendor certificate. Find the sweet spot, read there, correct for temperature and pressure, apply the chamber coefficient and compare with the certificate decayed to today.'),
+      h('p', { class: 'prose', text: 'A re-entrant well chamber with the source in its catheter. The reading depends on where the source sits along the well: it is nearly flat at the sweet spot and falls on either side. The chamber certificate gives a calibration coefficient N for iridium-192 at 20 °C and 101.325 kPa (typical reference values). The source certificate gives its strength on a reference date. All numbers here are invented for the exercise.' })]);
+    at.panel('How the strength is found', [
+      h('ul', { class: 'prose small' },
+          h('li', { html: 'k<sub>TP</sub> = [(273.15 + T) ÷ 293.15] × [101.325 ÷ P] (for chamber coefficients stated at 20 °C and 101.325 kPa).' }), h('li', { html: 'S<sub>K</sub> = M<sub>max</sub> k<sub>TP</sub> N, with M<sub>max</sub> the reading at the sweet spot.' }),
+        h('li', { html: 'Certificate decayed to today = S<sub>cert</sub> × 2<sup>−days ÷ 73.827</sup> (LNHB half-life).' })),
+      h('p', { class: 'small dim', text: 'The simulated source is within ±3% of its certificate decayed to today (this is hidden from you), plus 0.1% noise per reading. Ion recombination, electrometer calibration and the stem effect are not simulated.' })]);
+    at.limits('An invented chamber and source; the sweet-spot curve is a model and a real one must be measured. The 3% and 5% levels are typical values, not read from a protocol: use the criteria of your department and your national protocol.');
     draw();
-    return () => { if (chart) chart.destroy(); };
+    wb.trace({ chart: cv.chart });
   }
 
   // =====================================================================================================
@@ -1009,73 +1082,138 @@
     }
     return out;
   }
-  function drawMap(cv, job, sc) {
-    const ctx = cv.getContext('2d'), A = job.A, nx = A.nx, T = 5, nt = nx / T, W = cv.width, cs = W / nt; cv.height = W;
-    ctx.fillStyle = BL.css('--well') || '#eee'; ctx.fillRect(0, 0, W, W);
+  // The map of a finished run: the ratio in 5 mm cells, as its logarithm to base 2 between -1 (half) and 1 (double).
+  function mapCells(job) {
+    const A = job.A, nx = A.nx, T = 5, nt = nx / T, out = [];
     const ta = new Float64Array(nt * nt), tb = new Float64Array(nt * nt);
     for (let k = 0; k < job.test.length; k++) for (let iy = 0; iy < nx; iy++) for (let ix = 0; ix < nx; ix++) { const t = ((iy / T) | 0) * nt + ((ix / T) | 0); ta[t] += job.test[k][iy * nx + ix]; tb[t] += job.refs[k][iy * nx + ix]; }
     for (let ty = 0; ty < nt; ty++) for (let tx = 0; tx < nt; tx++) {
       const x = (tx + 0.5) * T * A.h - A.c, y = (ty + 0.5) * T * A.h - A.c, r = Math.hypot(x, y); if (r > 6.5 || r < 0.9) continue;
       const q = tb[ty * nt + tx] > 0 ? ta[ty * nt + tx] / tb[ty * nt + tx] : 1, f = Math.max(-1, Math.min(1, Math.log(q) / Math.log(2)));
-      ctx.fillStyle = f < 0 ? 'rgba(54,100,214,' + (0.15 + 0.8 * -f).toFixed(2) + ')' : 'rgba(230,120,30,' + (0.15 + 0.8 * f).toFixed(2) + ')'; ctx.fillRect(tx * cs, W - (ty + 1) * cs, cs + 1, cs + 1);
+      out.push({ x: x, y: y, f: f });
     }
-    ctx.fillStyle = BL.css('--ink') || '#222'; ctx.beginPath(); ctx.arc(W / 2, W / 2, 4, 0, 6.2832); ctx.fill();
-    if (sc.kind === 'skin') { const ys = W / 2 - sc.depth / A.h / nx * W; ctx.strokeStyle = BL.css('--ink') || '#222'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ys); ctx.lineTo(W, ys); ctx.stroke(); }
-    ctx.fillStyle = BL.css('--ink-3') || '#777'; ctx.font = '11px sans-serif'; ctx.fillText('blue: dose below plain water; orange: above (factor 2 = full colour)', 6, W - 6);
+    return out;
   }
+  // The bench on the stage: what stands round the source, and after a run the dose against plain water.
+  function mapDraw(c, S, cur) {
+    const ctx = S.ctx, sc = cur.sc, ink = BL.css('--screen-ink'), dim = BL.css('--screen-dim'), dark = BL.css('--screen'), px = U().px;
+    const o = S.toScreen(0, 0), a = S.toScreen(-7, 7), b = S.toScreen(7, -7), ring = r => { ctx.beginPath(); ctx.arc(o[0], o[1], S.len(r), 0, 6.2832); };
+    ctx.save(); ctx.fillStyle = U().mat('water'); ctx.globalAlpha = cur.cells ? 0.1 : 0.25; ctx.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); ctx.restore();
+    if (cur.cells) {
+      const map = U().colormap('diff'), w = S.len(0.5) + 0.6;
+      for (const q of cur.cells) { const p = S.toScreen(q.x - 0.25, q.y + 0.25); ctx.fillStyle = map.css((q.f + 1) / 2); ctx.fillRect(p[0], p[1], w, w); }
+    }
+    S.grid({ step: 1 });
+    ctx.save(); ctx.strokeStyle = ink; ctx.lineWidth = 1.5;
+    let tag = null;
+    if (sc.kind === 'shield') {
+      const r0 = S.len(0.4), r1 = S.len(0.4 + sc.thick * 0.1);
+      ctx.beginPath(); ctx.arc(o[0], o[1], r1, 0, Math.PI, false); ctx.arc(o[0], o[1], r0, Math.PI, 0, true); ctx.closePath(); ctx.fillStyle = U().mat('tungsten'); ctx.fill(); ctx.stroke();
+      tag = ['tungsten, ' + sc.thick + ' mm', o[1] + r1 + px(16)];
+    } else if (sc.kind === 'air') {
+      ring(sc.air); if (!cur.cells) { ctx.fillStyle = dark; ctx.fill(); } ctx.setLineDash([5, 3]); ctx.stroke();
+      tag = ['air, ' + sc.air * 10 + ' mm radius', o[1] + S.len(sc.air) + px(16)];
+    } else {
+      const s = S.toScreen(-7, sc.depth); if (!cur.cells) { ctx.fillStyle = dark; ctx.fillRect(a[0], a[1], b[0] - a[0], s[1] - a[1]); }
+      ctx.beginPath(); ctx.moveTo(a[0], s[1]); ctx.lineTo(b[0], s[1]); ctx.stroke();
+      S.text('air', a[0] + 8, s[1] - 8, { color: ink }); S.text('skin surface', a[0] + 8, s[1] + px(16), { color: ink });
+    }
+    ctx.restore();
+    if (tag) S.text(tag[0], o[0], tag[1], { align: 'center', color: ink });
+    ctx.save(); ctx.fillStyle = BL.css('--lamp'); ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(o[0], o[1], 4.5, 0, 6.2832); ctx.fill(); ctx.stroke(); ctx.restore();
+    S.text('source', o[0] + 9, o[1] - 7, { color: ink });
+    if (cur.cells) {
+      const hh = Math.min(140, S.h - px(76)), x = S.w - 22 - px(38), y = px(36);
+      S.colorBar(U().colormap('diff'), { x: x, y: y, h: hh, min: -1, max: 1, ticks: [] });
+      [['≥ 2', 0], ['1', 0.5], ['≤ 0.5', 1]].forEach(q => S.text(q[0], x + 18, y + q[1] * hh, { baseline: 'middle', mono: true, color: dim }));
+      S.text('× water', S.w - 6, y - px(14), { align: 'right', color: dim });
+    }
+    S.scaleBar({ x: 14, y: S.h - 14 });
+  }
+  BL.brachy.mapCells = mapCells; BL.brachy.draw = { plan: planDraw, geom: geomDraw };
   BL.brachy.beyondJob = beyondJob; BL.brachy.beyondProfiles = beyondProfiles; BL.brachy.ratioIn = ratioIn;
-  function mcTab(box, wb) {
-    const st = STATE.mc, ctl = h('div', { class: 'row' }), outs = h('div', { class: 'stack' }), cv = h('canvas', { id: 'br-mc-map', role: 'img', 'aria-label': 'Dose map from the Monte Carlo run in the test bench', width: 420, height: 420, style: 'width:100%;max-width:460px;height:auto;border-radius:6px' }), chartHold = h('div'), prog = h('div', { class: 'small muted', id: 'br-mc-prog' });
-    let job = null, raf = 0, chart = null, running = false;
-    const reduced = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+  let lastMC = null;      // the last finished run of this visit to the program: { key, n, K, cells, list }
+  function mcTab(at) {
+    const st = STATE.mc, wb = at.wb, box = wb.panels, outs = h('div', { class: 'stack' }), info = h('p', { class: 'prose' }), say = t => { if (U().announce) U().announce(t); };
+    const WAIT = 'Press Run to compare with plain water.', prog = h('span', { id: 'br-mc-prog', text: WAIT });
+    const cv = h('canvas', { id: 'br-mc-map' }), prof = at.curve({ aspect: 0.55 }), cur = { sc: scenario(), cells: null };
+    const KEY = 'Blue: below plain water. Orange: above. Full colour: half or less, double or more.';
+    // the run that is on, if any: every frame works on this one, so a run that was called off can never write its numbers
+    let live = null;
+    const keyOf = () => [st.kind, st.nuc, st.kind === 'shield' ? st.thick : st.kind === 'air' ? st.air : st.depth, st.n].join('|');
     function explain() {
       const T = { shield: 'A shield of tungsten covers the lower half of the applicator, 4 mm from the source and as thick as set. TG-43 knows only water, so it predicts the same dose in all directions. The engine shows the dose behind the shield falling to about a quarter or less of the water value, the dose on the open side staying within about 10% of it, and the dose at the edge of the shield (sideways) about 60%, since half of that sector is covered. Real shielded cylinders and rectal shields work this way.',
         air: 'An air-filled cavity around the source (a balloon or the lumen of an applicator). TG-43 assumes water out to the source. Air neither attenuates nor scatters. Two things change at once: the primary photons are no longer attenuated by the water that the cavity replaces (which raises the dose beyond it) and the scatter that water would have made is missing (which lowers it). For iridium-192 the two nearly cancel, within a few percent; for a low-energy source, attenuation dominates and the dose beyond the cavity is much higher than TG-43 predicts.',
-        skin: 'The source lies below a skin surface with air above. TG-43 assumes water out to 15 cm or more in every direction, but near the surface the scatter from the missing half-space is absent. The dose in the top 5 mm falls well below the TG-43 value (by 10% to 25% a few centimetres out in this run) because the scatter from the missing half-space is absent; straight down, away from the surface, the shortfall is smaller, because there is still water on most sides. This is why dose near the skin is reported at a stated depth and why TG-43 overestimates it.' }[st.kind];
+        skin: 'The source lies below a skin surface with air above. TG-43 assumes water out to 15 cm or more in every direction, but near the surface the scatter from the missing half-space is absent. The curves compare the dose with plain water in the same 14 cm bench: for iridium-192 1 cm deep, the dose in the top 5 mm is about 9% lower at 2 cm sideways and 17% lower at 5 cm. For this endless line of sources, in a body with unlimited water on the other sides, the shortfall against TG-43 is larger, about 12% and 26%, because the bench’s plain water itself lacks some scatter; for one short source it is smaller. Straight down, away from the surface, the shortfall is smaller, because there is still water on most sides. This is why dose near the skin is reported at a stated depth and why TG-43 overestimates it.' }[st.kind];
       return T;
     }
     function scenario() { return { kind: st.kind, nuc: st.nuc, thick: st.thick, air: st.air, depth: st.depth }; }
-    function show() {
-      if (!job) return;
-      const sc = scenario(), prof = beyondProfiles(job, sc);
-      drawMap(cv, job, sc);
-      if (chart) chart.destroy(); BL.clear(chartHold);
-      const cb = chartBox({ x: { label: sc.kind === 'skin' ? 'distance from the source, cm (sideways or down)' : 'distance from the source, cm', name: 'distance', unit: 'cm', min: 0 }, y: { label: 'dose ÷ dose in plain water', min: 0, max: sc.kind === 'shield' ? 1.5 : 1.3 },
-        series: prof.map(p => ({ name: p.name, color: p.color, dash: p.dash, pts: p.pts.map(q => [q[0], q[1]]) })), legendAlways: prof.length > 1, label: 'Dose relative to plain water', marks: [] }, { aspect: 0.55, maxH: 300, minH: 200 });
-      chart = cb.chart; chartHold.appendChild(cb.el);
-      BL.clear(outs);
-      outs.appendChild(h('div', { class: 'legend', text: 'Dose relative to plain water (± one standard error of ' + job.K + ' independent chunks)' }));
-      outs.appendChild(table(['Where', 'At 2 cm', 'At 4 cm'], prof.map(p => { const f = r => { const q = p.pts.find(a => Math.abs(a[0] - r) < 0.01); return q ? fix(q[1], 3) + ' ± ' + fix(q[2], 3) : '–'; }; return [p.name, f(2), f(4)]; }), ['', 'n', 'n']));
-      const q = prof[0] && prof[0].pts.find(a => Math.abs(a[0] - 2) < 0.01); if (q) outs.appendChild(h('p', { class: 'small', id: 'br-mc-first', text: 'First curve at 2 cm: ' + fix(q[1], 3) + ' of the dose in water.' }));
+    // the curves of each question, in the order beyondProfiles gives them
+    const NAMES = { shield: ['Shielded side', 'Open side', 'Sideways'], air: ['Beyond the cavity'], skin: ['Under the surface', 'Straight down'] };
+    const stg = U().stage(cv, { world: { x0: -7, x1: 7, y0: -7, y1: 7 }, yUp: true, aspect: 1.4, minH: 200, pad: { l: 8, r: 26 + U().px(40), t: 8, b: 8 }, label: 'Dose map from the Monte Carlo run in the test bench', keys: 'Plus and minus zoom, 0 fits the picture.',
+      describe: () => {
+        const sc = cur.sc, what = sc.kind === 'shield' ? 'A tungsten shield ' + sc.thick + ' mm thick covers the lower half round the source.' : sc.kind === 'air' ? 'An air cavity of ' + sc.air * 10 + ' mm radius surrounds the source.' : 'The source lies ' + sc.depth * 10 + ' mm below the skin, with air above.';
+        return what + (cur.cells ? ' ' + KEY : ' No run yet.');
+      }, draw: (c, S) => mapDraw(c, S, cur) });
+    at.leave(() => stg.destroy());
+    // the numbers and curves of a finished run (list), or their empty places
+    function show(list, K) {
+      const names = NAMES[st.kind], far = st.kind === 'air' && st.air > 2 ? 4 : 2, find = (p, r) => p && p.pts.find(a => Math.abs(a[0] - r) < 0.01), pm = q => (q ? fix(q[1], 3) + ' ± ' + fix(q[2], 3) : '–');
+      at.read(names.map((nm, i) => { const p = list && list[i], q = find(p, far);
+        return { id: 'br-mc-v' + i, label: nm + ', at ' + far + ' cm', value: q ? fix(q[1], 3) : '–', unit: '× water', sub: q ? '± ' + fix(q[2], 3) + (far > 2 ? '' : '; at 4 cm ' + pm(find(p, 4))) : 'not run yet' }; }));
+      prof.chart.set({ x: { label: st.kind === 'skin' ? 'distance from the source, cm (sideways or down)' : 'distance from the source, cm', name: 'distance', unit: 'cm', min: 0, max: 6.5 }, y: { label: 'dose ÷ dose in plain water', min: 0, max: st.kind === 'shield' ? 1.5 : 1.3 },
+        series: (list || []).map((p, i) => ({ name: p.name, color: ['--s1', '--s4', '--s3'][i], dash: [null, [5, 3], [2, 3]][i], pts: p.pts.map(q => [q[0], q[1]]) })), legendAlways: !!list && list.length > 1, label: 'Dose relative to plain water', marks: [], empty: 'Press Run to draw the dose against plain water.' });
+      wb.words(null);
+      if (!list) { put(outs, para('Press Run in the toolbar: the table of the run comes here.', 'small muted')); return; }
+      put(outs, tableU('br-mc-table', 'Dose relative to plain water (± one standard error of ' + K + ' independent chunks)', ['Where', 'At 2 cm', 'At 4 cm'], list.map(p => [p.name, pm(find(p, 2)), pm(find(p, 4))])));
+      const q = find(list[0], 2); if (q) wb.words(h('span', { id: 'br-mc-first', text: 'First curve at 2 cm: ' + fix(q[1], 3) + ' of the dose in water.' }));
     }
-    function loop() {
-      raf = 0; if (!running || !job) return;
-      const f = job.step(12); prog.textContent = 'Running: ' + fix(100 * f, 0) + '% of ' + fmt.count(st.n * 2) + ' histories (test and reference together).';
-      if (job.finished()) { running = false; prog.textContent = 'Done: ' + fmt.count(st.n) + ' histories in the test bench and the same number in the reference bench, in ' + job.K + ' chunks. ' + (reduced ? '' : ''); BL.calmL2.say(prog.textContent); show(); return; }
-      raf = requestAnimationFrame(loop);
+    const runB = U().button({ id: 'br-mc-run', label: 'Run', icon: 'play', kind: 'primary', onClick: () => { if (!live) run(); else { stop(); say('Stopped.'); prog.textContent = 'Stopped. ' + (cur.cells ? 'The numbers are those of the run before.' : WAIT); } } });
+    // the run is work, not motion: it goes on under reduced motion and while motion is paused, and only its end is drawn
+    function run() {
+      const n = st.n; live = { key: keyOf(), sc: scenario(), n: n, job: beyondJob(scenario(), n, 4) };
+      prog.textContent = 'Running…'; runB.setLabel('Stop', 'stop');
+      wb.run('Dose against plain water', ms => {
+        if (!live) return true;
+        const L = live, f = L.job.step(ms); prog.textContent = 'Running: ' + fix(100 * f, 0) + '% of ' + fmt.count(L.n * 2) + ' histories (test and reference together).';
+        if (!L.job.finished()) return Math.min(0.999, f);
+        lastMC = { key: L.key, n: L.n, K: L.job.K, cells: mapCells(L.job), list: beyondProfiles(L.job, L.sc) };
+        live = null; runB.setLabel('Run', 'play'); shown();
+        return true;
+      }, { by: runB, stop: true });
     }
-    function run() { if (raf) cancelAnimationFrame(raf); job = beyondJob(scenario(), st.n, 4); running = true; prog.textContent = 'Running…'; raf = requestAnimationFrame(loop); }
-    function ctls() {
-      BL.clear(ctl);
-      ctl.appendChild(fieldU('Question', segU('br-mc-kind', [['shield', 'Tungsten shield'], ['air', 'Air gap'], ['skin', 'Near the skin']], st.kind, v => { st.kind = v; save(); ctls(); info.textContent = explain(); })));
-      ctl.appendChild(fieldU('Source', nucSeg('br-mc-nuc', st, () => { ctls(); }, ['ir192', 'co60', 'i125'])));
-      if (st.kind === 'shield') ctl.appendChild(fieldU('Tungsten thickness', segU('br-mc-thick', [[2, '2 mm'], [3, '3 mm'], [5, '5 mm'], [8, '8 mm']], st.thick, v => { st.thick = +v; save(); ctls(); })));
-      if (st.kind === 'air') ctl.appendChild(fieldU('Air radius', segU('br-mc-air', [[0.75, '7.5 mm'], [1.5, '15 mm'], [2.5, '25 mm']], st.air, v => { st.air = +v; save(); ctls(); })));
-      if (st.kind === 'skin') ctl.appendChild(fieldU('Source depth', segU('br-mc-depth', [[0.5, '5 mm'], [1, '10 mm'], [2, '20 mm']], st.depth, v => { st.depth = +v; save(); ctls(); })));
-      ctl.appendChild(fieldU('Histories', segU('br-mc-n', [[200000, '0.2 M'], [400000, '0.4 M'], [1000000, '1 M']], st.n, v => { st.n = +v; save(); ctls(); })));
-      ctl.appendChild(h('button', { class: 'btn primary', type: 'button', id: 'br-mc-run', text: 'Run', on: { click: run } }));
+    function stop() { if (!live) return; live = null; runB.setLabel('Run', 'play'); wb.busy(false, { done: false }); }
+    // the bench as it is set now, with the result of the last finished run when that was made with these settings
+    function shown() {
+      const r = lastMC && lastMC.key === keyOf() ? lastMC : null;
+      cur.sc = scenario(); cur.cells = r && r.cells; show(r && r.list, r && r.K); stg.redraw(); stg.say();
+      prog.textContent = r ? 'Done: ' + fmt.count(r.n) + ' histories in the test bench and the same number in the reference bench, in ' + r.K + ' chunks. ' + KEY : WAIT;
     }
-    const info = h('p', { class: 'prose', text: explain() });
-    box.appendChild(cardL('What water-based TG-43 does not know', info, ctl, prog,
-      h('div', { class: 'split even' }, h('div', { class: 'stack' }, cv), h('div', { class: 'stack' }, chartHold, outs))));
+    // another question or size: a result that belongs to other settings goes
+    function changed() { if (live) { stop(); say('Run stopped: the bench has changed.'); } save(); info.textContent = explain(); shown(); }
+    at.leave(stop);
+    const g = at.dock('Bench', []);
+    const sizes = { shield: segL('br-mc-thick', 'Tungsten thickness', [[2, '2 mm'], [3, '3 mm'], [5, '5 mm'], [8, '8 mm']], st.thick, v => { st.thick = +v; changed(); }),
+      air: segL('br-mc-air', 'Air radius', [[0.75, '7.5 mm'], [1.5, '15 mm'], [2.5, '25 mm']], st.air, v => { st.air = +v; changed(); }),
+      skin: segL('br-mc-depth', 'Source depth', [[0.5, '5 mm'], [1, '10 mm'], [2, '20 mm']], st.depth, v => { st.depth = +v; changed(); }) };
+    const fits = () => { for (const k of Object.keys(sizes)) sizes[k].hidden = k !== st.kind; };
+    put(g.body,
+        segL('br-mc-kind', 'Question', [['shield', 'Tungsten shield'], ['air', 'Air gap'], ['skin', 'Near the skin']], st.kind, v => { st.kind = v; fits(); changed(); }),
+        nucSeg('br-mc-nuc', 'Source', st, changed, ['ir192', 'co60', 'i125']), sizes.shield, sizes.air, sizes.skin,
+        segL('br-mc-n', 'Histories', [[200000, '0.2 M'], [400000, '0.4 M'], [1000000, '1 M']], st.n, v => { st.n = +v; changed(); }));
+    fits();
+    at.primary(runB);
+    at.panel('What water-based TG-43 does not know', [info, outs]);
     box.appendChild(cardL('How this is calculated, and how far to trust it',
       h('ul', { class: 'prose small' },
-        h('li', { html: 'The engine is a 2D slice, uniform in the third direction, with 3D photon directions. So the source here is an <b>infinitely long uniform line of sources</b> (a very long row of closely spaced dwells), and the shield, the air cavity and the surface are infinitely long too. That is a fair model of a long uniform applicator, and for such a line, plain water in the same engine is exactly what TG-43 gives. The fall-off with distance is 1/r, not 1/r², so absolute doses mean nothing; only the ratio does.' }),
+        h('li', { html: 'The engine is a 2D slice, uniform in the third direction, with 3D photon directions. So the source here is an <b>infinitely long uniform line of sources</b> (a very long row of closely spaced dwells), and the shield, the air cavity and the surface are infinitely long too. That is a fair model of a long uniform applicator. For such a line TG-43 gives the dose in <b>unlimited</b> water; the plain water here is only 14 cm across, and the scatter from beyond it is missing. For iridium-192 its dose is therefore lower than TG-43 gives: about 5% at 2 cm from the source, 10% at 4 cm and 13 to 14% at 5 cm (a separate photon calculation with the NIST absorption data, D-17). So a ratio to this plain water is not exactly the ratio to TG-43. The fall-off with distance is 1/r, not 1/r², so absolute doses mean nothing; only the ratio does.' }),
         h('li', { html: 'What is reported is a <b>ratio</b> to plain water, from the same engine. A real shield or cavity is finite and a real source is short: oblique photons that cross a long shield or cavity cross more of it than they would for a short one, so the effects here are larger than for a single dwell in a small applicator, and the ends of a real applicator are not represented.' }),
         h('li', { html: 'The iridium-192, cobalt-60 and caesium-137 radial dose function tables were computed with this engine on 15 December 2026 (coherent scattering sampled), the iodine-125 and palladium-103 tables before 14 December 2026 (D-19); there is no fluorescence, no source capsule or cable, photon lines approximate, cells 1 mm. The statistical error is shown; the model error is not.' }))));
     box.appendChild(limits('A teaching demonstration of direction and rough size of the corrections, not a dose calculation. Model-based dose calculation (TG-186) in a real planning system does this properly in three dimensions.'));
-    ctls();
-    return () => { running = false; if (raf) cancelAnimationFrame(raf); if (chart) chart.destroy(); };
+    changed(); wb.status(prog);
+    const P = wb.panes([{ id: 'map', title: 'Dose map', el: cv, min: 340 }, { id: 'prof', title: 'Profiles', el: prof.el, min: 340 }]);
+    paneTools(P, 0, stg.tools('br-mc'));
+    wb.trace({ chart: prof.chart });
   }
 
   // =====================================================================================================
@@ -1112,76 +1250,92 @@
       ['Survey the room and the patient, secure the container, restrict access, tell the radiation safety officer, the vendor and the regulator as required, and record everything.', 120, 3, 'good', 'The incident is not over until the source is confirmed shielded and the reports are made.'],
       ['Carry on with the next patient and write it up at the end of the week.', 30, 3, 'poor', 'A source incident must be reported promptly, and the afterloader must not be used until it is checked.'],
       ['Reset the afterloader and try one more treatment to make up the dose.', 60, 1.5, 'poor', 'Never reuse a unit that has had a failure until it has been repaired and tested.']]}];
-  function safetyTab(box, wb) {
-    const st = STATE.sf, srcm = model('ir192', { gsrc: 'pub', useF: false });
-    const tr = h('div', { class: 'card pad stack' }), ex = h('div', { class: 'card pad stack' }), sh = h('div', { class: 'card pad stack' });
-    box.appendChild(tr); box.appendChild(ex); box.appendChild(sh);
-    function drawTransit() {
-      BL.clear(tr);
-      const d = transitDose(srcm, st.sk, st.away / 10, st.path, st.speed), dwell = srcm.rate(st.sk, st.away / 10, 90) * st.t / 3600;
-      const c = h('div', { class: 'row' });
-      c.appendChild(num('br-s-sk', 'Air-kerma strength', st.sk, 'U', 'any', v => { st.sk = v; save(); drawTransit(); drawShield(); }, { min: 1 }));
-      c.appendChild(num('br-s-away', 'Distance of the point from the catheter', st.away / 10, 'cm', 0.5, v => { st.away = v * 10; save(); drawTransit(); }, { min: 0.2, max: 30 }));
-      c.appendChild(num('br-s-path', 'Path length to the dwell position', st.path, 'cm', 1, v => { st.path = v; save(); drawTransit(); }, { min: 1 }));
-      c.appendChild(num('br-s-speed', 'Source speed', st.speed, 'cm/s', 5, v => { st.speed = v; save(); drawTransit(); }, { min: 1 }));
-      c.appendChild(num('br-s-t', 'Dwell time at the point', st.t, 's', 10, v => { st.t = v; save(); drawTransit(); }, { min: 1 }));
-      tr.appendChild(h('div', { class: 'legend', text: 'Transit dose' }));
-      tr.appendChild(para('While the source travels along the catheter to and from its dwell position it irradiates the tissue it passes. For one dwell the transit dose is small; for a plan with many dwells and short times, or a point near the path far from the dwells, it adds up. The calculation integrates the TG-43 dose rate along a straight path, out and back, for a point at the dwell position\'s perpendicular distance from the catheter.'));
-      tr.appendChild(c);
-      tr.appendChild(h('div', { class: 'ui-tiles' }, R('Transit dose, out and back', fix(d, 4), 'cGy', 'br-s-transit'), R('Dose from one dwell of ' + st.t + ' s', fix(dwell, 3), 'cGy'), R('Transit dose as a share of that dwell', fix(100 * d / dwell, 3), '%', 'br-s-share'),
-        R('Time spent travelling', fix(2 * st.path / st.speed, 2), 's')));
-      tr.appendChild(h('p', { class: 'small muted', text: 'Iridium-192 with the published radial dose function and no anisotropy. The real transit dose also depends on the dwell sequence, where the source parks between dwells and the speed profile of the drive.' }));
+  function safetyTab(at) {
+    const st = STATE.sf, wb = at.wb, srcm = model('ir192', { gsrc: 'pub', useF: false }), cT = at.curve({ aspect: 0.55 }), cB = at.curve({ aspect: 0.55 }), ex = h('div', { class: 'stack' });
+    const lines = LINES.ir192, kerma = d => st.sk * (st.wk / 60) / Math.pow(d / 100, 2) * st.occ, wall = d => shieldThickness(lines, st.mat, Math.min(1, st.limit / kerma(d)));
+    function draw() {
+      const away = st.away / 10, d = transitDose(srcm, st.sk, away, st.path, st.speed), dwell = srcm.rate(st.sk, away, 90) * st.t / 3600, tOne = st.path / st.speed;
+      const Kun = kerma(st.d), B = Math.min(1, st.limit / Kun), x = wall(st.d), x10 = shieldThickness(lines, st.mat, 0.1), x100 = shieldThickness(lines, st.mat, 0.01);
+      if (st.mat === 'lead' && st.wk >= 60 && st.occ >= 0.5 && x <= 2.5) W3.done('brachy-bunker', { stars: 1 + (x <= 2.0 ? 1 : 0) + (x <= 1.7 ? 1 : 0), value: x, unit: 'cm of lead' });
+      at.read([
+        { id: 'br-s-x', label: 'Barrier thickness', value: fix(x, 1), unit: 'cm', sub: 'of ' + st.mat + ', narrow beam' },
+        { id: 'br-s-kun', label: 'Kerma, no barrier', value: fix(Kun, 1), unit: 'µGy', sub: 'in air, a week, at ' + fix(st.d, 0) + ' cm' },
+        { id: 'br-s-b', label: 'Transmission', value: sig(B, 3), sub: 'needed for ' + sig(st.limit, 3) + ' µGy a week' },
+        { id: 'br-s-tvl', label: 'Tenth-value layer', value: fix(x10, 2), unit: 'cm', sub: 'first; hundredth: ' + fix(x100, 2) + ' cm' },
+        { id: 'br-s-transit', label: 'Transit dose', value: fix(d, 4), unit: 'cGy', sub: 'out and back, ' + fix(2 * tOne, 2) + ' s' },
+        { id: 'br-s-share', label: 'Transit dose as a share of one dwell', value: fix(100 * d / dwell, 3), unit: '%', sub: st.t + ' s dwell: ' + fix(dwell, 3) + ' cGy' }]);
+      // the transit dose as the source travels: half() is the dose of one pass over the last p cm of the path
+      const half = p => transitDose(srcm, st.sk, away, p, st.speed) / 2, all = half(st.path), pts = [];
+      for (let i = 0; i <= 40; i++) { const f = i / 40; pts.push([f * tOne, all - half(st.path * (1 - f))]); }
+      for (let i = 1; i <= 40; i++) { const f = i / 40; pts.push([(1 + f) * tOne, all + half(st.path * f)]); }
+      cT.chart.set({ x: { label: 'time spent travelling, s', name: 'time', unit: 's', min: 0 }, y: { label: 'transit dose so far, cGy', unit: 'cGy', min: 0 }, legendAlways: true, label: 'Transit dose against the time the source spends travelling',
+        series: [{ name: 'transit dose', color: '--s1', pts: pts }, markOf('this set-up, out and back', 2 * tOne, d)], marks: [{ x: tOne, label: 'at the dwell position' }] });
+      // the thickness goes with the logarithm of the distance: the points are spaced so, from this room or 100 cm, the nearer
+      const near = Math.min(100, st.d), far = Math.max(600, 1.5 * st.d), wl = [];
+      for (let i = 0; i <= 60; i++) { const q = near * Math.pow(far / near, i / 60); wl.push([q, wall(q)]); }
+      cB.chart.set({ x: { label: 'distance to the occupied point, cm', name: 'distance', unit: 'cm', min: 0 }, y: { label: 'thickness of ' + st.mat + ', cm', unit: 'cm', min: 0 }, legendAlways: true, label: 'Barrier thickness against distance', empty: 'No barrier is needed at these settings.', marks: [{ x: st.d, label: 'this room' }],
+        series: [{ name: st.mat, color: '--s1', pts: wl }, markOf('this room', st.d, x)] });
     }
+    // the stuck source: each answer stays with what it cost, and the next question comes under it
     function drawExercise() {
-      BL.clear(ex);
-      ex.appendChild(h('div', { class: 'legend', text: 'Source stuck: a decision exercise' }));
-      ex.appendChild(para('A 10-curie-class iridium-192 source does not return after treatment. Each choice has a cost in seconds and a distance from the source; the exercise adds up the dose to the patient (at 1 cm from the source, which stays where it is) and to you (air kerma at your distance, S_K ÷ d², no shielding). Your department\'s written emergency procedure is what applies in real life: this exercise is about the reasoning (time, distance, shielding), not a procedure.'));
       const SK = st.sk; let tsec = 0, pat = 0, staff = 0;
       st.log.forEach((c, i) => { const o = STUCK[i].o[c]; tsec += o[1]; pat += srcm.rate(SK, 1, 90) * o[1] / 3600; staff += SK / (o[2] * 100) ** 2 * o[1] / 3600; });
       // S_K in cGy cm2/h: air kerma rate at d cm is S_K / d^2 cGy/h; the line above is cGy
       const stage = st.log.length;
-      ex.appendChild(h('div', { class: 'ui-tiles' }, R('Elapsed since the alarm', fix(tsec / 60, 1), 'min', 'br-s-el'), R('Dose to tissue 1 cm from the source', fix(pat, 1), 'cGy', 'br-s-pat'), R('Dose to staff so far (no shielding)', fix(staff * 10, 2), 'mGy', 'br-s-staff')));
+      put(ex, h('div', { class: 'ui-tiles' }, [['br-s-el', 'Elapsed since the alarm', fix(tsec / 60, 1), 'min', 'the time your choices took'], ['br-s-pat', 'Dose to tissue 1 cm from the source', fix(pat, 1), 'cGy', 'the source stays where it is'], ['br-s-staff', 'Dose to staff so far', fix(staff * 10, 2), 'mGy', 'no shielding']].map(q => U().tile({ id: q[0], label: q[1], value: q[2], unit: q[3], sub: q[4] }))));
       for (let i = 0; i < Math.min(stage + 1, STUCK.length); i++) {
-        const S = STUCK[i], done = i < stage, chosen = st.log[i];
-        const card = h('div', { class: 'card pad stack', style: 'background:var(--well)' }, h('p', { class: 'prose', text: (i + 1) + '. ' + S.q }));
+        const S = STUCK[i], done = i < stage, chosen = st.log[i], q = h('div', { class: 'br-q', role: 'group', 'aria-labelledby': 'br-sf-q' + i }, h('p', { class: 'prose', id: 'br-sf-q' + i, text: (i + 1) + '. ' + S.q }));
         S.o.forEach((o, j) => {
-          const b = h('button', { class: 'btn' + (done && chosen === j ? ' primary' : ''), type: 'button', id: 'br-sf-' + i + '-' + j, disabled: done ? true : null, style: 'text-align:left;white-space:normal;height:auto', text: o[0], on: { click: () => { st.log.push(j); save(); drawExercise(); } } });
-          card.appendChild(b);
-          if (done && chosen === j) card.appendChild(h('div', { class: 'callout' + (o[3] === 'good' ? '' : ' warn') }, h('p', { class: 'small', text: (o[3] === 'good' ? 'Good choice. ' : 'Poor choice. ') + o[4] + ' (about ' + o[1] + ' s at ' + o[2] + ' m)' })));
+          const mine = done && chosen === j;
+          q.appendChild(h('button', { class: 'btn br-opt' + (mine ? ' is-chosen' : ''), type: 'button', id: 'br-sf-' + i + '-' + j, 'aria-disabled': done ? 'true' : null, on: { click: () => { if (i !== st.log.length) return; st.log.push(j); save(); drawExercise(); told(i); } } }, h('span', { text: o[0] }), mine ? U().badge('Your choice', o[3] === 'good' ? 'good' : 'warn') : null));
+          if (mine) q.appendChild(h('div', { class: 'callout' + (o[3] === 'good' ? '' : ' warn') }, h('p', { class: 'small', id: 'br-sf-why' + i, text: (o[3] === 'good' ? 'Good choice. ' : 'Poor choice. ') + o[4] + ' (about ' + o[1] + ' s at ' + o[2] + ' m)' })));
         });
-        ex.appendChild(card);
+        ex.appendChild(q);
       }
       if (stage >= STUCK.length) {
         const good = st.log.filter((c, i) => STUCK[i].o[c][3] === 'good').length;
         W3.done('brachy-stuck-source', { stars: good >= STUCK.length ? 3 : good >= STUCK.length - 1 ? 2 : 1, value: good, unit: 'of ' + STUCK.length });
-        ex.appendChild(h('div', { class: 'callout' }, h('p', { text: 'Finished: ' + good + ' of ' + STUCK.length + ' decisions were the better ones. Total time ' + fix(tsec / 60, 1) + ' min; staff dose ' + fix(staff * 10, 2) + ' mGy; tissue near the source ' + fix(pat, 1) + ' cGy. Doing it the best way at every step would have taken about ' + fix(STUCK.reduce((s, q) => s + q.o[0][1], 0) / 60, 1) + ' min.' })));
+        ex.appendChild(h('div', { class: 'callout' }, h('p', { id: 'br-sf-end', text: 'Finished: ' + good + ' of ' + STUCK.length + ' decisions were the better ones. Total time ' + fix(tsec / 60, 1) + ' min; staff dose ' + fix(staff * 10, 2) + ' mGy; tissue near the source ' + fix(pat, 1) + ' cGy. Doing it the best way at every step would have taken about ' + fix(STUCK.reduce((s, q) => s + q.o[0][1], 0) / 60, 1) + ' min.' })));
       }
-      if (stage) ex.appendChild(h('button', { class: 'btn', type: 'button', id: 'br-sf-reset', text: 'Start again', on: { click: () => { st.log = []; save(); drawExercise(); } } }));
+      if (stage) ex.appendChild(U().button({ id: 'br-sf-reset', label: 'Start again', onClick: () => { st.log = []; save(); drawExercise(); const b = BL.$('br-sf-0-0'); if (b) b.focus(); } }));
     }
-    function drawShield() {
-      BL.clear(sh);
-      const lines = LINES.ir192, mat = st.mat, tOn = st.wk / 60, Kun = st.sk * tOn / Math.pow(st.d / 100, 2) * st.occ, B = Math.min(1, st.limit / Kun);
-      const x = shieldThickness(lines, mat, B), x10 = shieldThickness(lines, mat, 0.1), x100 = shieldThickness(lines, mat, 0.01);
-      if (mat === 'lead' && st.wk >= 60 && st.occ >= 0.5 && x <= 2.5) W3.done('brachy-bunker', { stars: 1 + (x <= 2.0 ? 1 : 0) + (x <= 1.7 ? 1 : 0), value: x, unit: 'cm of lead' });
-      const c = h('div', { class: 'row' });
-      c.appendChild(fieldU('Barrier material', segU('br-s-mat', [['concrete', 'Concrete'], ['lead', 'Lead']], st.mat, v => { st.mat = v; save(); drawShield(); })));
-      c.appendChild(num('br-s-wk', 'Source-on time per week', st.wk, 'min', 5, v => { st.wk = v; save(); drawShield(); }, { min: 0 }));
-      c.appendChild(num('br-s-d', 'Distance to the occupied point', st.d, 'cm', 10, v => { st.d = v; save(); drawShield(); }, { min: 30 }));
-      c.appendChild(num('br-s-occ', 'Occupancy factor', st.occ, '', 0.05, v => { st.occ = v; save(); drawShield(); }, { min: 0.01, max: 1 }));
-      c.appendChild(num('br-s-lim', 'Weekly limit at that point', st.limit, 'µGy', 1, v => { st.limit = v; save(); drawShield(); }, { min: 0.1 }));
-      sh.appendChild(h('div', { class: 'legend', text: 'Room shielding, a quick estimate' }));
-      sh.appendChild(para('Air kerma at the occupied point without a barrier = S_K × time ÷ distance², times occupancy. The barrier must reduce it to the weekly limit. Thickness comes from the attenuation of the iridium-192 photon lines in the barrier material, narrow beam, weighted by their contribution to air kerma, using the NIST attenuation data inside this program.'));
-      sh.appendChild(c);
-      sh.appendChild(h('div', { class: 'ui-tiles' }, R('Air kerma per week without a barrier', fix(Kun, 1), 'µGy', 'br-s-kun'), R('Transmission needed', sig(B, 3), '', 'br-s-b'), R('Thickness (narrow beam)', fix(x, 1), 'cm of ' + mat, 'br-s-x'), R('First tenth-value layer', fix(x10, 2), 'cm'), R('Hundredth-value layer', fix(x100, 2), 'cm')));
-      sh.appendChild(h('p', { class: 'small muted', text: 'The default limit of 20 µGy per week is a typical figure for the public (about 1 mSv per year over 50 weeks); the limit and the occupancy come from your regulator and your design. Broad-beam scatter and the lower energy of the scattered photons make a real barrier somewhat different (tabulated broad-beam tenth-value layers, for example those in IAEA Safety Reports Series No. 47, should be used for design; that report was not read here).' }));
+    // after an answer: its reason is said once, and the keyboard goes on to the next question (or to Start again)
+    function told(i) {
+      const why = BL.$('br-sf-why' + i), last = i + 1 >= STUCK.length, fin = BL.$('br-sf-end');
+      if (why && U().announce) U().announce(why.textContent + (last && fin ? '. ' + fin.textContent : '. Next question.'));
+      const b = BL.$(last ? 'br-sf-reset' : 'br-sf-' + (i + 1) + '-0'); if (!b) return;
+      b.focus({ preventScroll: true });
+      // the reason and the answer with the focus both stay in the window; when they do not fit, the answer does
+      for (const e of [why, b]) if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' });
     }
-    drawTransit(); drawExercise(); drawShield();
-    const shieldNow = () => { const Kun = st.sk * (st.wk / 60) / Math.pow(st.d / 100, 2) * st.occ; return shieldThickness(LINES.ir192, st.mat, Math.min(1, st.limit / Kun)); };
+    at.dock('Source', [num('br-s-sk', 'Air-kerma strength', st.sk, 'U', 'any', v => { st.sk = v; save(); draw(); drawExercise(); }, { min: 1 })]);
+    at.dock('Room shielding, a quick estimate', [
+      segL('br-s-mat', 'Barrier material', [['concrete', 'Concrete'], ['lead', 'Lead']], st.mat, v => { st.mat = v; save(); draw(); }),
+      num('br-s-wk', 'Source-on time per week', st.wk, 'min', 5, v => { st.wk = v; save(); draw(); }, { min: 0 }),
+      num('br-s-d', 'Distance to the occupied point', st.d, 'cm', 10, v => { st.d = v; save(); draw(); }, { min: 30 }),
+      num('br-s-occ', 'Occupancy factor', st.occ, '', 0.05, v => { st.occ = v; save(); draw(); }, { min: 0.01, max: 1 }),
+      num('br-s-lim', 'Weekly limit at that point', st.limit, 'µGy', 1, v => { st.limit = v; save(); draw(); }, { min: 0.1 })]);
+    at.dock('Transit dose', [
+      num('br-s-away', 'Distance of the point from the catheter', st.away / 10, 'cm', 0.5, v => { st.away = v * 10; save(); draw(); }, { min: 0.2, max: 30 }),
+      num('br-s-path', 'Path length to the dwell position', st.path, 'cm', 1, v => { st.path = v; save(); draw(); }, { min: 1 }),
+      num('br-s-speed', 'Source speed', st.speed, 'cm/s', 5, v => { st.speed = v; save(); draw(); }, { min: 1 }),
+      num('br-s-t', 'Dwell time at the point', st.t, 's', 10, v => { st.t = v; save(); draw(); }, { min: 1 })], { collapsible: true });
     const pcSh = W3.predict({ id: 'br-pred-wall', prompt: 'For the room settings in "Room shielding, a quick estimate", how thick must the barrier be?', unit: 'cm', relative: true, tolerance: 0.25, format: v => fix(v, 1) },
-      shieldNow, () => { W3.step('brachy-bunker', 0); });
-    if (pcSh) box.appendChild(pcSh);
-    box.appendChild(limits('A teaching estimate. Transit dose uses an idealised path. The exercise is not a procedure. The barrier calculation is narrow-beam with a typical weekly limit, ignores scatter and the room geometry, and is not for design.'));
-    return () => {};
+      () => wall(st.d), v => { W3.step('brachy-bunker', 0); if (U().predictMark) U().predictMark(cB.chart, { x: st.d, y: v }); });
+    if (pcSh) wb.predictSlot(pcSh);
+    at.panel('Source stuck: a decision exercise', [
+      para('A 10-curie-class iridium-192 source does not return after treatment. Each choice has a cost in seconds and a distance from the source; the exercise adds up the dose to the patient (at 1 cm from the source, which stays where it is) and to you (air kerma at your distance, S_K ÷ d², no shielding). Your department\'s written emergency procedure is what applies in real life: this exercise is about the reasoning (time, distance, shielding), not a procedure.'),
+      ex]);
+    at.panel('How the room shielding is estimated', [
+      para('Air kerma at the occupied point without a barrier = S_K × time ÷ distance², times occupancy. The barrier must reduce it to the weekly limit. Thickness comes from the attenuation of the iridium-192 photon lines in the barrier material, narrow beam, weighted by their contribution to air kerma, using the NIST attenuation data inside this program.'),
+      h('p', { class: 'small muted', text: 'The default limit of 20 µGy per week is a typical figure for the public (about 1 mSv per year over 50 weeks); the limit and the occupancy come from your regulator and your design. Broad-beam scatter and the lower energy of the scattered photons make a real barrier somewhat different (tabulated broad-beam tenth-value layers, for example those in IAEA Safety Reports Series No. 47, should be used for design; that report was not read here).' })]);
+    at.panel('How the transit dose is found', [
+      para('While the source travels along the catheter to and from its dwell position it irradiates the tissue it passes. For one dwell the transit dose is small; for a plan with many dwells and short times, or a point near the path far from the dwells, it adds up. The calculation integrates the TG-43 dose rate along a straight path, out and back, for a point at the dwell position\'s perpendicular distance from the catheter.'),
+      h('p', { class: 'small muted', text: 'Iridium-192 with the published radial dose function and no anisotropy. The real transit dose also depends on the dwell sequence, where the source parks between dwells and the speed profile of the drive.' })]);
+    at.limits('A teaching estimate. Transit dose uses an idealised path. The exercise is not a procedure. The barrier calculation is narrow-beam with a typical weekly limit, ignores scatter and the room geometry, and is not for design.');
+    draw(); drawExercise();
+    wb.panes([{ id: 'wall', title: 'Barrier', el: cB.el, min: 340 }, { id: 'transit', title: 'Transit dose', el: cT.el, min: 340 }]);
+    wb.trace({ chart: cB.chart });
   }
   // @@NEXT@@
   // =====================================================================================================
@@ -1254,39 +1408,35 @@
     return [];
   }
   BL.brachy.ownTake = ownTake;
-  function ownTab(box, wb) {
-    const st = STATE.own; wb.tiles.style.display = '';
+  function ownTab(at) {
+    const st = STATE.own, wb = at.wb;
     const key = 'brachy-well', held = BL.importer.recall(key);
-    let scan = held ? (held.scan || ownTake(held)) : [], chart = null;
-    const cbox = h('div'), tblBox = h('div'), noteBox = h('div', { class: 'stack' }), status = h('p', { class: 'small muted', id: 'br-own-status' });
-    const tile = (id, label, unit) => { const t = U().tile({ id: id, label: label, unit: unit || '' }); wb.tiles.appendChild(t); return t; };
-    const tZs = tile('br-o-zs', 'Sweet spot (from your scan)', 'cm'), tM = tile('br-o-m', 'Reading used', 'nA'), tK = tile('br-o-k', 'k_TP', ''), tSK = tile('br-o-sk', 'Measured S_K at your measurement date', 'U'),
-      tEx = tile('br-o-exp', 'Certificate decayed to that date', 'U'), tDev = tile('br-o-dev', 'Measured ÷ certificate − 1', '%'), tBack = tile('br-o-back', 'Measured, decayed back to the certificate date', 'U');
+    let scan = held ? (held.scan || ownTake(held)) : [], from = held && held.name ? held.name : '';
+    const cv = at.curve(), tblBox = h('div'), noteBox = h('div', { class: 'stack' }), status = h('p', { class: 'small', id: 'br-own-status' });
+    at.picture(cv.el);
     function draw() {
       const r = ownWell(scan, st), sw = r.sw, haveStrength = isFinite(r.M) && isFinite(r.SK) && st.cert > 0;
-      status.textContent = scan.length ? 'Your scan: ' + scan.length + ' readings' + (held && held.name ? ' from ' + held.name : '') + '.' : 'No scan loaded yet. Load your own readings, or the sample, or type repeat readings below.';
-      tZs.update({ value: sw ? fix(sw.zs, 2) : '–', sub: sw ? (sw.fitted ? 'parabola through ' + sw.nFit + ' points near the peak' : 'highest reading (no clean peak to fit)') : 'needs 3 or more readings' });
-      tM.update({ value: isFinite(r.M) ? fix(r.M, 3) : '–', sub: isFinite(r.M) ? 'taken from ' + r.src : '' });
-      tK.update({ value: fix(r.kTP, 4), sub: fix(st.T, 1) + ' °C, ' + fix(st.P, 2) + ' kPa' });
-      tSK.update({ value: haveStrength ? fix(r.SK, 0) : '–', sub: isFinite(r.typeA) ? '± ' + fix(100 * r.typeA, 2) + '% (k = 1, repeat readings only)' : '' });
-      tEx.update({ value: fix(r.exp, 0), sub: fix(st.cert, 0) + ' U after ' + fix(st.days, 1) + ' d' });
-      tDev.update({ value: haveStrength ? fix(100 * r.dev, 2) : '–', state: haveStrength ? (r.tolOK ? 'good' : 'bad') : '', stateLabel: r.tolOK ? 'within ±' + st.tol + '%' : 'outside ±' + st.tol + '%', sub: haveStrength ? 'tolerance ±' + fix(st.tol, 1) + '% (yours to set)' : '' });
-      tBack.update({ value: haveStrength ? fix(r.backToCert, 0) : '–', sub: 'certificate: ' + fix(st.cert, 0) + ' U' });
-      if (chart) chart.destroy(); BL.clear(cbox);
+      status.textContent = scan.length ? 'Your scan: ' + scan.length + ' readings' + (from ? ' from ' + from : '') + '.' : 'No scan loaded yet. Load your own readings, or the sample, or type repeat readings below.';
+      at.read([
+        { id: 'br-o-sk', label: 'Measured S_K at your measurement date', value: haveStrength ? fix(r.SK, 0) : '–', unit: 'U', sub: isFinite(r.typeA) ? '± ' + fix(100 * r.typeA, 2) + '% (k = 1, repeat readings only)' : haveStrength ? 'M × k_TP × N' : 'needs a scan or repeat readings' },
+        { id: 'br-o-dev', label: 'Difference', value: haveStrength ? fix(100 * r.dev, 2) : '–', unit: '%', state: haveStrength ? (r.tolOK ? 'good' : 'bad') : '', stateLabel: r.tolOK ? 'within ±' + st.tol + '%' : 'outside ±' + st.tol + '%', sub: 'against certificate' },
+        { id: 'br-o-exp', label: 'Certificate then', value: fix(r.exp, 0), unit: 'U', sub: fix(st.cert, 0) + ' U after ' + fix(st.days, 1) + ' d' },
+        { id: 'br-o-zs', label: 'Sweet spot', value: sw ? fix(sw.zs, 2) : '–', unit: 'cm', sub: sw ? (sw.fitted ? 'parabola, ' + sw.nFit + ' points' : 'highest reading, no fit') : 'needs 3 readings' },
+        { id: 'br-o-m', label: 'Reading used', value: isFinite(r.M) ? fix(r.M, 3) : '–', unit: 'nA', sub: isFinite(r.M) ? (/repeat/.test(r.src) ? 'from your repeats' : 'from the fitted peak') : 'no reading yet' },
+        { id: 'br-o-k', label: 'k_TP', value: fix(r.kTP, 4), sub: fix(st.T, 1) + ' °C, ' + fix(st.P, 2) + ' kPa' },
+        { id: 'br-o-back', label: 'Measured, decayed back to the certificate date', value: haveStrength ? fix(r.backToCert, 0) : '–', unit: 'U', sub: 'certificate: ' + fix(st.cert, 0) + ' U' }]);
       const series = [];
       if (scan.length) series.push({ name: 'your readings', color: '--s1', markers: 'circle', width: 0.001, pts: scan.slice().sort((a, b) => a[0] - b[0]) });
-      if (sw && sw.fitted) { const c = sw.coef, z0 = sw.used[0][0], z1 = sw.used[sw.used.length - 1][0], f = []; for (let i = 0; i <= 40; i++) { const z = z0 + (z1 - z0) * i / 40; f.push([z, c[0] + c[1] * z + c[2] * z * z]); } series.push({ name: 'parabola near the peak', color: '--s2', dash: [5, 3], pts: f }); }
-      const cb = chartBox({ x: { label: 'source position along the well', name: 'position', unit: 'cm' }, y: { label: 'reading', unit: 'nA', min: 0 }, series: series, marks: sw ? [{ x: sw.zs, label: 'sweet spot' }] : [], legendAlways: true, label: 'Your well-chamber readings against source position, with the fitted peak', empty: 'Load a scan to see it here.' });
-      chart = cb.chart; cbox.appendChild(cb.el);
-      BL.clear(tblBox);
+      if (sw && sw.fitted) { const c = sw.coef, z0 = sw.used[0][0], z1 = sw.used[sw.used.length - 1][0], f = []; for (let i = 0; i <= 40; i++) { const z = z0 + (z1 - z0) * i / 40; f.push([z, c[0] + c[1] * z + c[2] * z * z]); } series.push({ name: 'parabola near the peak', color: '--s4', dash: [5, 3], pts: f }); }
+      cv.chart.set({ x: { label: 'source position along the well', name: 'position', unit: 'cm' }, y: { label: 'reading', unit: 'nA', min: 0 }, series: series, marks: sw ? [{ x: sw.zs, label: 'sweet spot' }] : [], legendAlways: true, label: 'Your well-chamber readings against source position, with the fitted peak', empty: 'Load a scan to see it here.' });
       if (haveStrength) {
         const lo = r.exp * (1 - r.tol), hi = r.exp * (1 + r.tol);
-        tblBox.appendChild(table(['', 'Value, U', 'Note'], [['Certificate decayed to your measurement date', fix(r.exp, 0), 'S_cert × 2^(−' + fix(st.days, 1) + ' d ÷ ' + fix(SRC[st.nuc].T, 3) + ' d)'], ['Expected range, ± ' + fix(st.tol, 1) + '%', fix(lo, 0) + ' to ' + fix(hi, 0), 'the tolerance is an example; use your protocol'], ['Your measurement', fix(r.SK, 0), 'M × k_TP × N' + (st.ko !== 1 ? ' × ' + st.ko : '')], ['Difference', fix(100 * r.dev, 2) + '%', r.tolOK ? 'within the tolerance' : 'outside the tolerance: check the set-up and repeat']], ['', 'n', '']));
-      }
+        put(tblBox, tableU('br-o-cmp', 'Comparison with the certificate', ['Quantity', ['Value', 'U'], 'Note'], [['Certificate decayed to your measurement date', fix(r.exp, 0), 'S_cert × 2^(−' + fix(st.days, 1) + ' d ÷ ' + fix(SRC[st.nuc].T, 3) + ' d)'], ['Expected range, ± ' + fix(st.tol, 1) + '%', fix(lo, 0) + ' to ' + fix(hi, 0), 'the tolerance is an example; use your protocol'], ['Your measurement', fix(r.SK, 0), 'M × k_TP × N' + (st.ko !== 1 ? ' × ' + st.ko : '')], ['Difference', fix(100 * r.dev, 2) + '%', r.tolOK ? 'within the tolerance' : 'outside the tolerance: check the set-up and repeat']], { text: [2] }));
+      } else put(tblBox, para('The comparison with the certificate comes here once there are readings.', 'small muted'));
       BL.clear(noteBox);
       if (sw) {
         const rows = sw.pts.map(p => { const f = sw.coef ? sw.coef[0] + sw.coef[1] * p[0] + sw.coef[2] * p[0] * p[0] : NaN; const inFit = sw.used.indexOf(p) >= 0; return [fix(p[0], 2), fix(p[1], 4), inFit && sw.fitted ? fix(f, 4) : '', inFit && sw.fitted ? fix(100 * (p[1] / f - 1), 2) + '%' : '']; });
-        noteBox.appendChild(h('div', { style: 'max-height:240px;overflow:auto' }, table(['Position, cm', 'Reading, nA', 'Fit, nA', 'Reading ÷ fit − 1'], rows, ['n', 'n', 'n', 'n'])));
+        noteBox.appendChild(tableU('br-o-fit', 'Scan readings and fit', [['Position', 'cm'], ['Reading', 'nA'], ['Fit', 'nA'], 'Reading ÷ fit − 1'], rows));
         if (isFinite(sw.halfWidth)) noteBox.appendChild(h('p', { class: 'small', id: 'br-o-flat', text: 'Flatness: by this fit the reading falls by 0.5% when the source sits ' + fix(sw.halfWidth * 10, 1) + ' mm from the sweet spot, so the position of the source in the well matters at the millimetre level.' }));
       }
     }
@@ -1295,50 +1445,55 @@
       BL.importer.open({ accept: ['table'], title: 'Your well-chamber scan', help: 'A table with the source position along the well and the charge-meter reading at each position. A header row is fine. Use phantom or equipment data only, nothing with patient names or numbers.', sample: ownSampleScan,
         columns: [{ id: 'pos', label: 'Position along the well', match: /pos|z|dist|depth/i, index: 0, units: [['cm', 1], ['mm', 0.1]] }, { id: 'reading', label: 'Charge-meter reading', match: /read|cur|charge|nA|M/i, index: 1, units: [['nA', 1], ['pA', 0.001], ['µA', 1000]] }],
         onData: res => {
-          scan = ownTake(res); res.scan = scan; BL.importer.remember(key, res, res.keep ? true : undefined);
+          scan = ownTake(res); from = res.name || ''; res.scan = scan; BL.importer.remember(key, res, res.keep ? true : undefined);
           if (res.fromSample) { Object.assign(st, { nuc: OWN_SAMPLE.nuc, T: OWN_SAMPLE.T, P: OWN_SAMPLE.P, N: OWN_SAMPLE.N, cert: OWN_SAMPLE.cert, days: OWN_SAMPLE.days, tol: OWN_SAMPLE.tol, ko: 1, rep: '' }); ctls(); save(); }
           draw();
+          const r = ownWell(scan, st), n = scan.length + (scan.length === 1 ? ' reading' : ' readings') + ' loaded.';
+          if (U().announceResults) U().announceResults(isFinite(r.SK) && st.cert > 0 ? n + ' Measured S_K ' + fix(r.SK, 0) + ' U, ' + fix(100 * Math.abs(r.dev), 2) + '% ' + (r.dev < 0 ? 'below' : 'above') + ' the certificate, ' + (r.tolOK ? 'within ' : 'outside ') + st.tol + '%.' : n);
         } });
     }
-    const ctl = h('div', { class: 'stack' }), ctl2 = h('div', { class: 'stack' });
+    at.primary(U().button({ id: 'br-own-load', label: 'Load my readings', icon: 'download', kind: 'primary', onClick: load }));
+    at.tool(BL.importer.clearButton(key, () => { scan = []; from = ''; draw(); }));
+    const g1 = at.dock('Your readings', []), g2 = at.dock('Chamber and air', []), g3 = at.dock('Source and certificate', []);
     function ctls() {
-      BL.clear(ctl); BL.clear(ctl2);
-      ctl.appendChild(h('div', { class: 'row' }, U().button({ id: 'br-own-load', label: 'Load my readings', icon: 'download', kind: 'primary', onClick: load }), BL.importer.clearButton(key, () => { scan = []; draw(); })));
-      ctl.appendChild(status); ctl.appendChild(BL.importer.privacyNote());
-      ctl2.appendChild(fieldU('Source', segU('br-o-nuc', [['ir192', 'Ir-192'], ['co60', 'Co-60']], st.nuc, v => { st.nuc = v; setDay(); })));
-      ctl2.appendChild(num('br-o-T', 'Chamber temperature', st.T, '°C', 0.5, v => { st.T = v; setDay(); }, { min: 0, max: 50 }));
-      ctl2.appendChild(num('br-o-P', 'Air pressure', st.P, 'kPa', 0.1, v => { st.P = v; setDay(); }, { min: 60, max: 110 }));
-      ctl2.appendChild(num('br-o-N', 'Calibration coefficient N (20 °C, 101.325 kPa)', st.N, 'U per nA', 1, v => { st.N = v; setDay(); }, { min: 0.001 }));
-      ctl2.appendChild(num('br-o-ko', 'Other corrections (product)', st.ko, '', 0.001, v => { st.ko = v; setDay(); }, { min: 0.5, max: 2 }));
-      ctl2.appendChild(num('br-o-cert', 'Certificate air-kerma strength', st.cert, 'U', 100, v => { st.cert = v; setDay(); }, { min: 1 }));
-      ctl2.appendChild(num('br-o-days', 'Days from the certificate date to the measurement', st.days, 'd', 1, v => { st.days = v; setDay(); }, { min: -3650, max: 3650 }));
-      ctl2.appendChild(num('br-o-tol', 'Tolerance on the difference', st.tol, '%', 0.5, v => { st.tol = v; setDay(); }, { min: 0.1, max: 20 }));
-      const rep = h('textarea', { class: 'input', id: 'br-own-rep', rows: '3', placeholder: 'Repeat readings at the sweet spot, nA (optional, one per line or separated by commas)', 'aria-label': 'Repeat readings at the sweet spot' }); rep.value = st.rep || '';
-      rep.addEventListener('input', () => { st.rep = rep.value; save(); draw(); });
-      ctl2.appendChild(fieldU('Repeat readings at the sweet spot', rep));
+      const rep = h('textarea', { class: 'input', id: 'br-own-rep', rows: '3' }); rep.value = st.rep || '';
+      const repF = U().valued(U().field('Repeat readings at the sweet spot', rep, { id: 'br-own-rep', hint: 'Optional, in nA: one per line, or separated by commas.' }), () => rep.value, v => { rep.value = v; st.rep = v; setDay(); });
+      if (!repF.id) repF.id = 'br-own-rep-field';
+      rep.addEventListener('input', () => { st.rep = rep.value; setDay(); repF.emit(rep.value); });
+      put(g1.body, status, repF, BL.importer.privacyNote());
+      put(g2.body,
+        num('br-o-T', 'Chamber temperature', st.T, '°C', 0.5, v => { st.T = v; setDay(); }, { min: 0, max: 50 }),
+        num('br-o-P', 'Air pressure', st.P, 'kPa', 0.1, v => { st.P = v; setDay(); }, { min: 60, max: 110 }),
+        num('br-o-N', 'Calibration coefficient N (20 °C, 101.325 kPa)', st.N, 'U per nA', 1, v => { st.N = v; setDay(); }, { min: 0.001 }),
+        num('br-o-ko', 'Other corrections (product)', st.ko, '', 0.001, v => { st.ko = v; setDay(); }, { min: 0.5, max: 2 }));
+      put(g3.body,
+        segL('br-o-nuc', 'Source', [['ir192', 'Ir-192'], ['co60', 'Co-60']], st.nuc, v => { st.nuc = v; setDay(); }),
+        num('br-o-cert', 'Certificate air-kerma strength', st.cert, 'U', 100, v => { st.cert = v; setDay(); }, { min: 1 }),
+        num('br-o-days', 'Days from the certificate date to the measurement', st.days, 'd', 1, v => { st.days = v; setDay(); }, { min: -3650, max: 3650 }),
+        num('br-o-tol', 'Tolerance on the difference', st.tol, '%', 0.5, v => { st.tol = v; setDay(); }, { min: 0.1, max: 20 }));
     }
-    wb.rail.appendChild(U().group('Your readings', [ctl])); wb.rail.appendChild(U().group('Chamber, source and certificate', [ctl2]));
-    box.appendChild(cardL('Readings against position', cbox, h('div', { class: 'split even' }, h('div', { class: 'stack' }, h('div', { class: 'legend', text: 'Comparison with the certificate' }), tblBox), h('div', { class: 'stack' }, h('div', { class: 'legend', text: 'Scan readings and fit' }), noteBox))));
-    box.appendChild(cardL('What this analysis assumes',
+    at.panel('Readings against position', [tblBox, noteBox]);
+    at.panel('What this analysis assumes', [
       h('ul', { class: 'prose small' },
         h('li', { html: 'The position column is in centimetres along the well (millimetres are converted) and the readings are charge-meter readings in one unit, nA here. N is the chamber coefficient for iridium-192 or cobalt-60 at 20 °C and 101.325 kPa, in U per nA; check that its unit matches yours.' }),
         h('li', { html: 'The sweet spot is the vertex of a parabola fitted to the readings within 3% of the largest one (at least three points). If you give repeat readings, their mean replaces the fitted peak value, and their scatter gives a repeat-reading (type A) uncertainty. Nothing else is in the uncertainty: ion recombination, the electrometer, the stem effect, source position and N itself are not.' }),
         h('li', { html: 'S<sub>K</sub> = M k<sub>TP</sub> N (and the other corrections you enter). The certificate is decayed with the half-life of the chosen nuclide (' + fix(SRC.ir192.T, 3) + ' d for Ir-192, the LNHB value used on the Sources tab) to the measurement date. A negative number of days means you measured before the certificate date.' }),
-        h('li', { html: 'The tolerance is yours: many centres use about 3% for the check of a new source, but this is typical, not read from a protocol. Use the one in your department and national protocol.' }))));
-    box.appendChild(limits('Your numbers are analysed here exactly as the simulated well-chamber day is. They stay in this browser tab, and are kept on this device only if you tick the box in the loading window. A passing check here is not a calibration: use your own procedure and the source certificate.'));
+        h('li', { html: 'The tolerance is yours: many centres use about 3% for the check of a new source, but this is typical, not read from a protocol. Use the one in your department and national protocol.' }))]);
+    at.limits('Your numbers are analysed here exactly as the simulated well-chamber day is. They stay in this browser tab, and are kept on this device only if you tick the box in the loading window. A passing check here is not a calibration: use your own procedure and the source certificate.');
     ctls(); draw();
-    return () => { if (chart) chart.destroy(); };
+    wb.trace({ chart: cv.chart });
   }
 
-  // short names keep the nine page tabs on one row at 1280 px
-  const TABS = [['sources', 'Sources', (b, w) => sourcesTab(b, w)], ['tg43', 'TG-43', (b, w) => tg43Tab(b, w)], ['dose', 'Dose', (b, w) => doseTab(b, w)], ['plan', 'Planning', (b, w) => planTab(b, w)],
-    ['ldr', 'Seed implants', (b, w) => ldrTab(b, w)], ['cal', 'Calibration', (b, w) => calTab(b, w)], ['own', 'My well data', (b, w) => ownTab(b, w)], ['mc', 'Beyond TG-43', (b, w) => mcTab(b, w)], ['safety', 'Safety', (b, w) => safetyTab(b, w)]];
-  // one line under the tabs: where to start on each page
-  const TRY = { sources: 'Set the source age to 74 days and watch the dwell time for the same dose roughly double.', tg43: 'Move the point P around the source and watch the geometry, radial and anisotropy factors change.',
-    dose: 'Pick a distance and an angle and compare the dose rate with the point-source value.', plan: 'Choose "Least-squares fit" for the dwell times and watch the coverage jump.',
-    ldr: 'Shrink the seed spacing and watch the seed count rise while the strength per seed falls.', cal: 'Scan the well chamber, find the sweet spot, and compare the strength with the certificate.',
-    own: 'Load a well-chamber scan of your own, or use the sample, and check the strength against the certificate.', mc: 'Switch on the tungsten shield and see what a water-based TG-43 calculation misses.',
-    safety: 'Work through the stuck-source exercise, then size a barrier for the room.' };
+  // short names keep the nine page tabs on one row; the last entry is the part of the saved state a tab shows
+  const TABS = [['sources', 'Sources', sourcesTab, 'src'], ['tg43', 'TG-43', tg43Tab, 't43'], ['dose', 'Dose', doseTab, 'dose'], ['plan', 'Planning', planTab, 'plan'],
+    ['ldr', 'Seed implants', ldrTab, 'ldr'], ['cal', 'Calibration', calTab, 'cal'], ['own', 'My well data', ownTab, 'own'], ['mc', 'Beyond TG-43', mcTab, 'mc'], ['safety', 'Safety', safetyTab, 'sf']];
+  const tabOf = id => TABS.find(t => t[0] === id);
+  // one line under the stage: where to start on each page
+  const TRY = { sources: 'set the source age to 74 days and watch the dwell time for the same dose roughly double.', tg43: 'move the point P around the source and watch the geometry, radial and anisotropy factors change.',
+    dose: 'pick a distance and an angle and compare the dose rate with the point-source value.', plan: 'choose "Least-squares fit" for the dwell times and watch the coverage jump.',
+    ldr: 'shrink the seed spacing and watch the seed count rise while the strength per seed falls.', cal: 'scan the well chamber, find the sweet spot, and compare the strength with the certificate.',
+    own: 'load a well-chamber scan of your own, or use the sample, and check the strength against the certificate.', mc: 'switch on the tungsten shield and see what a water-based TG-43 calculation misses.',
+    safety: 'work through the stuck-source exercise, then size a barrier for the room.' };
 
   // ---------- wave 3: missions and predictions ----------
   // Every call is guarded: the mission framework and BL.ui.predict may be missing (the Node harness, an older build).
@@ -1354,14 +1509,19 @@
       let p = null;
       try { p = BL.ui.predict(o); } catch (e) { return null; }
       if (!p || !p.el) return null;
-      const btn = BL.ui.button({ id: o.id + '-check', label: 'Check my prediction', kind: 'primary', size: 'small', onClick: () => {
+      const box = p.el.querySelector('input'), check = () => {
+        if (p.state && p.state() === 'open' && box && !box.value.trim()) { BL.toast('Type your prediction first.'); box.focus(); return; }
         const a = actual();
         if (!isFinite(a)) return;
         let r = null;
         try { r = p.reveal(a); } catch (e) { /* the card still shows the number */ }
         if (!r || r.predicted === null || r.predicted === undefined) { BL.toast('Type your prediction first.'); return; }   // reveal takes a typed number as the prediction
         if (after) after(r.predicted, a);
-      } });
+      };
+      const btn = BL.ui.button({ id: o.id + '-check', label: 'Check my prediction', size: 'small', onClick: check });
+      // the value is on the page already, so there is nothing to lock in and wait for: one button, and Enter does the same
+      const lock = p.el.querySelector('#' + o.id + '-lock'); if (lock) lock.hidden = true;
+      if (box) box.addEventListener('keydown', ev => { if (ev.key === 'Enter' && p.state && p.state() === 'locked') check(); });
       return h('div', { class: 'stack', id: o.id + '-card' }, p.el, btn);
     },
     miss(v, a) { return Math.abs(v - a) / Math.max(Math.abs(a), 1e-9); },   // relative miss of a prediction: 0 is exact
@@ -1402,7 +1562,7 @@
     { id: 'shielded', title: 'A tungsten-shielded applicator', tab: 'mc', patch: { mc: { kind: 'shield' } } },
     { id: 'safety', title: 'Safety: transit dose, a stuck source, the room', tab: 'safety' }];
   BL.addSection('clinic', 'brachy', 'Brachytherapy', 10);
-  BL.addPresets('brachy', PRESETS.map(p => ({ id: p.id, title: p.title })));
+  BL.addPresets('brachy', PRESETS.map(p => ({ id: p.id, title: p.title, group: tabOf(p.tab)[1] })));
   // Starting a mission puts the page it works on back to its own set-up (source age and strength, the plan, the room and the stuck-source
   // log), whatever the page kept from an earlier visit; the mission's preset is applied on top when the page is entered again.
   if (BL.missions && BL.missions.on) BL.missions.on(ev => {
@@ -1422,39 +1582,81 @@
     bt_lnhb: { cite: 'LNE-LNHB/CEA. Table de Radionucleides: recommended nuclear decay data, one table per nuclide (www.lnhb.fr/nuclides).', kind: 'data', free: true, checked: false },
     bt_saf23: { cite: 'Safigholi H, Chamberland MJP, Taylor REP, Martinov MP, Rogers DWO, Thomson RM (2022). Update of the CLRP Monte Carlo TG-43 parameter database for high-energy brachytherapy sources. arXiv:2212.03948.', kind: 'paper', free: true, checked: true } });
 
-  let cleanup = null, WB = null, TABSEL = null;
-  const wbReset = () => {
-    for (const k of ['rail', 'stage', 'toolbar', 'tiles', 'panels']) BL.clear(WB[k]);
-    WB.stageEl.style.display = 'none'; WB.tiles.style.display = 'none';
-  };
-  const railGroup = (title, kids, o) => { const g = U().group(title, kids, o); WB.rail.appendChild(g); return g; };
+  // the zoom keys of a picture stand in the title band of its pane
+  function paneTools(P, i, tools) {
+    const t = P && P.panes[i] && P.panes[i].querySelector('.wb-pane-title');
+    if (t) t.appendChild(h('div', { class: 'wb-pane-tools' }, tools));
+  }
+  const CSS = '.br-q{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-2);justify-items:start;padding-top:var(--sp-3);border-top:1px solid var(--line)}' +
+    '.br-q .br-opt{justify-content:flex-start;text-align:left;white-space:normal;height:auto;max-width:min(72ch,100%);padding-block:var(--sp-2)}' +
+    // the names of the pictures keep to one row, a table as records keeps its caption whole
+    '#brachy-words{max-width:72ch}#brachy .wb-pane-switch{flex:none;flex-wrap:nowrap}#brachy .wb-pane-switch>*{flex:none}#brachy [id$="-card"]>.btn{justify-self:start;align-self:start}' +
+    '#view[data-tier="compact"] #brachy .tbl.stackable>caption{display:block}' +
+    // long column heads wrap, and the names of the rows stay readable beside many numbers
+    '#brachy .ui-table:not(.stackable)>thead th,#view:not([data-tier="compact"]) #brachy .ui-table>thead th{white-space:normal;vertical-align:bottom}#brachy .ui-table>tbody>tr>th[scope="row"]:not(:only-child){min-width:min(9em,34vw)}' +
+    '#brachy .wb-tiles .ui-tile-label .sym{text-transform:none;letter-spacing:0}' +
+    '.br-q .br-opt.is-chosen{box-shadow:inset 0 0 0 2px var(--accent);color:var(--ink)}';
+  // The address of a tab: the set-up that shows what the tab shows now; a tab (or an applicator, or a question) with no set-up
+  // of its own has the tab's id as its address.
+  function placeOf(tab) {
+    if (tab === 'plan') return PRESETS.some(p => p.id === STATE.plan.kind) ? STATE.plan.kind : 'plan';
+    if (tab === 'mc') return STATE.mc.kind === 'shield' ? 'shielded' : 'mc';
+    const p = PRESETS.find(q => q.tab === tab); return p ? p.id : tab;
+  }
+  // all that the controls of the open tab fix, as one string: Reset set-up tells from it whether anything has changed
+  function stateNow() {
+    const key = tabOf(STATE.tab)[3], o = Object.assign({}, STATE[key]); for (const k of ['setup', 'day', 'log', 'step']) delete o[k];
+    if (o.hand) o.hand = Object.keys(o.hand).filter(k => o.hand[k] !== 1).map(k => k + ' ' + o.hand[k]);
+    return key + JSON.stringify(o);
+  }
+  // A set-up puts back every control it shows. Readings, the answers of the exercise and the trainee's own data are results: they stay.
+  const KEPT = { cal: ['day', 'log'], safety: ['log'] };
+  function applySetup(pre) {
+    const key = tabOf(pre.tab)[3]; if (key === 'own') return;
+    const o = JSON.parse(JSON.stringify(DEF[key])); for (const k of KEPT[pre.tab] || []) o[k] = STATE[key][k];
+    STATE[key] = Object.assign(o, pre.patch ? pre.patch[key] : null, key === 'plan' ? { setup: pre.id } : null); save();
+  }
+  let leaveTab = null;
   BL.views.brachy = {
     enter(root, arg) {
-      W3.add(MISSIONS);
+      W3.add(MISSIONS); BL.addStyle('brachy', CSS);
       STATE = loadState();
-      const pre = PRESETS.find(p => p.id === arg);
-      if (pre) { STATE.tab = pre.tab; if (pre.patch) for (const k of Object.keys(pre.patch)) Object.assign(STATE[k], pre.patch[k]); }
-      WB = U().workbench({ id: 'brachy', eyebrow: 'Brachytherapy', title: 'Sources, TG-43 dose calculation, planning and safety',
-        purpose: 'Radioactive sources placed in or next to the target: how their strength decays, how the dose is calculated from a few tabulated functions, how dwell times are planned and checked, and what the formalism does not know.',
-        presets: { view: 'brachy', current: arg },
+      const pre = PRESETS.find(p => p.id === arg), named = pre ? pre.tab : tabOf(arg) ? arg : null;
+      if (named) STATE.tab = named;
+      if (!tabOf(STATE.tab)) STATE.tab = 'sources';
+      const presets = { view: 'brachy', current: pre ? pre.id : null, state: stateNow };
+      const wb = U().workbench({ id: 'brachy', title: 'Brachytherapy',
+        purpose: 'Sources, TG-43 dose calculation, planning and safety. Radioactive sources placed in or next to the target: how their strength decays, how the dose is calculated from a few tabulated functions, how dwell times are planned and checked, and what the formalism does not know.',
+        presets: presets,
         limits: 'A teaching bench: TG-43 in unbounded water, invented chambers and templates, no patient anatomy. Prescriptions and tolerances are examples; use your own protocol and the source certificate for any real work.',
         about: [h('p', { text: 'Dose is the sum over dwell positions of the TG-43 dose rate times the dwell time. The radial dose function of iridium-192 and the iodine-125 seed are published values; the other radial functions are computed by this program with its own Monte Carlo, and the anisotropy of the iridium source is an illustrative shape. Measured numbers that you type in are analysed by the same functions as the simulated ones, and are shown beside the tolerance. The page makes no network calls.' })] });
-      BL.calmL2.setup(WB, { stageless: true });
-      root.appendChild(WB.root);
-      TABSEL = U().tabs({ id: 'brachy-tab', label: 'Brachytherapy pages', items: TABS.map(t => [t[0], t[1]]), value: STATE.tab, onChange: v => show(v) });
-      TABSEL.classList.add('brachy-tabs');
-      WB.root.insertBefore(TABSEL, WB.root.querySelector('.wb-body'));
+      BL.calmL2.setup(wb);
+      root.appendChild(wb.root);
+      if (arg && !named && BL.unknownArg) BL.unknownArg('brachy', arg);
+      // a set-up is applied when it is picked; on Back the trainee's values stay (the three plans share one place: a plan of another set-up is put back)
+      // plan.setup is the address the plan was last shown under
+      const fresh = wb.setup(pre ? pre.id : null, () => { if (pre) applySetup(pre); });
+      if (pre && !fresh && pre.tab === 'plan' && STATE.plan.setup && STATE.plan.setup !== pre.id) applySetup(pre);
       function show(t) {
-        if (cleanup) { cleanup(); cleanup = null; }
+        if (leaveTab) leaveTab();
         STATE.tab = t; save();
-        const def = TABS.find(x => x[0] === t) || TABS[0];
-        wbReset();
-        if (TRY[t]) WB.panels.appendChild(BL.calmL2.line('br-try').say(TRY[t]));
-        cleanup = def[2](WB.panels, WB) || null;
+        wb.panes(null); wb.clearOwn(); wb.primary(null); wb.strip.clear(); wb.words(null); wb.predictSlot(null); wb.status(null); wb.trace(null);
+        if (BL.trace && BL.trace.clear) BL.trace.clear(wb.root);
+        for (const k of ['rail', 'stage', 'panels']) BL.clear(wb[k]);
+        const at = placesOf(wb); leaveTab = () => { leaveTab = null; at.off(); };
+        tabOf(t)[2](at);
+        BL.calmL2.hint(wb, 'br-try', TRY[t]);
       }
+      wb.topics(U().tabs({ id: 'brachy-tab', label: 'Brachytherapy pages', items: TABS.map(t => [t[0], t[1]]), value: STATE.tab, panel: wb.root.querySelector('.wb-body'), onChange: t => {
+        const to = placeOf(t), known = PRESETS.some(p => p.id === to); if (t === 'plan') STATE.plan.setup = to;
+        presets.current = known ? to : null; BL.link('brachy-' + to, known ? '' : tabOf(t)[1]);
+        if (wb.chips && wb.chips.setCurrent) wb.chips.setCurrent(presets.current);
+        show(t);
+        const I = U().workbenchNow && U().workbenchNow(); if (I && I.snapNow) I.snapNow();      // Reset set-up knows this tab's controls too
+      } }));
       show(STATE.tab);
     },
-    leave() { if (cleanup) { cleanup(); cleanup = null; } WB = null; },
+    leave() { if (leaveTab) leaveTab(); },
   };
   // @@UI@@
 })();

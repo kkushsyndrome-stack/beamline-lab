@@ -1,10 +1,4 @@
 {
   "section": "beams",
-  "known": [
-    {
-      "route": "beams",
-      "size": "1440x900",
-      "reason": "the section draws the stage body at its own size, about 20 px past --stage-h, so the first strip row ends at 920 px, below the window; the section sweep sizes it by --stage-h"
-    }
-  ]
+  "known": []
 }

@@ -32,7 +32,7 @@
       { h: 'The ratio', body: '<p>Divide the travelling-wave length by the standing-wave length.</p>',
         ask: [{ q: 'What is the ratio of the lengths?', ans: 2.15, tol: 0.03, unit: '', why: '<p>0.552 ÷ 0.257 = 2.15. Most of it comes from the higher shunt impedance of the standing-wave structure, not from the wave type alone.</p>' }] },
       { h: 'Think', body: '<p>Why does a shorter guide matter for a machine that does not need a bending magnet?</p>',
-        ask: { q: 'Answer in two or three sentences.', model: '<p>A guide short enough to stand vertically in the gantry can point straight at the patient, so the beam needs no bend: the machine is lighter and has fewer parts to adjust. The price is a lower beam energy or a higher RF power for the same energy, and a standing-wave guide is more sensitive to frequency and temperature. Machines with a long horizontal guide fit the bend in the stand instead.</p>' } }],
+        ask: { q: 'Answer in two or three sentences.', model: '<p>A guide short enough to stand vertically in the gantry can point straight at the patient, so the beam needs no bend: the machine is lighter and has fewer parts to adjust. The price is a lower beam energy or a higher RF power for the same energy. Machines with a long horizontal guide need a bending magnet to turn the beam towards the patient.</p>' } }],
     wrap: '<p>Take-away: for the same energy and power the standing-wave guide is about half the length here. The shunt impedances are typical values chosen for this page, not those of any product.</p>',
     refs: [['podgorsak', 'Chapter 5']] });
 

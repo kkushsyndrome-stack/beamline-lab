@@ -185,7 +185,7 @@
    "Mass per unit area: 0.049 m × 11 350 kg/m³ = 556 kg/m², about 560 kg/m². The weight matters for floors and for temporary shields."
   ],
   "ans": "(a) 1.37 mSv/h; (b) about 44 min; (c) 4.9 cm of lead; (d) about 560 kg/m²",
-  "num": [{ "label": "(a)", "v": "1.37", "unit": "mSv/h" }, { "label": "(b)", "v": "44", "unit": "min" }, { "label": "(c)", "v": "4.9", "unit": "cm" }, { "label": "(d)", "v": "560", "unit": "kg/m²" }],
+  "num": [{ "label": "(a)", "of": "unshielded dose rate at the worker", "v": "1.37", "unit": "mSv/h" }, { "label": "(b)", "of": "stay time to receive 1 mSv", "v": "44", "unit": "min" }, { "label": "(c)", "of": "lead thickness needed", "v": "4.9", "unit": "cm" }, { "label": "(d)", "of": "mass per square metre of the shield", "v": "560", "unit": "kg/m²" }],
   "x": "Common mistakes: forgetting to square the distance, using the number of HVLs as the thickness, using log₁₀ with an HVL, and not converting 40 GBq to 40 000 MBq. Rounding the thickness down would leave the dose rate slightly above the goal."
  },
  {
@@ -200,10 +200,10 @@
    "Line source: K̇ = 0.31 × 2000 × 0.927 / 1 = 575 µGy/h. Point source: 0.31 × 2000 / 1² = 620 µGy/h. The line value is 0.93 of the point value.",
    "(b) d = 0.25 m: θ = 2 arctan(0.5/0.25) = 2 arctan 2 = 2.214 rad.",
    "Line source: K̇ = 0.31 × 2000 × 2.214 / 0.25 = 5490 µGy/h. Point source: 0.31 × 2000 / 0.25² = 9920 µGy/h. The point value is 1.8 times too high.",
-   "On the perpendicular from the middle of the pipe, the point-source model overestimates at every distance, so it is safe for a conservative estimate there, with an error of about 8% at one source length, less beyond it, and a large error near the pipe. Beyond the ends of the pipe, in line with it, the point-source model underestimates."
+   "On the perpendicular from the middle of the pipe, the point-source model overestimates at every distance, so it is safe for a conservative estimate there, with an error of about 8% at one source length, less beyond it, and a large error near the pipe. Beyond the ends of the pipe, in line with it, and close beside an end, the point-source model underestimates."
   ],
-  "ans": "At 1 m 575 µGy/h (point model 620 µGy/h); at 0.25 m 5490 µGy/h (point model 9920 µGy/h, 1.8 times high); the point model is conservative",
-  "num": [{ "label": "(a) line source", "v": "575", "unit": "µGy/h" }, { "label": "(a) point source", "v": "620", "unit": "µGy/h" }, { "label": "(b) line source", "v": "5490", "unit": "µGy/h" }, { "label": "(b) point source", "v": "9920", "unit": "µGy/h" }],
+  "ans": "At 1 m 575 µGy/h (point model 620 µGy/h); at 0.25 m 5490 µGy/h (point model 9920 µGy/h, 1.8 times high); opposite the middle of the pipe the point model is conservative",
+  "num": [{ "label": "(a) line source", "of": "air-kerma rate at 1 m, line formula", "v": "575", "unit": "µGy/h" }, { "label": "(a) point source", "of": "air-kerma rate at 1 m, point model", "v": "620", "unit": "µGy/h" }, { "label": "(b) line source", "of": "air-kerma rate at 0.25 m, line formula", "v": "5490", "unit": "µGy/h" }, { "label": "(b) point source", "of": "air-kerma rate at 0.25 m, point model", "v": "9920", "unit": "µGy/h" }],
   "x": "Common mistakes: using degrees for θ in the formula, using L instead of A/L, and applying the inverse-square law to distances that are not large compared with the source length."
  },
  {
@@ -220,8 +220,8 @@
    "Range: exponent 1.265 − 0.0954 ln 1.71 = 1.214; E<sup>1.214</sup> = 1.918; R = 0.412 × 1.918 = 0.790 g/cm². Thickness = 0.790 / 1.19 = 0.66 cm of perspex.",
    "Comment: use at least 0.66 cm (in practice 1 cm) of perspex first. Lead outside it then handles the small residual X-ray component. Lead alone makes about 14 times more X-rays, which are penetrating."
   ],
-  "ans": "(a) 1.11 × 10⁻⁴ W; (b) 5.5 µW; (c) 0.40 µW; (d) 0.66 cm of perspex; low-Z first gives about 14 times less bremsstrahlung",
-  "num": [{ "label": "(a)", "v": "1.11 × 10⁻⁴", "unit": "W" }, { "label": "(b)", "v": "5.5", "unit": "µW" }, { "label": "(c)", "v": "0.40", "unit": "µW" }, { "label": "(d)", "v": "0.66", "unit": "cm" }, { "label": "(d)", "v": "14", "unit": "times" }],
+  "ans": "(a) 1.11 × 10<sup>−4</sup> W; (b) 5.5 µW; (c) 0.40 µW; (d) 0.66 cm of perspex; low-Z first gives about 14 times less bremsstrahlung",
+  "num": [{ "label": "(a)", "of": "power carried by the betas", "v": "1.11 × 10<sup>−4</sup>", "unit": "W" }, { "label": "(b)", "of": "bremsstrahlung power, stopped in lead", "v": "5.5", "unit": "µW" }, { "label": "(c)", "of": "bremsstrahlung power, stopped in perspex", "v": "0.40", "unit": "µW" }, { "label": "(d)", "of": "minimum perspex thickness", "v": "0.66", "unit": "cm" }, { "label": "(d)", "of": "comment: bremsstrahlung ratio, lead to perspex", "v": "14", "unit": "times" }],
   "x": "Common mistakes: using the maximum instead of the mean energy for the power carried, forgetting to divide the range by density, and placing the lead next to the source."
  },
  {
@@ -236,10 +236,10 @@
    "Dose rate: 15.9 × 400 pSv/s = 6366 pSv/s = 6.37 × 10⁻⁹ Sv/s; × 3600 s/h = 2.29 × 10⁻⁵ Sv/h = 22.9 µSv/h.",
    "Attenuation needed: 22.9 / 2.5 = 9.17.",
    "Thickness: x = ln(9.17) / 0.10 cm⁻¹ = 2.216 / 0.10 = 22 cm of water.",
-   "Further hazards: thermal neutrons that leak through are absorbed with boron (or cadmium), and the capture gamma rays (2.2 MeV from hydrogen capture) need an outer layer of lead or other high-Z material."
+   "Further hazards: thermal neutrons that leak through are absorbed with boron (or cadmium), and the capture gamma rays (2.2 MeV from hydrogen, 0.48 MeV from boron, about 9 MeV in total from cadmium) need an outer layer of lead or other high-Z material."
   ],
   "ans": "(a) 15.9 n cm⁻² s⁻¹ and 22.9 µSv/h; (b) about 22 cm of water; (c) capture gamma rays and leakage of thermal neutrons",
-  "num": [{ "label": "(a)", "v": "15.9", "unit": "n cm⁻² s⁻¹" }, { "label": "(a)", "v": "22.9", "unit": "µSv/h" }, { "label": "(b)", "v": "22", "unit": "cm" }],
+  "num": [{ "label": "(a)", "of": "neutron fluence rate at 1 m", "v": "15.9", "unit": "n cm⁻² s⁻¹" }, { "label": "(a)", "of": "dose rate at 1 m, unshielded", "v": "22.9", "unit": "µSv/h" }, { "label": "(b)", "of": "water thickness needed", "v": "22", "unit": "cm" }],
   "x": "Common mistakes: forgetting to convert pSv per second to µSv per hour (a factor 3.6 × 10⁻³), using the logarithm to base 10, and ignoring the secondary gamma rays."
  },
  {
@@ -405,18 +405,18 @@
   "t": "hpsourcecontrol",
   "kind": "wp",
   "marks": 8,
-  "q": "A laboratory of 90 m³ has 8 air changes per hour of fresh air and the air is well mixed. A process releases a volatile radionuclide at a steady 0.60 MBq/min. For this nuclide take 1 DAC = 20 kBq/m³ and 1 ALI = 2000 DAC-h. (a) Find the steady-state concentration. (b) Express it in DAC. (c) A worker stays 4 hours at this steady concentration: find the DAC-hours and the fraction of an ALI. (d) Repeat (c) for a correctly fitted respirator with an assigned protection factor of 10. (e) After the release stops, how long does the concentration take to fall to 1 DAC?",
+  "q": "A laboratory of 90 m³ has 8 air changes per hour of fresh air and the air is well mixed. A process releases a radionuclide as an aerosol at a steady 0.60 MBq/min. For this nuclide take 1 DAC = 20 kBq/m³ and 1 ALI = 2000 DAC-h. (a) Find the steady-state concentration. (b) Express it in DAC. (c) A worker stays 4 hours at this steady concentration: find the DAC-hours and the fraction of an ALI. (d) Repeat (c) for a correctly fitted particulate respirator with an assigned protection factor of 10. (e) After the release stops, how long does the concentration take to fall to 1 DAC?",
   "steps": [
    "Ventilation flow: Q = V × N = 90 m³ × 8 h⁻¹ = 720 m³/h = 12 m³/min.",
    "Steady concentration: C = S / Q = 0.60 MBq/min / 12 m³/min = 0.050 MBq/m³ = 50 kBq/m³.",
    "In DAC: 50 / 20 = 2.5 DAC.",
    "Four hours: 2.5 × 4 = 10 DAC-h, which is 10 / 2000 = 0.5% of an ALI.",
-   "With a respirator of protection factor 10: 10 / 10 = 1.0 DAC-h, 0.05% of an ALI.",
+   "With a respirator of protection factor 10: 10 / 10 = 1.0 DAC-h, 0.05% of an ALI. The factor holds for particulates; a particulate filter does not stop a vapour.",
    "Clearance: C(t) = 50 kBq/m³ × exp(−8t). To reach 20 kBq/m³ (1 DAC): t = ln(2.5) / 8 = 0.916 / 8 = 0.1145 h = 6.9 minutes.",
    "Caution: the well-mixed assumption underestimates the concentration near the release, so measure the air with a sampler at the breathing zone and prefer capture at the source (a hood) to a respirator."
   ],
   "ans": "(a) 0.050 MBq/m³ (50 kBq/m³); (b) 2.5 DAC; (c) 10 DAC-h, 0.5% of an ALI; (d) 1.0 DAC-h, 0.05% of an ALI; (e) about 6.9 minutes",
-  "num": [{ "label": "(a)", "v": "0.050", "unit": "MBq/m³" }, { "label": "(b)", "v": "2.5", "unit": "DAC" }, { "label": "(c)", "v": "10", "unit": "DAC-h" }, { "label": "(c)", "v": "0.5", "unit": "%" }, { "label": "(d)", "v": "1.0", "unit": "DAC-h" }, { "label": "(d)", "v": "0.05", "unit": "%" }, { "label": "(e)", "v": "6.9", "unit": "min" }],
+  "num": [{ "label": "(a)", "of": "steady-state concentration", "v": "0.050", "unit": "MBq/m³" }, { "label": "(b)", "of": "steady-state concentration in DAC", "v": "2.5", "unit": "DAC" }, { "label": "(c)", "of": "DAC-hours without a respirator", "v": "10", "unit": "DAC-h" }, { "label": "(c)", "of": "fraction of an ALI without a respirator", "v": "0.5", "unit": "%" }, { "label": "(d)", "of": "DAC-hours with the respirator", "v": "1.0", "unit": "DAC-h" }, { "label": "(d)", "of": "fraction of an ALI with the respirator", "v": "0.05", "unit": "%" }, { "label": "(e)", "of": "time to fall to 1 DAC", "v": "6.9", "unit": "min" }],
   "x": "Common mistakes: using the room volume instead of the flow (V × N), mixing minutes and hours, and multiplying by the protection factor instead of dividing by it."
  },
  {
@@ -431,10 +431,10 @@
    "At k = 0.98: M = 1 / 0.02 = 50, and the rate is 5.0 × 10⁵ n/s, four times the first value for a change in k of only 0.06.",
    "Count rate is proportional to M, assuming the detector sees a fixed fraction of the neutrons in both states. At k = 0.90, M = 10; at k = 0.97, M = 33.3. The reading is 80 × 33.3 / 10 = 267 counts/s.",
    "Meaning: the response to a small change in k grows rapidly near criticality (M = 200 at k = 0.995), so a small unplanned addition of moderator or fissile mass has a large effect, and a single error should not be able to bring the system close to k = 1.",
-   "Therefore the process must need two unlikely, independent changes (for example both an overload of material and an ingress of water) before the multiplication becomes dangerous."
+   "Therefore the process must need at least two unlikely, independent and concurrent changes (for example both an overload of material and an ingress of water) before the multiplication becomes dangerous."
   ],
-  "ans": "(a) M = 12.5 and 1.25 × 10⁵ n/s; (b) M = 50 and 5.0 × 10⁵ n/s; (c) about 270 counts/s; (d) near k = 1 small changes have large effects, so two independent changes must be needed",
-  "num": [{ "label": "(a)", "v": "12.5", "unit": "" }, { "label": "(a)", "v": "1.25 × 10⁵", "unit": "n/s" }, { "label": "(b)", "v": "50", "unit": "" }, { "label": "(b)", "v": "5.0 × 10⁵", "unit": "n/s" }, { "label": "(c)", "v": "270", "unit": "counts/s" }],
+  "ans": "(a) M = 12.5 and 1.25 × 10<sup>5</sup> n/s; (b) M = 50 and 5.0 × 10<sup>5</sup> n/s; (c) about 270 counts/s; (d) near k = 1 small changes have large effects, so at least two independent changes must be needed",
+  "num": [{ "label": "(a)", "of": "subcritical multiplication at k of 0.92", "v": "12.5", "unit": "" }, { "label": "(a)", "of": "neutron production rate at k of 0.92", "v": "1.25 × 10<sup>5</sup>", "unit": "n/s" }, { "label": "(b)", "of": "subcritical multiplication at k of 0.98", "v": "50", "unit": "" }, { "label": "(b)", "of": "neutron production rate at k of 0.98", "v": "5.0 × 10<sup>5</sup>", "unit": "n/s" }, { "label": "(c)", "of": "detector count rate at k of 0.97", "v": "270", "unit": "counts/s" }],
   "x": "Common mistakes: using M = 1/k, scaling the count rate by the ratio of the k values or by the change in k instead of by the ratio of the two multiplications, and taking k = 0.98 as safe because it is below 1."
  },
  {
@@ -589,10 +589,10 @@
    "The main established effect at radiofrequencies is heating of tissue (below 10 MHz also nerve stimulation), so the limits are set to prevent effects such as a harmful rise in body core temperature.",
    "Basic restrictions are limits on the quantity that relates directly to the effect: for 100 kHz to 300 GHz, whole-body average SAR of 0.4 W/kg for occupational and 0.08 W/kg for general public exposure, with local SAR limits as well up to 6 GHz.",
    "Reference levels are limits on measurable external quantities (electric and magnetic field strength, incident power density) derived from the basic restrictions, for example 10 W/m² occupational and 2 W/m² public for more than 30 to 400 MHz.",
-   "Either the basic restriction or the corresponding reference level must be met, not both, but near a source the reference levels are restricted: in the reactive near field power density cannot be used (from 30 MHz to 2 GHz both E and H must comply instead), and above 2 GHz the basic restriction itself must be assessed.",
+   "Compliance may be shown with either the basic restriction or the corresponding reference level, for the whole-body and for the local limits, but near a source the reference levels are restricted: in the reactive near field power density cannot be used (from 30 MHz to 2 GHz both E and H must comply instead), and above 2 GHz the basic restriction itself must be assessed.",
    "Averaging times apply (30 minutes for whole-body reference levels and 6 minutes for local exposure), occupational limits are higher than public ones by a factor of five, and pregnant women are treated as members of the public."
   ],
-  "x": "The main established effect of radiofrequency fields is heating of tissue, so the limits prevent a harmful rise in core or local temperature; below 10 MHz they also prevent nerve stimulation. Basic restrictions limit the quantity inside the body that relates directly to the effect: from 100 kHz to 300 GHz the whole-body average SAR is limited to 0.4 W/kg for occupational and 0.08 W/kg for public exposure, with local SAR limits up to 6 GHz. SAR in a person cannot be measured directly, so reference levels are derived from the basic restrictions for quantities outside the body: electric and magnetic field strength and incident power density, for example 10 W/m² occupational and 2 W/m² public for more than 30 to 400 MHz. It is enough to meet either one. In the reactive near field, however, power density cannot be used: from 30 MHz to 2 GHz both E and H must comply, and above 2 GHz the basic restriction itself must be assessed. Whole-body values are averaged over 30 minutes and local values over 6 minutes. Occupational limits on SAR and power density are five times the public ones, and a pregnant woman is treated as a member of the public."
+  "x": "The main established effect of radiofrequency fields is heating of tissue, so the limits prevent a harmful rise in core or local temperature; below 10 MHz they also prevent nerve stimulation. Basic restrictions limit the quantity inside the body that relates directly to the effect: from 100 kHz to 300 GHz the whole-body average SAR is limited to 0.4 W/kg for occupational and 0.08 W/kg for public exposure, with local SAR limits up to 6 GHz. SAR in a person cannot be measured directly, so reference levels are derived from the basic restrictions for quantities outside the body: electric and magnetic field strength and incident power density, for example 10 W/m² occupational and 2 W/m² public for more than 30 to 400 MHz. It is enough to meet either one, but the whole-body and the local limits must both be met. In the reactive near field, however, power density cannot be used: from 30 MHz to 2 GHz both E and H must comply, and above 2 GHz the basic restriction itself must be assessed. Whole-body values are averaged over 30 minutes and local values over 6 minutes. Occupational limits on SAR and power density are five times the public ones, and a pregnant woman is treated as a member of the public."
  },
  {
   "id": "hsh-p07",
@@ -607,8 +607,8 @@
    "Optical density: OD = log₁₀(1.59 × 10⁵ / 25) = log₁₀(6366) = 3.80, so eyewear of OD 4 or more at 532 nm is required on this basis. The assumption is conservative: the exposure limits are measured through a 7 mm aperture, over which the 2 mm beam averages to 0.50 / (π × 0.0035²) = 1.30 × 10⁴ W/m², giving OD = log₁₀(520) = 2.7.",
    "Photon energy: E = 1239.84 / 532 = 2.33 eV, well below ionisation."
   ],
-  "ans": "(a) 1.6 × 10⁵ W/m²; (b) about 158 m; (c) OD at least 3.8 on the beam irradiance, so choose OD 4 or more (2.7 if averaged over the 7 mm limiting aperture); (d) 2.33 eV",
-  "num": [{ "label": "(a)", "v": "1.6 × 10⁵", "unit": "W/m²" }, { "label": "(b)", "v": "158", "unit": "m" }, { "label": "(c)", "v": "3.8", "unit": "" }, { "label": "(c)", "v": "4", "unit": "" }, { "label": "(d)", "v": "2.33", "unit": "eV" }],
+  "ans": "(a) 1.6 × 10<sup>5</sup> W/m²; (b) about 158 m; (c) OD at least 3.8 on the beam irradiance, so choose OD 4 or more (2.7 if averaged over the 7 mm limiting aperture); (d) 2.33 eV",
+  "num": [{ "label": "(a)", "of": "beam irradiance at the exit aperture", "v": "1.6 × 10<sup>5</sup>", "unit": "W/m²" }, { "label": "(b)", "of": "nominal ocular hazard distance (NOHD)", "v": "158", "unit": "m" }, { "label": "(c)", "of": "calculated minimum optical density", "v": "3.8", "unit": "" }, { "label": "(c)", "of": "whole-number optical density to choose", "v": "4", "unit": "" }, { "label": "(d)", "of": "photon energy", "v": "2.33", "unit": "eV" }],
   "x": "Common mistakes: using the beam radius where the formula needs the diameter, forgetting that the divergence is a full angle, using the natural logarithm for OD, and assuming eyewear designed for another wavelength is suitable."
  },
  {
@@ -624,10 +624,10 @@
    "With a duty factor of 0.5 the average EIRP is 150 W, and r = √(150 / (4π × 2)) = √5.968 = 2.44 m for the public.",
    "Field strength at 3.45 m: E = √(S × 377) = √(2 × 377) = √754 = 27.5 V/m.",
    "This agrees with the tabulated 27.7 V/m within about 1% (27.7 V/m corresponds to 2.04 W/m², which the table gives as 2).",
-   "Check on validity: the far-field model applies only at distances of several wavelengths and beyond the near-field zone of the antenna. For a frequency of 100 MHz the wavelength is 3 m, so 1.5 m and even 3.45 m are within about one wavelength and not clearly in the far field, where S = EIRP/(4πr²) holds. ICNIRP (2020) Table 5 notes: from 30 MHz to 2 GHz, power density may not be used in the reactive near field; both E and H must be measured and compared with their reference levels, or the basic restriction (SAR) assessed."
+   "Check on validity: S = EIRP/(4πr²) holds only in the far field, which as a rough guide begins at 2D²/λ for an antenna of longest dimension D. For a 2 m antenna at 100 MHz (λ = 3 m) this is 2 × 2² / 3 = 2.7 m: 3.45 m is in the far field, but 1.55 m and 2.44 m are not. ICNIRP (2020) Table 5 notes: from 30 MHz to 2 GHz, power density may not be used in the reactive near field; both E and H must be measured and compared with their reference levels, or the basic restriction (SAR) assessed."
   ],
   "ans": "(a) 300 W; (b) 3.45 m; (c) 1.55 m; (d) 2.44 m; (e) 27.5 V/m, in agreement with 27.7 V/m; the far-field model must be checked at close range",
-  "num": [{ "label": "(a)", "v": "300", "unit": "W" }, { "label": "(b)", "v": "3.45", "unit": "m" }, { "label": "(c)", "v": "1.55", "unit": "m" }, { "label": "(d)", "v": "2.44", "unit": "m" }, { "label": "(e)", "v": "27.5", "unit": "V/m" }, { "label": "(e)", "v": "27.7", "unit": "V/m" }],
-  "x": "Common mistakes: using the transmitter power instead of the EIRP, forgetting the 4π, applying the duty factor to the distance and not to the power, using the far-field model within about one wavelength of the antenna, and judging compliance in the reactive near field on power density alone."
+  "num": [{ "label": "(a)", "of": "equivalent isotropic radiated power (EIRP)", "v": "300", "unit": "W" }, { "label": "(b)", "of": "public-level distance, continuous transmission", "v": "3.45", "unit": "m" }, { "label": "(c)", "of": "occupational-level distance, continuous transmission", "v": "1.55", "unit": "m" }, { "label": "(d)", "of": "public-level distance, duty factor 0.5", "v": "2.44", "unit": "m" }, { "label": "(e)", "of": "calculated electric field strength", "v": "27.5", "unit": "V/m" }, { "label": "(e)", "of": "tabulated field strength quoted in the problem", "v": "27.7", "unit": "V/m" }],
+  "x": "Common mistakes: using the transmitter power instead of the EIRP, forgetting the 4π, applying the duty factor to the distance and not to the power, using the far-field model closer to the antenna than about 2D²/λ, and judging compliance in the reactive near field on power density alone."
  }
 ]

@@ -279,7 +279,7 @@ html[data-sheet="open"] #view[data-tier="compact"] .wb-statusline .txt { display
 .wb-tiles.ui-tiles:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-off); }
 .wb-tiles > .ui-tile { flex: 1 1 148px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-content: start; row-gap: var(--sp-0); min-width: 0; min-height: var(--strip-h); margin: -1px 0 0 -1px; padding: var(--sp-2) var(--sp-4) var(--sp-3); background: transparent; border: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); border-radius: 0; box-shadow: none; }
 .wb-tiles > .ui-tile.lead, .wb-tiles:not(:has(> .ui-tile.lead)) > .ui-tile:first-child { flex: 2 1 312px; }
-.wb-tiles .ui-tile-label { min-height: var(--sp-5); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-2); }
+.wb-tiles .ui-tile-label { min-height: var(--sp-5); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls); text-transform: none; color: var(--ink-2); }
 .wb-tiles .ui-tile-num { font-size: var(--t-xl); padding-block: 2px; margin-block: -2px; }
 .wb-tiles .ui-tile.is-long .ui-tile-num { font-size: var(--t-l); }
 .wb-tiles .ui-tile.is-xlong .ui-tile-num { font-size: var(--t-m); }

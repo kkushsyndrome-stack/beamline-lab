@@ -339,6 +339,26 @@ const open9 = route => { globalThis.location.hash = route; app.pump(4); }, back9
     play(); tick(0.1); play(); play(); ok(anims.size === 1, 'Stop and Play in one frame leave one loop (' + anims.size + ')'); tick(0.1); near(L.state.room.g, one, 1e-9, 'at the speed that was set');
     clip.start(); ok(anims.size === 1, 'a clip begun during a run records one loop'); tick(0.1); near(L.state.room.g, one, 1e-9, 'at the same speed'); clip.stop();
     said.length = 0; play(); tick(0.1); open9('bench'); ok(count(/Arc stopped/) === 0 && !app.errors.some(e => /machines/.test(JSON.stringify(e))), 'leaving during a run says nothing and fails nowhere');
+    // the labels that say which way the patient lies stand at every size of the stage: the page's own labels and camera, placed by the kit's own
+    // placer (its text is taken from gl.js); the widths of the words are those of a phone's picture, 8 % either way
+    const G = BL.gl, m4 = G.m4, wide = { 'Head end': 70, 'Patient’s left': 92, Isocentre: 80, Target: 47, Phantom: 64, Couch: 47, Collimator: 71, Gantry: 51, Lasers: 51 };
+    const placer = /function placeLabels\(\) \{[\s\S]*?\n {4}\}\n/.exec(readFileSync(join(here, '..', 'src', 'gl.js'), 'utf8').replace(/\r/g, '')); ok(!!placer, 'the placer of the labels is found in gl.js');
+    let view3 = null, opt = null, inset = null; const labels = [];
+    BL.gl.view = (box, o) => { opt = o; const p = mk(), own = { w: 0, h: 0, labels: labels, setInset: s => { inset = s; return p; }, label: (text, at, lo) => { const l = { text: text, p: at, o: lo || {}, vis: true, el: { hidden: false, style: {} }, move(q) { l.p = q; return l; }, show(on) { l.vis = on; return l; }, set() { return l; } }; labels.push(l); return l; } }; view3 = own; for (const k of Object.keys(own)) p[k] = own[k];
+      return new Proxy(p, { get: (t, k) => (k in own ? own[k] : t[k]) }); };
+    open9('machines-room');
+    const at = (w, hh, t, k) => {
+      view3.w = w; view3.h = hh; const c = opt.camera, vp = m4.mul(m4.persp(c.fov * Math.PI / 180, w / hh, 10, 2000), m4.lookAt(G.orbitEye(c), c.target, [0, 1, 0]));
+      view3.project = p => { const q = m4.clip(vp, p); return [(q[0] / q[3] * 0.5 + 0.5) * w, (1 - (q[1] / q[3] * 0.5 + 0.5)) * hh, q[3], true]; };
+      for (const l of labels) { l.w = (wide[l.text] || 60) * k; l.hgt = 19.5; l.x = l.y = -1; l.el.hidden = false; }
+      new Function('V', 'inset', 'clamp', placer[0] + ' placeLabels();')(view3, inset, (x, a, b) => Math.max(a, Math.min(b, x)));
+      return labels.filter(l => !l.el.hidden).map(l => l.text);
+    };
+    ok(labels.length >= 10 && !!inset, 'the room pins its labels and its inset (' + labels.length + ')');
+    for (const t of [0, 90]) { L.roomSet({ g: 0, t: t }); const lost = [];
+      for (const w of [273, 288, 312, 327, 343, 358, 366, 382, 400, 429, 430, 480, 640, 900]) for (const hh of [236, 260, 280, 300, 308, 315, 340, 380, 430, 480]) for (const k of [0.92, 1, 1.08]) { const see = at(w, hh, t, k); for (const x of ['Head end', 'Patient’s left', 'Isocentre', 'Target']) if (!see.includes(x)) lost.push(w + ' x ' + hh + ' ' + x); if (t === 0 && !see.includes('Phantom')) lost.push(w + ' x ' + hh + ' Phantom'); }
+      ok(!lost.length, 'couch at ' + t + '°: the orientation labels show on every size of the stage' + (lost.length ? ': lost ' + lost.length + ', ' + Array.from(new Set(lost)).slice(0, 4).join('; ') : '')); }
+    open9('bench');
   } finally { BL.gl.supported = sup; BL.gl.view = view; BL.ui.announce = an; }
 }
 

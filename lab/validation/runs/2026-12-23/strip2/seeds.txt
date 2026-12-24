@@ -1,0 +1,53 @@
+Twelve more runs per photon beam, 200 000 histories each, made on 24 December 2026. Rule, written before them: a spread of 0.6 to 1.5 times the printed error means that the printed errors are right. Of the 18 factors one is above 1.5 (6 MV, 10 cm: 1.58).
+One run: node tools/strip_square.mjs co60 200000 54001 (cobalt-60 54001 to 54012, 6 MV 54101 to 54112, 18 MV 54201 to 54212). Mean of the 12 runs, error from their spread.
+SD/jack: spread between the runs over the error that a single run gives for itself (jackknife over 20 batches).
+co60: 12 seeds 54001-54012, 200000 histories each, CPU 111 s
+co60: side of the square with the dose of the strip at 10 cm, over w, 12 runs: 1 cm 2.261 +- 0.015 [SD/jack 1.36]; 2 cm 1.984 +- 0.008 [SD/jack 1.29]; 3 cm 1.830 +- 0.006 [SD/jack 1.15]; 5 cm 1.684 +- 0.004 [SD/jack 1.17]; 10 cm 1.555 +- 0.003 [SD/jack 1.12]; 20 cm 1.429 +- 0.002 [SD/jack 1.24]
+co60: y over z - 1, %: 1 cm -0.027 +- 0.046 [SD/jack 0.69] (-0.6 se); 2 cm 0.046 +- 0.068 [SD/jack 0.97] (0.7 se); 3 cm -0.021 +- 0.055 [SD/jack 0.81] (-0.4 se); 5 cm -0.001 +- 0.029 [SD/jack 0.47] (-0.0 se); 10 cm 0.006 +- 0.039 [SD/jack 0.91] (0.2 se); 20 cm 0.034 +- 0.027 [SD/jack 0.99] (1.3 se)
+co60: strip over square, %: 1 cm 6.44 +- 0.03 [SD/jack 0.76]; 2 cm 8.22 +- 0.04 [SD/jack 0.85]; 3 cm 8.79 +- 0.03 [SD/jack 0.70]; 5 cm 8.54 +- 0.04 [SD/jack 0.99]; 10 cm 6.51 +- 0.04 [SD/jack 1.44]; 20 cm 3.90 +- 0.02 [SD/jack 1.03]
+co60: square 2w over strip, %: 1 cm -1.14 +- 0.06 [SD/jack 1.28]; 2 cm 0.17 +- 0.06 [SD/jack 1.21]; 3 cm 1.53 +- 0.05 [SD/jack 1.03]; 5 cm 2.91 +- 0.04 [SD/jack 1.15]; 10 cm 3.51 +- 0.04 [SD/jack 1.19]; 20 cm 3.13 +- 0.01 [SD/jack 0.63]
+co60: TPR20,10 0.5836 +- 0.0017
+co60: PASS TAR 5 cm, 5 over 10: 0.9494 against 0.9381 (+1.20 %, limit 2)
+co60: PASS TAR 5 cm, 15 over 10: 1.0286 against 1.0347 (-0.59 %, limit 2)
+co60: PASS TAR 5 cm, 20 over 10: 1.0489 against 1.0575 (-0.82 %, limit 2)
+co60: PASS TAR 5 cm, 25 over 10: 1.0641 against 1.0706 (-0.61 %, limit 2)
+co60: PASS TAR 10 cm, 5 over 10: 0.9024 against 0.8947 (+0.86 %, limit 2)
+co60: PASS TAR 10 cm, 15 over 10: 1.0581 against 1.0657 (-0.71 %, limit 2)
+co60: PASS TAR 10 cm, 20 over 10: 1.0971 against 1.1067 (-0.86 %, limit 2)
+co60: PASS TAR 10 cm, 25 over 10: 1.1250 against 1.1368 (-1.04 %, limit 2)
+co60: PASS TAR 20 cm, 5 over 10: 0.8490 against 0.8469 (+0.26 %, limit 2)
+co60: PASS TAR 20 cm, 15 over 10: 1.1170 against 1.1244 (-0.66 %, limit 2)
+co60: PASS TAR 20 cm, 20 over 10: 1.2033 against 1.2177 (-1.19 %, limit 2)
+co60: PASS TAR 20 cm, 25 over 10: 1.2685 against 1.2823 (-1.07 %, limit 2)
+co60: PASS 4 x 40: 6.8405 against 6.5000 (+5.24 %, limit 10)
+co60: PASS 6 x 40: 9.6029 against 9.2000 (+4.38 %, limit 10)
+co60: PASS 10 x 40: 14.8627 against 15.6000 (-4.73 %, limit 10)
+co60: PASS 20 x 40: 25.8690 against 25.6000 (+1.05 %, limit 10)
+mv6: 12 seeds 54101-54112, 200000 histories each, CPU 113 s
+mv6: side of the square with the dose of the strip at 10 cm, over w, 12 runs: 1 cm 1.577 +- 0.006 [SD/jack 1.03]; 2 cm 1.877 +- 0.010 [SD/jack 1.27]; 3 cm 1.804 +- 0.007 [SD/jack 1.10]; 5 cm 1.678 +- 0.004 [SD/jack 0.85]; 10 cm 1.557 +- 0.005 [SD/jack 1.58]; 20 cm 1.430 +- 0.002 [SD/jack 0.77]
+mv6: y over z - 1, %: 1 cm 0.078 +- 0.121 [SD/jack 1.21] (0.6 se); 2 cm 0.032 +- 0.058 [SD/jack 0.83] (0.5 se); 3 cm 0.072 +- 0.059 [SD/jack 0.91] (1.2 se); 5 cm -0.002 +- 0.057 [SD/jack 1.09] (-0.0 se); 10 cm 0.027 +- 0.041 [SD/jack 1.29] (0.7 se); 20 cm 0.042 +- 0.024 [SD/jack 1.12] (1.8 se)
+mv6: strip over square, %: 1 cm 7.59 +- 0.07 [SD/jack 1.53]; 2 cm 6.06 +- 0.05 [SD/jack 1.17]; 3 cm 6.21 +- 0.04 [SD/jack 0.88]; 5 cm 5.98 +- 0.03 [SD/jack 0.88]; 10 cm 4.67 +- 0.02 [SD/jack 0.90]; 20 cm 2.89 +- 0.01 [SD/jack 1.13]
+mv6: square 2w over strip, %: 1 cm 2.04 +- 0.04 [SD/jack 0.69]; 2 cm 0.58 +- 0.05 [SD/jack 1.20]; 3 cm 1.23 +- 0.06 [SD/jack 1.28]; 5 cm 2.12 +- 0.02 [SD/jack 0.56]; 10 cm 2.58 +- 0.03 [SD/jack 1.18]; 20 cm 2.33 +- 0.01 [SD/jack 0.72]
+mv6: TPR20,10 0.6694 +- 0.0024
+mv6: PASS Sp 5: 0.9291 against 0.9263 (+0.30 %, limit 2)
+mv6: PASS Sp 14: 1.0347 against 1.0371 (-0.24 %, limit 2)
+mv6: PASS Sp 20: 1.0697 against 1.0737 (-0.37 %, limit 2)
+mv6: PASS Sp 26: 1.0933 against 1.0998 (-0.60 %, limit 2)
+mv6: PASS 4 x 40: 6.8072 against 6.5000 (+4.73 %, limit 10)
+mv6: PASS 6 x 40: 9.5907 against 9.2000 (+4.25 %, limit 10)
+mv6: PASS 10 x 40: 14.8715 against 15.6000 (-4.67 %, limit 10)
+mv6: PASS 20 x 40: 25.8365 against 25.6000 (+0.92 %, limit 10)
+mv18: 12 seeds 54201-54212, 200000 histories each, CPU 142 s
+mv18: side of the square with the dose of the strip at 10 cm, over w, 12 runs: 1 cm 1.483 +- 0.003 [SD/jack 1.10]; 2 cm 1.413 +- 0.003 [SD/jack 1.10]; 3 cm 1.457 +- 0.004 [SD/jack 0.79]; 5 cm 1.586 +- 0.004 [SD/jack 0.70]; 10 cm 1.551 +- 0.003 [SD/jack 0.73]; 20 cm 1.440 +- 0.002 [SD/jack 0.69]
+mv18: y over z - 1, %: 1 cm -0.123 +- 0.141 [SD/jack 1.00] (-0.9 se); 2 cm 0.024 +- 0.079 [SD/jack 0.87] (0.3 se); 3 cm 0.086 +- 0.048 [SD/jack 0.87] (1.8 se); 5 cm 0.027 +- 0.038 [SD/jack 1.22] (0.7 se); 10 cm 0.003 +- 0.020 [SD/jack 1.01] (0.1 se); 20 cm 0.011 +- 0.012 [SD/jack 1.12] (0.9 se)
+mv18: strip over square, %: 1 cm 14.60 +- 0.09 [SD/jack 1.17]; 2 cm 6.87 +- 0.04 [SD/jack 0.88]; 3 cm 4.39 +- 0.04 [SD/jack 1.15]; 5 cm 2.94 +- 0.02 [SD/jack 0.94]; 10 cm 2.15 +- 0.01 [SD/jack 0.96]; 20 cm 1.37 +- 0.01 [SD/jack 0.81]
+mv18: square 2w over strip, %: 1 cm 8.18 +- 0.05 [SD/jack 0.67]; 2 cm 4.15 +- 0.04 [SD/jack 0.84]; 3 cm 2.20 +- 0.03 [SD/jack 0.91]; 5 cm 1.26 +- 0.02 [SD/jack 0.75]; 10 cm 1.20 +- 0.02 [SD/jack 1.19]; 20 cm 1.11 +- 0.01 [SD/jack 1.31]
+mv18: TPR20,10 0.7852 +- 0.0036
+mv18: PASS Sp 5: 0.9609 against 0.9505 (+1.09 %, limit 2)
+mv18: PASS Sp 14: 1.0163 against 1.0177 (-0.14 %, limit 2)
+mv18: PASS Sp 20: 1.0322 against 1.0345 (-0.22 %, limit 2)
+mv18: PASS Sp 26: 1.0429 against 1.0467 (-0.36 %, limit 2)
+mv18: PASS 4 x 40: 6.0536 against 6.5000 (-6.87 %, limit 10)
+mv18: PASS 6 x 40: 9.3305 against 9.2000 (+1.42 %, limit 10)
+mv18: PASS 10 x 40: 14.7967 against 15.6000 (-5.15 %, limit 10)
+mv18: PASS 20 x 40: 25.8960 against 25.6000 (+1.16 %, limit 10)

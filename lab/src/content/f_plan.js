@@ -209,7 +209,7 @@
     },
   });
   BL.figure({
-    lesson: 'stereotactic', section: 'Prescription, reporting and plan quality indices', after: 3, lab: null,
+    lesson: 'stereotactic', section: 'Prescription, reporting and plan quality indices', after: 4, lab: null,
     caption: 'Dose along a line through the target for 15 beams, 2 cm wide, of an unflattened 6 MV beam that meet at the centre of a water cylinder 20 cm across, all in one plane. The prescription is to the 80% isodose. The closer the two widths are, the steeper the fall-off.',
     draw: F => {
       const at = meeting()(15), c = at(0, 0), p = F.curve(x => 100 * at(x, 0) / c, -4, 4, 200), a = F.cross(p, 80, 0), b = F.cross(p, 40, 0);

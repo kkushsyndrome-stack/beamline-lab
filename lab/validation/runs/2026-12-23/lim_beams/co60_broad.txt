@@ -1,0 +1,9 @@
+# node tools/co60_broad.mjs --n 600000 --seed 6017 | 2026-12-23 | v24.19.0 | sha256(src/engine.js) 3f404ba8fc1bc58923d8f36407ed20b99652931c2fd8a418f2197d4f46541afa
+free air (lines): engine's own 0.037122 MeV/g per photon/cm2, NIST mu_en/rho 0.037053, engine/NIST 1.0019
+cobalt-60 broad beam (lines): water 50 cm deep, mirrored edges, 600000 histories in 10 batches, seed 6017  (1118 s)
+TAR lines 5 cm: 1.013 +- 0.003; with k = 0.985: 1.028; with NIST mu_en/rho: 1.015; reference 1.020 (-0.7 %, with k +0.8 %); tolerance 2 %: inside
+TAR lines 10 cm: 0.890 +- 0.004; with k = 0.985: 0.904; with NIST mu_en/rho: 0.892; reference 0.890 (+0.0 %, with k +1.6 %); tolerance 2 %: inside
+TAR lines 15 cm: 0.763 +- 0.003; with k = 0.985: 0.774; with NIST mu_en/rho: 0.764; reference 0.760 (+0.3 %, with k +1.9 %); tolerance 3 %: inside
+all three depths inside the tolerance
+# exit 0
+# note: that hash is of a copy with CRLF line ends; with LF line ends the same file is 8c2a977fafd0876826f5cdc1621a71f9c5bd37316262688e2d91e082d44c71fd. First form of the tool, without the comparisons added on 24 December 2026.

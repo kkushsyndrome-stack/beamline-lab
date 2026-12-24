@@ -1,0 +1,13 @@
+# node tools/co60_broad.mjs --n 3000000 --seed 61001 | 2026-12-24 | v24.19.0 | sha256(src/engine.js, LF line ends) 8c2a977fafd0876826f5cdc1621a71f9c5bd37316262688e2d91e082d44c71fd
+free air (lines): engine's own 0.037122 MeV/g per photon/cm2, NIST mu_en/rho 0.037053, engine/NIST 1.0019
+free air, engine against NIST: tolerance 1 %: inside
+cobalt-60 broad beam (lines): water 50 cm deep, mirrored edges, 3000000 histories in 10 batches, seed 61001  (2720 s)
+TAR lines 0.6 cm: 1.083 +- 0.005; with k = 0.985: 1.100; reference 1.080 (+0.3 %, with k +1.8 %); not judged
+TAR lines 5 cm: 1.014 +- 0.002; with k = 0.985: 1.029; with NIST mu_en/rho: 1.015; reference 1.020 (-0.6 %, with k +0.9 %); tolerance 2 %: inside
+TAR lines 10 cm: 0.891 +- 0.001; with k = 0.985: 0.905; with NIST mu_en/rho: 0.893; reference 0.890 (+0.1 %, with k +1.6 %); tolerance 2 %: inside
+TAR lines 15 cm: 0.763 +- 0.001; with k = 0.985: 0.775; with NIST mu_en/rho: 0.765; reference 0.760 (+0.5 %, with k +2.0 %); tolerance 3 %: inside
+dose lines 5 cm over 0.6 cm: 0.936 +- 0.004; reference 0.944 (-0.9 %); tolerance 2 %: inside
+dose lines 10 cm over 0.6 cm: 0.823 +- 0.004; reference 0.824 (-0.2 %); tolerance 2 %: inside
+dose lines 15 cm over 0.6 cm: 0.705 +- 0.003; reference 0.704 (+0.2 %); tolerance 3 %: inside
+all seven comparisons inside the tolerance
+# exit 0

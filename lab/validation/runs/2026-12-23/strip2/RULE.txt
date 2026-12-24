@@ -1,0 +1,34 @@
+BM-GEOM-001, second set of runs. Written 24 December 2026, 02:37, before any of these runs was started.
+Tool: tools/strip_square.mjs, sha256 d55b6b57947e68cf10ed96f98280ffee61a0a81b689bd2eb8473440d53ccc9a3
+Engine: src/engine.js, sha256 (LF) 8c2a977fafd08768...
+
+Runs (new seeds): check 52000; co60 1000000 52001; mv6 1000000 52002; mv18 800000 52003; e12 200000 52004;
+kv30, kv50, kv100 500000 each, 52005 to 52007.
+On purpose wrong (z shortened by 10 %): co60 200000 52008 z0.9; mv18 200000 52009 z0.9; e12 20000 52010 z0.9.
+
+Rule, unchanged from the first set (folder strip, seeds 51000 to 51007):
+ identity  every cell of the patched engine equal to the engine as it is, same seed; strips from the tags within 0.1 %
+ R1  cobalt-60: squares of 5, 15, 20, 25 cm over 10 cm, at 5, 10, 20 cm depth, within 2 % of IAEA handbook Table 6.5
+ R2  6 and 18 MV: squares of 5, 14, 20, 26 cm over 10 cm, 10 cm deep, within 2 % of NCS report 12, Table 5.3
+ R3  square with the 10 cm dose of w x 40 cm, w = 4, 6, 10, 20 cm, within 10 % of NCS report 12, Table 8.3
+New:
+ R4  every photon run: strip measured across y over strip measured across z, dose at 10 cm depth, w = 1, 2, 3, 5, 10,
+     20 cm: 1 within 3 standard errors at every width. Electrons: the same for the difference of R50, or 0.01 cm if larger
+ R5  the three runs with the deliberate error must fail R4
+Not judged: depth dose against Table 6.2, TPR20,10 against Table 6.5 (D-10); everything about strips against squares.
+
+Known beforehand: the first set met R1 to R3, and its symmetry lines, not judged then, were within 2 standard errors.
+Trials with seed 7 (10000 to 100000 histories) worked as R4 and R5 ask. R4 has 42 comparisons at 3 standard errors, each
+error from 20 batches: with nothing wrong, one of them falls outside in up to about one set in four. A failure is
+reported as a failure; the rule stays.
+
+----------
+Restored on 24 December 2026. The first 1868 bytes, above the line, are the rule as saved at 02:37 on that day. At 04:12 the file was
+overwritten by mistake with the output of tools/strip_rule.mjs, written to "rule.txt": on Windows that is the same file.
+That output is now d21.txt. The text comes from the command that wrote the file and from a listing of the file made at
+02:47, before the first photon run had finished; the two are the same, byte for byte, once
+the time and the sha256 of the tool, which the command filled in as it ran, are put in.
+Every run named above was then repeated with the same seeds and the tool of the sha256 above; the result is in repeat.txt.
+After that only comments were changed in tools/strip_square.mjs.
+The first set (folder strip) has no dated rule file. A file "rule.txt" stood there too: it was the output of tools/strip_rule.mjs for that
+set, not a rule, and is now strip/d21.txt.

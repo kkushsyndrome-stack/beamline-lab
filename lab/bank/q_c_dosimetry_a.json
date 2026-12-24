@@ -158,7 +158,7 @@
    "The overall correction is M/M<sub>raw</sub> = 1.0263, i.e. 2.6%; the largest single contribution is P<sub>TP</sub> (1.7%), then P<sub>ion</sub> (0.7%) and P<sub>pol</sub> (0.2%)."
   ],
   "ans": "P_TP = 1.0174, P_pol = 1.0018, P_ion = 1.0070 (TRS-398 fit 1.0067); corrected reading M = 25.62 nC per 200 MU",
-  "num": [{ "label": "", "v": "1.0174", "unit": "" }, { "label": "", "v": "1.0018", "unit": "" }, { "label": "", "v": "1.0070", "unit": "" }, { "label": "", "v": "25.62", "unit": "nC" }],
+  "num": [{ "label": "", "of": "temperature-pressure correction P_TP", "v": "1.0174", "unit": "" }, { "label": "", "of": "polarity correction P_pol", "v": "1.0018", "unit": "" }, { "label": "", "of": "recombination correction P_ion, TG-51", "v": "1.0070", "unit": "" }, { "label": "", "of": "fully corrected reading", "v": "25.62", "unit": "nC" }],
   "x": "Using the continuous-beam expression (which has squares of the voltage ratio) for a pulsed linac beam gives a P_ion of 1.0017, wrong by −0.52%. Using the reading of the opposite polarity as M_raw is also a common error."
  },
  {
@@ -176,7 +176,7 @@
    "All three methods give 1.0050 to four decimals, i.e. a loss of about 0.5% at 300 V. A straight line in 1/V² confirms that general recombination dominates; initial recombination would add a component that is linear in 1/V. A Farmer-type chamber, with its much smaller gap, has far less general recombination in cobalt-60; its total correction is typically of the order of 0.1%."
   ],
   "ans": "P_ion(300 V) = 1.0050 (300/150 V), 1.0050 (300/100 V), 1.0050 (extrapolation); M_sat = 20.00 nC",
-  "num": [{ "label": "", "v": "1.0050", "unit": "" }, { "label": "", "v": "20.00", "unit": "nC" }]
+  "num": [{ "label": "", "of": "recombination correction, 300/150 V pair", "v": "1.0050", "unit": "" }, { "label": "", "of": "saturation reading", "v": "20.00", "unit": "nC" }]
  },
  {
   "id": "dsa-p03",
@@ -187,13 +187,13 @@
   "steps": [
    "(a) For photon beams the effective point of measurement lies 0.6 r<sub>cav</sub> upstream of the chamber centre, i.e. toward the source: 0.6 × 3.1 mm = 1.86 mm = 0.186 cm. A reading with the centre at 10.0 cm therefore belongs to a depth of 9.814 cm.",
    "(b) The attenuation coefficient between the two depths is μ = ln(66.8/38.4)/10.0 cm = 0.0554 cm⁻¹ (an effective, not a narrow-beam, value).",
-   "The curve must be moved deeper by 0.186 cm, which lowers each value by the factor exp(−μ δ) = exp(−0.0554 × 0.186) = 0.9898.",
+   "The curve must be moved towards the surface by 0.186 cm, which lowers the value at a given depth by the factor exp(−μ δ) = exp(−0.0554 × 0.186) = 0.9898.",
    "True PDD at 10.0 cm = 66.8 × 0.9898 = 66.1%; true PDD at 20.0 cm = 38.4 × 0.9898 = 38.0%.",
    "(c) Treating the centre as the point of measurement overstates PDD(10) by 0.7 percentage points, i.e. 1.0%.",
    "The ratio of the two readings, 0.5749, is unchanged because both values change by the same factor on an exponential curve; so a TPR or PDD ratio is insensitive to the shift, but a depth dose near the build-up region, where the gradient is steep, is not."
   ],
   "ans": "Effective point 1.86 mm upstream (toward the source); true PDD(10) = 66.1%, PDD(20) = 38.0%; PDD(10) overstated by 1.0%; the ratio is unchanged at 0.575",
-  "num": [{ "label": "", "v": "1.86", "unit": "mm" }, { "label": "", "v": "66.1", "unit": "%" }, { "label": "", "v": "38.0", "unit": "%" }, { "label": "", "v": "1.0", "unit": "%" }, { "label": "", "v": "0.575", "unit": "" }]
+  "num": [{ "label": "", "of": "shift of effective point of measurement", "v": "1.86", "unit": "mm" }, { "label": "", "of": "depth ionisation at true 10.0 cm", "v": "66.1", "unit": "%" }, { "label": "", "of": "depth ionisation at true 20.0 cm", "v": "38.0", "unit": "%" }, { "label": "", "of": "overstatement of PDD(10), without the shift", "v": "1.0", "unit": "%" }, { "label": "", "of": "reading ratio, 20 cm to 10 cm", "v": "0.575", "unit": "" }]
  },
  {
   "id": "dsa-p04",
@@ -210,7 +210,7 @@
    "Action: withdraw the chamber from reference dosimetry, do not apply a \"correction\" for the drift, have it inspected and recalibrated or replaced, and cross-check the outputs measured since year 2 with another chamber."
   ],
   "ans": "Changes −0.21%, −0.82%, −1.57%; the 1% level is reached at about 2.2 years; leakage 0.41% of the signal after irradiation; withdraw and recalibrate or replace",
-  "num": [{ "label": "", "v": "−0.21", "unit": "%" }, { "label": "", "v": "−0.82", "unit": "%" }, { "label": "", "v": "−1.57", "unit": "%" }, { "label": "", "v": "2.2", "unit": "years" }, { "label": "", "v": "0.41", "unit": "%" }]
+  "num": [{ "label": "", "of": "change from baseline at year 1", "v": "−0.21", "unit": "%" }, { "label": "", "of": "change from baseline at year 2", "v": "−0.82", "unit": "%" }, { "label": "", "of": "change from baseline at year 3", "v": "−1.57", "unit": "%" }, { "label": "", "of": "time from baseline to the 1.0% level", "v": "2.2", "unit": "years" }, { "label": "", "of": "leakage after irradiation, share of signal", "v": "0.41", "unit": "%" }]
  },
  {
   "id": "dsa-009",
@@ -238,7 +238,7 @@
    "It darkens on exposure without chemical processing"
   ],
   "a": 3,
-  "x": "The active layer of radiochromic film polymerises and colours on exposure, so no processor is needed, and the film can be handled in room light. It is also nearly tissue-equivalent. Its reading is not final at once: the colour deepens for about a day, so films are scanned after a fixed delay. A large signal at low photon energies is a fault of radiographic film, caused by the photoelectric effect in silver. The useful range of radiochromic film is of order 0.1 to 10 Gy (typical); at a few milligray it hardly changes."
+  "x": "The active layer of radiochromic film polymerises and colours on exposure, so no processor is needed, and the film can be handled in room light. It is also nearly tissue-equivalent. Its reading is not final at once: the colour goes on deepening, quickly at first and only slowly after about a day, so films are scanned after a fixed delay. A large signal at low photon energies is a fault of radiographic film, caused by the photoelectric effect in silver. The useful range of radiochromic film is of order 0.1 to 10 Gy (typical); at a few milligray it hardly changes."
  },
  {
   "id": "dsa-011",
@@ -294,7 +294,7 @@
    "They agree, because the scanner corrects for rotation"
   ],
   "a": 2,
-  "x": "The crystals of the active layer are aligned and the scanner light is partly polarised, so the reading depends on the orientation of the film. The active layer therefore does have a direction, and the scanner does not correct for it. The reading also changes with the distance from the centre of the bed (the lateral response artefact), but here both scans are made at the same place. In practice the calibration strips and the test films come from one batch and are scanned in one orientation, at the bed centre and after a fixed delay, because the colour deepens for about a day."
+  "x": "The crystals of the active layer are aligned and the scanner light is partly polarised, so the reading depends on the orientation of the film. The active layer therefore does have a direction, and the scanner does not correct for it. The reading also changes with the distance from the centre of the bed (the lateral response artefact), but here both scans are made at the same place. In practice the calibration strips and the test films come from one batch and are scanned in one orientation, at the bed centre and after a fixed delay, because the colour goes on deepening after exposure, slowly even after a day."
  },
  {
   "id": "dsa-015",
@@ -413,7 +413,7 @@
    "Region A is within 3% (0.1%); region B is within 3% (0.8%). Linear interpolation between sparse points slightly overestimates the dose on a concave curve, so a fitted function through more points is preferable."
   ],
   "ans": "D_A = 0.95 Gy (0.1% from the plan); D_B = 1.57 Gy (−0.8% from the plan)",
-  "num": [{ "label": "", "v": "0.95", "unit": "Gy" }, { "label": "", "v": "1.57", "unit": "Gy" }],
+  "num": [{ "label": "", "of": "measured dose in region A", "v": "0.95", "unit": "Gy" }, { "label": "", "of": "measured dose in region B", "v": "1.57", "unit": "Gy" }],
   "x": "Using the pixel value instead of the optical density, or the natural logarithm, changes the answers by a large amount; check that the same definition of net OD was used for calibration and test."
  },
  {
@@ -431,7 +431,7 @@
    "Deviation from the expected dose: (1.683/1.70 − 1) × 100 = −1.0%, which is within a typical ±5% action level for in vivo dosimetry and smaller than the typical 2 to 3% reproducibility of a single chip, so it is not significant."
   ],
   "ans": "D = 1.68 Gy, i.e. −1.0% from the expected 1.70 Gy",
-  "num": [{ "label": "", "v": "1.68", "unit": "Gy" }, { "label": "", "v": "−1.0", "unit": "%", "tol": 0.2, "tolWhy": "The dose rounded to 1.68 Gy gives −1.2%." }],
+  "num": [{ "label": "", "of": "measured dose on the patient", "v": "1.68", "unit": "Gy" }, { "label": "", "of": "deviation from the expected dose", "v": "−1.0", "unit": "%", "tol": 0.2, "tolWhy": "The dose rounded to 1.68 Gy gives −1.2%." }],
   "x": "Forgetting the background, applying the ECC in the wrong direction, or multiplying instead of dividing by the retained fraction each changes the result, by about 0.5% (background forgotten in both readings) to about 6% (ECC in the wrong direction)."
  },
  {
@@ -449,7 +449,7 @@
    "The deviation is within the 5% action level. Had the temperature correction been left out the result would be 181.76 cGy, 3.9% from the expectation: about three times the deviation with the correction."
   ],
   "ans": "Entrance dose 177.2 cGy, 1.3% from the expected 175.0 cGy; within the 5% action level",
-  "num": [{ "label": "", "v": "177.2", "unit": "cGy" }, { "label": "", "v": "1.3", "unit": "%" }]
+  "num": [{ "label": "", "of": "measured entrance dose", "v": "177.2", "unit": "cGy" }, { "label": "", "of": "deviation from the expected dose", "v": "1.3", "unit": "%" }]
  },
  {
   "id": "dsa-020",
@@ -615,7 +615,7 @@
    "This is within a typical 1% action level for the monitor calibration; the result should be confirmed with an independent measurement before any change is made."
   ],
   "ans": "D_w = 0.741 cGy per MU at 10 g cm⁻² and 1.004 cGy per MU at dmax (0.40% from nominal); TPR20,10 = 0.730, k_Q = 0.9875",
-  "num": [{ "label": "", "v": "0.741", "unit": "cGy per MU" }, { "label": "", "v": "1.004", "unit": "cGy per MU" }, { "label": "", "v": "0.730", "unit": "" }, { "label": "", "v": "0.9875", "unit": "" }],
+  "num": [{ "label": "", "of": "dose to water per MU at z_ref", "v": "0.741", "unit": "cGy per MU" }, { "label": "", "of": "dose per MU at depth of maximum", "v": "1.004", "unit": "cGy per MU" }, { "label": "", "of": "beam quality TPR20,10", "v": "0.730", "unit": "" }, { "label": "", "of": "beam quality correction factor k_Q", "v": "0.9875", "unit": "" }],
   "x": "Using the TG-51 reference conditions (22 °C) in the k_TP of a certificate referred to 20 °C, or multiplying the average of the two polarities by k_pol, which it already contains, are common errors. The tabulated k_Q is for the 2000 edition; a later edition has different data."
  },
  {
@@ -632,8 +632,8 @@
    "Change in output = (0.7219/0.7166 − 1) × 100 = 0.74%.",
    "The change is within a typical 2% monthly output tolerance. In this beam k<sub>Q,fld</sub> cancels (it was divided out of N<sub>fld</sub> and is multiplied back), so the monthly dose equals 0.7166 Gy × 15.31/15.198: it depends only on the dose measured with the reference chamber (its reading, N<sub>D,w</sub> and k<sub>Q,ref</sub>) and on the ratio of the field chamber readings."
   ],
-  "ans": "Dose 0.717 Gy per 100 MU; N_D,w(field chamber) = 4.781 × 10⁷ Gy/C; monthly dose 0.722 Gy per 100 MU, a change of 0.7%",
-  "num": [{ "label": "", "v": "0.717", "unit": "Gy" }, { "label": "", "v": "4.781 × 10⁷", "unit": "Gy/C" }, { "label": "", "v": "0.722", "unit": "Gy" }, { "label": "", "v": "0.7", "unit": "%" }]
+  "ans": "Dose 0.717 Gy per 100 MU; N_D,w(field chamber) = 4.781 × 10<sup>7</sup> Gy/C; monthly dose 0.722 Gy per 100 MU, a change of 0.7%",
+  "num": [{ "label": "", "of": "dose per 100 MU at cross-calibration", "v": "0.717", "unit": "Gy" }, { "label": "", "of": "cobalt-60 coefficient of the field chamber", "v": "4.781 × 10<sup>7</sup>", "unit": "Gy/C" }, { "label": "", "of": "dose per 100 MU at monthly check", "v": "0.722", "unit": "Gy" }, { "label": "", "of": "change in output at monthly check", "v": "0.7", "unit": "%" }]
  },
  {
   "id": "dsa-p10",
@@ -651,7 +651,7 @@
    "At the depth of maximum dose: 0.9998/0.992 = 1.0079 cGy per MU."
   ],
   "ans": "R50 = 6.32 cm, dref = 3.69 cm, P_gr = 0.9924, k'R50 = 1.0032; D = 1.000 cGy/MU at dref and 1.008 cGy/MU at dmax",
-  "num": [{ "label": "", "v": "6.32", "unit": "cm" }, { "label": "", "v": "3.69", "unit": "cm" }, { "label": "", "v": "0.9924", "unit": "" }, { "label": "", "v": "1.0032", "unit": "" }, { "label": "", "v": "1.000", "unit": "cGy/MU" }, { "label": "", "v": "1.008", "unit": "cGy/MU" }],
+  "num": [{ "label": "", "of": "depth of 50% dose, R50", "v": "6.32", "unit": "cm" }, { "label": "", "of": "reference depth d_ref", "v": "3.69", "unit": "cm" }, { "label": "", "of": "gradient correction P_gr", "v": "0.9924", "unit": "" }, { "label": "", "of": "electron quality factor k′R50", "v": "1.0032", "unit": "" }, { "label": "", "of": "dose per MU at d_ref", "v": "1.000", "unit": "cGy/MU" }, { "label": "", "of": "dose per MU at depth of maximum", "v": "1.008", "unit": "cGy/MU" }],
   "x": "Using the shallower reading for P_gr (inverting the ratio) or applying the gradient correction to a plane-parallel chamber are common errors. The k'R50 expression applies to Farmer-type chambers with R50 from 2 to 9 cm. The 2024 addendum for electron beams (AAPM Report 385) has new quality conversion factors that already contain the gradient effect, so no P_gr is applied; the dose per MU comes out up to about 2% higher."
  },
  {
@@ -669,6 +669,6 @@
    "If the difference persists in an independent repeat, correct the cause and recalibrate under the department’s procedure, recording the decision."
   ],
   "ans": "U_diff = 3.0% (k = 2); normalised value 0.57 (less than 1), so the results agree; investigate before adjusting the machine",
-  "num": [{ "label": "", "v": "3.0", "unit": "%" }, { "label": "", "v": "0.57", "unit": "" }]
+  "num": [{ "label": "", "of": "expanded uncertainty of the difference", "v": "3.0", "unit": "%" }, { "label": "", "of": "normalised value of the difference", "v": "0.57", "unit": "" }]
  }
 ]

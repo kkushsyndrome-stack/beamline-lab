@@ -81,7 +81,7 @@ for (const k of ['mv6', 'mv10', 'mv15', 'mv18', 'fff6', 'fff10']) {
 console.log('\n--- the limits and the check table ---');
 {
   const { boot } = await import('./dom.mjs');
-  const app = boot({ mods: [] });
+  const app = boot({ mods: ['mods/about.js', 'mods/valcentre.js'] });
   if (app.errors.length) { console.log(app.errors); process.exit(1); }
   const page = hash => app.visit(hash).textContent;
   const t = page('data');
@@ -95,8 +95,11 @@ console.log('\n--- the limits and the check table ---');
   check('Data page: no single-scattering tail, trapped after 60 radians, stopping powers calculated, annihilation at rest',
     has('no single-scattering tail') && has('60 radians') && has('calculated, not read from tables') && has('annihilate at rest only'));
   check('Data page: the old one-line disclosure is gone', !has('heavy elements are rough'));
-  check('Check table: residuals carry an uncertainty and a direction (Fano 6 mm gap, air cavity, kerma)', has('−1.9 ± 0.45%') && has('1.115 ± 0.017') && has('All three are high'));
-  check('Check table: recalled values are labelled as recalled', has('values recalled from EGS4') && has('values recalled from NIST PSTAR') && has('recalled from NCRP 151') && has('recalled from the IAEA handbook') && !has('against EGS4 (Rogers') && !has('against NIST PSTAR'));
+  // the comparison on the Data page is built from the register, so it cannot differ from the Validation pages
+  const reg = BL.BENCHMARKS.benchmarks, rowsNow = Array.from(document.querySelectorAll('#data-checks tbody tr'));
+  check('Check table: one row a benchmark of the register, with its recorded result, its verdict and a way to its page', reg.length > 20 && rowsNow.length === reg.length && reg.every((b, i) => rowsNow[i].textContent.includes(b.title) && (!b.result || rowsNow[i].textContent.includes(b.result.summary)) && /^#validation-/.test((rowsNow[i].querySelector('a') || { getAttribute: () => '' }).getAttribute('href') || '')), rowsNow.length + ' of ' + reg.length);
+  check('Register: a reference value typed from memory is called recalled', reg.filter(b => /recall/i.test(b.reference && b.reference.provenance || '')).every(b => page('validation-' + b.id.toLowerCase()).includes('recall')));
+  page('data');
   check('Check table: the heading no longer says "checked against"', !has('What it has been checked against'));
   const t2 = page('bench');
   check('Bench limits: Rayleigh sizes, fixed cone and backscatter are stated', t2.includes('Scattering without energy loss') && t2.includes('one fixed cone') && t2.includes('0.009, 0.062, 0.181 and 0.37'));

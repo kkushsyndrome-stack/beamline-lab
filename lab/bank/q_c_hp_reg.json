@@ -359,7 +359,7 @@
    "Public: 0.4 + 0.3 = 0.7 mSv a year, below the 1 mSv Schedule B limit. The sources are added because the limit applies to the total from all practices (and the dose is also compared with each source's own constraint)."
   ],
   "ans": "(a) Mean effective dose 19.6 mSv and mean lens dose 10 mSv: both met. (b) At most 32 mSv in year six (the 50 mSv cap does not bind). (c) 0.7 mSv a year: below the 1 mSv limit.",
-  "num": [{ "label": "(a)", "v": "19.6", "unit": "mSv" }, { "label": "(a)", "v": "10", "unit": "mSv" }, { "label": "(b)", "v": "32", "unit": "mSv" }, { "label": "(c)", "v": "0.7", "unit": "mSv" }],
+  "num": [{ "label": "(a)", "of": "mean annual effective dose, five years", "v": "19.6", "unit": "mSv" }, { "label": "(a)", "of": "mean annual lens dose, five years", "v": "10", "unit": "mSv" }, { "label": "(b)", "of": "largest effective dose in sixth year", "v": "32", "unit": "mSv" }, { "label": "(c)", "of": "annual dose to the public member", "v": "0.7", "unit": "mSv" }],
   "x": "Common mistakes: comparing only the latest year with 20 mSv; using the original five years again for year six instead of sliding the window; forgetting committed dose from intakes; and treating the 50 mSv cap as the target rather than a ceiling."
  },
  {
@@ -377,7 +377,7 @@
    "Suitable measures: change tasks, increase distance, use shielding or reassign duties; continue monitoring and record the dose and the decision."
   ],
   "ans": "Projected about 2.3 mSv; aim needs at most about 0.038 mSv a week (about 0.15 mSv per 4 weeks); a fall of about 56% is needed.",
-  "num": [{ "label": "", "v": "2.3", "unit": "mSv" }, { "label": "", "v": "0.038", "unit": "mSv" }, { "label": "", "v": "56", "unit": "%" }],
+  "num": [{ "label": "", "of": "projected foetal dose if nothing changes", "v": "2.3", "unit": "mSv" }, { "label": "", "of": "average weekly dose meeting the aim", "v": "0.038", "unit": "mSv" }, { "label": "", "of": "percentage fall in dose rate needed", "v": "56", "unit": "%" }],
   "x": "The foetal dose is judged on the conceptus, not on the worker's own limit of 20 mSv a year. A badge worn at the waist under any lead apron is a practical and cautious measure of that dose: for diagnostic X-rays the foetus receives only about half of the dose at the surface of the abdomen. Mistakes: using 20 mSv as the target, forgetting to count only the remaining weeks, and treating the aim as an absolute limit on the worker."
  },
  {
@@ -395,7 +395,7 @@
    "Distance acts by the square, whereas time acts linearly; cutting the time as well (for example with better preparation) would reduce the dose further in direct proportion. The plan should record the constraint, the method and the result."
   ],
   "ans": "0.80 mSv per task at 0.5 m; 0.089 mSv at 1.5 m (a factor of 9); annual 9.6 mSv versus 1.07 mSv; only the 1.5 m method meets the 0.2 mSv constraint.",
-  "num": [{ "label": "", "v": "0.80", "unit": "mSv" }, { "label": "", "v": "0.089", "unit": "mSv" }, { "label": "", "v": "9.6", "unit": "mSv" }, { "label": "", "v": "1.07", "unit": "mSv" }],
+  "num": [{ "label": "", "of": "dose per task at 0.5 m", "v": "0.80", "unit": "mSv" }, { "label": "", "of": "dose per task at 1.5 m", "v": "0.089", "unit": "mSv" }, { "label": "", "of": "annual dose, working at 0.5 m", "v": "9.6", "unit": "mSv" }, { "label": "", "of": "annual dose, working at 1.5 m", "v": "1.07", "unit": "mSv" }],
   "x": "The area criteria are typical figures and must be replaced by those in the local licence. Mistakes: reducing the dose rate by the distance ratio (3) instead of its square (9); forgetting to convert minutes to hours; comparing a per-task constraint with the annual limit."
  }
 ]

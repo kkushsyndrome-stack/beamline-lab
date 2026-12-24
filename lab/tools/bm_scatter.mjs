@@ -2,7 +2,8 @@
 //   node tools/bm_scatter.mjs <spectrum key> <strip width cm> <histories> [seed]
 // A strip beam of the given width (at the surface) from a point source at 100 cm falls on water 37.5 cm deep.
 // Prints one JSON line: the dose on the axis per unit fluence at the surface, cell by cell in depth (0.25 cm).
-// The engine is a 2D slice, so a strip of width w scatters roughly like a square of side 2w.
+// The engine is a 2D slice. The fit takes a strip of width w as a square of side 2w; measured, the factor is 1.4 to 2
+// for 2 to 20 cm (BM-GEOM-001, D-21).
 import '../src/engine.js';
 globalThis.window = { BL: {} };
 await import('../src/spectra.js');

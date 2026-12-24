@@ -69,8 +69,9 @@ const f = (x, d = 3) => Number(x).toFixed(d);
     const sel = route === 'tank' ? app.$('#tank-beam') : app.$('#beams-models');   // the machine pickers
     check(!!el && el.tagName !== 'DETAILS' && !el.hidden && /endorsed/.test(txt) && /not the manufacturer/.test(txt) && /not affiliated/.test(txt) && txt.length < 120, route + ' page: the one-line statement (not the manufacturer data, not affiliated or endorsed) is present and visible, not folded', (txt || '').slice(0, 90));
     check(!!link && link.getAttribute('href') === '#about' && /About these data/.test(link.textContent), route + ' page: the line links to the full statement on the About page');
-    const at = route === 'tank' ? '.wb-rail' : '.ui-group';       // the tank's line stands at the foot of the dock (wb.notice): in sight whichever group is open
-    check(!!sel && !!el && !!sel.closest(at) && sel.closest(at) === el.closest(at) && !el.closest('details, .ui-group-body[hidden]'), route + ' page: the line sits in the same ' + (route === 'tank' ? 'dock' : 'group') + ' as the machine picker', sel ? sel.id : 'no picker found');
+    // on both pages the line stands at the foot of the dock that holds the picker (wb.notice): in sight whichever group is open
+    const at = '.wb-rail', foot = !!el && !!el.closest('.wb-notice-slot') && !el.closest('details, .ui-group-body[hidden]');
+    check(foot && !!sel && !!sel.closest(at) && sel.closest(at) === el.closest(at), route + ' page: the line sits in the same dock as the machine picker', sel ? sel.id : 'no picker found');
   }
 }
 {

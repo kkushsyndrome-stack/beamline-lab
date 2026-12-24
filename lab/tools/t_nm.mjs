@@ -1,6 +1,7 @@
 // Tests for the nuclear medicine lab (src/mods/a_nm.js, src/mods/nm.js) and its tutorials (src/content/t_nm.js).
 // Run from the lab folder: node tools/t_nm.mjs      (about a minute: it runs the collimator and sphere Monte Carlo)
 import { boot } from './dom.mjs';
+import { readFileSync } from 'node:fs';
 const app = boot({ mods: ['mods/a_beams.js', 'mods/a_machines.js', 'mods/imaging.js', 'mods/a_nm.js', 'mods/nm.js'], content: ['content/00_refs.js', 'content/t_nm.js'], quiet: true });
 if (app.errors.length) { console.log(app.errors.map(e => e.file + ': ' + ((e.error && e.error.stack) || e.error))); process.exit(1); }
 const BL = app.BL, N = BL.nm;
@@ -249,6 +250,125 @@ visit('th-case'); near('case page: lesion absorbed dose (tutorial)', num(tile('k
   const bs = N.barSim({ fwhm: 6, counts: 1e6 }, 4); pg.OWN.bars = { kind: 'image', name: 'test bars', width: bs.n, height: bs.n, data: bs.data, spacing: [bs.pix, bs.pix], meta: {} }; app.visit('nm-cam-bars'); app.pump(3);
   const txt = app.text('#nm-bars-own'); check('own data: a bar image gives a modulation and an estimated FWHM in the table', /Modulation/.test(txt) && /Estimated FWHM/.test(txt), txt.slice(0, 120));
   delete pg.OWN.bars; }
+
+// ------------------------------------------------------------------ the common frame
+{ const all = sel => Array.from(app.document.querySelectorAll('#view ' + sel)), one = sel => all(sel)[0], attr = (e, a) => (e && e.getAttribute(a)) || '';
+  const sets = BL.PRESETS.nm;
+  const bad = { h1: [], title: [], tabs: [], group: [], drawing: [], off: [], table: [], tile: [], unit: [], id: [] };
+  for (const p of sets) {
+    app.visit('nm-' + p.id); app.pump(4);
+    const note = (k, v) => { if (v) bad[k].push(p.id + (v === true ? '' : ' ' + v)); };
+    note('h1', all('h1').length !== 1 || !/^Nuclear medicine lab$/.test(one('h1').textContent.trim()));
+    note('title', !one('.wb-stage-title') || !one('.wb-stage-title').textContent.trim() || one('.wb-stage-title').textContent.trim() === one('h1').textContent.trim());
+    note('tabs', !one('.wb-head #nm-tabs'));
+    all('[role=radiogroup],[role=group],[role=tablist]').forEach(g => { if (!attr(g, 'aria-label') && !attr(g, 'aria-labelledby')) note('group', g.id || g.className); });
+    all('.wb-stage canvas').forEach(c => { const d = app.document.getElementById(attr(c, 'aria-describedby')); if (!attr(c, 'aria-label') || attr(c, 'tabindex') !== '0' || (attr(c, 'aria-describedby') && !d)) note('drawing', c.id); });
+    all('.wb-rail [disabled], .wb-toolbar [disabled]').forEach(c => note('off', c.id));
+    all('table').forEach(t => { if (!t.querySelector('caption') || !t.querySelector('caption').textContent.trim()) note('table', t.id); });
+    note('tile', all('.wb-tiles .ui-tile.lead').length !== 1);
+    all('.wb-tiles .ui-tile').forEach(t => { const u = t.querySelector('.ui-tile-unit'), q = t.querySelector('.ui-tile-sub'); if (!(u && u.textContent.trim()) && !(q && q.textContent.trim()) && !(t.querySelector('.ui-tile-num') && isNaN(parseFloat(t.querySelector('.ui-tile-num').textContent)))) note('unit', t.id); });
+    const seen = new Set(); all('[id]').forEach(e => { if (seen.has(e.id) || e.id === 'nm-' + p.id) note('id', e.id); seen.add(e.id); });
+  }
+  const said = k => (bad[k].length ? bad[k].slice(0, 4).join(', ') : sets.length + ' set-ups');
+  check('frame: 25 set-ups', sets.length === 25, String(sets.length));
+  check('frame: the h1 is the name of the section on every set-up', !bad.h1.length, said('h1'));
+  check('frame: every stage has a title of its own', !bad.title.length, said('title'));
+  check('frame: the tabs stand in the head', !bad.tabs.length, said('tabs'));
+  check('frame: every radio group, group and tab list has a name', !bad.group.length, said('group'));
+  check('frame: every drawing can be reached, has a name and is described by an element that exists', !bad.drawing.length, said('drawing'));
+  check('frame: no control in the dock or the toolbar is taken out of the tab order', !bad.off.length, said('off'));
+  check('frame: every table has a caption', !bad.table.length, said('table'));
+  check('frame: one tile leads on every set-up', !bad.tile.length, said('tile'));
+  check('frame: every number in the strip has a unit or a line that says what it is', !bad.unit.length, said('unit'));
+  check('frame: no id twice, and none equal to a route', !bad.id.length, said('id'));
+  // the switcher
+  app.visit('nm-cal-const'); app.click('#nm-cal-presets-open'); const heads = Array.from(app.document.querySelectorAll('.setup-h')).map(e => e.textContent.trim().replace(/\d+$/, '')), links = Array.from(app.document.querySelectorAll('[data-preset]')).map(e => e.getAttribute('data-preset')); app.click('#nm-cal-presets-open');
+  check('frame: all set-ups are in the switcher, under the names of the four tabs', sets.every(p => links.indexOf(p.id) >= 0) && all('#nm-tabs [role=tab], #nm-tabs button[id^=nm-tabs-]').map(e => e.textContent.trim()).every(t => heads.indexOf(t) >= 0), heads.join(', '));
+  // a tab opens its first page without a new page name
+  app.click('#nm-tabs-th'); check('frame: a tab opens its page and the h1 stays', !!one('#nm-th') && one('h1').textContent.trim() === 'Nuclear medicine lab');
+  // a set-up puts back what it shows
+  app.visit('nm-cam-bars'); app.input('#nm-bars-fwhm', '9'); app.visit('nm-cam-bars'); const f1 = app.$('#nm-bars-fwhm').value; check('frame: a set-up puts its own values back', f1 !== '9', f1);
+  // the words for a reader who does not see the drawing follow the numbers
+  const words = () => all('.wb-stage canvas').map(c => attr(c, 'aria-label') + ' ' + (app.document.getElementById(attr(c, 'aria-describedby')) || { textContent: '' }).textContent).join(' ');
+  app.visit('nm-cam-spectrum'); app.pump(4); const w1 = words(); app.input('#nm-spec-wid', '40'); app.pump(6); check('frame: the description of a drawing follows its controls', words() !== w1, words().slice(0, 160));
+  // the arrow keys on a drawing do what the control does
+  const cv = one('.wb-stage canvas'), c0 = +app.$('#nm-spec-cen').value; app.fire(cv, 'keydown', { key: 'ArrowRight' }); check('frame: the right arrow on the spectrum moves the window by 1 keV', +app.$('#nm-spec-cen').value === c0 + 1, c0 + ' to ' + app.$('#nm-spec-cen').value);
+  app.visit('nm-cam-anger'); app.pump(4); const x0 = +app.$('#nm-anger-x').value; app.fire(one('.wb-stage canvas'), 'keydown', { key: 'ArrowRight' }); check('frame: the right arrow on the tubes moves the photon by 0.5 cm', Math.abs(+app.$('#nm-anger-x').value - x0 - 0.5) < 1e-9, x0 + ' to ' + app.$('#nm-anger-x').value);
+  // a run: Stop shows only while it runs
+  app.visit('nm-cam-septal'); app.pump(4); const hid = app.$('#nm-septal-stop').hidden; app.input('#nm-septal-n', '20000'); app.click('#nm-septal-run'); const live = !app.$('#nm-septal-stop').hidden; for (let i = 0; i < 400 && !app.$('#nm-septal-stop').hidden; i++) app.pump(5);
+  check('frame: Stop shows only during a run', hid && live && app.$('#nm-septal-stop').hidden, [hid, live, app.$('#nm-septal-stop').hidden].join());
+  // the text of the program: only tokens, no reading of the motion setting past the kit, no listener on the document
+  const src = readFileSync(new URL('../src/mods/nm.js', import.meta.url), 'utf8');
+  check('frame: no colour is written in the section', !/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}'|rgba?\(/.test(src), (src.match(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}'|rgba?\(/) || ['none'])[0]);
+  check('frame: motion, keys and text size go through the kit', !/matchMedia|document\.addEventListener\('key|animations\b.*store|\.font\s*=/.test(src), (src.match(/matchMedia|document\.addEventListener\('key|animations\b.*store|\.font\s*=/) || ['none'])[0]); }
+
+// ------------------------------------------------------------------ what a visit keeps, what it forgets, and what the page says about itself
+{ const G = app.window, S = N.page.S, plain = G.history, one = s => app.document.querySelector('#view ' + s), val = (sub, id) => tile(sub, id).trim(), none = v => /^[–-]?$/.test(v);
+  // a history that keeps its entries, so that Back can be walked
+  const stack = [{ hash: G.location.hash, state: null }]; let at = 0;
+  G.history = { get state() { return stack[at].state; }, replaceState(s, t, u) { stack[at].state = s; if (u && String(u).charAt(0) === '#') { stack[at].hash = u; G.location._hash = u; } }, pushState() {}, scrollRestoration: 'manual', length: 1, back() {}, forward() {} };
+  const go = r => { stack.length = at + 1; stack.push({ hash: '#' + r, state: null }); at++; G.location.hash = r; app.pump(10); }, back = () => { at--; G.location.hash = stack[at].hash; app.pump(10); };
+  const page = v => { app.input('#nm-cam-sub', v); app.pump(10); }, run = () => { app.click('#nm-septal-run'); app.pump(8); }, ran = () => { for (let i = 0; i < 600 && !app.$('#nm-septal-stop').hidden; i++) app.pump(5); };
+  const strip = () => val('septal', 'pe') + ' / ' + val('septal', 'n'), rows = () => app.$$('#nm-septal-tbl tbody tr').length, empty = () => none(val('septal', 'pe')) && num(val('septal', 'n')) === 0;
+  // a run cut short by a setting belongs to nothing: not at once, not after another page, not after Back
+  go('home'); go('nm-cam-septal'); app.input('#nm-septal-n', '40000'); run(); const nRun = num(val('septal', 'n')), r0 = rows(); app.input('#nm-septal-keV', '140.5'); app.pump(4);
+  check('septal: a setting changed during a run ends it and empties the numbers', nRun > 0 && app.$('#nm-septal-stop').hidden && empty() && rows() === r0, nRun + ' histories, then ' + strip());
+  page('coll'); page('septal'); check('septal: they stay empty after another page', app.$('#nm-septal-keV').value === '140.5' && empty(), strip());
+  go('home'); back(); check('septal: and after Back', app.$('#nm-septal-keV').value === '140.5' && empty(), strip());
+  // a finished run is kept for its own settings only
+  go('nm-cam-septal'); app.input('#nm-septal-n', '2000'); run(); ran(); const full = strip(), r1 = rows();
+  check('septal: the picture says how many paths it shows', /paths of 40 photons are drawn/.test(drawn('#nm-septal-canvas')), drawn('#nm-septal-canvas').slice(-120));
+  page('coll'); page('septal'); check('septal: a finished run is there again after another page', num(val('septal', 'n')) === 2000 && strip() === full, strip());
+  page('coll'); S.cam.septal.keV = 208; page('septal'); check('septal: and it is not shown for other settings', empty(), strip()); page('coll'); S.cam.septal.keV = 364; page('septal');
+  go('home'); back(); check('septal: and after Back', strip() === full && rows() === r1, strip());
+  app.input('#nm-septal-seed', '9'); check('septal: another seed empties it', empty(), strip()); page('coll'); page('septal'); check('septal: and it stays empty after another page', empty(), strip());
+  // Stop keeps the numbers so far and writes no row in the table
+  app.input('#nm-septal-n', '40000'); run(); app.click('#nm-septal-stop'); const part = strip(), r2 = rows(); page('coll'); page('septal');
+  check('septal: Stop keeps the numbers so far and leaves the table of runs alone', num(part.split('/')[1]) > 0 && num(part.split('/')[1]) < 40000 && r2 === r1 && rows() === r1 && strip() === part, part + '; rows ' + r1 + ', ' + r2);
+  // Back: the page and the values that were left
+  go('nm-cam-bars'); app.input('#nm-bars-fwhm', '9'); go('nm-rec-tof'); back(); check('back: a changed value returns', +app.$('#nm-bars-fwhm').value === 9 && S.cam.bars.fwhm === 9, app.$('#nm-bars-fwhm').value);
+  go('nm-cal-const'); go('home'); go('nm'); go('nm-rec-fbp'); back(); check('back: the plain address returns to the page that was left, and the state agrees', !!one('#nm-const-canvas') && S.tab === 'cal' && S.cal.sub === 'const', (one('canvas') || {}).id + ', ' + S.tab);
+  go('home'); go('nm'); app.click('#nm-const-scn-drift'); go('nm-cal-decay'); back(); check('back: the same between two pages of one topic, with the changed value', !!one('#nm-const-canvas') && S.cal.sub === 'const' && S.cal.const.scn === 'drift', (one('canvas') || {}).id + ', ' + S.cal.const.scn);
+  go('nm-rec-fbp'); app.click('#nm-spect-alg-mlem'); app.pump(4); check('a choice that builds the page again stays on its page', !!one('#nm-spect-canvas') && S.tab === 'rec');
+  // Reset set-up and the changed mark belong to the set-up on the page
+  const mark = () => { const c = app.$$('.setup-changed')[0], r = app.$$('[id$=setup-reset]')[0]; return (c && !c.hidden ? 'changed' : 'as set') + (r && !r.hidden ? ', reset' : ', no reset'); };
+  const turn = (id, v) => { app.fire(id, 'pointerdown', { bubbles: true }); app.input(id, v); app.pump(6); };
+  go('nm-cam-spectrum'); const m0 = mark(); turn('#nm-spec-wid', '30'); const m1 = mark(); page('coll'); const m2 = mark(); turn('#nm-coll-b', '200'); const m3 = mark();
+  check('reset: a set-up picked by Page starts clean after a change on the page before, and can be reset', [m0, m1, m2, m3].join(' | ') === 'as set, reset | changed, reset | as set, reset | changed, reset', [m0, m1, m2, m3].join(' | '));
+  go('nm-cam-dead'); page('coll'); turn('#nm-coll-b', '200'); page('dead'); check('reset: a set-up that was not touched is not marked changed', mark() === 'as set, reset', mark());
+  turn('#nm-dead-tau', '5'); app.click('#nm-tabs-rec'); app.pump(10); const m4 = mark(); turn('#nm-spect-cut', '0.9'); check('reset: the same after another tab', m4 === 'as set, reset' && mark() === 'changed, reset', m4 + ' | ' + mark());
+  // the mystery flood: no Run key, the way to the answer, the trainee's own image, the focus
+  go('nm-cam-flood'); check('mystery: the page has no Run action, as nothing on it runs', !one('.wb-toolbar .btn.primary') && !!app.$('#nm-flood-mystery'));
+  N.page.OWN.flood = { kind: 'image', name: 'mine', width: 64, height: 64, data: N.floodSim({ n: 64, counts: 10000, fault: 'none' }, 3).data, spacing: [6.4, 6.4], meta: {} }; app.input('#nm-flood-counts', '9000'); const own1 = app.text('#nm-flood-tile-iu-sub');
+  app.click('#nm-flood-mystery'); app.pump(6); const line = app.text('#nm-cam-status-text');
+  check('mystery: the status line says where to answer', /Name it under Your diagnosis/.test(line), line);
+  check('mystery: the simulated image is shown, not the trainee’s own', own1 === 'your image' && app.text('#nm-flood-tile-iu-sub') === 'simulated' && /shown again/.test(app.text('#nm-own-flood-who')), own1 + ', then ' + app.text('#nm-flood-tile-iu-sub'));
+  app.$('#nm-flood-exit').focus(); app.click('#nm-flood-exit'); app.pump(6); const f = app.document.activeElement;
+  check('mystery: leaving it puts the focus on the fault list and the own image back', f && f.id === 'nm-flood-fault' && f.isConnected && app.text('#nm-flood-tile-iu-sub') === 'your image', f && f.id); delete N.page.OWN.flood;
+  // keys and numbers that no check held before
+  go('nm-cam-collim'); const b0 = +app.$('#nm-coll-b').value, cv = one('.wb-stage canvas'); app.fire(cv, 'keydown', { key: 'ArrowDown' }); app.fire(cv, 'keydown', { key: 'ArrowDown' }); const b1 = +app.$('#nm-coll-b').value; app.fire(cv, 'keydown', { key: 'ArrowUp' });
+  check('collimator: down moves the source away by 5 mm, up brings it back', b1 === b0 + 10 && +app.$('#nm-coll-b').value === b0 + 5, [b0, b1, app.$('#nm-coll-b').value].join(', '));
+  const names = app.$$('#nm-coll-key option').map(e => e.textContent); check('collimator: the list starts with what tells the designs apart', names.indexOf('Low energy high resolution (parallel hole)') >= 0 && !names.some(n => /^Parallel hole, /.test(n)), names.join('; '));
+  go('nm-cam-bars'); { const bs = N.barSim({ fwhm: S.cam.bars.fwhm, counts: S.cam.bars.counts }, S.cam.bars.seed), h2 = bs.half, want = [0, 1, 2, 3].map(q => 100 * N.barAnalysis(bs.data, bs.n, { x0: q % 2 * h2 + 12, y0: Math.floor(q / 2) * h2 + 12, w: h2 - 24, h: h2 - 24 }, bs.bars[q], bs.pix, bs.vertical[q]).modulation), got = [0, 1, 2, 3].map(q => num(val('bars', 'q' + q)));
+    check('bar page: the four modulations are those of the analysis', got.every((v, i) => Math.abs(v - want[i]) <= 0.006 * Math.abs(want[i]) + 0.005), got.join(', ') + ' against ' + want.map(v => v.toFixed(2)).join(', ')); }
+  { const l1 = app.text('#nm-bars-tile-est-sub'); app.input('#nm-bars-fwhm', '3'); const l2 = app.text('#nm-bars-tile-est-sub'); check('bar page: one quadrant is not called a mean', /from the 1 resolved quadrant$/.test(l1) && /mean of [2-4] resolved quadrants$/.test(l2), l1 + ' | ' + l2); }
+  go('nm-rec-tof'); const e1 = val('tof', 'e'); go('nm-th-case'); check('ratios are given to three figures', /^0\.171/.test(e1) && /^5\.91/.test(val('kase', 'r')), e1 + ', ' + val('kase', 'r'));
+  { const marks = [], pm = BL.ui.predictMark; BL.ui.predictMark = function (c, g) { marks.push(g.y); return pm.apply(this, arguments); }; go('nm-cal-decay'); app.input('#nm-pr-decay-input', '60'); app.click('#nm-pr-decay-check'); const n1 = marks.length; app.input('#nm-dec-t', '12'); const n2 = marks.length; app.input('#nm-dec-nuc', 'f18'); app.input('#nm-dec-A0', '900'); BL.ui.predictMark = pm;
+    check('decay page: a prediction is marked for its own case only', n1 === 1 && n2 === 2 && marks.length === 2, [n1, n2, marks.length].join(', ')); }
+  // the picture of the sphere: no photon line runs into the dimension under it
+  go('nm-th-sphere'); for (const v of ['0.2', '30', '3000']) { app.input('#nm-sphere-vol', v); const g = strokes('#nm-sphere-canvas'), o = g.arcs[0], out = g.lines.filter(l => Math.abs(Math.hypot(l[0] - o[0], l[1] - o[1]) - o[2]) < 0.01 && Math.hypot(l[2] - o[0], l[3] - o[1]) > o[2] + 5);
+    check('sphere picture: nine photon lines, all clear of the dimension, ' + v + ' mL', out.length === 9 && out.every(l => l[3] < o[1] + o[2] + 12), out.length + ' lines, lowest end ' + Math.max(...out.map(l => l[3] - o[1] - o[2])).toFixed(1) + ' px under the sphere'); }
+  // playing: the lamp, the words that name the button, and nothing left behind
+  const lamp = () => app.text('#view .wb-lamp').trim(); let subs = 0; const on = BL.ui.onMotion; BL.ui.onMotion = function (fn) { subs++; const off = on.apply(this, arguments); let live = true; return () => { if (live) { live = false; subs--; } off(); }; };
+  go('nm-rec-pet'); const l0 = lamp(); app.click('#nm-pet-play'); app.pump(20); const l1 = lamp(); app.click('#nm-pet-play'); app.pump(2); check('play: the lamp says Playing while the picture runs', l0 === 'Ready' && l1 === 'Playing' && lamp() === 'Ready', [l0, l1, lamp()].join(', '));
+  app.click('#nm-pet-clear'); const p1 = drawn('#nm-pet-canvas'); const mp = BL.ui.motionPaused; BL.ui.motionPaused = () => true; go('home'); go('nm-rec-pet'); app.click('#nm-pet-clear'); const p2 = drawn('#nm-pet-canvas'), b2 = app.text('#nm-pet-play').trim(); BL.ui.motionPaused = mp;
+  check('play: the empty picture names the button as it reads now', /Press Play to see/.test(p1) && b2 === 'Add 8 events' && /Press Add 8 events to see/.test(p2), b2 + ': ' + p2.slice(-60)); check('play: the line to try names no button', !/press Play/i.test(app.text('#view')));
+  go('nm-cam-anger'); go('nm-rec-fbp'); const during = subs; go('home'); check('leave: no page stays subscribed to the motion setting', during === 1 && subs === 0, during + ', then ' + subs); BL.ui.onMotion = on;
+  G.history = plain;
+  // the words, and the arcs and lines, of one drawing of a canvas
+  function watch(sel, over) { const c = app.$(sel).getContext('2d'), keep = {}; for (const k of Object.keys(over)) { keep[k] = c[k]; c[k] = function () { over[k].apply(null, arguments); return typeof keep[k] === 'function' ? keep[k].apply(c, arguments) : undefined; }; } app.document.dispatchEvent(new G.CustomEvent('bl:stagebudget')); app.pump(4); for (const k of Object.keys(over)) c[k] = keep[k]; }
+  function drawn(sel) { const w = []; watch(sel, { fillText: t => w.push(t) }); return w.join(' '); }
+  function strokes(sel) { const o = { arcs: [], lines: [] }; let p = null; watch(sel, { arc: (x, y, r) => o.arcs.push([x, y, r]), moveTo: (x, y) => { p = [x, y]; }, lineTo: (x, y) => { if (p) o.lines.push([p[0], p[1], x, y]); p = [x, y]; } }); return o; } }
 
 // ------------------------------------------------------------------ the tutorials
 { const T = BL.TUTORIALS.filter(t => /^nm/.test(t.id)), ids = ['nmcalib', 'nmcamera', 'nmspectpet', 'nmtherapy'];

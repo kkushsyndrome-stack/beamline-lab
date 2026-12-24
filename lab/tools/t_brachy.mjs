@@ -202,13 +202,14 @@ function fmtT(m) { return m.trak.toFixed(2) + ' uGy m2'; }
   const t0 = Date.now(), job = X.beyondJob({ kind: 'shield', nuc: 'ir192', thick: 3 }, 400000, 4); while (job.step(2000) < 1);
   const prof = X.beyondProfiles(job, { kind: 'shield' }), dn = prof[0].pts.find(p => p[0] === 2)[1], up = prof[1].pts.find(p => p[0] === 2)[1];
   ok('3 mm tungsten behind the source cuts the dose on that side to less than 40%, and the open side stays within 15% of 1', dn < 0.4 && up > 0.85 && up < 1.15, 'shielded ' + dn.toFixed(3) + ', open ' + up.toFixed(3) + ', ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
-  // D-17: regression only, no sourced reference (search: validation/runs/2026-12-15/d17/SEARCH.md). The gate on side2 is the
+  // D-17: regression only. This run is too noisy to test the value (one run: sd 0.033): tools/skin_paired.mjs does that against
+  // a second photon code (BM-SKIN-001), but without the air cells and the electrons, which are used here. The gate on side2 is the
   // ten-seed mean +- 3 single-run standard deviations: mean 0.9224, sd 0.0330 at 400000 histories, seeds 24 to 33
   // (validation/runs/2026-12-15/d17/skin_remeasure.txt; same numbers in validation/runs/2026-12-14/after_coh/coh_counterfactual.txt).
   const SIDE2_LO = 0.9224 - 3 * 0.0330, SIDE2_HI = 0.9224 + 3 * 0.0330;
   const jb = X.beyondJob({ kind: 'skin', nuc: 'ir192', depth: 1.0 }, 400000, 4); while (jb.step(2000) < 1);
   const pbs = X.beyondProfiles(jb, { kind: 'skin', depth: 1.0 }), side2 = pbs[0].pts.find(p => p[0] === 2)[1], down2 = pbs[1].pts.find(p => p[0] === 2)[1], side3 = pbs[0].pts.find(p => p[0] === 3)[1];
-  ok('near the skin surface the dose in the top 5 mm falls below the water value, by more than it does straight down (regression only, no sourced reference (D-17): side 2 cm within 0.9224 +- 3 x 0.0330)', side2 >= SIDE2_LO && side2 <= SIDE2_HI && side3 < 0.95 && down2 > side2, 'surface layer 2 cm ' + side2.toFixed(3) + ', 3 cm ' + side3.toFixed(3) + '; straight down 2 cm ' + down2.toFixed(3));
+  ok('near the skin surface the dose in the top 5 mm falls below the water value, by more than it does straight down (regression only; the value is tested by tools/skin_paired.mjs (D-17): side 2 cm within 0.9224 +- 3 x 0.0330)', side2 >= SIDE2_LO && side2 <= SIDE2_HI && side3 < 0.95 && down2 > side2, 'surface layer 2 cm ' + side2.toFixed(3) + ', 3 cm ' + side3.toFixed(3) + '; straight down 2 cm ' + down2.toFixed(3));
   const ja = X.beyondJob({ kind: 'air', nuc: 'i125', air: 1.5 }, 400000, 4); while (ja.step(2000) < 1);
   const pa = X.beyondProfiles(ja, { kind: 'air', air: 1.5 })[0].pts, ra = pa.find(p => p[0] >= 2.5);
   const jc = X.beyondJob({ kind: 'air', nuc: 'ir192', air: 1.5 }, 400000, 4); while (jc.step(2000) < 1);
@@ -242,12 +243,177 @@ ok('page: the well-chamber scan gives a result', /\d/.test(text('#br-c-sk')) && 
 app.click('#br-c-new'); app.pump(2);
 app.visit('brachy-seeds'); app.pump(2); pick('br-l-nuc', 'pd103'); app.pump(2);
 ok('page: the seed tool reports a number of seeds', /\d/.test(text('#br-l-n')), text('#br-l-n'));
-app.visit('brachy-shielded'); app.pump(2); app.click('#br-mc-run');
+app.visit('brachy-shielded'); app.pump(2);
+ok('page: the note says that plain water is the 14 cm bench, not the unlimited water of TG-43', /only 14 cm across/.test(app.text('#view')) && !/exactly what TG-43 gives/.test(app.text('#view')), '');
+pick('br-mc-kind', 'skin'); app.pump(2);
+ok('page: near the skin, the shortfall is given for the bench and for unlimited water, as for an endless line of sources', /For this endless line of sources/.test(app.text('#view')) && !/10% to 25%/.test(app.text('#view')), '');
+pick('br-mc-kind', 'shield'); app.pump(2);
+app.click('#br-mc-run');
 const t1 = Date.now(); await app.until(() => /Done/.test(text('#br-mc-prog')), 90000);
 ok('page: the Monte Carlo demonstration runs to the end', /Done/.test(text('#br-mc-prog')), ((Date.now() - t1) / 1000).toFixed(0) + ' s');
 app.click('#brachy-tab-safety'); app.pump(2); app.click('#br-sf-0-0'); app.pump(2); app.click('#br-sf-1-0'); app.pump(2); app.click('#br-sf-2-1'); app.pump(2); app.click('#br-sf-3-0'); app.pump(2);
 ok('page: the stuck-source exercise records elapsed time', /\d/.test(text('#br-s-el')), text('#br-s-el') + ' | patient ' + text('#br-s-pat') + ' | staff ' + text('#br-s-staff'));
 ok('page: the barrier thickness is shown', /\d/.test(text('#br-s-x')), text('#br-s-x'));
+// ---- the page on the common frame: every tab has its picture, its place in the head and its address, and a set-up puts back what it shows
+{
+  const $ = id => BL.$(id), all = sel => Array.from($('view').querySelectorAll(sel)), last = {}, links = [];
+  const set0 = BL.Chart.prototype.set, link0 = BL.link;
+  BL.Chart.prototype.set = function (o) { if (o && o.label) last[o.label] = o; return set0.apply(this, arguments); };
+  BL.link = function (route, name) { links.push(route); return link0.apply(BL, arguments); };
+  const NINE = ['sources', 'tg43', 'dose', 'plan', 'ldr', 'cal', 'mc', 'own', 'safety'], to = id => { app.click('#brachy-tab-' + id); app.pump(3); };
+  app.visit('brachy-sources'); app.pump(3);
+  const list = $('brachy-tab-sources').parentNode, body = all('.wb-body')[0];
+  ok('frame: the nine tabs are tabs of the section head, not of the page below it', list.getAttribute('role') === 'tablist' && !!$('brachy-tab-sources').closest('.wb-head'), list.getAttribute('role'));
+  ok('frame: the tabs name the panel they change', !!body && body.getAttribute('role') === 'tabpanel' && $('brachy-tab-sources').getAttribute('aria-controls') === body.id, body && body.getAttribute('role'));
+  const bare = [], noTiles = [], noSub = [], noTable = [], limits = [];
+  for (const id of NINE) {
+    to(id);
+    if (!all('.wb-stage canvas').length) bare.push(id);
+    const tiles = all('.wb-tiles .ui-tile'); if (!tiles.length) noTiles.push(id);
+    if (tiles.some(t => !/\S/.test((t.querySelector('.ui-tile-sub') || {}).textContent || ''))) noSub.push(id);
+    if (all('table').some(t => !t.querySelector('caption'))) noTable.push(id);
+    if (!all('.callout').some(c => /^Limits/.test(c.textContent.trim()))) limits.push(id);
+  }
+  ok('frame: every tab has a picture on the stage', !bare.length, bare.join(' '));
+  ok('frame: every tab has its read-outs in the strip, and each says what it is', !noTiles.length && !noSub.length, 'none: ' + noTiles.join(' ') + '; without a second line: ' + noSub.join(' '));
+  ok('frame: every table has a caption', !noTable.length, noTable.join(' '));
+  ok('frame: every tab keeps its limits', !limits.length, limits.join(' '));
+  app.visit('brachy-cylinder'); app.pump(3); links.length = 0; to('tg43'); to('dose'); to('plan');
+  ok('frame: a tab writes its own address', links.join(' ') === 'brachy-tg43 brachy-dose brachy-cylinder', links.join(' '));
+  const open = sel => { app.visit('brachy-' + sel); app.pump(3); return (all('[role=tab][aria-selected=true]')[0] || all('.tab.on')[0] || {}).id; };
+  ok('frame: a tab without a set-up opens by its address', open('dose') === 'brachy-tab-dose' && open('plan') === 'brachy-tab-plan' && open('mc') === 'brachy-tab-mc', '');
+  ok('frame: each set-up stands under the name of its tab', BL.PRESETS.brachy.length === 10 && BL.PRESETS.brachy.every(p => typeof p.group === 'string' && NINE.some(id => $('brachy-tab-' + id).textContent.trim() === p.group)), BL.PRESETS.brachy.map(p => p.group).join(', '));
+
+  const val = id => ($(id) ? $(id).value : 'no control');
+  app.visit('brachy-sources'); app.pump(3); app.click('#br-nuc-ir192'); app.input('#br-days', '55'); app.input('#br-t0', '120'); app.pump(2);
+  app.visit('brachy-tg43'); app.pump(2); app.visit('brachy-sources'); app.pump(3);
+  ok('set-up: opening Sources again puts back the days and the time', val('br-days') === '30' && val('br-t0') === '300', val('br-days') + ' ' + val('br-t0'));
+  app.visit('brachy-cylinder'); app.pump(3); app.input('#br-p-shift', '2'); app.click('#br-p-mode-fit'); app.pump(2); app.visit('brachy-tandem'); app.pump(3); app.visit('brachy-cylinder'); app.pump(3);
+  ok('set-up: a plan comes back with its own applicator, times and position error', (($('br-p-mode-fit').getAttribute('aria-pressed') || $('br-p-mode-fit').getAttribute('aria-checked')) === 'false') && val('br-p-shift') === '1', val('br-p-shift'));
+
+  // the two curves of the safety page are the functions themselves, and the mark stands on them
+  app.visit('brachy-safety'); app.pump(3);
+  const src = X.model('ir192', { gsrc: 'pub', useF: false }), B = last['Barrier thickness against distance'], T = last['Transit dose against the time the source spends travelling'];
+  const need = d => X.shieldThickness(X.LINES.ir192, 'concrete', Math.min(1, +val('br-s-lim') / (+val('br-s-sk') * (+val('br-s-wk') / 60) / Math.pow(d / 100, 2) * +val('br-s-occ'))));
+  ok('safety: every point of the barrier curve is shieldThickness at that distance', !!B && B.series[0].pts.length > 40 && B.series[0].pts.every(p => near(p[1], need(p[0]), 1e-9)), B && B.series[0].pts.length + ' points');
+  ok('safety: this room stands on the barrier curve and is the read-out', !!B && B.series[1].pts[0][0] === +val('br-s-d') && text('#br-s-x').includes(B.series[1].pts[0][1].toFixed(1)), text('#br-s-x'));
+  const whole = X.transitDose(src, +val('br-s-sk'), +val('br-s-away'), +val('br-s-path'), +val('br-s-speed')), tp = T && T.series[0].pts;
+  ok('safety: the transit curve starts at nothing, is half way at the dwell position and ends on transitDose', !!tp && Math.abs(tp[0][1]) < 1e-12 && near(tp[40][1], whole / 2, 1e-9) && near(tp[tp.length - 1][1], whole, 1e-9) && near(tp[tp.length - 1][0], 2 * +val('br-s-path') / +val('br-s-speed'), 1e-9), tp && tp[tp.length - 1].join(' s, ') + ' cGy');
+  ok('safety: the transit dose never falls while the source travels', !!tp && tp.every((p, i) => !i || (p[1] >= tp[i - 1][1] && p[0] > tp[i - 1][0])));
+  ok('safety: the transit read-out is the end of the curve', !!tp && text('#br-s-transit').includes(whole.toFixed(4)), text('#br-s-transit'));
+
+  if ($('br-sf-reset')) app.click('#br-sf-reset'); app.pump(2); app.click('#br-sf-0-1'); app.pump(2);
+  const opts = all('.br-opt').concat(all('[id]').filter(e => /^br-sf-\d-\d$/.test(e.id)));
+  ok('exercise: an answered question keeps its answers in reach of the keyboard', opts.length > 3 && opts.every(b => b.disabled !== true && b.getAttribute('disabled') === null) && $('br-sf-0-0').getAttribute('aria-disabled') === 'true', opts.length + ' answers');
+  ok('exercise: the answer given says so in words', /Your choice/.test($('br-sf-0-1').textContent) && !/Your choice/.test($('br-sf-0-0').textContent), $('br-sf-0-1').textContent.slice(0, 80));
+  const cost = text('#br-s-el'); app.click('#br-sf-0-0'); app.pump(2);
+  ok('exercise: a second answer to the same question changes nothing', text('#br-s-el') === cost, cost);
+
+  // a changed bench does not keep the numbers of the bench before it
+  app.visit('brachy-shielded'); app.pump(3); app.click('#br-mc-n-200000'); app.click('#br-mc-run'); await app.until(() => /Done/.test(text('#br-mc-prog')), 90000); app.pump(3);
+  const got = text('#br-mc-v0'); app.click('#br-mc-thick-8'); app.pump(3);
+  ok('beyond TG-43: another shield clears the numbers of the last run', /0\.\d{3}/.test(got) && !/0\.\d{3}/.test(text('#br-mc-v0')) && !/Done/.test(text('#br-mc-prog')), got + ' -> ' + text('#br-mc-v0'));
+
+  // ---- what the read-outs say, at settings that are not the defaults
+  const said = [], ann0 = BL.ui.announce, annR0 = BL.ui.announceResults; BL.ui.announce = (m, o) => { if (m) said.push(m); return ann0(m, o); }; BL.ui.announceResults = m => BL.ui.announce(m, { delay: 500 });
+  const num = id => parseFloat(text('#' + id + '-value')), store = () => BL.store.get('brachy', {}), pressed = id => $(id).getAttribute('aria-checked') === 'true' || $(id).getAttribute('aria-pressed') === 'true';
+  app.visit('brachy-sources'); app.pump(3); app.click('#br-nuc-co60'); app.input('#br-days', '400'); app.pump(2);
+  const left = X.decayFactor(400, X.SRC.co60.T);
+  ok('read-out: the fraction left and the new time are decayFactor and timeScale', Math.abs(num('br-frac') - 100 * left) < 0.006 && Math.abs(num('br-tnew') - 300 / left) < 0.06, text('#br-frac') + ' | ' + text('#br-tnew'));
+  app.visit('brachy-cylinder'); app.pump(3); const tiny = text('#br-p-shift-out') + text('#br-p-points') + text('#br-p-point'); app.click('#br-p-mode-fit'); app.click('#br-p-rc-2'); app.pump(2);
+  const pm = X.planCompute(store().plan).m;
+  ok('read-out: coverage, D90, area at 150% and time are those of planCompute', store().plan.rc === 2 && Math.abs(num('br-p-cov') - 100 * pm.coverage) < 0.051 && Math.abs(num('br-p-d90') - 100 * pm.d90) < 0.51 && Math.abs(num('br-p-v150') - 100 * pm.v150) < 0.051 && Math.abs(num('br-p-time') - pm.total) < 0.51 && Math.abs(num('br-p-cov') - num('br-p-d90')) > 1, [num('br-p-cov'), num('br-p-d90'), num('br-p-v150'), num('br-p-time')].join(' '));
+  ok('read-out: a change that rounds to nothing has no sign, and a point is not named Rx twice', !/[-\u2212]0\.0%/.test(tiny) && !/Rx Rx/.test(tiny), tiny.slice(0, 130));
+  app.visit('brachy-tg43'); app.pump(3);
+  ok('read-out: g_L and G_L keep their case where names are set in capitals', ['br-g', 'br-gl'].map(id => ($(id).querySelector('.sym') || {}).textContent).join(' ') === 'g_L(r) G_L(r, \u03b8)' && /\.ui-tile-label \.sym\{text-transform:none/.test(Array.from(document.querySelectorAll('style')).map(e => e.textContent).join('')), $('br-g-label').textContent);
+
+  // ---- Reset set-up: another applicator is a change, and the set-up's own applicator comes back
+  // an entry of its own in the history, as a browser gives every page that is opened: the record of a set-up belongs to its entry
+  app.visit('labs'); app.pump(4); history.state = { bl: 99 }; app.visit('brachy-cylinder'); app.pump(8);
+  const changedNow = () => { const c = document.querySelector('.setup-changed'); return !!c && !c.hidden; }, kindBox = $('br-p-kind'), clean = !changedNow(), press = id => { app.fire('#' + id, 'pointerdown'); app.click('#' + id); app.pump(3); };
+  press('br-p-kind-tandem');
+  const off = id => !!$(id) && !!$(id).closest('[hidden]'), flagged = changedNow(), kept = $('br-p-kind') === kindBox && off('br-p-rc') && !!$('br-p-tandem') && !off('br-p-tandem');
+  press('br-p-mode-hand'); app.click('#brachy-setup-reset'); app.pump(12);
+  ok('reset: another applicator marks the set-up as changed, and the dock is not built again', clean && flagged && kept, clean + ' ' + flagged + ' ' + kept);
+  ok('reset: applicator, By hand, Reset set-up gives the cylinder plan again', pressed('br-p-kind-cylinder') && pressed('br-p-mode-geo') && store().plan.kind === 'cylinder' && Math.abs(num('br-p-cov') - 53.4) < 0.06, store().plan.kind + ' ' + text('#br-p-cov'));
+  history.state = null;
+
+  // ---- Back: history as a browser gives it
+  {
+    let entry = 100, how = 'push'; const nav0 = BL.navKind; BL.navKind = () => how; Object.defineProperty(window.history, 'state', { configurable: true, get: () => ({ bl: entry }) });
+    const goto = (k, n, r) => { how = k; entry = n; app.visit(r); app.pump(4); }, plan = () => { const p = store().plan; return [p.kind, p.mode, p.SK].join(' '); };
+    goto('push', 110, 'brachy-tandem'); app.click('#br-p-kind-implant'); app.input('#br-p-sk', '22000'); app.click('#br-p-mode-fit'); app.pump(2);
+    links.length = 0; to('sources'); to('plan'); const place = links[links.length - 1];
+    goto('push', 111, 'labs'); goto('back', 110, place);
+    ok('back: a plan kept under the address of its own tab is still the trainee\'s', place === 'brachy-implant' && plan() === 'implant fit 22000', place + ': ' + plan());
+    goto('push', 112, 'brachy-tandem'); goto('push', 113, 'brachy-cylinder'); goto('back', 112, 'brachy-tandem');
+    ok('back: the address of another plan puts that plan back', plan() === 'tandem geo 40000' && pressed('br-p-kind-tandem'), plan());
+    goto('push', 114, 'brachy-sources'); app.input('#br-days', '74'); goto('push', 115, 'labs'); goto('back', 114, 'brachy-sources');
+    ok('back: the days typed before stay', val('br-days') === '74', val('br-days'));
+    BL.navKind = nav0; delete window.history.state;
+  }
+
+  // ---- what is kept, and what is said of it
+  app.visit('brachy-well'); app.pump(3); app.click('#br-c-new'); app.click('#br-c-scan'); app.pump(2); said.length = 0; app.click('#br-c-read'); app.pump(2);
+  const lg = store().cal.day.log;
+  ok('well: a reading is said once, with its place and the count', lg.length === 18 && said.length === 1 && said[0] === 'Reading ' + lg[17].m.toFixed(3) + ' nA at 0.0 cm. 18 readings in the log.', said.join(' | '));
+  app.visit('brachy-sources'); app.pump(2); app.visit('brachy-well'); app.pump(3);
+  ok('well: the readings stay when the set-up is opened again', store().cal.day.log.length === 18 && /\d{4}/.test(text('#br-c-sk')), text('#br-c-sk'));
+  { const open0 = BL.importer.open; app.visit('brachy-own'); app.pump(3); said.length = 0; BL.importer.open = o => o.onData(X.ownSampleScan()); app.click('#br-own-load'); app.pump(2); BL.importer.open = open0;
+    ok('own data: what was loaded and what it gives is said', said.length === 1 && /^17 readings loaded\. Measured S_K \d{5} U, 1\.\d\d% above the certificate, within 3%\.$/.test(said[0]), said.join(' | ')); BL.importer.forget('brachy-well'); }
+
+  // ---- the barrier curve between its points, in a small room, and with no barrier at all
+  app.visit('brachy-safety'); app.pump(3); app.input('#br-s-d', '30'); app.pump(2);
+  for (const mat of ['concrete', 'lead']) {
+    app.click('#br-s-mat-' + mat); app.pump(2); const q = last['Barrier thickness against distance'].series[0].pts, want = d => X.shieldThickness(X.LINES.ir192, mat, Math.min(1, +val('br-s-lim') / (+val('br-s-sk') * (+val('br-s-wk') / 60) / Math.pow(d / 100, 2) * +val('br-s-occ'))));
+    let off = 0; for (let i = 1; i < q.length; i++) off = Math.max(off, Math.abs((q[i][1] + q[i - 1][1]) / 2 / want((q[i][0] + q[i - 1][0]) / 2) - 1));
+    ok('safety: half way between two points of the ' + mat + ' curve the line is shieldThickness within 1%, room at 30 cm', q[0][0] === 30 && off < 0.01, (100 * off).toFixed(3) + '%');
+  }
+  app.input('#br-s-wk', '0'); app.pump(2);
+  ok('safety: with no barrier needed the chart says so', num('br-s-x') === 0 && /No barrier is needed/.test(last['Barrier thickness against distance'].empty || ''), last['Barrier thickness against distance'].empty);
+  if ($('br-sf-reset')) app.click('#br-sf-reset');
+  { const E = Object.getPrototypeOf(Object.getPrototypeOf($('br-sf-0-0'))), own = 'scrollIntoView' in Object.getPrototypeOf($('br-sf-0-0')) ? Object.getPrototypeOf($('br-sf-0-0')) : E, s0 = own.scrollIntoView, seen2 = []; own.scrollIntoView = function (o) { seen2.push(this.id + ' ' + (o && o.block)); };
+    app.click('#br-sf-0-0'); app.pump(2); own.scrollIntoView = s0;
+    ok('exercise: after an answer its reason and the next question come into the window', document.activeElement.id === 'br-sf-1-0' && seen2.join(', ') === 'br-sf-why0 nearest, br-sf-1-0 nearest', seen2.join(', ')); }
+  ok('prediction: one button, not two', !!$('br-pred-wall-check') && $('br-pred-wall-lock').hidden === true);
+
+  // ---- the pictures: letters that would lie on each other
+  {
+    const pic = (w, hh, x0, x1, y0, y1) => { const k = Math.min(w / (x1 - x0), hh / (y1 - y0)), T = [], ctx = new Proxy({}, { get: (o, p) => (p in o ? o[p] : () => {}), set: (o, p, v) => { o[p] = v; return true; } });
+      return { ctx: ctx, w: w, h: hh, words: T, toScreen: (x, y) => [w / 2 + (x - (x0 + x1) / 2) * k, hh / 2 - (y - (y0 + y1) / 2) * k], len: v => v * k, text: (t, x, y) => { T.push([String(t), x, y]); return 7 * String(t).length; }, grid() {}, image() {}, isolines() {}, dim() {}, colorBar() {}, scaleBar() {} }; };
+    const res = X.planCompute(Object.assign({}, store().plan, { kind: 'cylinder', mode: 'geo', rc: 1.5, len: 6, SK: 40000, Rx: 700 })), v = res.T.view, lost = [];
+    for (const [w, hh] of [[520, 440], [300, 230], [230, 150], [180, 130]]) { const S = pic(w, hh, v[0], v[1], v[2], v[3]); X.draw.plan(S.ctx, S, { res: res, p: { Rx: 700 }, selected: 0 }); if (!S.words.some(q => q[0] === '100%')) lost.push(w + 'x' + hh); }
+    ok('plan: the prescription line has its label in a small picture too', !lost.length, 'without: ' + lost.join(' '));
+    const near = th => { const S = pic(500, 210, -1.2, 5.9, -4.05, 4.05); X.draw.geom(S.ctx, S, { L: 0.36, r: 3, th: th, ex: 4.05 }); const at = n => S.words.find(q => q[0] === n), P = at('P'), A = at('long axis (z)'), r = at('r'), t = at('\u03b8'); return Math.abs(P[2] - A[2]) > 24 && (!r || Math.abs(r[1] - t[1]) > 13 || Math.abs(r[2] - t[2]) > 17); };
+    ok('geometry: P stays clear of the name of the long axis, and r of \u03b8, near the axis', near(5) && near(10) && near(20) && near(90), [5, 10, 20, 90].map(near).join(' '));
+  }
+
+  // ---- the run: its own Stop, its own settings, its result kept, and nothing left behind
+  app.visit('brachy-shielded'); app.pump(3); app.click('#br-mc-n-200000'); app.click('#br-mc-thick-2');
+  const lab = () => $('br-mc-run').textContent.trim(), end = () => app.until(() => /Done/.test(text('#br-mc-prog')), 90000), v0 = () => num('br-mc-v0');
+  said.length = 0; app.click('#br-mc-run'); app.pump(6); const during = lab() + ' ' + $('br-mc-run').getAttribute('aria-disabled'); app.click('#br-mc-run'); app.pump(6);
+  ok('beyond TG-43: while it runs the button is a live Stop, and Stop ends the run', during === 'Stop null' && lab() === 'Run' && /^Stopped/.test(text('#br-mc-prog')) && isNaN(v0()) && said.filter(m => /Stopped/.test(m)).length === 1, during + ' -> ' + lab() + '; ' + said.join(' | '));
+  app.click('#br-mc-run'); app.pump(6); app.click('#br-mc-thick-5'); app.pump(60);
+  ok('beyond TG-43: a change during a run ends it and leaves no result', lab() === 'Run' && isNaN(v0()) && /Press Run/.test(text('#br-mc-prog')), text('#br-mc-prog'));
+  app.click('#br-mc-thick-2'); app.click('#br-mc-run'); app.pump(8); $('br-mc-thick-8').click(); $('br-mc-run').click(); await end(); app.pump(3); const eight = v0();
+  ok('beyond TG-43: a run started in the same frame as the change shows the new shield', eight < 0.2 && store().mc.thick === 8, '8 mm: ' + eight);
+  ok('beyond TG-43: the page says what the colours mean and where they end', /half or less, double or more/.test(text('#br-mc-prog')));
+  to('dose'); to('mc'); const again = v0(); app.click('#br-mc-thick-5'); app.pump(2); const other = v0(); app.click('#br-mc-thick-8'); app.pump(2);
+  ok('beyond TG-43: a finished run is there again after another tab, and only with its own settings', again === eight && isNaN(other) && v0() === eight, [again, other, v0()].join(' '));
+  { const jb = X.beyondJob({ kind: 'shield', nuc: 'ir192', thick: 5 }, 40000, 4); while (jb.step(2000) < 1); const c = X.mapCells(jb), avg = f => { const q = c.filter(f); return q.reduce((a, b) => a + b.f, 0) / q.length; };
+    ok('beyond TG-43: the map is below water behind the shield and near it on the open side', avg(q => q.y < -1.5 && Math.abs(q.x) < 1.5) < -0.8 && Math.abs(avg(q => q.y > 1.5 && Math.abs(q.x) < 1.5)) < 0.35, avg(q => q.y < -1.5 && Math.abs(q.x) < 1.5).toFixed(2)); }
+  {
+    const on = [], a0 = document.addEventListener, r0 = document.removeEventListener;
+    document.addEventListener = function (t, f, c) { on.push(f); return a0.call(document, t, f, c); }; document.removeEventListener = function (t, f, c) { const i = on.indexOf(f); if (i >= 0) on.splice(i, 1); return r0.call(document, t, f, c); };
+    app.visit('labs'); app.pump(4); const base = on.length; for (const p of ['tg43', 'cylinder', 'shielded', 'safety']) { app.visit('brachy-' + p); app.pump(4); app.visit('labs'); app.pump(4); }
+    document.addEventListener = a0; document.removeEventListener = r0;
+    ok('frame: a page that is left leaves no listener on the document', on.length === base, (on.length - base) + ' left');
+  }
+  { const was = store(); BL.store.set('brachy', { tab: 'sources', src: null, sf: { log: null }, plan: { hand: null, SK: null } }); let threw = ''; try { for (const p of ['brachy', 'brachy-plan']) { app.visit(p); app.pump(3); } } catch (e) { threw = e.message; }
+    ok('saved data with a null in it opens', !threw && !!$('br-p-cov') && store().plan.SK === 40000 && Array.isArray(store().sf.log), threw); BL.store.set('brachy', was); }
+  BL.ui.announce = ann0; BL.ui.announceResults = annR0;
+  BL.Chart.prototype.set = set0; BL.link = link0;
+}
 ok('page logged no errors', app.errors.length === 0 && app.consoleErrors.length === 0, app.errors.length + ' ' + app.consoleErrors.slice(0, 2).join(' | '));
 console.log('\n' + (n - fails) + ' of ' + n + ' checks passed' + (fails ? ', ' + fails + ' FAILED' : ''));
 process.exit(fails ? 1 : 0);

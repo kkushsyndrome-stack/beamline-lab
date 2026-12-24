@@ -305,7 +305,7 @@
    "It is the same as from 100 mSv, but the cancer is milder"
   ],
   "a": 1,
-  "x": "LNT means linear no-threshold: the excess risk is proportional to dose down to zero dose, so 1/100 of the dose carries 1/100 of the excess risk. It is a prudent assumption for protection, not a proof of an effect at low dose. A risk of zero would need a threshold; that epidemiology cannot show an excess below about 100 mSv for most cancers is a limit of its statistical power. One ten-thousandth would follow from a risk that rises with the square of the dose. A severity that changes with dose belongs to tissue reactions."
+  "x": "LNT means linear no-threshold: the excess risk is proportional to dose down to zero dose, so 1/100 of the dose carries 1/100 of the excess risk. It is a prudent assumption for protection, not a proof of an effect at low dose. A risk of zero would need a threshold. Below about 100 mSv the evidence is uncertain: most single studies are too small to show an excess, but the largest recent ones report one. One ten-thousandth would follow from a risk that rises with the square of the dose. A severity that changes with dose belongs to tissue reactions."
  },
  {
   "id": "dds-023",
@@ -395,15 +395,15 @@
   "id": "dds-029",
   "t": "imagingrisk",
   "lv": 3,
-  "q": "A fetus has received 5.0 mGy. Take a risk coefficient of 10% per Gy for childhood cancer after prenatal exposure and a baseline risk of 1 in 500. What is the total chance that this child develops a childhood cancer?",
+  "q": "A fetus has received 5.0 mGy. Take a risk coefficient of 6% per Gy for childhood cancer after prenatal exposure and a baseline risk of 1 in 500. What is the total chance that this child develops a childhood cancer?",
   "o": [
    "About 1 in 500",
-   "About 1 in 2000",
-   "About 1 in 400",
+   "About 1 in 3300",
+   "About 1 in 430",
    "About 1 in 140"
   ],
   "a": 2,
-  "x": "Added risk = 0.0050 Gy × 0.10 per Gy = 5 × 10<sup>−4</sup>, or 1 in 2000. The baseline is 1/500 = 2.0 × 10<sup>−3</sup>. The total is 2.5 × 10<sup>−3</sup>, or 1 in 400. The answer 1 in 500 adds nothing because the dose is below 100 mGy; that is the threshold region for malformations, and cancer risk is assumed to have no threshold. The answer 1 in 2000 is the added risk without the baseline. The answer 1 in 140 leaves out the risk coefficient and adds the dose in Gy to the baseline as if it were a risk: 0.0050 + 0.0020 = 0.0070."
+  "x": "Added risk = 0.0050 Gy × 0.06 per Gy = 3.0 × 10<sup>−4</sup>, or 1 in 3300. The baseline is 1/500 = 2.0 × 10<sup>−3</sup>. The total is 2.3 × 10<sup>−3</sup>, or 1 in 430. The coefficient is for cancer in childhood (ICRP Publication 84); the one for the whole lifetime is larger, typically 10 to 15% per Sv. The answer 1 in 500 adds nothing because the dose is below 100 mGy; that is the threshold region for malformations, and cancer risk is assumed to have no threshold. The answer 1 in 3300 is the added risk without the baseline. The answer 1 in 140 leaves out the risk coefficient and adds the dose in Gy to the baseline as if it were a risk: 0.0050 + 0.0020 = 0.0070."
  },
  {
   "id": "dds-w01",
@@ -492,13 +492,13 @@
   "points": [
    "Confirm the gestational age (distinguish weeks from the last menstrual period from weeks after conception) and the scan details (range, kV, CTDI<sub>vol</sub>, phases)",
    "Establish that the uterus was within the scan range, so the fetus was in the primary beam, and estimate the fetal dose from the CTDI<sub>vol</sub> with a conversion factor of about 0.8 to 1.0 (about 11 mGy here) or with software",
-   "State the uncertainty and give an upper bound if the position is uncertain",
+   "State the uncertainty; if the position of the uterus is uncertain, assume that it was in the beam and call the result an upper bound",
    "Compare with thresholds for deterministic effects (malformations and severe intellectual disability, thresholds of the order of 100 mGy and above): none is expected",
-   "Estimate the stochastic risk: published coefficients of about 5 to 15% per Gy give about 1 in 1800 to 1 in 600 added childhood cancer risk (accept any stated value in this range), to be compared with baseline risks of pregnancy",
+   "Estimate the stochastic risk: about 6% per Gy for cancer in childhood gives an added risk of about 1 in 1500 (accept 1 in 1800 to 1 in 900, from 5 to 10% per Gy), to be compared with the baseline of about 1 in 500; also accept the added lifetime risk, about 1 in 900 to 1 in 600 from 10 to 15% per Sv, if it is named as such",
    "Explain that a dose below about 100 mGy is not a reason to terminate a pregnancy, in plain language, to the referrer and patient",
    "Document the method, assumptions, estimate and advice, and review the pregnancy-screening procedure"
   ],
-  "x": "I would first confirm the gestational age and the scan parameters. The uterus was in the scan range, so the fetus was in the primary beam and the fetal dose is of the order of the CTDI<sub>vol</sub>: with a factor of about 0.9, about 11 mGy, with an uncertainty of at least 30%. If the position of the uterus were in doubt, I would also give an upper bound. The estimate is far below the thresholds of the order of 100 mGy and above for malformations and for severe intellectual disability, so no deterministic effect is expected. With published coefficients of about 5 to 15% per Gy, the added risk of childhood cancer is about 1 in 1800 to 1 in 600, on a baseline of about 1 in 500. I would explain that doses below about 100 mGy do not justify termination, write the advice for the referrer and the patient in plain language with the numbers and the uncertainty, record it, and review why the pregnancy status was not known before the scan."
+  "x": "I would first confirm the gestational age and the scan parameters. The uterus was in the scan range, so the fetus was in the primary beam and the fetal dose is of the order of the CTDI<sub>vol</sub>: with a factor of about 0.9, about 11 mGy, with an uncertainty of at least 30%. If the position of the uterus were in doubt, I would assume that it was in the beam and call the result an upper bound. The estimate is far below the thresholds of the order of 100 mGy and above for malformations and for severe intellectual disability, so no deterministic effect is expected. With about 6% per Gy, the added risk of cancer in childhood is about 1 in 1500, on a baseline of about 1 in 500; the added lifetime risk is larger, about 1 in 900 to 1 in 600 with 10 to 15% per Sv. I would explain that doses below about 100 mGy do not justify termination, write the advice for the referrer and the patient in plain language with the numbers and the uncertainty, record it, and review why the pregnancy status was not known before the scan."
  },
  {
   "id": "dds-p01",
@@ -515,7 +515,7 @@
    "Report both with the technique; compare the incident air kerma (3.86 mGy), not the entrance surface value, with a reference level quoted for incident air kerma."
   ],
   "ans": "K<sub>i</sub> = 3.86 mGy; entrance surface air kerma = 5.13 mGy; output 49.6 μGy mAs<sup>−1</sup> at 100 cm.",
-  "num": [{"label":"incident air kerma","v":"3.86","unit":"mGy"},{"label":"entrance surface air kerma","v":"5.13","unit":"mGy"},{"label":"output per mAs","v":"49.6","unit":"μGy mAs<sup>−1</sup>"}],
+  "num": [{"label":"incident air kerma","of":"incident air kerma, clinical technique","v":"3.86","unit":"mGy"},{"label":"entrance surface air kerma","of":"entrance surface air kerma, clinical technique","v":"5.13","unit":"mGy"},{"label":"output per mAs","of":"tube output per mAs at 100 cm","v":"49.6","unit":"μGy mAs<sup>−1</sup>"}],
   "x": "Common mistakes: omitting k<sub>TP</sub> (an error of about 2%), applying the inverse-square law the wrong way (the skin is nearer than 100 cm, so the kerma is higher), and comparing the entrance surface value with a reference level defined for incident air kerma."
  },
  {
@@ -533,7 +533,7 @@
    "DLP = CTDI<sub>vol</sub> × length = 44.9 × 19.2 = 861 mGy cm."
   ],
   "ans": "CTDI<sub>100,c</sub> = 50.5 mGy; CTDI<sub>100,p</sub> = 55.5 mGy; CTDI<sub>w</sub> = 53.8 mGy; CTDI<sub>vol</sub> = 44.9 mGy; DLP = 861 mGy cm.",
-  "num": [{"label":"CTDI100, centre","v":"50.5","unit":"mGy"},{"label":"CTDI100, periphery","v":"55.5","unit":"mGy"},{"label":"CTDIw","v":"53.8","unit":"mGy"},{"label":"CTDIvol","v":"44.9","unit":"mGy"},{"label":"DLP","v":"861","unit":"mGy cm"}],
+  "num": [{"label":"CTDI100, centre","of":"CTDI100 at the centre","v":"50.5","unit":"mGy"},{"label":"CTDI100, periphery","of":"CTDI100 at the periphery","v":"55.5","unit":"mGy"},{"label":"CTDIw","of":"weighted dose index CTDIw","v":"53.8","unit":"mGy"},{"label":"CTDIvol","of":"volume dose index CTDIvol","v":"44.9","unit":"mGy"},{"label":"DLP","of":"dose-length product DLP","v":"861","unit":"mGy cm"}],
   "x": "Common mistakes: weighting the centre by two thirds (reversing the weights), using the 100 mm integral without dividing by N T, and forgetting that a table increment larger than the beam width lowers CTDI<sub>vol</sub>."
  },
  {
@@ -568,7 +568,7 @@
    "Comment: the patient's effective diameter (29.4 cm) is below about 36 cm, the size at which the factor for the 32 cm phantom is 1, so the mean dose over the patient's cross-section at the middle of the scan range (17.6 mGy) is about 26% higher than the CTDI<sub>vol</sub>; the k-factor result takes no account of patient size and is a standard-model estimate with an uncertainty of tens of per cent; SSDE is this mean dose, not an organ dose or an effective dose."
   ],
   "ans": "DLP = 490 mGy cm; SSDE = 17.6 mGy; effective dose about 7.4 mSv.",
-  "num": [{"label":"DLP","v":"490","unit":"mGy cm"},{"label":"SSDE","v":"17.6","unit":"mGy"},{"label":"effective dose","v":"7.4","unit":"mSv"}],
+  "num": [{"label":"DLP","of":"DLP of the scan","v":"490","unit":"mGy cm"},{"label":"SSDE","of":"SSDE for this patient","v":"17.6","unit":"mGy"},{"label":"effective dose","of":"effective dose of the scan","v":"7.4","unit":"mSv"}],
   "x": "Common mistakes: using the SSDE factor with a CTDI<sub>vol</sub> from the 16 cm phantom (invalid), using the lateral dimension alone as the effective diameter, and presenting SSDE as effective dose."
  },
  {
@@ -622,7 +622,7 @@
    "Low-dose CT: 0.015 × 150 = 2.25 mSv; total 2.25 + 2.85 = 5.10 mSv, risk 2.6 × 10<sup>−4</sup>, about 1 in 3900; the band is unchanged but the dose is 40% lower, which should be done if the image quality is sufficient."
   ],
   "ans": "(a) 8.55 mSv; risk 4.3 × 10<sup>−4</sup> (about 1 in 2300). (b) Intermediate band. (c) With the low-dose CT, 5.1 mSv, about 1 in 3900.",
-  "num": [{"label": "(a)", "v": "8.55", "unit": "mSv"}, {"label": "(a)", "v": "4.3 × 10<sup>−4</sup>", "unit": ""}, {"label": "(c)", "v": "5.1", "unit": "mSv"}],
+  "num": [{"label": "(a)", "of": "additional effective dose", "v": "8.55", "unit": "mSv"}, {"label": "(a)", "of": "additional lifetime risk", "v": "4.3 × 10<sup>−4</sup>", "unit": ""}, {"label": "(c)", "of": "additional effective dose with low-dose CT", "v": "5.1", "unit": "mSv"}],
   "x": "Common mistakes: adding the clinical radiographs to the study dose, using the nominal risk as if it applied equally to all participants (children and the young have higher risk, the elderly lower), and quoting a risk without the uncertainty."
  },
  {
@@ -630,17 +630,17 @@
   "t": "imagingrisk",
   "kind": "wp",
   "marks": 8,
-  "q": "A patient is found to be pregnant, at 8 weeks after conception, after an abdominal and pelvic CT with CTDI<sub>vol</sub> = 12 mGy, the uterus being inside the scan range. Estimate the fetal dose using a factor of 0.9 times CTDI<sub>vol</sub>, and the added risk of childhood cancer using 10 to 15% per Sv. Compare the dose with the 100 mGy threshold and state the advice.",
+  "q": "A patient is found to be pregnant, at 8 weeks after conception, after an abdominal and pelvic CT with CTDI<sub>vol</sub> = 12 mGy, the uterus being inside the scan range. Estimate the fetal dose using a factor of 0.9 times CTDI<sub>vol</sub>, the added risk of cancer in childhood using 6% per Gy, and the added lifetime cancer risk using 10 to 15% per Sv. Compare the dose with the 100 mGy threshold and state the advice.",
   "steps": [
    "Fetal dose: D = 0.9 × 12 mGy = 10.8 mGy, with an uncertainty of at least 30% because of the position of the fetus and the conversion factor.",
    "Compare with the threshold for deterministic effects, of the order of 100 mGy: 10.8 mGy is about a tenth of it, so malformations and severe intellectual disability are not expected.",
-   "Stochastic risk, lower value: 10.8 × 10<sup>−3</sup> Gy × 0.10 per Sv = 1.08 × 10<sup>−3</sup>, about 1 in 930.",
-   "Stochastic risk, upper value: 10.8 × 10<sup>−3</sup> × 0.15 = 1.62 × 10<sup>−3</sup>, about 1 in 620.",
-   "Place the risk in context: it is added to the baseline risk of childhood cancer (about 1 in 500, typical) and of malformation (about 3%, typical).",
+   "Added risk of cancer in childhood: 10.8 × 10<sup>−3</sup> Gy × 0.06 per Gy = 6.5 × 10<sup>−4</sup>, about 1 in 1500.",
+   "Added lifetime cancer risk (for x-rays 10.8 mGy is 10.8 mSv): 10.8 × 10<sup>−3</sup> × 0.10 = 1.08 × 10<sup>−3</sup>, about 1 in 930, to 10.8 × 10<sup>−3</sup> × 0.15 = 1.62 × 10<sup>−3</sup>, about 1 in 620.",
+   "Place the risk in context: the childhood figure is added to a baseline risk of childhood cancer of about 1 in 500 (typical); the lifetime figure belongs beside the lifetime risk of cancer, not beside this baseline. About 3% of births show a malformation without any exposure (typical).",
    "Advice: a dose below about 100 mGy is not a reason to end a pregnancy on radiation grounds (above it the decision is individual, not automatic); report the estimate with its range and uncertainty, state the method, and document the discussion."
   ],
-  "ans": "Fetal dose about 11 mGy; added childhood cancer risk about 1 in 930 to 1 in 620; far below the deterministic threshold; no radiation justification for termination.",
+  "ans": "Fetal dose about 11 mGy; added risk of cancer in childhood about 1 in 1500; added lifetime cancer risk about 1 in 930 to 1 in 620; far below the deterministic threshold; no radiation justification for termination.",
   "num": [{"label": "", "v": "11", "unit": "mGy"}],
-  "x": "Common mistakes: using the mother's effective dose as the fetal dose, treating 100 mGy as a safe level for cancer risk (it is a threshold for deterministic effects), and giving advice without stating the gestational age used."
+  "x": "Common mistakes: using the mother's effective dose as the fetal dose, treating 100 mGy as a safe level for cancer risk (it is a threshold for deterministic effects), comparing the lifetime risk with the baseline for childhood cancer, and giving advice without stating the gestational age used."
  }
 ]
