@@ -759,9 +759,11 @@
   // One acquisition of the spectrum page, from the values on the page. A scintillator's peaks are broad and pull at each other, so its
   // tolerance grows with their width.
   const tolBroad = fwhm => E => Math.max(3, 0.2 * fwhm(E));                    // fwhm(E) in keV
+  // Nothing is listed below 20 keV: the first channel holds only half its counts, which looks like a peak beside it.
+  const PEAK_FROM = 0.02;                                                      // MeV
   function pagePeaks(o) {
     const run = spectrumRun({ det: o.det, src: o.ids.map(id => ({ id: id, A: o.A })), t: o.t, dist: o.dist, gain: o.gain, bg: o.bg, seed: o.seed, nch: 1024 });
-    return { run: run, peaks: identify(findPeaks(run.counts, { fwhm: resOf(run) }), { gain: run.gain, off: run.off }, o.det === 'bgo' ? tolBroad(run.det.fwhm) : 3) };
+    return { run: run, peaks: identify(findPeaks(run.counts, { fwhm: resOf(run) }), { gain: run.gain, off: run.off }, o.det === 'bgo' ? tolBroad(run.det.fwhm) : 3).filter(p => p.E >= PEAK_FROM) };
   }
   // The same for a spectrum that was loaded: the width comes from its strongest peak. cal: { gain, off }
   function ownPeaks(counts, cal, sig) {
@@ -1750,7 +1752,7 @@
     const pg = shell(ctx, {
       title: 'Gamma spectrum: peaks and nuclide identification',
       purpose: 'Choose a detector and a mix of sources, acquire a simulated spectrum, find the peaks and identify the nuclides from their energies.',
-      limits: 'The spectrum is a model: photopeak, Klein-Nishina Compton continuum shaped by re-absorption (scatter after scatter), escape peaks, a backscatter peak and a natural background of typical lines, with Poisson noise. It is not a Monte Carlo of a real detector, and ignores the housing and the central hole of a germanium crystal, summing, X-ray and electron escape, dead time and the shape of the real peak tails. Lines closer than about one and a half times the resolution, or than four channels, come out as one peak with one area: at 3 and 4 keV per channel the 356 keV line of Ba-133 and the 364 keV line of I-131 merge even in germanium. Where broad peaks overlap, the areas in the table are typically 10% off, more for a weak line beside a strong one.',
+      limits: 'The spectrum is a model: photopeak, Klein-Nishina Compton continuum shaped by re-absorption (scatter after scatter), escape peaks, a backscatter peak and a natural background of typical lines, with Poisson noise. It is not a Monte Carlo of a real detector, and ignores the housing and the central hole of a germanium crystal, summing, X-ray and electron escape, dead time and the shape of the real peak tails. The table lists no peak below 20 keV. Lines closer than about one and a half times the resolution, or than four channels, come out as one peak with one area: at 3 and 4 keV per channel the 356 keV line of Ba-133 and the 364 keV line of I-131 merge even in germanium. Where broad peaks overlap, the areas in the table are typically 10% off, more for a weak line beside a strong one.',
       about: [P('A photon that interacts in a detector can leave all its energy (the full-energy peak), part of it (the Compton continuum, with an edge at the largest electron energy, E × 2E / (2E + 511 keV): 478 keV for a 662 keV photon), or after pair production give peaks 511 and 1022 keV below the line when annihilation photons escape. A germanium detector\'s resolution is limited by charge statistics and noise (FWHM about 2 keV at 1.33 MeV); a dense scintillator\'s is 7 to 10% at 662 keV, so nearby lines merge.'),
         P('Identification works in three steps: calibrate energy against channel, find peaks with a significance test (net area over its uncertainty), and compare the energies with a library of lines. A small bump at an energy that no line of the sample explains can be a Compton edge, an escape peak or backscatter: the table says so, also beside a library line at the same energy, because the energy alone cannot tell them apart. Check the yields: Co-60 shows two lines of nearly equal height; a lone peak at 511 keV could be F-18, Na-22 or annihilation from a source with pair production. Library energies and yields are rounded teaching values.')].concat(ABOUT_COMMON()),
       defaults: { det: 'hpge', ids: ['cs137', 'co60'], A: 40, t: 300, dist: 10, gain: 2, bg: true, log: true, seed: 3 }
