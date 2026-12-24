@@ -3,6 +3,10 @@
   'use strict';
   const BL = window.BL, h = BL.h, ui = BL.ui;
   const f = n => BL.fmt.sig(n, 4);
+  // on a phone the run's words keep two lines of the status line, so the picture does not move when a run starts or ends
+  BL.addStyle('bench-inspection', '.lab-frame-run{display:inline-flex;flex-wrap:wrap;gap:0 var(--sp-3);align-items:baseline}.lab-frame-run .lab-run-status::before{content:none}.lab-frame-run .lab-run-status:empty{display:none}.lab-frame-run,.lab-frame-run .lab-run-meta{min-width:0;max-width:100%}.lab-frame-run .lab-run-meta{flex:0 1 auto;font:inherit;color:inherit}' +
+    '.bench-nums .lab-frame-run{margin-inline-start:var(--sp-3)}#view[data-tier="compact"] .bench-nums .lab-frame-run,#view:not([data-tier="wide"],[data-tier="ultra"]) .lab-run-extra{display:none}#view[data-tier="compact"] :is(.lab-frame-run,.bench-nums){min-height:calc(2em * var(--lh));align-content:flex-start}' +
+    '#bench-inspection-panel[hidden]{display:none}#bench-inspection-panel>header{flex-wrap:wrap}#bench-inspection-panel .ui-panel-title{flex:1 0 auto;max-width:100%}#bench-inspection-panel .lab-slice{margin-top:var(--sp-3)}#bench-inspection-panel .lab-section-canvas{width:100%}');
   const materials = () => BL.B.MATS;
   function sample(world, row) {
     const runs = [];
@@ -47,26 +51,44 @@
     record.transport.scoresPlane = !!w.colN;
     BL.save('beamline-'+b.scene.id+'-snapshot.json',JSON.stringify(record),'application/json');
   }
+  // On a page with a frame the frame speaks: its lamp, its run line and its announcer carry the run, so nothing here is a live region or a
+  // second progress line; the frame's status line takes the counts of the run, a tool in the toolbar opens the inspection, and the
+  // inspection stands with the other panels under the picture. A page without a frame keeps the strip with its own status region.
   function inspection(b, host) {
-    const status = h('span',{class:'lab-run-status',role:'status'});
-    const meta = h('span',{class:'lab-run-meta'});
-    const progress = h('progress',{max:'1',value:'0','aria-label':'Requested run progress',hidden:true});
-    const toggle = ui.button({label:'Inspect setup',icon:'layers',size:'small',kind:'quiet',onClick:()=>{
-      panel.hidden = !panel.hidden; toggle.setAttribute('aria-expanded',String(!panel.hidden)); if (!panel.hidden) rebuild();
-    }});
+    const wb = b.wb || null;
+    const status = h('span',{class:'lab-run-status',role:wb ? null : 'status'});
+    const meta = h('span',{class:'lab-run-meta'}), over = h('span',{class:'lab-run-extra'});
+    const progress = wb ? null : h('progress',{max:'1',value:'0','aria-label':'Requested run progress',hidden:true});
+    const show = open => {
+      if (open && wb && panel.parentNode !== wb.panels) wb.panels.insertBefore(panel, wb.panels.firstChild);
+      panel.hidden = !open; toggle.setAttribute('aria-expanded',String(open));
+      if (!open) return;
+      rebuild();
+      if (!wb) return;
+      const title = document.getElementById('bench-inspection-panel-title');
+      if (title) { title.setAttribute('tabindex','-1'); try { title.focus({preventScroll:true}); panel.scrollIntoView({block:'nearest'}); } catch (e) { /* the panel is on the page */ } }
+    };
+    const toggle = wb ? ui.button({id:'lab-inspect',icon:'eye',ariaLabel:'Inspect set-up',title:'Inspect set-up: the materials on one line of the grid, the checks and the run events',size:'small',kind:'quiet',onClick:()=>show(panel.hidden)})
+      : ui.button({label:'Inspect set-up',icon:'layers',size:'small',kind:'quiet',onClick:()=>show(panel.hidden)});
     const log = [];
-    const panel = h('section',{class:'lab-inspector',id:'bench-inspection-panel',hidden:true,'aria-label':'Geometry and run inspection'});
-    toggle.setAttribute('aria-controls',panel.id); toggle.setAttribute('aria-expanded','false');
-    const bar = h('div',{class:'lab-run-strip'},status,progress,meta,toggle);
-    const row = h('input',{type:'range',min:0,step:1,id:'bench-section-row'});
-    const plane = h('canvas',{class:'lab-section-canvas',role:'img','aria-label':'Oblique view of the material grid and selected section'});
-    const yLabel = h('output',{'for':row.id});
+    const save = ui.button({label:'Save snapshot',icon:'download',size:'small',onClick:()=>download(b,log,job,phase)});
+    const plane = h('canvas',{class:'lab-section-canvas'});
+    const slice = h('div',{class:'lab-slice'});
     const table = h('div',{class:'lab-section-table'}), checks = h('dl',{class:'lab-checks'});
     const journal = h('ol',{class:'lab-journal','aria-label':'Run events'});
-    panel.appendChild(h('div',{class:'lab-section-head'},h('h3',{text:'Material section'}),ui.button({label:'Save snapshot',icon:'download',size:'small',onClick:()=>download(b,log,job,phase)})));
-    panel.appendChild(h('div',{class:'lab-section-grid'},h('div',{},plane,h('label',{class:'lab-slice-control',for:row.id},'Slice position',row,yLabel)),checks));
-    panel.appendChild(table); panel.appendChild(journal);
-    host.appendChild(bar); host.appendChild(panel);
+    const content = [h('div',{class:'lab-section-grid'},h('div',null,plane,slice),checks),table,journal];
+    const panel = wb ? ui.panel('Material section',content,{id:'bench-inspection-panel',span:'all',actions:[save,ui.button({id:'lab-inspect-close',label:'Close',icon:'close',kind:'quiet',size:'small',onClick:()=>{ show(false); const more=wb.toolbar.querySelector('[aria-haspopup="menu"]'), back=toggle.getClientRects().length||!more?toggle:more; try { back.focus({preventScroll:true}); back.scrollIntoView({block:'nearest',inline:'nearest'}); } catch (e) { /* the page stays where it is */ } }})]})
+      : h('section',{class:'lab-inspector',id:'bench-inspection-panel','aria-label':'Geometry and run inspection'},h('div',{class:'lab-section-head'},h('h3',{text:'Material section'}),save),content);
+    panel.hidden = true;
+    toggle.setAttribute('aria-controls',panel.id); toggle.setAttribute('aria-expanded','false');
+    const bar = wb ? h('span',{class:'lab-frame-run'},status,meta) : h('div',{class:'lab-run-strip'},status,progress,meta,toggle);
+    const counted = !!(wb && b.nums && b.nums.parentNode);
+    if (wb) {
+      if (counted) b.nums.appendChild(bar); else wb.status(bar);
+      b.toolbar.appendChild(toggle); wb.panels.appendChild(panel);
+    } else { host.appendChild(bar); host.appendChild(panel); }
+    const pic = ui.stage(plane,{label:'Oblique view of the material grid and the selected section',zoom:false,minH:150,maxH:250,height:cw=>cw*.41,describe:()=>said,draw:(c,s)=>paint(c,s)});
+    let row = 0, slider = null, sliderFor = '', said = '';
     let cache = null, tableRow = -1, job = null, phase = '';
     const add = (event) => {
       if (!b.W) return;
@@ -97,25 +119,35 @@
       ctx.putImageData(pix,0,0);
       return {image:off, valid, fieldValid, minField, maxField, regionsValid, used, scored};
     }
-    function draw() {
-      const w=b.W;
-      if (!w||panel.hidden||!cache) return;
-      const y=Math.min(w.ny-1,Math.max(0,Number(row.value)||0));
-      const width=Math.max(180,plane.clientWidth||460), height=Math.min(250,Math.max(150,width*.41)), dpr=Math.min(3,window.devicePixelRatio||1);
-      plane.width=Math.round(width*dpr);plane.height=Math.round(height*dpr);plane.style.height=height+'px';
-      const c=plane.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
-      const tone=t=>BL.css(t);
+    // the slice is chosen in cm: the centre of a row of cells
+    function pickSlice() {
+      const w=b.W, key=w.ny+'|'+w.h;
+      if (sliderFor===key) { slider.set((row+.5)*w.h); return; }
+      sliderFor=key; BL.clear(slice);
+      slider=ui.slider({id:'bench-section-row',label:'Slice position',unit:'cm',min:.5*w.h,max:(w.ny-.5)*w.h,step:w.h,value:(row+.5)*w.h,format:f,onChange:v=>{row=Math.min(w.ny-1,Math.max(0,Math.round(v/w.h-.5)));draw();}});
+      slice.appendChild(slider);
+    }
+    function paint(c,s) {
+      const w=b.W,width=s.w,height=s.h,tone=t=>BL.css(t);
       c.fillStyle=tone('--screen');c.fillRect(0,0,width,height);
-      const scale=Math.min((width-50)/(w.nx+.42*w.ny),(height-65)/(.65*w.ny));
-      const dx=scale*.42,dy=scale*.65,span=w.nx*scale,ox=(width-span-w.ny*dx)/2,oy=(height-w.ny*dy)/2-3;
+      if (!w||!cache) return;
+      const top=ui.px(12)+12,foot=ui.px(12)+14;
+      const scale=Math.min((width-50)/(w.nx+.42*w.ny),(height-top-foot)/(.65*w.ny));
+      const dx=scale*.42,dy=scale*.65,span=w.nx*scale,ox=(width-span-w.ny*dx)/2,oy=top+(height-top-foot-w.ny*dy)/2;
       const X=(x,j)=>ox+x*scale+(w.ny-j)*dx, Y=j=>oy+j*dy;
       c.save();c.transform(scale,0,-dx,dy,X(0,0),oy);c.imageSmoothingEnabled=false;c.drawImage(cache.image,0,0);c.restore();
       c.lineWidth=1;c.strokeStyle=tone('--screen-dim');c.beginPath();
       for(const [i,p] of [[0,0],[w.nx,0],[w.nx,w.ny],[0,w.ny],[0,0]]) c.lineTo(X(i,p),Y(p));c.stroke();
-      const chosen=y+.5; c.strokeStyle=tone('--lamp');c.setLineDash([4,3]);c.beginPath();c.moveTo(X(0,chosen)-5,Y(chosen));c.lineTo(X(w.nx,chosen)+5,Y(chosen));c.stroke();c.setLineDash([]);
-      c.font='12px '+tone('--font-m');c.fillStyle=tone('--screen-ink');c.fillText(f(w.nx*w.h)+' × '+f(w.ny*w.h)+' cm',12,18);
-      c.fillStyle=tone('--screen-dim');c.fillText('XY grid · oblique view',12,height-10);
-      yLabel.textContent=f(chosen*w.h)+' cm'; row.setAttribute('aria-valuetext',yLabel.textContent);
+      const chosen=row+.5; c.lineWidth=2;c.strokeStyle=tone('--screen-accent');c.setLineDash([4,3]);c.beginPath();c.moveTo(X(0,chosen)-5,Y(chosen));c.lineTo(X(w.nx,chosen)+5,Y(chosen));c.stroke();c.setLineDash([]);
+      s.text(f(w.nx*w.h)+' × '+f(w.ny*w.h)+' cm',12,ui.px(12)+5,{mono:true});
+      s.text('XY grid, oblique view',12,height-8,{color:tone('--screen-dim')});
+    }
+    function draw() {
+      const w=b.W;
+      if (!w||panel.hidden||!cache) return;
+      const y=row=Math.min(w.ny-1,Math.max(0,row));
+      said='Slice at '+f((y+.5)*w.h)+' cm of '+f(w.ny*w.h)+' cm.';
+      pic.redraw();
       if (tableRow===y) return;
       tableRow=y;
       const runs=sample(w,y);
@@ -142,41 +174,56 @@
       const range=(lo,hi,unit)=>f(lo)+(lo===hi?'':' to '+f(hi))+' '+unit;
       check('Source',sourcesValid ? [...new Set(b.beams.map(beam=>BL.QNAME[beam.q]))].join(' + ')+' · '+range(Math.min(...energies),Math.max(...energies),'MeV') : 'Check beam energies and weights');
       check('Magnetic field',cache.fieldValid?range(cache.minField,cache.maxField,'T'):'Check field values');
-      check('Scoring',cache.regionsValid?cache.scored.size+' regions + cell deposition':'Check region indices');
+      check('Scoring',cache.regionsValid?cache.scored.size+(cache.scored.size===1?' region':' regions')+' + cell deposition':'Check region indices');
       check('Engine',typeof BL.B.run==='function'?'Local Monte Carlo':'Unavailable');
-      row.max=String(w.ny-1); draw(); drawLog();
+      pickSlice(); draw(); drawLog();
     }
+    const put = (el,text) => { if (el._said!==text) { el._said=text; el.textContent=text; } };
+    // while a phone's controls sheet is open the kit reads out every change of the status line, so the words of a run wait until it closes
+    const held = () => { const v=document.getElementById('view'); return !!(wb && document.documentElement.hasAttribute('data-sheet') && v && v.getAttribute('data-tier')==='compact'); };
     function refresh() {
       const w=b.W;if (!w) return;
-      const live=b.show.live, rate=b.running?BL.sim.rate():0;
-      const title=b.running?'Run in progress':phase || (live?'Live sampling':'Configured');
-      if (status.textContent!==title) status.textContent=title;
-      bar.setAttribute('data-state',b.running?'active':phase==='Run complete'?'done':'idle');
+      const live=b.show.live&&!(ui.motionPaused&&ui.motionPaused()), rate=b.running?BL.sim.rate():0;
       if (job && b.running) job.scored=Math.max(0,w.nPrim-job.start);
+      if (held()) return;
+      const n=BL.fmt.int, eta=job&&b.running&&rate>0&&performance.now()-job.at>1500?' · ~'+Math.ceil(Math.max(0,job.requested-job.scored)/rate)+' s left':'';
+      const extra=job && job.scored>job.requested?' · '+n(job.scored-job.requested)+' extra':'', idle=live?'Preview histories are added to the result':'Ready for a measurement';
+      if (wb) {      // the lamp says that the beam is on, the run line how far it is, and the tiles or the counters how many histories there are
+        put(status,b.running?'':phase);
+        // where the page's own counters stand beside them, the words leave the counts to the counters
+        if (counted) put(meta,!job?'':b.running?eta.slice(3):n(job.scored)+' scored');
+        else put(meta,!job?idle:b.running?n(job.requested)+' requested'+eta:n(job.scored)+' scored / '+n(job.requested)+' requested');
+        put(over,!job||b.running?'':(counted?'':extra)+(live?' · live sampling continues':'')); if (over.parentNode!==meta) meta.appendChild(over);
+        return;
+      }
+      put(status,b.running?'Run in progress':phase || (live?'Live sampling':'Configured'));
+      bar.setAttribute('data-state',b.running?'active':phase==='Run complete'?'done':'idle');
       progress.hidden=!job;
       if (job) {
         progress.value=Math.min(1,job.scored/job.requested);
-        progress.setAttribute('aria-valuetext',BL.fmt.int(job.scored)+' scored of '+BL.fmt.int(job.requested)+' requested');
+        progress.setAttribute('aria-valuetext',n(job.scored)+' scored of '+n(job.requested)+' requested');
       }
       const executor=b.running&&BL.sim.cur?.threaded?' · '+BL.sim.threads+' local workers':'';
-      const eta=job&&b.running&&rate>0?' · ~'+Math.ceil(Math.max(0,job.requested-job.scored)/rate)+' s left':'';
-      const extra=job && job.scored>job.requested?' · '+BL.fmt.int(job.scored-job.requested)+' extra':'';
-      meta.textContent=job?BL.fmt.int(job.scored)+' scored / '+BL.fmt.int(job.requested)+' requested'+extra+eta+executor+(!b.running&&live?' · live sampling continues':''):
-        live?'Preview histories contribute to the tallies':'Ready for a measurement';
+      put(meta,job?n(job.scored)+' scored / '+n(job.requested)+' requested'+extra+eta+executor+(!b.running&&live?' · live sampling continues':''):idle);
     }
+    // the frame says nothing at a stop, so the stop is said here through its announcer; not when an edit starts the run again at once,
+    // when the scene is replaced or when the page is left. A strip without a frame is a status region of its own.
+    let gone=false;
+    const sayStop = j => { if (wb && ui.announce) Promise.resolve().then(()=>{ if (!gone && job===j && phase==='Run stopped' && !b.running) ui.announce('Run stopped: '+BL.fmt.int(j.scored)+' of '+BL.fmt.int(j.requested)+' histories.'); }); };
     function reset() { job=null;phase=''; }
-    function changed() { reset();cache=null;tableRow=-1;log.length=0;if(b.W) row.value=String(Math.floor(b.W.ny/2));add('Configuration loaded');rebuild();refresh(); }
+    function changed() { reset();cache=null;tableRow=-1;log.length=0;if(b.W) row=Math.floor(b.W.ny/2);add('Configuration loaded');rebuild();refresh(); }
     const off=[b.on('scene',changed),b.on('edit',changed),b.on('source',changed),b.on('resetCounts',()=>{reset();add('Counts reset');refresh();}),
       b.on('state',()=>{
-        if (b.running && BL.sim.cur) {const j=BL.sim.cur;job={start:j.n0,requested:j.target-j.n0,scored:0};phase='';add('Run started');}
-        else if (job && !phase) { job.scored=b.W.nPrim-job.start;phase='Run stopped';add(phase); }
+        if (b.running && BL.sim.cur) {const j=BL.sim.cur;job={start:j.n0,requested:j.target-j.n0,scored:0,at:performance.now()};phase='';add('Run started');}
+        else if (job && !phase) { job.scored=b.W.nPrim-job.start;phase='Run stopped';add(phase);sayStop(job); }
         refresh();
-      }),b.on('done',()=>{if(job) job.scored=b.W.nPrim-job.start;phase='Run complete';add(phase);refresh();}),b.on('update',refresh),BL.onTheme(draw)];
-    row.addEventListener('input',draw);
-    const observer=window.ResizeObserver?new ResizeObserver(()=>{if(!panel.hidden)draw();}):null;
-    if(observer) observer.observe(plane.parentNode);
+      }),b.on('done',()=>{if(job) job.scored=b.W.nPrim-job.start;phase='Run complete';add(phase);refresh();}),b.on('update',refresh)];
+    if (ui.onMotion) off.push(ui.onMotion(refresh));      // the trickle rests while motion is paused, and the words follow
+    // the sheet closes: the words catch up
+    const sheet=wb&&window.MutationObserver?new MutationObserver(refresh):null;
+    if(sheet) sheet.observe(document.documentElement,{attributes:true,attributeFilter:['data-sheet']});
     changed();
-    return ()=>{off.forEach(unsub=>unsub());if(observer)observer.disconnect();bar.remove();panel.remove();};
+    return ()=>{gone=true;off.forEach(unsub=>unsub());if(sheet)sheet.disconnect();pic.destroy();bar.remove();panel.remove();toggle.remove();};
   }
   ui.benchInspection=inspection;
 })();
