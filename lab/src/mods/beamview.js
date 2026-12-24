@@ -1099,7 +1099,7 @@
         t('dmax', 'Depth of maximum', s ? fix(s.dmax, 2) : null, 'cm', '10 × 10 cm, ' + ssd);
       } else {
         t('dmax', 'Depth of maximum', s ? fix(s.dmax, 2) : null, 'cm', '10 × 10, ' + ssd);
-        t('d10', 'Dose at 10 cm', s ? fix(s.d10, 1) : null, '%', '10 × 10 cm, ' + ssd + (isFinite(q.dd10x) ? '; stated %dd(10)x ' + fix(q.dd10x, 1) + '%' : ', of the maximum'));
+        t('d10', 'Dose at 10 cm', s ? fix(s.d10, 1) : null, '%', isFinite(q.dd10x) ? ssd + '; stated: ' + fix(q.dd10x, 1) + '%' : '10 × 10 cm, ' + ssd);
         t('tpr', 'TPR 20,10', isFinite(q.tpr2010) ? fix(q.tpr2010, 3) : null, '', 'as stated by the model');
         t('ssd', 'Usual SSD', fmt.sig(m.ssd0, 4), 'cm', 'source to axis ' + fmt.sig(m.sad, 4) + ' cm');
       }

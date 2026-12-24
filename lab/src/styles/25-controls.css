@@ -20,6 +20,7 @@
 .ui-seg[role="group"] button[aria-pressed="true"] { background: var(--tint); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
 .seg button:disabled { opacity: .4; cursor: default; }
 .seg.small button { min-height: 26px; padding: 2px 8px; font-size: var(--t-s); }
+:where(#view[data-tier="compact"]) .seg.small button { min-height: 32px; }
 .seg.block { display: flex; } .seg.block button { flex: 1 1 auto; justify-content: center; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field > label, .field > .legend, .readout .legend { font-family: var(--font-d); font-weight: 600; font-size: var(--t-s); letter-spacing: .03em; text-transform: none; color: var(--ink-2); }
