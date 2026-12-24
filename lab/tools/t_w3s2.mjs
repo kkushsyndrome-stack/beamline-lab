@@ -104,9 +104,9 @@ for (const dt of app.$$ ? app.$$('#rd-working dt') : []) { /* the stand-in has n
 ok(typeof BLs === 'object', 'the session state is saved');
 // the check path: enter the exact values the page computes, found through the displayed working list
 const dls = Array.from(app.document.querySelectorAll('#rd-working dt')).map(e => e.textContent), dds = Array.from(app.document.querySelectorAll('#rd-working dd')).map(e => e.textContent);
-dls.forEach((t, i) => { kv[t] = parseFloat(dds[i]); });
+dls.forEach((t, i) => { kv[t.replace(/\s+/g, '')] = parseFloat(dds[i]); });      // the names carry their index as a subscript: compared without spaces
 const tg = (BLs.protocol || 'tg51') === 'tg51';
-const put = { ptp: kv[tg ? 'P TP' : 'k TP'], ppol: kv[tg ? 'P pol' : 'k pol'], pion: kv[tg ? 'P ion' : 'k s'], M: kv['M'], q: kv[tg ? '%dd(10)x' : 'TPR 20,10'], kq: kv['k Q'], dw: kv['D w at 10 cm'], dmax: kv['D w at the depth of maximum'] };
+const put = { ptp: kv[tg ? 'PTP' : 'kTP'], ppol: kv[tg ? 'Ppol' : 'kpol'], pion: kv[tg ? 'Pion' : 'ks'], M: kv['M'], q: kv[tg ? '%dd(10)x' : 'TPR20,10'], kq: kv['kQ'], dw: kv['Dwat10cm'], dmax: kv['Dwatthedepthofmaximum'] };
 ok(Object.values(put).every(v => isFinite(v)), 'the working lists every worksheet line', JSON.stringify(put));
 for (const k of Object.keys(put)) app.input('#ws-' + k, String(put[k]));
 app.click('#ws-check'); app.pump(2);
