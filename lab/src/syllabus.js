@@ -1434,7 +1434,7 @@
       if (i === at || i < 0 || i >= n) return;
       at = i;
       links.forEach((a, k) => { if (k === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
-      where.textContent = 'Section ' + (i + 1) + ' of ' + n + ': ' + secs[i].title;
+      BL.clear(where).append('Section ' + (i + 1) + ' of ' + n, h('span', { class: 'rd-at-t', text: ': ' + secs[i].title }));
       BL.clear(foot).append(h('span', { text: 'Section ' + (i + 1) + ' of ' + n + (total[i] ? ' ·' : '') }), ' ', total[i] ? h('span', { text: 'about ' + minutes(total[i]) + (minutes(total[i]) === 1 ? ' minute left' : ' minutes left') }) : '');
       if (o.onSection) o.onSection(i);
       // the outline keeps the current entry in sight when it has a scroll of its own

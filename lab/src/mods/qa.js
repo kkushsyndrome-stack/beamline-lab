@@ -726,7 +726,7 @@
         s.mark = [u, v]; P.draw();
         if (s.res) { const d = wlDist(s); W3.step('qa-wl-mark', 1); if (d <= 0.5) W3.step('qa-wl-mark', 2); if (d <= 0.5) W3.done('qa-wl-mark', { stars: d <= 0.15 ? 3 : d <= 0.3 ? 2 : 1, value: d, unit: 'mm', note: 'Your mark is ' + d.toFixed(2) + ' mm from the fitted ball centre' }); }
       };
-      const view = P.image({ id: 'qa-wl-canvas', attrs: { role: 'group', tabindex: '0', 'aria-describedby': 'qa-wl-probe' },
+      const view = P.image({ id: 'qa-wl-canvas', attrs: { role: 'group', tabindex: '0' },
         label: 'Winston-Lutz image: a square field with the shadow of a ball. Arrow keys move a cursor by 0.25 mm, with Shift by 1 mm; Space marks the ball centre.',
         describe: () => (now() ? title.textContent + '.' : 'No image yet. Acquire an image to begin.'),
         // before there is an image: a drawing of one, lit as the image will be, with its two outlines named
@@ -775,6 +775,7 @@
           series: n ? [{ name: 'Across, Δu', color: '--ss1', pts: pts('du'), markers: 'circle' }, { name: 'Up, Δv', color: '--ss4', pts: pts('dv'), markers: 'square', dash: [5, 3] }] : [] });
         probe.textContent = !s ? '' : s.res ? 'Field centre (blue cross) ' + ui.mm(s.res.field.u) + ', ' + ui.mm(s.res.field.v) + ' mm; ball (green ring) ' + ui.mm(s.res.ball.u) + ', ' + ui.mm(s.res.ball.v) + ' mm' + (s.mark ? '; your mark is ' + wlDist(s).toFixed(2) + ' mm from the tool’s ball centre.' : '. Click the ball, or focus the image and use the arrow keys and Space, to mark its centre by eye.') : 'The tool could not find a field and a ball in this image.';
         if (!s) wb.words(null); else if (!probe.isConnected) wb.words(probe);
+        const pic = BL.$('qa-wl-canvas'); if (pic) { if (s) pic.setAttribute('aria-describedby', 'qa-wl-probe'); else pic.removeAttribute('aria-describedby'); }      // the line is on the page only while there is an image
         const ok1 = sol && sol.isoRadius <= tolR, ok2 = sol && sol.maxAll <= tolR;
         const one = n < 2;                       // one image cannot show an isocentre: the ball offset takes up all of it
         P.state(title, ok1 && ok2 ? 'good' : 'bad', sol && !one ? (ok1 && ok2 ? 'Within tolerance' : 'Over tolerance') : '');
