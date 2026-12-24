@@ -159,7 +159,7 @@ try {
 
   // every link of the frame is as tall as a finger needs, those of the lists too
   await S.eval("document.querySelectorAll('#mod-toc details').forEach(d => { d.open = true; }), true"); await sleep(200);
-  const tall = await J("[...document.querySelectorAll('#mod .syl-see, #mod .rd-try-line a, #mod-toc .mod-link, #mod-toc .rd-try, #mod-toc summary, #mod-toc .btn, #mod .rd-foot a')].map(a => [Math.round(a.getBoundingClientRect().height * 10) / 10, a.textContent.slice(0, 30)])");
+  const tall = await J("[...document.querySelectorAll('#mod .syl-see, #mod .rd-try-line, #mod-toc .mod-link, #mod-toc .rd-try, #mod-toc summary, #mod-toc .btn, #mod .rd-foot a')].map(a => [Math.round(a.getBoundingClientRect().height * 10) / 10, a.textContent.slice(0, 30)])");
   ok(tall.length > 40 && tall.every(x => x[0] >= 36), '375 px: every link of the frame is at least 36 px high (' + tall.length + ' of them)', tall.filter(x => x[0] < 36).slice(0, 5));
   ok(await S.eval("document.querySelector('#mod-toc').getBoundingClientRect().bottom <= document.querySelector('.mod-after').getBoundingClientRect().top"), '375 px: the labs and the questions come before the next lesson');
 

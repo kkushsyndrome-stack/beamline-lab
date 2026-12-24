@@ -116,7 +116,7 @@ ok(BL.mlc.ui.state.geo.R === 8 && BL.mlc.ui.state.geo.tIntra === 1.2, 'the gener
   app.visit('mlc-ownfluence'); app.click('#mlc-fl-sample'); app.pump(3); ok(/Gamma pass rate/.test(txt('#mlc-tiles')), 'own fluence: "Use the sample" fills the page');
   app.click('#mlc-own-clear'); app.pump(2); ok(!!$('#mlc-fl-emptynote'), 'Clear my data empties it again'); app.visit('home');
   // the row box names the row that is drawn
-  app.visit('mlc-owngamma'); app.click('#mlc-own-sample'); app.pump(3); { const d = BL.mlc.ui.tab.last.ref; ok($('#mlc-own-row').value === String(Math.floor(d.ny / 2)), 'own planes: the row box opens at the middle row, which is the one drawn', $('#mlc-own-row').value + ' of ' + d.ny); }
+  app.visit('mlc-owngamma'); app.click('#mlc-own-sample'); app.pump(3); { const d = BL.mlc.ui.tab.last.ref; ok($('#mlc-own-row').value === String(Math.floor(d.ny / 2) + 1), 'own planes: the row box opens at the middle row, which is the one drawn', $('#mlc-own-row').value + ' of ' + d.ny); }
   // the tick in the load window keeps the data, for every plane loaded, and the switch says so after a reload
   const kept = () => BL.importer.kept().map(k => k.key).sort().join(), loadA = () => { app.click('#mlc-own-load-a'); app.click('#imp-sample'); app.pump(3); };
   ok(kept() === '' && !$('#mlc-own-keep').checked, 'own planes: the samples are not kept unless asked'); loadA(); { const e = $('#imp-keep'); e.checked = true; app.fire(e, 'change'); } app.click('#imp-use'); app.pump(3);

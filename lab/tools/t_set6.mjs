@@ -155,7 +155,7 @@ const wait = async (cond, ms) => { try { await app.until(cond, ms || 20000); } c
   r = await ver(() => app.input('#mlc-errsize', '0.1')); R['mlcqastuck:2.0'] = r.p11; ok(Math.abs(r.p33 - 99.3) < 0.1 && Math.abs(r.p22 - 98.3) < 0.1, 'text claim: 1 mm offset passes 99.3 % at 3/3 and 98.3 % at 2/2 (' + f(r.p33, 1) + ', ' + f(r.p22, 1) + ')');
   r = await ver(() => app.click('#mlc-err-stuck')); R['mlcqastuck:3.0'] = r.p33; R['mlcqastuck:3.1'] = r.diff; R['mlcqastuck:3.2'] = r.p11;
   ok(ML.ui.state.ver.row === 4 && ML.ui.state.ver.bank === 'A', 'stuck leaf defaults are row 4, bank A');
-  r = await ver(() => { app.click('#mlc-err-stuck'); app.input('#mlc-errrow', '0'); }); R['mlcqastuck:4.0'] = r.p33;
+  r = await ver(() => { app.click('#mlc-err-stuck'); app.input('#mlc-errrow', '1'); }); R['mlcqastuck:4.0'] = r.p33;
   r = await ver(() => { app.click('#mlc-err-stuck'); app.input('#mlc-errfrac', '0.9'); }); ok(Math.abs(r.p33 - 99.9) < 0.1 && Math.abs(r.diff - 13.5) < 0.2, 'text claim: leaf sticking at 0.9 of the MU gives 99.9 % and 13.5 MU (' + f(r.p33, 1) + ', ' + f(r.diff, 1) + ')');
   r = await ver(() => { app.click('#mlc-err-stuck'); app.input('#mlc-errfrac', '0'); }); ok(Math.abs(r.diff - 135.1) < 0.3, 'text claim: leaf that never moves gives 135 MU (' + f(r.diff, 1) + ')');
 }

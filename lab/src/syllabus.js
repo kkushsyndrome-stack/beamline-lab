@@ -1678,8 +1678,9 @@
       });
       leaveRead = () => { const i = fr.at(); fr.off(); if (i !== reached) keepAt(i); };
       if (BL.figures) BL.figures.put(m.id, els.map((el, i) => ({ el: el, title: lesson[i][0] })), { onLab: touchLab });       // the figures of the lesson (src/mods/figures.js)
-      // with the blocks after the text (a narrow page), the first lab is named here too: after the Contents bar, so Contents stays one Tab from the h1
-      if (cards.length) fr.main.insertBefore(h('p', { class: 'rd-try-line' }, icon('flask'), h('a', { href: cards[0].href, text: 'Try it: ' + cards[0].title, on: { click: touchLab } })), rd.body);
+      // with the blocks after the text (a narrow page), the first lab stands here too, one row with its lit window: after the Contents bar, so Contents stays one Tab from the h1
+      if (cards.length) fr.main.insertBefore(h('div', { class: 'rd-try rd-try-line' }, BL.litWindow ? BL.litWindow(cards[0].sec, { size: 56 }) : icon('flask'),
+        h('span', { class: 'rd-try-x' }, h('a', { class: 'rd-try-t', href: cards[0].href, text: 'Try it: ' + cards[0].title, on: { click: touchLab } }), cards[0].sub ? h('span', { class: 'rd-try-s', text: cards[0].sub }) : null)), rd.body);
       if (stop) fr.main.insertBefore(h('div', { class: 'rd-stop', id: 'mod-stopped' }, h('p', null, 'You stopped at ', h('b', { text: stop.title }), stoppedWhen(stop.t) + '.'),
         h('button', { type: 'button', class: 'btn primary', id: 'mod-stopped-go', on: { click: () => fr.go(stop.i) } }, h('span', { class: 'btn-label', text: 'Carry on from there' }), icon('next'))), rd.body);
 

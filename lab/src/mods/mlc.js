@@ -1096,7 +1096,7 @@
     const plan = [SEG('mlc-pattern', 'Target fluence', [['wedge', 'Wedge'], ['step', 'Step'], ['parotid', 'Parotid-sparing'], ['concave', 'Concave target'], ['custom', 'Drawn']], ps.pattern, v => { ps.pattern = v; if (v === 'custom' && !ps.custom) ps.custom = Array.from(M.targetMap('uniform', NR, NC)); save(); X.rebuild('mlc-pattern'); })];
     if (custom) plan.push(SEG('mlc-brush', 'Brush for the drawn fluence', [[0, 'Off'], [0.35, 'Low'], [0.7, 'Medium'], [1, 'High']], ps.brush, v => { ps.brush = +v; save(); X.rebuild('mlc-brush'); }), h('p', { class: 'ui-hint', id: 'mlc-paint-help', text: 'Click or drag on the target image to paint cells (20 × 10 beamlets of 5 mm). With the keyboard, focus the target image, move between cells with the arrow keys and press Space to paint the cell with the brush chosen above; hold Shift while moving to paint as you go.' }));
     plan.push(SEG('mlc-delivery', 'Delivery', [['sliding', 'Sliding window'], ['step', 'Step and shoot']], ps.mode, v => { ps.mode = v; save(); X.follow(); X.rebuild(); }));
-    const ctl = [slider('mlc-maxmu', 'Largest fluence', 10, 200, 5, () => ps.maxMU, upd('maxMU'), 'MU', 0), slider('mlc-row', 'Row shown in the charts', 0, NR - 1, 1, () => ps.row, upd('row'), '', 0)];
+    const ctl = [slider('mlc-maxmu', 'Largest fluence', 10, 200, 5, () => ps.maxMU, upd('maxMU'), 'MU', 0), slider('mlc-row', 'Row shown in the charts', 1, NR, 1, () => ps.row + 1, v => upd('row')(v - 1), '', 0)];
     if (step) { ctl.push(slider('mlc-levels', 'Intensity levels', 2, 30, 1, () => ps.levels, upd('levels'), '', 0)); ctl.push(slider('mlc-minarea', 'Smallest segment area allowed', 0, 12, 0.5, () => ps.minArea, upd('minArea'), 'cm²', 1)); }
     ctl.push(check('mlc-dlgcorr', 'Planning system corrects for the DLG', () => ps.dlgCorr, upd('dlgCorr')));
     ctl.push(slider('mlc-gaperr', 'Leaf-gap error (added to every gap)', -0.2, 0.2, 0.01, () => ps.gapErr, upd('gapErr'), 'cm', 2));
@@ -1403,7 +1403,7 @@
     const wb = X.wb, pv = S.ver, upd = k => v => { pv[k] = v; save(); update(); };
     const ctl = [SEG('mlc-err', 'Injected error', [['none', 'None'], ['bank', 'Bank offset'], ['stuck', 'Stuck leaf'], ['trans', 'Transmission']], pv.err, v => { pv.err = v; save(); X.rebuild('mlc-err'); })];
     if (pv.err === 'bank') ctl.push(slider('mlc-errsize', 'Bank B offset', -0.5, 0.5, 0.05, () => pv.size, upd('size'), 'cm', 2));
-    if (pv.err === 'stuck') ctl.push(slider('mlc-errrow', 'Row with the stuck leaf', 0, NR - 1, 1, () => pv.row, upd('row'), '', 0), SEG('mlc-errbank', 'Which bank', [['A', 'Bank A'], ['B', 'Bank B']], pv.bank, upd('bank')), slider('mlc-errfrac', 'Sticks after this fraction of the MU', 0, 1, 0.05, () => (pv.frac !== undefined ? pv.frac : 0.3), upd('frac'), '', 2));
+    if (pv.err === 'stuck') ctl.push(slider('mlc-errrow', 'Row with the stuck leaf', 1, NR, 1, () => pv.row + 1, v => upd('row')(v - 1), '', 0), SEG('mlc-errbank', 'Which bank', [['A', 'Bank A'], ['B', 'Bank B']], pv.bank, upd('bank')), slider('mlc-errfrac', 'Sticks after this fraction of the MU', 0, 1, 0.05, () => (pv.frac !== undefined ? pv.frac : 0.3), upd('frac'), '', 2));
     if (pv.err === 'trans') ctl.push(slider('mlc-errtrans', 'Transmission, times the nominal', 1, 8, 0.5, () => (pv.tmul || 4), upd('tmul'), '×', 1));
     if (pv.err === 'none') ctl.push(h('p', { class: 'ui-hint', text: 'No error is injected: the two fluences are the same and every point passes.' }));
     X.dock([BL.ui.group('The error', ctl, { id: 'mlc-err-group' }),
@@ -1440,7 +1440,7 @@
       strip(X, [['Pass rate', pct(pass, 1), '%', 'at ' + CRIT[pv.crit][2] + ', against 95%', { state: ok ? 'good' : 'bad', stateLabel: ok ? 'Pass' : 'Fail' }], ['Largest gamma', M.gammaText(g.max, g.cap), '', 'over the points compared'], ['Largest dose difference', fmt.fix(maxDiff(ref.F, meas.F), 2), 'MU', 'measured against planned'], ['Points compared', String(g.n), '', 'at or above the threshold']]);
       const row = Math.min(NR - 1, S.seq.row), iy = Math.floor((row + 0.5) * G.sub), a = [], b = [], dd = [];
       for (let i = 0; i < G.nx; i++) { const x = G.x0 + (i + 0.5) * G.dx; a.push([x, ref.F[iy * G.nx + i]]); b.push([x, meas.F[iy * G.nx + i]]); dd.push([x, meas.F[iy * G.nx + i] - ref.F[iy * G.nx + i]]); }
-      chD.set({ x: { label: 'x (cm), row ' + row }, y: { label: 'fluence (MU)' }, series: [{ name: 'Planned', color: '--s1', pts: a }, { name: 'Measured', color: '--s2', pts: b }, { name: 'Difference', color: '--s3', pts: dd, dash: [4, 3] }], label: 'Planned and measured fluence along one row' });
+      chD.set({ x: { label: 'x (cm), row ' + (row + 1) }, y: { label: 'fluence (MU)' }, series: [{ name: 'Planned', color: '--s1', pts: a }, { name: 'Measured', color: '--s2', pts: b }, { name: 'Difference', color: '--s3', pts: dd, dash: [4, 3] }], label: 'Planned and measured fluence along one row' });
       table.setRows(Object.keys(CRIT).map(k => ({ key: k, c: CRIT[k][2], p: pct(out[k].pass, 1), r: h('span', { class: 'chip ' + (out[k].pass >= 0.95 ? 'good' : 'bad'), text: out[k].pass >= 0.95 ? 'pass' : 'fail' }) })));
       verCheck();
     }
@@ -1530,7 +1530,7 @@
       BL.ui.slider({ id: id + '-thr', label: 'Threshold: ignore points below, of the maximum', min: 0, max: 50, step: 1, value: P.thr, unit: '%', decimals: 0, onChange: upd('thr') }),
       BL.ui.toggle({ id: id + '-global', label: 'Global normalisation (otherwise local)', value: P.global, onChange: v => upd('global')(!!v) }),
       BL.ui.button({ id: id + '-teach', label: 'Set the teaching criteria (' + M.TEACH.dd + ' % / ' + M.TEACH.dta + ' mm, ' + M.TEACH.thr + ' % threshold)', size: 'small', kind: 'quiet', onClick: () => { Object.assign(P, { dd: M.TEACH.dd, dta: M.TEACH.dta, thr: M.TEACH.thr, global: true }); save(); X.rebuild(id + '-dd'); } })];
-    if (has) ctl.push(BL.ui.number({ id: id + '-row', label: 'Row for the profile', min: 0, max: now.ref.ny - 1, step: 1, value: rowOf(now.ref), empty: false, onChange: upd('row') }));
+    if (has) ctl.push(BL.ui.number({ id: id + '-row', label: 'Row for the profile', min: 1, max: now.ref.ny, step: 1, value: rowOf(now.ref) + 1, empty: false, onChange: v => upd('row')(v - 1) }));
     const table = has ? BL.ui.table({ id: id + '-crit', caption: 'Pass rate at each criterion', columns: [{ key: 'c', label: 'Criterion', rowHeader: true }, { key: 'p', label: 'Pass rate (%)', num: true }, { key: 'r', label: 'Against ' + M.TEACH.pass + ' %' }], rows: [] }) : null;
     if (has) { wb.trace({ chart: chA }); panels(X, [BL.ui.panel('Profile', chA.box, { id: id + '-profile' }), BL.ui.panel('Which criteria pass', table, {}), BL.ui.panel('What this analysis assumes', assume, { span: 'all' })]); }
     function update() {
@@ -1546,7 +1546,7 @@
       mD.set(gridOf(ref, r.diff), { map: 'diff', lo: -dm, hi: dm, unit: cfg.unit }); mG.set(gridOf(ref, r.gam), { map: 'gamma', lo: 0, hi: 2, unit: 'gamma', iso: [1] });
       const row = rowOf(ref), a = [], b = [], dd = [];
       for (let i = 0; i < ref.nx; i++) { const x = ref.x0 + i * ref.dx; a.push([x, v[row * ref.nx + i]]); b.push([x, d.evl[row * ref.nx + i]]); dd.push([x, r.diff[row * ref.nx + i]]); }
-      chA.set({ x: { label: 'x', unit: 'cm' }, y: { label: cfg.what, unit: cfg.unit }, series: [{ name: cfg.names[0], color: '--s1', pts: a }, { name: cfg.names[1], color: '--s1', pts: b, dash: [5, 3] }, { name: 'Difference', color: '--s3', pts: dd, dash: [2, 3] }], label: 'Profile along row ' + row + ': ' + cfg.names[0] + ' solid, ' + cfg.names[1] + ' dashed' });
+      chA.set({ x: { label: 'x', unit: 'cm' }, y: { label: cfg.what, unit: cfg.unit }, series: [{ name: cfg.names[0], color: '--s1', pts: a }, { name: cfg.names[1], color: '--s1', pts: b, dash: [5, 3] }, { name: 'Difference', color: '--s3', pts: dd, dash: [2, 3] }], label: 'Profile along row ' + (row + 1) + ': ' + cfg.names[0] + ' solid, ' + cfg.names[1] + ' dashed' });
       const big = ref.nx * ref.ny > 40000;
       table.setRows([[3, 3], [3, 2], [2, 2], [1, 1]].map(c => { const q = (c[0] === P.dd && c[1] === P.dta) ? r : (big ? null : M.comparePlanes(d.ref, d.evl, { dd: c[0], dta: c[1], thr: P.thr, global: P.global })); return { key: c.join('-'), c: c[0] + ' % / ' + c[1] + ' mm', p: q ? fmt.fix(100 * q.pass, 1) : '–', r: q ? (q.ok ? 'pass' : 'fail') : 'not run (large grid)' }; }));
       BL.clear(assume); for (const t of d.notes) assume.appendChild(prose(t));
