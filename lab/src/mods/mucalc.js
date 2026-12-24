@@ -28,13 +28,12 @@
     // a prediction about something the page can work out at once: it is revealed when the trainee locks the guess in (a click or Enter)
     predictNow(o, actualFn, onReveal) {
       const p = W3.predict(o); if (!p || !p.el || !p.el.addEventListener) return p;
-      let shown = false; const reset0 = p.reset;
-      p.reset = function () { shown = false; try { return reset0 ? reset0.apply(p, arguments) : undefined; } catch (e) { return undefined; } };
+      // only a guess that is locked in and has no answer yet: after "Change" the next guess is locked in again, and answered too
       const go = () => setTimeout(() => {
-        if (shown) return; let g = null; try { g = W3.num(p.value()); } catch (e) { g = null; } if (g === null) return;
+        if (p.state() !== 'locked') return; let g = null; try { g = W3.num(p.value()); } catch (e) { g = null; } if (g === null) return;
         let a = NaN; try { a = actualFn(); } catch (e) { a = NaN; }
         if (!isFinite(a)) return;
-        try { p.reveal(a); shown = true; } catch (e) { return; }
+        try { p.reveal(a); } catch (e) { return; }
         if (onReveal) { try { onReveal(g, a); } catch (e) { /* a mission never breaks a page */ } }
       }, 0);
       p.el.addEventListener('click', go); p.el.addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
@@ -148,7 +147,7 @@
           dist (SAD set-up: source to point, default SAD), wedge (angle), tray, x, y (off axis, cm), lung: {t, rho}, exact, trace } */
   function muPhoton(o) {
     const m = mdl(o.model); if (!m || m.kind !== 'photon') return null;
-    const ssdTech = o.tech === 'SSD', sad = m.sad, cal = m.cal, dref = cal.depth, d = o.d, D = o.D === undefined ? 100 : o.D;
+    const ssdTech = o.tech === 'SSD', sad = m.sad, cal = m.cal, dref = cal.depth, d = o.d, D = o.D === undefined ? 100 : o.D, wa = +o.wedge || 0;      // the wedge as a number: a list gives '0' for none
     const tr = o.trace || null, L = looker(m, o.exact, tr, o.exact ? null : o.mine), F = [];
     const fx = o.fx, fy = o.fy === undefined ? o.fx : o.fy, ssd = ssdTech ? (o.ssd || m.ssd0) : null;
     const dist = ssdTech ? ssd + d : (o.dist || sad);
@@ -172,7 +171,7 @@
     if (!ssdTech) {
       const D0p = D0 * Math.pow((cal.ssd + dref) / sad, 2);                   // at the isocentre, depth of maximum
       const spV = L.sp(rd);
-      const w = wedgeFactor(o.wedge || 0), tf = trayFactor(o.tray || 'none');
+      const w = wedgeFactor(wa), tf = trayFactor(o.tray || 'none');
       const oarV = (o.x || o.y) ? L.oar(o.x || 0, d, cx, dist) * L.oar(o.y || 0, d, cy, dist) : 1;
       const isf = Math.pow(sad / dist, 2);
       let main, dmain, nameMain;
@@ -201,7 +200,7 @@
       rate *= w * tf * oarV * isf;
       if (hasLung) { const cf = (o.norm === 'TPR' ? L.tpr(drad, rd) / L.tpr(d, rd) : L.tmr(drad, rd) / L.tmr(d, rd)); F.push({ sym: 'CF', name: 'Heterogeneity correction', val: cf, how: 'ratio of ' + (o.norm === 'TPR' ? 'TPR' : 'TMR') + ' at the radiological depth ' + f1(drad) + ' cm to the geometric depth ' + f1(d) + ' cm' }); rate *= cf; }
     } else {
-      const spV = L.sp(rd0), w = wedgeFactor(o.wedge || 0), tf = trayFactor(o.tray || 'none');
+      const spV = L.sp(rd0), w = wedgeFactor(wa), tf = trayFactor(o.tray || 'none');
       const oarV = (o.x || o.y) ? L.oar(o.x || 0, d, cx, dist) * L.oar(o.y || 0, d, cy, dist) : 1;
       const sSurf = feIso * ssd / sad;                         // field at the surface (the PDD is tabulated for this)
       const sam = ssd === m.ssd0 || o.exact;
@@ -221,7 +220,7 @@
       if (hasLung) { const cf = L.tmr(drad, rd) / L.tmr(d, rd); F.push({ sym: 'CF', name: 'Heterogeneity correction', val: cf, how: 'ratio of TMR at the radiological depth ' + f1(drad) + ' cm to the geometric depth ' + f1(d) + ' cm' }); rate *= cf; }
     }
     const r = { mu: D / rate, rate: rate, D: D, factors: F, geom: g, warn: L.warn, model: m, tech: o.tech, norm: o.norm || 'TMR', ssdTech: ssdTech, mineInfo: L.mineInfo || null };
-    const open = !o.wedge && !o.tray && !hasLung && !(o.fe > 0);
+    const open = !wa && !o.tray && !hasLung && !(o.fe > 0);
     if (open && !o.exact) {
       r.modelRate = m.dose(o.x || 0, o.y || 0, d, { fx: cx, fy: cy, ssd: dist - d });
       r.diffPct = 100 * (rate / r.modelRate - 1);
@@ -270,7 +269,8 @@
 
   // ---------- electrons ----------
   /* o: { model, cone (cm), cx, cy (cut-out, cm; default the cone), ssd, ssdEff (virtual source distance, default the calibration SSD),
-          D (cGy), d (depth, cm) or level (% of the maximum, prescription line) } */
+          D (cGy), d (depth, cm) or level (% of the maximum, prescription line), pdd (the depth dose at that depth in per cent, where it is given
+          as a number; default the model's for the cut-out) } */
   function electrons(o) {
     const m = mdl(o.model); if (!m || m.kind !== 'electron') return null;
     const cal = m.cal, dm = cal.depth, cone = o.cone || 10, cx = o.cx || cone, cy = o.cy || cx;
@@ -279,10 +279,11 @@
     const pddAt = d => m.pdd(d, cut, cal.ssd);
     let d = o.d, level = o.level;
     if (level !== undefined && level !== null && !(o.d > 0)) {                  // depth of the prescription line on the fall-off
-      let lo = dm, hi = m.quality.Rp * 1.5; for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (pddAt(mid) > level) lo = mid; else hi = mid; }
+      // from the maximum of this cut-out: a small one has it nearer the surface, and at the depth dm it can already be under the line
+      let lo = Math.min(dm, m.dmax(cut)), hi = m.quality.Rp * 1.5; for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (pddAt(mid) > level) lo = mid; else hi = mid; }
       d = (lo + hi) / 2;
     }
-    const pd = pddAt(d), agf = Math.pow((vs + dm) / (vs + gap + dm), 2), D = o.D === undefined ? 100 : o.D;
+    const pd = o.pdd > 0 ? o.pdd : pddAt(d), agf = Math.pow((vs + dm) / (vs + gap + dm), 2), D = o.D === undefined ? 100 : o.D;
     const F = [
       { sym: 'D0', name: 'Dose per MU at the calibration point', val: 1, how: '1 cGy/MU at SSD ' + cal.ssd + ' cm, depth of maximum ' + dm + ' cm, ' + cal.fs + ' × ' + cal.fs + ' cm applicator' },
       { sym: 'OF(cone)', name: 'Cone (applicator) output factor', val: ofCone, how: cone + ' × ' + cone + ' cm cone, at the depth of maximum' },
@@ -386,7 +387,9 @@
       if (cat === 'hetero') { o.lung = { t: pick(r, [3, 4, 5, 6, 8]), rho: pick(r, [0.2, 0.25, 0.3]) }; o.d = o.lung.t + step(r, 4, 9, 1); txt = 'A ' + M.name + ' beam, isocentric technique (SAD ' + M.sad + ' cm). The collimator is set to ' + o.fx + ' × ' + o.fy + ' cm. The prescription point is on the axis at ' + o.d + ' cm geometric depth, below ' + o.lung.t + ' cm of lung of relative electron density ' + o.lung.rho + ' (the rest water-equivalent). The dose is ' + o.D + ' cGy. Correct by the ratio of TMR at the radiological depth. '; pre.push('Radiological depth = ' + o.d + ' − ' + o.lung.t + ' × (1 − ' + o.lung.rho + ') = ' + f4(o.d - o.lung.t * (1 - o.lung.rho)) + ' cm.'); }
       if (cat === 'blocked') {
         o.fx = pick(r, [14, 16, 18, 20]); o.fy = pick(r, [14, 16, 18, 20]);
-        const Pm = Math.round(rnd(4 * (6 + 8 * r()) * (1.05 + 0.3 * r()), 0)), A = Math.round(Pm * (6 + 8 * r()) / 4);
+        // the side of the equivalent square first (at most 0.8 of the smaller side of the collimator), then a perimeter longer than that
+        // square's, then the area that goes with both: an area drawn on its own can be larger than any shape of that perimeter
+        const side = 6 + r() * (0.8 * Math.min(o.fx, o.fy) - 6), Pm = Math.round(4 * side * (1.05 + 0.3 * r())), A = Math.round(Pm * side / 4);
         o.fe = eqAP(A, Pm); o.d = step(r, 5, 14, 1);
         txt = 'A ' + M.name + ' beam, isocentric. The collimator is ' + o.fx + ' × ' + o.fy + ' cm at the isocentre; blocks leave an open area of ' + A + ' cm² with a perimeter of ' + Pm + ' cm. The point is on the axis at ' + o.d + ' cm depth; dose ' + o.D + ' cGy. Use the collimator setting for Sc and the equivalent square of the shaped field for Sp and the TMR. ';
         pre.push('Equivalent square of the shaped field = 4A / P = ' + 4 * A + ' / ' + Pm + ' = ' + f4(o.fe) + ' cm; collimator equivalent square = ' + f4(eq(o.fx, o.fy)) + ' cm.');
@@ -433,11 +436,14 @@
       const useLevel = level >= 2 && r() < 0.7, lv = pick(r, [80, 90]);
       const o = { model: em, cone: cone, cx: cx, cy: cy, D: D, ssd: cat === 'electronext' ? pick(r, [105, 110, 115]) : em.cal.ssd };
       if (useLevel) o.level = lv; else o.d = step(r, 0.5, em.quality.Rp * 0.7, 0.5);
+      // The data book holds the depth dose of the 10 × 10 cm field only, and a smaller cut-out has another one. The problem gives the depth
+      // dose of its own cut-out, to the one decimal of a printed table, and the answer is worked out from that same number.
+      o.pdd = useLevel ? 0 : rnd(electrons(o).pdd, 1);
       const res = electrons(o);
-      const txt = 'A ' + em.name + ' beam with a ' + cone + ' × ' + cone + ' cm cone and a ' + cx + ' × ' + cy + ' cm cut-out, SSD ' + o.ssd + ' cm' + (cat === 'electronext' ? ' (nominal ' + em.cal.ssd + ' cm; the virtual source is taken at ' + em.cal.ssd + ' cm from the nominal surface)' : '') + '. ' + (useLevel ? D + ' cGy is prescribed to the ' + lv + '% depth-dose line (the depth is found on the fall-off of the depth-dose curve, ' + f1(res.depth) + ' cm). ' : D + ' cGy is prescribed at ' + o.d + ' cm depth on the axis. ') + 'Calculate the monitor units. Cone output factor, cut-out factor and depth dose come from the data book.';
+      const txt = 'A ' + em.name + ' beam with a ' + cone + ' × ' + cone + ' cm cone and a ' + cx + ' × ' + cy + ' cm cut-out, SSD ' + o.ssd + ' cm' + (cat === 'electronext' ? ' (nominal ' + em.cal.ssd + ' cm; the virtual source is taken at ' + em.cal.ssd + ' cm from the nominal surface)' : '') + '. ' + (useLevel ? D + ' cGy is prescribed to the ' + lv + '% depth-dose line of this cut-out (the depth is found on the fall-off of the depth-dose curve, ' + f1(res.depth) + ' cm). ' : D + ' cGy is prescribed at ' + o.d + ' cm depth on the axis. The depth dose of this cut-out at that depth is ' + f1(o.pdd) + '%: use this value, not the 10 × 10 cm table. ') + 'Calculate the monitor units. Cone output factor and cut-out factor come from the data book.';
       const fac = res.factors, prod = fac.reduce((p, f) => p * f.val, 1);
       P.show = electronSetup({ model: em, cone: cone, cx: cx, cy: cy, ssd: o.ssd, d: o.d });
-      P.lookups = ['Cone output factor and PDD from the electron tables of the data book for ' + em.name + '.'];
+      P.lookups = ['Cone output factor and cut-out factor: from the electron tables of the data book for ' + em.name + ', the cut-out factor by the equivalent square ' + f1(res.cut) + ' cm in the ' + cone + ' cm cone.', 'Depth dose: ' + f1(res.pdd) + '%, from the problem. The table of the data book is for 10 × 10 cm only.'];
       return finish({ answer: res.mu, factors: fac, num: D, model: em.name, steps: [(useLevel ? 'Depth of the ' + lv + '% line: ' + f4(res.depth) + ' cm; ' : '') + 'cut-out equivalent square (4A/P) = ' + f4(res.cut) + ' cm.', 'MU = D / (' + fac.map(f => f.sym).join(' × ') + '); the product of the factors = ' + f4(prod) + '.', 'MU = ' + f1(D) + ' / ' + f4(prod) + ' = ' + f1(res.mu) + '.'] }, txt, 'MU', 0.01);
     }
     if (cat === 'effssd') {
@@ -504,7 +510,7 @@
   const SK = 'mucalc';
   const DEF = { tab: 'databook', beam: 'x6', book: 'pdd', tech: 'SAD', norm: 'TMR', exact: false, fx: 10, fy: 10, fe: 0, d: 10, ssd: 100, D: 200, wedge: 0, tray: 'none', x: 0, y: 0, lungT: 0, lungRho: 0.25, dist: 0,
     pT: 20, pA: 10, pW: 50, pFx: 12, pFy: 15, kind: 'pair', bT2: 36,
-    eBeam: 'e9', cone: 10, cutx: 6, cuty: 8, eSsd: 100, eVs: 100, eD: 200, eMode: 'depth', eDepth: 2.5, eLevel: 90, effSeed: 1, effGuess: 90,
+    eBeam: 'e9', cone: 10, cutx: 6, cuty: 8, eSsd: 100, eVs: 100, eD: 200, eMode: 'depth', eDepth: 2.5, eLevel: 90, effSeed: 1, effAns: null, effSeen: false,
     coRate: 160, coMonths: 24, coFx: 10, coFy: 10, coD: 250, coDepth: 5, coErr: 0.02, kvOut: 200, kvCal: 30, kvSsd: 30, kvAf: 1, kvD: 400, kvPdd: 100, kvErr: 1,
     prCat: 'sad', prLevel: 1, prSeed: 1, prAns: '', prShown: false, prRes: {},
     ckTech: 'SAD', ckMu: 200, ckE: false, calcOf: null };
@@ -534,9 +540,12 @@
     if (e <= 3) W3.done('mu-effssd', { stars: e <= 0.5 ? 3 : e <= 1.5 ? 2 : 1, value: e, unit: '% from the fit', note: 'Your answer ' + f1(v) + ' cm; the fit gives ' + f1(fitted) + ' cm' });
     else W3.progress('mu-effssd', 0.5, 'More than 3 per cent from the fit: look at the slope again');
   }
-  const PRE = { databook: { tab: 'databook' }, sad: { tab: 'calc', tech: 'SAD', norm: 'TMR', wedge: 0, fe: 0, ssd: 100, fx: 10, fy: 15, d: 10 }, ssd: { tab: 'calc', tech: 'SSD', fx: 10, fy: 10, d: 8, ssd: 100, wedge: 0, fe: 0 },
-    blocked: { tab: 'calc', tech: 'SAD', fx: 18, fy: 18, fe: 11.2, d: 8 }, extended: { tab: 'calc', tech: 'SSD', fx: 12, fy: 12, d: 8, ssd: 120, wedge: 0, fe: 0 },
-    wedge: { tab: 'calc', tech: 'SAD', fx: 10, fy: 12, d: 7, wedge: 45, fe: 0, tray: 'none' }, electrons: { tab: 'electrons' }, cobalt: { tab: 'timers' }, practice: { tab: 'practice' }, check: { tab: 'check' } };
+  // a photon set-up names every value of the calculation, so that nothing of the one before it is left in the beam (the beam, the dose and
+  // the trainee's own tables stay)
+  const calcSet = o => Object.assign({ tab: 'calc', tech: 'SAD', norm: 'TMR', ssd: 100, dist: 0, fe: 0, wedge: 0, tray: 'none', x: 0, y: 0, lungT: 0, exact: false }, o);
+  const PRE = { databook: { tab: 'databook' }, sad: calcSet({ fx: 10, fy: 15, d: 10 }), ssd: calcSet({ tech: 'SSD', fx: 10, fy: 10, d: 8 }),
+    blocked: calcSet({ fx: 18, fy: 18, fe: 11.2, d: 8 }), extended: calcSet({ tech: 'SSD', fx: 12, fy: 12, d: 8, ssd: 120 }),
+    wedge: calcSet({ fx: 10, fy: 12, d: 7, wedge: 45 }), electrons: { tab: 'electrons' }, cobalt: { tab: 'timers' }, practice: { tab: 'practice' }, check: { tab: 'check' } };
   let FRESH = false;                                                          // set when a mission starts: its set-up is applied on entry
   // ---------- beam pickers grouped by vendor and machine ----------
   function machItems(list) {
@@ -622,7 +631,9 @@
   }
   function clearMine() { MINE.depthRows = []; MINE.factorRows = []; MINE.book = null; MINE.info = null; MINE.keep = false; S.mine = false; if (BL.importer && BL.importer.forget) BL.importer.forget('mu-mine'); }
   function rememberMine() { if (BL.importer && BL.importer.remember) BL.importer.remember('mu-mine', { kind: 'table', name: 'monitor-unit beam data', columns: [], rows: [], depthRows: MINE.depthRows, factorRows: MINE.factorRows, quantity: MINE.quantity }, MINE.keep); }
-  function recallMine() { const r = BL.importer && BL.importer.recall ? BL.importer.recall('mu-mine') : null; if (r && (r.depthRows || r.factorRows)) { MINE.keep = true; setMine(r.depthRows.map(x => x.map(v => (v === null ? NaN : v))), (r.factorRows || []).map(x => x.map(v => (v === null ? NaN : v))), r.quantity, 'kept data'); } }
+  // data still in memory from an earlier visit is no choice to keep it: the switch is on only when a copy is kept on the device
+  const keptMine = () => { try { return BL.importer.kept().some(k => k.key === 'mu-mine'); } catch (e) { return false; } };
+  function recallMine() { const r = BL.importer && BL.importer.recall ? BL.importer.recall('mu-mine') : null; if (r && (r.depthRows || r.factorRows)) { MINE.keep = keptMine(); setMine(r.depthRows.map(x => x.map(v => (v === null ? NaN : v))), (r.factorRows || []).map(x => x.map(v => (v === null ? NaN : v))), r.quantity, 'kept data'); } }
   function sampleMine(modelId, quantity) {
     const m = BL.beams.get(modelId), b = book(m), rows = [];
     if (!m || !b) return { kind: 'table', name: 'sample', columns: [], rows: [] };
@@ -657,7 +668,7 @@
     o = o || {};
     return BL.ui.number({ id: 'mu-' + id, label: label, unit: unit || '', value: S[key], min: o.min, step: o.step || 1, onChange: v => { S[key] = v; save(); X.draw(); } });
   }
-  function select(id, label, key, items) { return BL.ui.select({ id: 'mu-' + id, label: label, items: items, value: S[key], onChange: v => { S[key] = v; save(); X.draw(); } }); }
+  function select(id, label, key, items, numeric) { return BL.ui.select({ id: 'mu-' + id, label: label, items: items, numeric: !!numeric, value: S[key], onChange: v => { S[key] = v; save(); X.draw(); } }); }
   function segF(id, label, key, pairs, rebuild) {
     return BL.ui.seg({ id: 'mu-' + id, label: label, items: pairs, value: String(S[key]), onChange: v => { S[key] = typeof S[key] === 'number' ? +v : v === 'true' ? true : v === 'false' ? false : v; save(); if (rebuild) { const was = PRESETS && PRESETS.current; follow(); X.rebuild(PRESETS && PRESETS.current === was ? 'mu-' + id : null); } else X.draw(); } });
   }
@@ -824,15 +835,15 @@
   function tabDatabook() {
     const isE = S.book === 'elec', wb = X.wb; let tsv = '';
     X.dock([group('Table', [BL.ui.select({ id: 'mu-book', label: 'Table', items: BOOKS, value: S.book, onChange: v => { S.book = v; save(); X.rebuild('mu-book'); } })], { id: 'mu-g-book' })]);
-    wb.own(BL.ui.button({ id: 'mu-copy', label: 'Copy table', icon: 'copy', kind: 'quiet', size: 'small', onClick: () => BL.copy(tsv, 'Table copied') }));
+    wb.own(BL.ui.button({ id: 'mu-copy', label: 'Copy table', icon: 'copy', kind: 'quiet', size: 'small', onClick: () => { if (!tsv) { BL.toast('There is no table to copy yet.'); return; } BL.copy(tsv, 'Table copied'); } }));
     const ch = stageChart(), pic = setupStage(() => photonSetup(calcOpts()));
     X.panes([{ id: 'curves', title: S.book === 'acc' ? 'The factors as points' : 'The table as curves', short: 'Curves', el: ch.box }, { id: 'setup', title: 'The set-up of the calculator', short: 'Set-up', el: pic.el, caption: TOSCALE }]);
     wb.trace({ chart: ch });
     X.draw = function () {
-      const m = BL.beams.get(isE ? S.eBeam : S.beam); bookStrip(m); pic.redraw();
+      const m = BL.beams.get(isE ? S.eBeam : S.beam); bookStrip(m); pic.redraw(); tsv = '';
       if (!m) { put([panel('The table', note('No beam model is loaded.'))]); return; }
       wb.status(/^(pdd|tmr|tpr)$/.test(S.book) ? 'Choose a table. The dashed line is the depth of the calculator.' : m.name + ': ' + (BOOKS.find(q => q[0] === S.book) || BOOKS[0])[1]);
-      if (S.book === 'mine') { mineBook(m, ch); return; }
+      if (S.book === 'mine') { tsv = mineBook(m, ch); return; }
       const b = book(m), rows = [], head = [], P = [];
       const COL = ['--s1', '--s2', '--s3', '--s4'];
       const text = t => h('p', { class: 'prose small', text: t }), copyOf = () => [head.join('\t')].concat(rows.map(q => q.join('\t'))).join('\n');
@@ -863,12 +874,12 @@
       } else {
         if (m.kind !== 'electron') { put([panel('The table', note('Choose an electron beam.'))]); return; }
         head.push('Cone, cm', 'Output factor'); b.cones.forEach((c, i) => rows.push([c + ' × ' + c, b.of[i].toFixed(3)]));
-        rows.push(['—', '—']);
-        [[4, 4], [6, 6], [6, 8], [8, 8], [10, 10]].forEach(c => { const e = Math.min(eq(c[0], c[1]), 10); rows.push(['Cut-out ' + c[0] + ' × ' + c[1] + ' in the 10 cm cone (equiv. ' + f1(eq(c[0], c[1])) + ' cm)', (m.scp(e) / m.scp(10)).toFixed(3)]); });
+        // the cut-out factor belongs to a cone: one column for each cone the practice problems use, up to its open side
+        const CONES = [10, 15, 20], ch2 = ['Equivalent square, cm'].concat(CONES.map(c => c + ' cm cone')), cr = [4, 5, 6, 7, 8, 9, 10, 12, 15, 20].map(e => [String(e)].concat(CONES.map(c => (e <= c ? (m.scp(e) / m.scp(c)).toFixed(3) : '–'))));
         const hh = ['depth, cm', 'PDD, %'], rr = b.DEP.concat([4, 5, 6, 7, 8, 10]).filter((x, i, a) => a.indexOf(x) === i).sort((p, q) => p - q).filter(d => d <= m.quality.Rp + 1).filter((d, i, a) => !i || dp(d) !== dp(a[i - 1])).map(d => [dp(d), m.pdd(d, 10, m.ssd0).toFixed(1)]);
-        tsv = copyOf() + '\n\n' + hh.join('\t') + '\n' + rr.map(q => q.join('\t')).join('\n');
+        tsv = copyOf() + '\n\n' + ch2.join('\t') + '\n' + cr.map(q => q.join('\t')).join('\n') + '\n\n' + hh.join('\t') + '\n' + rr.map(q => q.join('\t')).join('\n');
         ch.set({ x: { label: 'depth (cm)', min: 0 }, y: { label: 'depth dose (%)', min: 0, max: 105 }, series: [{ name: '10 × 10 cm', color: '--s1', markers: 'circle', pts: rr.map(q => [+q[0], +q[1]]) }], label: 'Electron depth dose at 10 × 10 cm' });
-        put([panel('Cones and cut-outs', [text(m.name + ': cone output factors (relative to the 10 × 10 cm cone) and cut-out factors (output of the cut-out relative to its open cone). R50 = ' + f1(m.quality.R50) + ' cm, Rp = ' + f1(m.quality.Rp) + ' cm. Depth dose at 10 × 10 cm is in the next table.'), book2('mu-booktable', 'Cone and cut-out factors', head, rows)]), panel('Depth dose at 10 × 10 cm', book2('mu-bookpdd', 'Electron depth dose', hh, rr))]);
+        put([panel('Cones and cut-outs', [text(m.name + ': cone output factors (relative to the 10 × 10 cm cone) and cut-out factors (output of the cut-out relative to its open cone). R50 = ' + f1(m.quality.R50) + ' cm, Rp = ' + f1(m.quality.Rp) + ' cm.'), book2('mu-booktable', 'Cone output factors', head, rows), book2('mu-bookcut', 'Cut-out factors, by the equivalent square of the cut-out (4A/P)', ch2, cr)]), panel('Depth dose at 10 × 10 cm', [text('This table is for 10 × 10 cm only. A smaller cut-out can have a much lower depth dose beyond the maximum, so its own depth dose is measured.'), book2('mu-bookpdd', 'Electron depth dose', hh, rr)])]);
         return;
       }
       P.push(book2('mu-booktable', m.name + ': ' + BOOKS.find(q => q[0] === S.book)[1], head, rows), note('Values are generated from the beam model and rounded as a printed book would be. Between entries a physicist interpolates linearly; the calculator does the same and shows each look-up.'));
@@ -877,24 +888,25 @@
     X.draw();
   }
 
+  // the trainee's tables on the page; gives them back as text for "Copy table", each under its title ('' when nothing is loaded)
   function mineBook(m, ch) {
-    const B = MINE.book;
-    if (!B) { put([panel('Your loaded tables', note('No data loaded. Use "Load my depth data" and "Load my Sc and Sp" under "My beam data", which also offers a sample.'), { span: 'all' })]); ch.set({ x: { label: 'depth (cm)' }, y: { label: 'your data' }, series: [], empty: 'No data loaded', label: 'Your depth data against the beam model' }); return; }
+    const B = MINE.book, text = [], table = (id, title, head, rows) => { text.push([title, head.join('\t')].concat(rows.map(q => q.join('\t'))).join('\n')); return book2(id, title, head, rows); };
+    if (!B) { put([panel('Your loaded tables', note('No data loaded. Use "Load my depth data" and "Load my Sc and Sp" under "My beam data", which also offers a sample.'), { span: 'all' })]); ch.set({ x: { label: 'depth (cm)' }, y: { label: 'your data' }, series: [], empty: 'No data loaded', label: 'Your depth data against the beam model' }); return ''; }
     const dref = m.cal.depth, model = (d, s) => (B.quantity === 'PDD' ? m.pdd(d, s, m.ssd0) : B.quantity === 'TMR' ? m.tpr(d, s) / m.tpr(dref, s) : m.tpr(d, s)), list = [];
     if (B.hasDepth) {
       const dig = B.quantity === 'PDD' ? 1 : 3, head = ['depth, cm \\ field, cm'].concat(B.FS.map(String));
-      list.push(panel('Your ' + B.quantity + ' table', book2('mu-minetable', 'Your ' + B.quantity + ' table', head, B.DEP.map((d, i) => [String(d)].concat(B.tab[i].map(v => v.toFixed(dig)))))));
-      list.push(panel('Your ' + B.quantity + ' against ' + m.name + ', per cent', [book2('mu-minediff', 'Your data against the model, per cent', head, B.DEP.map((d, i) => [String(d)].concat(B.tab[i].map((v, j) => f2s((v / model(d, B.FS[j]) - 1) * 100))))), note('Positive: your value is above the model. The model is a smooth teaching model (or matched to published data for a named machine), not a measurement of your machine: differences of a per cent or so are normal.')]));
+      list.push(panel('Your ' + B.quantity + ' table', table('mu-minetable', 'Your ' + B.quantity + ' table', head, B.DEP.map((d, i) => [String(d)].concat(B.tab[i].map(v => v.toFixed(dig)))))));
+      list.push(panel('Your ' + B.quantity + ' against ' + m.name + ', per cent', [table('mu-minediff', 'Your data against the model, per cent', head, B.DEP.map((d, i) => [String(d)].concat(B.tab[i].map((v, j) => f2s((v / model(d, B.FS[j]) - 1) * 100))))), note('Positive: your value is above the model. The model is a smooth teaching model (or matched to published data for a named machine), not a measurement of your machine: differences of a per cent or so are normal.')]));
       let jc = 0; B.FS.forEach((s2, j) => { if (Math.abs(s2 - 10) < Math.abs(B.FS[jc] - 10)) jc = j; });
       const fs = B.FS[jc], pu = B.DEP.map((d, i) => [d, B.tab[i][jc]]), pm = []; for (let d = B.DEP[0]; d <= B.DEP[B.DEP.length - 1] + 1e-9; d += (B.DEP[B.DEP.length - 1] - B.DEP[0]) / 60) pm.push([d, model(d, fs)]);
       ch.set({ x: { label: 'Depth (cm)', unit: 'cm', min: 0 }, y: { label: B.quantity === 'PDD' ? 'PDD (%)' : B.quantity }, series: [{ name: m.name + ' (model)', color: '--s1', pts: pm }, { name: 'Your data', color: '--s1', dash: [5, 4], markers: 'circle', pts: pu }], legendAlways: true, label: 'Your depth data against the beam model, ' + fs + ' cm field' });
     } else ch.set({ x: { label: 'depth (cm)' }, y: { label: 'your data' }, series: [], empty: 'No depth table loaded', label: 'Your depth data against the beam model' });
     if (B.hasSc || B.hasSp) {
       const fsU = Array.from(new Set(B.scFS.concat(B.spFS))).sort((a, b) => a - b), f3 = x => (isFinite(x) ? x.toFixed(3) : '–'), at = (xs, ys, x) => { const i = xs.indexOf(x); return i >= 0 ? ys[i] : NaN; };
-      list.push(panel('Your Sc and Sp against ' + m.name, book2('mu-minefactors', 'Your Sc and Sp against the model', ['field, cm', 'Sc, yours', 'Sc, model', 'Sp, yours', 'Sp, model'], fsU.map(x => [String(x), f3(at(B.scFS, B.sc, x)), f3(m.sc(x)), f3(at(B.spFS, B.sp, x)), f3(m.sp(x))]))));
+      list.push(panel('Your Sc and Sp against ' + m.name, table('mu-minefactors', 'Your Sc and Sp against the model', ['field, cm', 'Sc, yours', 'Sc, model', 'Sp, yours', 'Sp, model'], fsU.map(x => [String(x), f3(at(B.scFS, B.sc, x)), f3(m.sc(x)), f3(at(B.spFS, B.sp, x)), f3(m.sp(x))]))));
     }
     list.push(panel('How your tables are used', note('The calculator uses these tables only when "Use my data in the calculator" is on. Between your entries it interpolates in a straight line and holds the value at the edge outside them; it says so when that happens.')));
-    put(list);
+    put(list); return text.join('\n\n');
   }
 
   // ======================================================================================================
@@ -915,14 +927,14 @@
     });
     return p && p.el ? h('div', { id: 'mu-predict' }, p.el) : null;
   }
-  // the photon set-up shared by the calculator and the plan check: the same values, the same ids
+  // the photon set-up shared by the calculator and the plan check: the same values, the same ids, and on both pages a control for every value
   function photonGroups(check) {
     const sad = S.tech === 'SAD', where = check ? ' (collimator)' : sad ? ', collimator at isocentre' : ' at the surface';
-    return [group('Set-up', [segF('tech', 'Set-up', 'tech', check ? [['SAD', 'Isocentric'], ['SSD', 'Fixed SSD']] : [['SAD', 'Isocentric (TMR / TPR)'], ['SSD', 'Fixed SSD (PDD)']], true), sad && !check ? segF('norm', 'Normalisation', 'norm', [['TMR', 'TMR (dmax)'], ['TPR', 'TPR (10 cm)']]) : null,
-      field('D', check ? 'Dose' : 'Dose to deliver', 'D', 'cGy'), field('d', check ? 'Depth' : 'Depth of the point', 'd', 'cm', { step: 0.5, min: check ? undefined : 0 }), S.tech === 'SSD' ? field('ssd', 'SSD', 'ssd', 'cm') : check ? null : field('dist', 'Source to point (0 = SAD)', 'dist', 'cm'),
+    return [group('Set-up', [segF('tech', 'Set-up', 'tech', check ? [['SAD', 'Isocentric'], ['SSD', 'Fixed SSD']] : [['SAD', 'Isocentric (TMR / TPR)'], ['SSD', 'Fixed SSD (PDD)']], true), sad ? segF('norm', 'Normalisation', 'norm', [['TMR', 'TMR (dmax)'], ['TPR', 'TPR (10 cm)']]) : null,
+      field('D', check ? 'Dose' : 'Dose to deliver', 'D', 'cGy'), field('d', check ? 'Depth' : 'Depth of the point', 'd', 'cm', { step: 0.5, min: check ? undefined : 0 }), S.tech === 'SSD' ? field('ssd', 'SSD', 'ssd', 'cm') : field('dist', 'Source to point (0 = SAD)', 'dist', 'cm'),
       field('fx', 'Field X' + where, 'fx', 'cm', { min: check ? undefined : 0.5 }), field('fy', 'Field Y' + where, 'fy', 'cm', { min: check ? undefined : 0.5 })], { id: 'mu-g-setup' }),
-    more('Shaping and accessories', [field('fe', 'Shaped field, equivalent square (0 = open)', 'fe', 'cm'), select('wedge', 'Wedge', 'wedge', wbList()), select('tray', 'Tray', 'tray', trayList())], true),
-    more(check ? 'Off axis' : 'Off axis and lung', [field('x', 'Off axis, X', 'x', 'cm')].concat(check ? [] : [field('y', 'Off axis, Y', 'y', 'cm'), field('lungt', 'Lung above the point', 'lungT', 'cm', { min: 0 }), field('lungrho', 'Lung electron density', 'lungRho', '', { step: 0.05, min: 0.05 })]), !!(S.x || S.y || S.lungT))];
+    more('Shaping and accessories', [field('fe', 'Shaped field, equivalent square (0 = open)', 'fe', 'cm'), select('wedge', 'Wedge', 'wedge', wbList(), true), select('tray', 'Tray', 'tray', trayList())], true),
+    more('Off axis and lung', [field('x', 'Off axis, X', 'x', 'cm'), field('y', 'Off axis, Y', 'y', 'cm'), field('lungt', 'Lung above the point', 'lungT', 'cm', { min: 0 }), field('lungrho', 'Lung electron density', 'lungRho', '', { step: 0.05, min: 0.05 })], !!(S.x || S.y || S.lungT))];
   }
   const withPhotonBeam = () => { const l = photonBeams(); if (!l.some(m => m.id === S.beam)) S.beam = (l[0] || {}).id; };
   function tabCalc() {
@@ -972,20 +984,21 @@
   // ======================================================================================================
   // several fields
   // ======================================================================================================
+  const LATMAX = 12, latX = () => Math.min(S.pFx, LATMAX);                     // the lateral fields: as wide as the AP and PA fields, up to 12 cm
   function tabMulti() {
     const wb = X.wb, two = S.kind === 'pair'; let r = null;
     withPhotonBeam();
     X.dock([group('Fields', [segF('kind', 'Arrangement', 'kind', [['pair', 'Parallel-opposed pair'], ['box', 'Four-field box']], true), field('D', 'Dose at the isocentre point', 'D', 'cGy'), field('pt', 'AP separation', 'pT', 'cm'),
       two ? field('pa', 'Depth of the point from the anterior surface', 'pA', 'cm') : field('bt2', 'Lateral separation', 'bT2', 'cm'), two ? field('pw', 'Share from the anterior field', 'pW', '%') : null,
-      field('pfx', 'AP/PA field X at the isocentre', 'pFx', 'cm'), field('pfy', 'AP/PA field Y', 'pFy', 'cm')], { id: 'mu-g-fields' })]);
-    const pic = setupStage(() => (r ? { kind: 'fields', T: S.pT, T2: S.bT2, a: two ? S.pA : undefined, fx: S.pFx, fxL: Math.min(S.pFx, 12), four: !two, names: r.beams.map(b => b.name), mu: r.beams.map(b => b.mu), words: (two ? 'A parallel-opposed pair' : 'A four-field box') + ' of ' + BL.beams.get(S.beam).name + ' beams: ' + r.beams.map(b => b.name + ' ' + f1(b.mu) + ' MU').join(', ') + '.' } : null));
+      field('pfx', 'AP/PA field X at the isocentre', 'pFx', 'cm'), field('pfy', two ? 'AP/PA field Y' : 'Field Y of all four fields', 'pFy', 'cm'), two ? null : h('p', { class: 'ui-hint', id: 'mu-lathint', text: 'The lateral fields are as wide as the AP and PA fields, but never wider than ' + LATMAX + ' cm.' })], { id: 'mu-g-fields' })]);
+    const pic = setupStage(() => (r ? { kind: 'fields', T: S.pT, T2: S.bT2, a: two ? S.pA : undefined, fx: S.pFx, fxL: latX(), four: !two, names: r.beams.map(b => b.name), mu: r.beams.map(b => b.mu), words: (two ? 'A parallel-opposed pair' : 'A four-field box') + ' of ' + BL.beams.get(S.beam).name + ' beams: ' + r.beams.map(b => b.name + ' ' + f1(b.mu) + ' MU').join(', ') + '.' } : null));
     wb.panes([{ id: 'setup', title: 'The fields through the patient', el: pic.el, caption: 'Drawn to scale: the plane through the isocentre, seen from the feet.' }]);
     X.draw = function () {
       const m = BL.beams.get(S.beam), common = { model: m, norm: 'TMR', exact: S.exact, D: S.D };
-      r = two ? pair(Object.assign(common, { T: S.pT, a: S.pA, wA: S.pW / 100, fx: S.pFx, fy: S.pFy })) : box(Object.assign(common, { T1: S.pT, T2: S.bT2, fxA: S.pFx, fyA: S.pFy, fxL: Math.min(S.pFx, 12), fyL: S.pFy }));
+      r = two ? pair(Object.assign(common, { T: S.pT, a: S.pA, wA: S.pW / 100, fx: S.pFx, fy: S.pFy })) : box(Object.assign(common, { T1: S.pT, T2: S.bT2, fxA: S.pFx, fyA: S.pFy, fxL: latX(), fyL: S.pFy }));
       pic.redraw(); wb.status(m.name + ', ' + f1(S.D) + ' cGy at the point');
       strip(r.beams.map((b, i) => [i ? 'mu-tile-f' + i : 'mu-tile-mu', (i ? '' : 'Monitor units, ') + (i ? b.name + ' field' : b.name.toLowerCase() + ' field'), b.mu, 'MU', f1, 'share ' + f1(100 * b.w) + '%, ' + f1(b.d) + ' cm deep']));
-      put([panel('Each field', [book2('mu-fieldtable', 'Each field of the arrangement', ['Field', 'Depth to point, cm', 'Share, %', 'cGy/MU at the point', 'MU', 'Entrance dose at dmax, cGy', 'Exit dose at the far surface, cGy'], r.beams.map(b => [b.name, f1(b.d), f1(100 * b.w), f4(b.rate), f1(b.mu), f1(b.entrance), isFinite(b.exit) ? f1(b.exit) : '–']), { stack: true }),
+      put([panel('Each field', [book2('mu-fieldtable', 'Each field of the arrangement', ['Field', 'Size at the isocentre, cm', 'Depth to point, cm', 'Share, %', 'cGy/MU at the point', 'MU', 'Entrance dose at dmax, cGy', 'Exit dose at the far surface, cGy'], r.beams.map((b, i) => [b.name, f1(i > 1 ? latX() : S.pFx) + ' × ' + f1(S.pFy), f1(b.d), f1(100 * b.w), f4(b.rate), f1(b.mu), f1(b.entrance), isFinite(b.exit) ? f1(b.exit) : '–']), { stack: true }),
         two ? h('p', { class: 'prose small', id: 'mu-pairfront', text: 'Dose at the anterior depth of maximum from both fields: ' + f1(r.frontFromA) + ' (anterior) + ' + f1(r.frontFromP) + ' (posterior, at ' + f1(r.T - m.cal.depth) + ' cm deep) = ' + f1(r.frontDmax) + ' cGy. With high-energy beams the entrance doses are lower than the dose at the mid-plane only if the separation is small; a pair of low-energy beams on a thick patient is hotter at the surface than at the centre.' }) : note('The four fields share the dose equally here; the point is on the common axes so every field is an isocentric calculation with the point at the isocentre. Entrance dose is the dose at the depth of maximum under each field from that field alone.'),
         note('Method: for each field, MU = (share of D) / (dose per MU at the point from that field alone). The dose at the point is then the sum of the fields, by construction D. Entrance and exit doses use the same factors at the other depth and the other distance from the source.')], { span: 'all' })]);
     };
@@ -1020,10 +1033,11 @@
     const ex = effSSDExercise(S.effSeed), res = h('p', { id: 'mu-effres', class: 'prose small', role: 'status' }), plot = h('div'), fit = fitEffSSD(ex.gaps, ex.M);
     const c2 = new BL.Chart(plot, { aspect: 0.5, maxH: 280, minH: 170 }); X.charts.push(c2);
     c2.set({ x: { label: 'air gap, cm', name: 'gap', unit: 'cm', min: 0 }, y: { label: 'sqrt(M0 / M)', name: 'sqrt(M0/M)', min: 1 }, series: [{ name: 'Readings', color: '--s1', pts: ex.gaps.map((g, i) => [g, fit.y[i]]), type: 'line' }], label: 'Square root of the reading ratio against air gap' });
-    const inp = BL.ui.number({ id: 'mu-effguess', label: 'Your effective SSD', unit: 'cm', value: S.effGuess, empty: true, onChange: v => { if (v !== null && isFinite(v)) { S.effGuess = v; save(); } } });
-    const reveal = () => { const v = typed(inp); effMission(v, fit.ssdEff); res.textContent = 'Fitted line: slope ' + f4(fit.slope) + ' per cm, so SSD(eff) = 1 / slope = ' + f1(fit.ssdEff) + ' cm. ' + (isFinite(v) ? (Math.abs(v - fit.ssdEff) <= 0.03 * fit.ssdEff ? 'Your answer is within 3% of the fit.' : 'Your answer is more than 3% from the fit.') : '') + ' The unit in this exercise was given an effective SSD of ' + f1(ex.trueSSD) + ' cm (a teaching value); readings carry ±0.3% noise.'; };
+    const inp = BL.ui.number({ id: 'mu-effguess', label: 'Your effective SSD', unit: 'cm', value: S.effAns, empty: true, onChange: v => { S.effAns = v; save(); } });
+    // a fit that was shown before any answer was given is no measurement: these readings then count no more for the challenge
+    const reveal = () => { const v = typed(inp); if (!isFinite(v)) S.effSeen = true; if (!S.effSeen) effMission(v, fit.ssdEff); save(); res.textContent = 'Fitted line: slope ' + f4(fit.slope) + ' per cm, so SSD(eff) = 1 / slope = ' + f1(fit.ssdEff) + ' cm. ' + (isFinite(v) ? (Math.abs(v - fit.ssdEff) <= 0.03 * fit.ssdEff ? 'Your answer is within 3% of the fit.' : 'Your answer is more than 3% from the fit.') : '') + (!S.effSeen ? '' : ' The fit was shown before you gave an answer, so press New readings for the challenge.') + ' The unit in this exercise was given an effective SSD of ' + f1(ex.trueSSD) + ' cm (a teaching value); readings carry ±0.3% noise.'; };
     put([panel('Exercise: measure an effective SSD', [note('Relative readings M at the depth of maximum, same cone and cut-out, as the cone is raised by an air gap g above the nominal SSD. Plot sqrt(M0 / M) against g: a straight line of slope 1 / SSD(eff), because M follows 1 / (SSD(eff) + g)².'), book2('mu-efftable', 'Readings against air gap', ['Air gap, cm'].concat(ex.gaps.map(String)), [['Reading M'].concat(ex.M.map(v => v.toFixed(2)))], { frozen: false }), plot,
-      h('div', { class: 'row mu-ask' }, inp, BL.ui.button({ id: 'mu-effcheck', label: 'Show the fit', size: 'small', onClick: reveal }), BL.ui.button({ id: 'mu-effnew', label: 'New readings', kind: 'quiet', size: 'small', onClick: () => { S.effSeed++; save(); X.rebuild(); } })), res], { id: 'mu-effbox' })], true);
+      h('div', { class: 'row mu-ask' }, inp, BL.ui.button({ id: 'mu-effcheck', label: 'Show the fit', size: 'small', onClick: reveal }), BL.ui.button({ id: 'mu-effnew', label: 'New readings', kind: 'quiet', size: 'small', onClick: () => { S.effSeed++; S.effAns = null; S.effSeen = false; save(); X.rebuild(); } })), res], { id: 'mu-effbox' })], true);
   }
   const typed = el => { const i = el.querySelector('input'); return parseFloat(String(i ? i.value : '').replace(',', '.').replace('−', '-')); };
 
@@ -1053,23 +1067,25 @@
   // practice
   // ======================================================================================================
   const onPaper = () => /^(compact|medium)$/.test(BL.ui.tier());
+  const newSeed = () => Math.floor(Math.random() * 1e6) + 1;
+  // S.prShown: the solution of this problem has been on the page (after Check or "Show the solution"). From then on the problem counts no more.
   function tabPractice() {
     const wb = X.wb; let P = null, err = '';
     try { P = problem(S.prSeed, S.prCat, S.prLevel); } catch (e) { err = e.message; }
     const res = h('div', { id: 'mu-prres' }), again = by => { S.prAns = ''; S.prShown = false; save(); X.rebuild(by); };
-    const next = () => { S.prSeed = Math.floor(Math.random() * 1e6) + 1; again(); };
-    const which = group('Kind of problem', [BL.ui.select({ id: 'mu-prcat', label: 'Category', items: CATS.map(c => [c[0], c[1]]), value: S.prCat, onChange: v => { S.prCat = v; again('mu-prcat'); } }),
-      BL.ui.seg({ id: 'mu-prlevel', label: 'Difficulty', items: [[1, 'Level 1'], [2, 'Level 2'], [3, 'Level 3']], value: S.prLevel, onChange: v => { S.prLevel = +v; again('mu-prlevel'); } })], { id: 'mu-g-kind' });
-    wb.own(BL.ui.button({ id: 'mu-prnext', label: 'New problem', icon: 'reset', kind: 'quiet', size: 'small', onClick: next }));
+    const next = by => { S.prSeed = newSeed(); again(by); };                    // also for another kind of problem: going back to the first kind must not bring a solved one back
+    const which = group('Kind of problem', [BL.ui.select({ id: 'mu-prcat', label: 'Category', items: CATS.map(c => [c[0], c[1]]), value: S.prCat, onChange: v => { S.prCat = v; next('mu-prcat'); } }),
+      BL.ui.seg({ id: 'mu-prlevel', label: 'Difficulty', items: [[1, 'Level 1'], [2, 'Level 2'], [3, 'Level 3']], value: S.prLevel, onChange: v => { S.prLevel = +v; next('mu-prlevel'); } })], { id: 'mu-g-kind' });
+    wb.own(BL.ui.button({ id: 'mu-prnext', label: 'New problem', icon: 'reset', kind: 'quiet', size: 'small', onClick: () => next() }));
     if (!P) { X.dock([which]); wb.panes([{ id: 'setup', title: 'The problem', el: setupStage(() => null).el }]); X.draw = () => { }; put([BL.ui.callout('warn', 'Could not make a problem: ' + err)]); return; }
     const ans = BL.ui.number({ id: 'mu-pranswer', label: 'Your answer', unit: P.unit, value: S.prAns === '' ? null : S.prAns, empty: true, onChange: v => { S.prAns = v === null ? '' : String(v); } });
     const tally = () => { const R = S.prRes || {}; let n = 0, ok = 0; for (const c of CATS) if (R[c[0]]) { n += R[c[0]].n; ok += R[c[0]].ok; } return { n: n, ok: ok }; };
     const record = () => { const R = S.prRes || {}, rows = CATS.filter(c => R[c[0]]).map(c => [c[1], String(R[c[0]].n), String(R[c[0]].ok), R[c[0]].n ? Math.round(100 * R[c[0]].ok / R[c[0]].n) + '%' : '–']);
-      return panel('Your record', [rows.length ? book2('mu-prtable', 'Your record by category', ['Category', 'Tried', 'Correct', 'Score'], rows) : note('No attempts yet.'), note('Accepted within 1% or 1 MU. Parameters are chosen at random from sensible ranges; the problem number is the seed, so a problem can be set again. Look-ups are from the data book of the chosen beam model, interpolated as on paper.')], { id: 'mu-prrec' }); };
+      return panel('Your record', [rows.length ? book2('mu-prtable', 'Your record by category', ['Category', 'Tried', 'Correct', 'Score'], rows) : note('No attempts yet.'), note('Accepted within 1% or 1 MU. A problem counts once, and only before its solution is shown. Parameters are chosen at random from sensible ranges; the problem number is the seed, so a problem can be set again. Look-ups are from the data book of the chosen beam model, interpolated as on paper.')], { id: 'mu-prrec' }); };
     const worked = () => panel('Worked solution', [h('ol', { class: 'small prose' }, P.steps.map(t => h('li', { text: t }))),
       P.cat === 'eqsq' || P.cat === 'effssd' ? null : factorTable('mu-prfactors', P.factors.filter(f => f.name !== '' || f.sym)),
       P.lookups && P.lookups.length ? h('div', null, h('h3', { class: 'ui-label', text: 'Table look-ups (interpolated from the data book)' }), h('ul', { class: 'small prose' }, P.lookups.map(t => h('li', { text: t })))) : null,
-      note('Beam: ' + (P.model || '–') + '. The answer is exact to the data book entries; rounding the factors to four decimals as shown reproduces it.')], { span: 'all' });
+      note('Beam: ' + (P.model || '–') + '. ' + (/^electron/.test(P.cat) ? 'The cone and cut-out factors are the model’s own; the data book prints them to three decimals, so a value from the book can differ a little, well within the 1%.' : 'The answer is exact to the data book entries; rounding the factors to four decimals as shown reproduces it.'))], { span: 'all' });
     X.draw = function () {
       const t = tally();
       strip([['mu-tile-row', 'Correct in a row', STREAK.n, '', String, 'three in a row completes the challenge'], ['mu-tile-tried', 'Tried', t.n, '', String, 'in every category'], ['mu-tile-ok', 'Correct', t.ok, '', String, 'within 1% or 1 MU'], ['mu-tile-score', 'Score', t.n ? 100 * t.ok / t.n : NaN, '%', v => fmt.fix(v, 0), t.n ? 'of the problems tried' : 'no attempts yet']]);
@@ -1079,16 +1095,19 @@
       const v = typed(ans); BL.clear(res);
       if (!isFinite(v)) { res.appendChild(note('Enter a number first.')); BL.ui.announce('Enter a number first.'); return; }
       S.prAns = String(v);
-      const ok = accept(P, v), R = S.prRes = S.prRes || {}, k = R[P.cat] = R[P.cat] || { n: 0, ok: 0 }; k.n++; if (ok) k.ok++;
-      if (ok) { STREAK.n++; STREAK.lv = STREAK.n === 1 ? S.prLevel : Math.min(STREAK.lv, S.prLevel); W3.step('mu-practice', 0); W3.step('mu-practice', 1); W3.progress('mu-practice', Math.min(1, STREAK.n / 3), STREAK.n + ' in a row'); W3.done('mu-practice', { stars: STREAK.n >= 3 ? (STREAK.lv >= 2 ? 3 : 2) : 1, value: STREAK.n, unit: 'in a row', note: STREAK.n >= 3 ? 'Three in a row' : 'One more to go' }); } else { STREAK.n = 0; STREAK.lv = 9; }
+      const ok = accept(P, v), first = !S.prShown;
+      if (first) { const R = S.prRes = S.prRes || {}, k = R[P.cat] = R[P.cat] || { n: 0, ok: 0 }; k.n++; if (ok) k.ok++; }
+      if (!first) { /* the verdict is given, nothing is counted */ } else if (ok) { STREAK.n++; STREAK.lv = STREAK.n === 1 ? S.prLevel : Math.min(STREAK.lv, S.prLevel); W3.step('mu-practice', 0); W3.step('mu-practice', 1); W3.progress('mu-practice', Math.min(1, STREAK.n / 3), STREAK.n + ' in a row'); W3.done('mu-practice', { stars: STREAK.n >= 3 ? (STREAK.lv >= 2 ? 3 : 2) : 1, value: STREAK.n, unit: 'in a row', note: STREAK.n >= 3 ? 'Three in a row' : 'One more to go' }); } else { STREAK.n = 0; STREAK.lv = 9; }
       S.prShown = true; X.live = false; save(); X.draw();
-      const said = [ok ? 'Correct. ' : 'Not within 1% (or 1 MU). ', 'The answer is ' + f1(P.answer) + ' ' + P.unit + '; you entered ' + f1(v) + '.'];
+      // as many decimals as it takes to see a difference of 1%: a cobalt time is a few minutes
+      const fv = x => fmt.fix(x, P.unit === 'min' ? 3 : P.unit === 'cm' ? 2 : 1);
+      const said = [ok ? 'Correct. ' : 'Not within 1%' + (P.unit === 'MU' ? ' or 1 MU' : '') + '. ', 'The answer is ' + fv(P.answer) + ' ' + P.unit + '; you entered ' + fv(v) + '.' + (first ? '' : ' The solution was already shown, so this try does not count.')];
       res.appendChild(BL.ui.callout(ok ? 'good' : 'warn', h('p', null, h('b', { text: said[0] }), said[1]), { id: 'mu-prverdict' })); BL.ui.announce(said.join('') + ' The worked solution is below.');
     };
     ans.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') setTimeout(check, 0); });
     // the problem and its answer stand in the dock beside the picture; where the dock is a sheet of its own (below the expanded tier)
     // they stand on paper, first under the read-outs, so that the page opens with its question
-    const kids = [h('p', { id: 'mu-prstem', class: 'prose', text: P.stem }), ans, h('div', { class: 'row' }, BL.ui.button({ id: 'mu-prcheck', label: 'Check', kind: 'primary', size: 'small', onClick: check }), BL.ui.button({ id: 'mu-prshow', label: 'Show the solution', kind: 'quiet', size: 'small', onClick: () => { S.prShown = true; X.draw(); BL.ui.announce('The worked solution is below.'); } })), res], paper = onPaper();
+    const kids = [h('p', { id: 'mu-prstem', class: 'prose', text: P.stem }), ans, h('div', { class: 'row' }, BL.ui.button({ id: 'mu-prcheck', label: 'Check', kind: 'primary', size: 'small', onClick: check }), BL.ui.button({ id: 'mu-prshow', label: 'Show the solution', kind: 'quiet', size: 'small', onClick: () => { if (!S.prShown) { STREAK.n = 0; STREAK.lv = 9; } S.prShown = true; X.live = false; save(); X.draw(); BL.ui.announce('The worked solution is below.'); } })), res], paper = onPaper();
     if (paper) { X.lead = panel('Problem ' + P.seed, kids, { id: 'mu-g-problem', span: 'all' }); wb.panels.appendChild(X.lead); }
     X.dock([paper ? null : group('Problem ' + P.seed, kids, { id: 'mu-g-problem' }), which]);
     X.offs.push(BL.ui.onTier(() => { if (onPaper() !== paper) setTimeout(() => { if (X && X.tab === 'practice' && onPaper() !== paper) { S.prAns = ans.value === null || ans.value === undefined ? '' : String(ans.value); X.rebuild(); } }, 0); }));
@@ -1169,7 +1188,8 @@
   BL.views.mu = {
     enter(root, arg) {
       Object.assign(S, DEF, BL.store.get(SK, {}));
-      if (typeof S.prRes !== 'object' || !S.prRes) S.prRes = {};
+      S.prRes = S.prRes && typeof S.prRes === 'object' ? Object.assign({}, S.prRes) : {};      // a copy: the record is never written into DEF
+      S.wedge = +S.wedge || 0; delete S.effGuess;                                // from an older visit: a wedge kept as text, an answer nobody gave
       BL.addStyle('mucalc', CSS);
       const known = arg && PRE[arg] ? String(arg) : null;
       PRESETS = { view: 'mu', current: known };
@@ -1212,7 +1232,7 @@
           if (I.warnings.length) kids.push(h('ul', { class: 'small', id: 'mu-minewarn' }, I.warnings.map(w => h('li', { text: w }))));
         }
         kids.push(BL.ui.toggle({ id: 'mu-mine', label: 'Use my data in the calculator', value: !!S.mine && !!B, onChange: v => { S.mine = !!v && !!MINE.book; if (v && !MINE.book) BL.toast('Load some data first.'); afterMine('mu-mine'); } }));
-        kids.push(BL.ui.toggle({ id: 'mu-minekeep', label: 'Keep my data on this device', value: MINE.keep, check: true, hint: 'Off: forgotten when you leave the page.', onChange: v => { MINE.keep = v; if (v) rememberMine(); else if (BL.importer && BL.importer.forget) BL.importer.forget('mu-mine'); } }));
+        kids.push(BL.ui.toggle({ id: 'mu-minekeep', label: 'Keep my data on this device', value: MINE.keep, check: true, hint: 'Off: forgotten when you reload or close the program.', onChange: v => { MINE.keep = v; if (v) rememberMine(); else if (BL.importer && BL.importer.forget) BL.importer.forget('mu-mine'); } }));
         kids.push(BL.ui.button({ id: 'mu-mineclear', label: 'Clear my data', icon: 'close', kind: 'quiet', size: 'small', onClick: () => { clearMine(); BL.toast('Your data was cleared.'); afterMine(); } }));
         if (BL.importer && BL.importer.privacyNote) kids.push(BL.importer.privacyNote());
         return BL.ui.group('My beam data', kids, { id: 'mu-g-mine', collapsible: true, open: !!(B || (I && !I.ok)) });
@@ -1255,7 +1275,8 @@
     FRESH = true;
     const old = BL.store.get(SK, {}) || {}, fresh = JSON.parse(JSON.stringify(DEF));
     if (old.prRes && typeof old.prRes === 'object') fresh.prRes = old.prRes;
-    if (isFinite(+old.prSeed) && +old.prSeed > 0) fresh.prSeed = +old.prSeed;
+    if (isFinite(+old.prSeed) && +old.prSeed > 0) fresh.prSeed = old.prShown ? newSeed() : +old.prSeed;      // a problem whose solution was shown does not come back as a new one
+    if (+old.effSeed > 0) fresh.effSeed = +old.effSeed + (old.effSeen ? 1 : 0);                               // nor do readings whose fit was shown
     try { BL.store.set(SK, fresh); } catch (e) { /* storage may be unavailable */ }
     STREAK.n = 0; STREAK.lv = 9;
     // kept data is never discarded: the switch goes off only when the importer holds no rows for it (an empty record is dropped)

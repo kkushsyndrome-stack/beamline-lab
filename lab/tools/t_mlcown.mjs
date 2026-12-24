@@ -82,6 +82,10 @@ app.input('#mlc-machine', 'truebeam'); app.click('#mlc-machine-load'); app.pump(
 const g = BL.mlc.ui.state.geo;
 ok(g.tIntra === tb.transmission && g.R === tb.endRadius && g.leafW === tb.widthAtIso, 'loading a machine sets transmission, end radius and leaf width from its record');
 ok(/Loaded/.test(app.text('#mlc-machine-note')), 'the loaded values are listed');
+// an opening made for other leaves is not the trainee's own, and a value the page cannot use is listed with the one it uses
+app.input('#mlc-machine', 'generic'); app.click('#mlc-machine-load'); app.pump(3); app.fire('#mlc-bev', 'keydown', { key: 'ArrowLeft', code: 'ArrowLeft' });
+{ const mine = !!BL.mlc.ui.state.bev; app.input('#mlc-machine', 'halcyon'); app.click('#mlc-machine-load'); app.pump(3); ok(mine && BL.mlc.ui.state.geo.leafW === 1 && BL.mlc.ui.state.bev === null && !/Your opening/.test(app.text('#mlc-bev-state')), 'another leaf width brings the example opening back and calls it so', app.text('#mlc-bev-state').slice(0, 60)); }
+ok(/transmission 0\.01% \(this page takes 0\.3.* 0\.30% is used\)/.test(app.text('#mlc-machine-note')), 'a published value outside the range of the page is listed with the value used', app.text('#mlc-machine-note').slice(0, 330));
 app.input('#mlc-machine', 'unity'); app.click('#mlc-machine-load'); app.pump(3);
 ok(/Not published/.test(app.text('#mlc-machine-note')), 'a field that is not published is named, not invented');
 app.input('#mlc-machine', 'generic'); app.click('#mlc-machine-load'); app.pump(3);
@@ -111,6 +115,15 @@ ok(BL.mlc.ui.state.geo.R === 8 && BL.mlc.ui.state.geo.tIntra === 1.2, 'the gener
   ok(/3 % \/ 2 mm/.test(txt('#mlc-own-chip')) && /Gamma pass rate/.test(txt('#mlc-tiles')) && !$('#mlc-own-emptynote'), 'own planes: "Use both samples" fills the page', txt('#mlc-own-chip'));
   app.visit('mlc-ownfluence'); app.click('#mlc-fl-sample'); app.pump(3); ok(/Gamma pass rate/.test(txt('#mlc-tiles')), 'own fluence: "Use the sample" fills the page');
   app.click('#mlc-own-clear'); app.pump(2); ok(!!$('#mlc-fl-emptynote'), 'Clear my data empties it again'); app.visit('home');
+  // the row box names the row that is drawn
+  app.visit('mlc-owngamma'); app.click('#mlc-own-sample'); app.pump(3); { const d = BL.mlc.ui.tab.last.ref; ok($('#mlc-own-row').value === String(Math.floor(d.ny / 2)), 'own planes: the row box opens at the middle row, which is the one drawn', $('#mlc-own-row').value + ' of ' + d.ny); }
+  // the tick in the load window keeps the data, for every plane loaded, and the switch says so after a reload
+  const kept = () => BL.importer.kept().map(k => k.key).sort().join(), loadA = () => { app.click('#mlc-own-load-a'); app.click('#imp-sample'); app.pump(3); };
+  ok(kept() === '' && !$('#mlc-own-keep').checked, 'own planes: the samples are not kept unless asked'); loadA(); { const e = $('#imp-keep'); e.checked = true; app.fire(e, 'change'); } app.click('#imp-use'); app.pump(3);
+  ok(kept() === 'mlc-own-plane-a,mlc-own-plane-b' && $('#mlc-own-keep').checked, 'own planes: "Keep this data" in the load window keeps it and turns the switch on', kept());
+  app.visit('home'); const again = boot({ mods: 'all', quiet: true }), B2 = again.BL; B2.store.set('owndata', BL.store.get('owndata', {})); again.visit('mlc-owngamma'); again.pump(3);
+  ok(again.document.getElementById('mlc-own-keep').checked, 'own planes: after a reload the switch is on while a copy is kept'); again.click('#mlc-own-load-a'); again.click('#imp-sample'); again.pump(3); again.click('#imp-use'); again.pump(3); ok(B2.importer.kept().length === 2, 'and loading a plane again does not delete the kept copy', String(B2.importer.kept().length));
+  app.visit('mlc-owngamma'); app.click('#mlc-own-clear'); app.pump(2); app.visit('home');
 }
 console.log(bad ? bad + ' FAILED' : 'all checks passed');
 process.exit(bad ? 1 : 0);

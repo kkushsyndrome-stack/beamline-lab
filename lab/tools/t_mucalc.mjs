@@ -186,6 +186,56 @@ app.visit('mu-databook'); app.click('#mu-copy');
 }
 
 
+// 12b. what a trainee reads from the data book gives the accepted answer, and practice counts what was worked out
+{
+  const $ = q => app.document.querySelector(q), txt = q => ($(q) ? $(q).textContent.replace(/\s+/g, ' ').trim() : ''), st = C.state;
+  // the electron problems, worked from their words and the printed tables only (three decimals, straight lines between the rows)
+  { const r3 = x => +x.toFixed(3), at = (xs, ys, v) => { let i = 1; while (i < xs.length - 1 && xs[i] < v) i++; return ys[i - 1] + (v - xs[i - 1]) / (xs[i] - xs[i - 1]) * (ys[i] - ys[i - 1]); }, off = [];
+    for (const cat of ['electron', 'electronext']) for (const level of [1, 2, 3]) for (let seed = 1; seed <= 300; seed++) {
+      const P = C.problem(seed, cat, level), t = P.stem, m = BL.beams.list().find(b => b.name === P.model), cone = +/with a (\d+)/.exec(t)[1], c = /and a (\d+) × (\d+) cm cut-out/.exec(t), ssd = +/SSD (\d+) cm/.exec(t)[1], D = +/(\d+) cGy is/.exec(t)[1];
+      const pd = /depth dose of this cut-out at that depth is ([\d.]+)%/.exec(t) || /to the (\d+)% depth-dose line/.exec(t), E = [4, 5, 6, 7, 8, 9, 10, 12, 15, 20].filter(e => e <= cone), dm = m.cal.depth;
+      const cof = at(E, E.map(e => r3(m.scp(e) / m.scp(cone))), C.eqSquare(+c[1], +c[2])), mu = D / (r3(m.scp(cone)) * cof * pd[1] / 100 * Math.pow((m.cal.ssd + dm) / (ssd + dm), 2));
+      if (!C.accept(P, mu)) off.push([cat, level, seed, mu.toFixed(1), P.answer.toFixed(1)].join(' '));
+    }
+    ok(!off.length, 'electron problems: the printed cone and cut-out factors with the depth dose of the problem give the accepted answer, 1800 problems', off.length + ' refused ' + off.slice(0, 2).join('; ')); }
+  { BL.store.reset(); app.visit('home'); app.visit('mu'); app.input('#mu-book', 'elec'); app.pump(2); const m = BL.beams.get(st.eBeam);
+    ok($('#mu-bookcut') && txt('#mu-bookcut').includes((m.scp(8) / m.scp(15)).toFixed(3)) && /10 × 10 cm only/.test(txt('#view')), 'the electron data book has the cut-out factors for each cone and says what its depth dose is for'); }
+  // blocked fields that can exist
+  { let imp = 0; for (let seed = 1; seed <= 1000; seed++) { const t = C.problem(seed, 'blocked', 1).stem, A = +/area of (\d+)/.exec(t)[1], p = +/perimeter of (\d+)/.exec(t)[1], q = /collimator is (\d+) × (\d+)/.exec(t); if (A > p * p / (4 * Math.PI) || A > q[1] * q[2]) imp++; } ok(imp === 0, 'blocked fields: no area larger than its perimeter or its collimator allows', String(imp)); }
+  // practice: one problem counts once, and not after its solution
+  const tried = () => Object.values(st.prRes).reduce((n, r) => n + r.n, 0), answer = () => app.input('#mu-pranswer', String(C.problem(st.prSeed, st.prCat, st.prLevel).answer));
+  BL.store.reset(); BL.missions.reset(); C.streak.n = 0; app.visit('home'); app.visit('mu-practice'); app.click('#mu-prnext');
+  answer(); app.click('#mu-prcheck'); app.click('#mu-prcheck'); app.click('#mu-prcheck'); ok(tried() === 1 && C.streak.n === 1 && /does not count/.test(txt('#mu-prverdict')), 'practice: the same problem checked three times counts once', tried() + ' tried, ' + C.streak.n + ' in a row');
+  app.click('#mu-prnext'); app.click('#mu-prshow'); answer(); app.click('#mu-prcheck'); ok(tried() === 1 && C.streak.n === 0 && /Correct/.test(txt('#mu-prverdict')), 'practice: after "Show the solution" the problem does not count, and the row starts again', tried() + ' tried, ' + C.streak.n + ' in a row');
+  { const seed = st.prSeed; app.visit('home'); app.visit('mu-practice'); answer(); app.click('#mu-prcheck'); ok(st.prSeed === seed && tried() === 1, 'practice: nor when the page is left and opened again');
+    app.click('#mu-prlevel-2'); app.click('#mu-prlevel-1'); ok(st.prSeed !== seed && !st.prShown, 'practice: another level and back gives a new problem'); app.click('#mu-prshow'); const s2 = st.prSeed; BL.missions.start('mu-practice'); app.pump(3); ok(st.prSeed !== s2, 'practice: nor does the start of the challenge bring a shown problem back'); BL.missions.stop(); }
+  // the verdict shows a difference it speaks of
+  app.visit('home'); app.visit('mu-practice'); app.input('#mu-prcat', 'cobalt'); { const P = C.problem(st.prSeed, 'cobalt', st.prLevel), v = (P.answer * 1.012).toFixed(3); app.input('#mu-pranswer', v); app.click('#mu-prcheck'); const t = txt('#mu-prverdict'), n = /answer is ([\d.]+) min; you entered ([\d.]+)\./.exec(t); ok(n && n[1] !== n[2] && !/1 MU/.test(t), 'a cobalt time just outside 1% reads as two different numbers', t); }
+  // the effective SSD: no answer waits in the box, and none counts once the fit is known
+  BL.store.reset(); BL.missions.reset(); BL.store.set('mucalc', { effGuess: 90, effSeed: 1 }); app.visit('home'); BL.missions.start('mu-effssd'); app.pump(3); const eff = () => BL.missions.state('mu-effssd').stars || 0;
+  ok($('#mu-effguess').value === '', 'effective SSD: the box opens empty, also with an older visit in the store', $('#mu-effguess').value); app.click('#mu-effcheck'); ok(eff() === 0 && !/Your answer/.test(txt('#mu-effres')), 'effective SSD: Show the fit without an answer completes nothing', String(eff()));
+  const fitNow = () => { const e = C.effSSDExercise(st.effSeed); return C.fitEffSSD(e.gaps, e.M).ssdEff.toFixed(1); };
+  app.input('#mu-effguess', fitNow()); app.click('#mu-effcheck'); ok(eff() === 0, 'effective SSD: the fit typed back does not count'); app.click('#mu-effnew'); ok($('#mu-effguess').value === '', 'effective SSD: new readings empty the box'); app.input('#mu-effguess', fitNow()); app.click('#mu-effcheck'); ok(eff() === 3, 'effective SSD: an answer before the fit counts', String(eff())); BL.missions.stop();
+  // a set-up shows the calculation of its title
+  { const lone = {}, mix = []; const mu = () => txt('#mu-tile-mu'); for (const p of ['sad', 'ssd', 'blocked', 'extended', 'wedge']) { BL.store.reset(); app.visit('home'); app.visit('mu-' + p); lone[p] = mu(); }
+    for (const p of Object.keys(lone)) { BL.store.reset(); app.visit('home'); app.visit(p === 'wedge' ? 'mu-sad' : 'mu-wedge'); app.input('#mu-tray', 'block'); app.input('#mu-lungt', '5'); app.input('#mu-x', '3'); app.input('#mu-y', '2'); app.input('#mu-dist', '110'); app.visit('mu-' + p); if (mu() !== lone[p]) mix.push(p + ': ' + mu() + ' for ' + lone[p]); }
+    ok(!mix.length, 'a photon set-up leaves nothing of the calculation before it', mix.join('; ')); }
+  // the plan check has a control for every value it uses
+  BL.store.reset(); app.visit('home'); app.visit('mu-sad'); app.input('#mu-lungt', '5'); app.input('#mu-dist', '105'); app.click('#mu-tab-check'); ok(['#mu-lungt', '#mu-lungrho', '#mu-y', '#mu-x', '#mu-dist', '#mu-norm'].every(q => $(q)) && $('#mu-lungt').value === '5' && $('#mu-dist').value === '105', 'the plan check shows the lung, the off-axis values and the distance it calculates with');
+  // the wedge list: None is an open field
+  BL.store.reset(); app.visit('home'); app.visit('mu-sad'); { const a = txt('#mu-tile-check'); app.input('#mu-wedge', '45'); app.input('#mu-wedge', '0'); ok(txt('#mu-tile-check') === a && /\d%/.test(a) && !/0 degree wedge/.test(txt('#mu-factors')), 'a wedge chosen and taken away leaves an open field', txt('#mu-tile-check')); }
+  // the wedge prediction answers a changed guess too
+  { const wait = () => new Promise(r => setTimeout(r, 5)); app.input('#mu-predict-wedge-input', '50'); app.click('#mu-predict-wedge-lock'); app.pump(2); await wait(); const a = txt('#mu-predict-wedge-result'); app.click('#mu-predict-wedge-lock'); app.pump(2); await wait(); app.input('#mu-predict-wedge-input', '80'); app.click('#mu-predict-wedge-lock'); app.pump(2); await wait(); const b = txt('#mu-predict-wedge-result'); ok(/You said 50/.test(a) && /You said 80/.test(b), 'the wedge prediction: a guess after Change is answered as well', b.slice(0, 60)); }
+  // the switch for keeping data: only a copy on the device turns it on
+  { BL.store.reset(); C.clearMine(); app.visit('home'); app.visit('mu-sad'); BL.importer.remember('mu-mine', { kind: 'table', name: 'x', columns: [], rows: [], depthRows: [[5, 10, 0.9], [10, 10, 0.7]], factorRows: [], quantity: 'PDD' }, false); app.visit('home'); app.visit('mu-sad');
+    ok(C.mine.keep === false && !$('#mu-minekeep').checked, 'data in memory only does not turn on "Keep my data on this device"'); C.clearMine(); BL.importer.forget('mu-mine'); }
+  // Copy table: the trainee's own tables, or a word that there is none
+  { const copied = [], c0 = BL.copy; BL.copy = t => { copied.push(t); }; app.visit('home'); app.visit('mu-databook'); app.input('#mu-book', 'mine'); app.click('#mu-copy'); ok(!copied.length, 'Copy table with nothing loaded leaves the clipboard alone'); C.setMine(C.sampleMine('x6', 'PDD').rows, C.sampleFactors('x6').rows, 'PDD', 'sample'); app.input('#mu-book', 'pdd'); app.input('#mu-book', 'mine'); app.click('#mu-copy'); ok(copied.length === 1 && /Your PDD table\n/.test(copied[0]) && copied[0].split('\n').length > 20 && /\t/.test(copied[0]), 'and with tables loaded it copies them', String(copied[0]).slice(0, 40)); BL.copy = c0; C.clearMine(); }
+  // the four-field box says how wide its lateral fields are
+  BL.store.reset(); app.visit('home'); app.visit('mu'); app.click('#mu-tab-multi'); app.click('#mu-kind-box'); app.input('#mu-pfx', '18'); app.input('#mu-pfy', '15'); ok(/18\.0 × 15\.0/.test(txt('#mu-fieldtable')) && /12\.0 × 15\.0/.test(txt('#mu-fieldtable')) && /never wider than 12 cm/.test(txt('#view')), 'the four-field box shows the size of every field');
+  BL.store.reset(); app.visit('home'); ok(app.errors.filter(e => /mucalc/.test(e.file)).length === 0, 'these checks leave no error');
+}
+
 // 13. the page on the workbench: one frame, named pictures and controls, the strip, the set-ups
 {
   const $ = q => app.document.querySelector(q), $$ = q => Array.from(app.document.querySelectorAll(q)), txt = q => ($(q) ? $(q).textContent.replace(/\s+/g, ' ').trim() : '');

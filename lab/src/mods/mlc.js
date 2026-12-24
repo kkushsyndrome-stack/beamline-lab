@@ -835,13 +835,14 @@
   // The beam's-eye view: x across the leaf travel in centimetres, the leaf pairs down the picture (numbered at the left), the jaws
   // dashed, the open part lit. One scale holds in both directions, so a square field is a square. The picture shows as much of the
   // leaf travel as leaves a leaf 24 px high: from the opening and 2 cm beside it up to the jaws and 1 cm beside them.
-  // o: { label, get() -> { a, b, leafW, jaw }, keys, describe, onKey, sel() -> { r, bank } | null, set(r, bank, x), reach() -> the
-  // farthest leaf tip to be shown, cm (without it: of the opening drawn) }
+  // o: { label, get() -> { a, b, leafW, jaw }, keys, describe, onKey, sel() -> { r, bank } | null, set(r, bank, x), hold(): a
+  // pointer goes down, undo(): put back what was there at hold(), choose(r, bank): a tap that moves nothing, reach() -> the farthest leaf tip to be shown, cm (without it: of the opening drawn) }
   function bevScale(w, h, n, leafW, reach, jaw) {
     const least = Math.min(11, Math.ceil(reach - 1e-9) + 2), most = Math.max(least, Math.min(11, jaw + 1)), half = clamp(w * leafW / 48, least, most);
     const k = Math.min(w / (2 * half), h / (n * leafW));
     return { k: k, half: Math.min(11, w / (2 * k)) };
   }
+  const SLOP = 6;                              // how far a touch goes sideways before it moves a leaf, px
   function bevStage(X, id, o) {
     const cv = h('canvas', { id: id, class: 'mlc-img' });
     let held = null, still = 0;                 // still: the reach the picture keeps while a leaf is dragged, so that nothing moves under the pointer
@@ -855,10 +856,29 @@
     const pick = p => { const L = lay(st), r = clamp(L.R(p[1]), 0, L.n - 1), v = L.V(p[0]), a = L.g.a[r], b = Math.max(a, L.g.b[r]); return { r: r, bank: Math.abs(v - a) < Math.abs(v - b) || (a === b && v < a) ? 'a' : 'b', x: v }; };
     const st = U().stage(cv, { aspect: 0.75, minH: 160, maxH: 1400, zoom: false, label: o.label, keys: o.keys, describe: o.describe, onKey: o.onKey,
       onPointer: o.set ? (kind, w, ev, p) => {
-        if (kind === 'down') { if (ev.button > 0) return false; const q = pick(p); still = reachOf(o.get()); held = q; try { cv.focus({ preventScroll: true }); } catch (e) { /* not essential */ } o.set(q.r, q.bank, q.x); return true; }
-        if (!held) return false;
-        if (kind === 'move' || kind === 'up') { const q = held, x = lay(st).V(p[0]); if (kind === 'up') held = null; o.set(q.r, q.bank, x, kind === 'move'); return true; }
-        return false;
+        // A mouse or a pen moves the leaf at once. A touch may be the start of a scroll of the page, so it moves nothing until it has gone
+        // SLOP pixels sideways, and more sideways than up or down; a touch the browser takes back (pointercancel) is undone.
+        const focus = () => { try { cv.focus({ preventScroll: true }); } catch (e) { /* not essential */ } };
+        if (kind === 'down') {
+          if (ev.button > 0) return false;
+          if (held && ev.isPrimary === false) return true;      // a second finger
+          const q = Object.assign(pick(p), { id: ev.pointerId, p0: p, live: ev.pointerType !== 'touch', strayed: false });
+          still = reachOf(o.get()); held = q; o.hold();
+          if (q.live) { focus(); o.set(q.r, q.bank, q.x); }
+          return true;
+        }
+        if (!held || (kind !== 'move' && kind !== 'up')) return false;
+        const q = held, own = ev.pointerId === q.id;
+        if (kind === 'move' && !own) return true;
+        if (ev.type === 'pointercancel') { held = null; if (q.live) o.undo(); return true; }
+        if (own && !q.live) {
+          const dx = Math.abs(p[0] - q.p0[0]), dy = Math.abs(p[1] - q.p0[1]);
+          if (dx > SLOP && dx > dy) { q.live = true; focus(); } else if (Math.max(dx, dy) > SLOP) q.strayed = true;
+        }
+        if (own) q.x = lay(st).V(p[0]);
+        if (kind === 'up') held = null;
+        if (q.live) o.set(q.r, q.bank, q.x, kind === 'move'); else if (kind === 'up' && own && !q.strayed) { focus(); o.choose(q.r, q.bank); }
+        return true;
       } : undefined,
       draw(c, s) {
         const L = lay(s), g = L.g, jaw = g.jaw || 6, ink = col('--screen-ink'), dim = col('--screen-dim'), sel = o.sel ? o.sel() : null, x1 = L.x + L.w, l = line(), edge = v => clamp(L.X(v), L.x, x1);
@@ -955,7 +975,7 @@
   function machGroup(X, update, open) {
     const m = S.mach, set = k => v => { m[k] = v; save(); update(); };
     return fold('Speed, dose rate and limits', [
-      slider('mlc-vleaf', 'Maximum leaf speed', 1, 6, 0.5, () => m.leafMax, set('leafMax'), 'cm/s', 1),
+      slider('mlc-vleaf', 'Maximum leaf speed', 0.2, 6, 0.1, () => m.leafMax, set('leafMax'), 'cm/s', 1),
       slider('mlc-dr', 'Dose rate', 100, 1000, 50, () => m.doseRate, set('doseRate'), 'MU/min', 0),
       slider('mlc-ot', 'Over-travel past the axis', 0, 20, 0.5, () => m.overTravel, set('overTravel'), 'cm', 1),
       slider('mlc-mingap', 'Minimum opening between leaf tips', 0, 2, 0.1, () => m.minGap, set('minGap'), 'cm', 1),
@@ -967,7 +987,9 @@
   // only when the trainee moves it (a click, a drag or a key), in steps of 1 mm, and never past its partner or 10 cm from the axis.
   const ED = { r: 4, bank: 'a' };
   const exampleCP = () => M.makeArc({ ncp: 24, mod: 0.6, leafW: S.geo.leafW, rows: NR })[5];
-  const opening = () => (S.bev && S.bev.w === S.geo.leafW && S.bev.a && S.bev.a.length === NR ? S.bev : exampleCP());
+  // a kept opening is the trainee's own only while it fits the leaves in use; one that does not is dropped (enter, machineGroup)
+  const fits = v => !!v && v.w === S.geo.leafW && [v.a, v.b].every(q => !!q && q.length === NR && Array.from(q).every(x => typeof x === 'number' && isFinite(x)));
+  const opening = () => (fits(S.bev) ? S.bev : exampleCP());
   const EDKEYS = 'Up and Down choose the leaf pair, Home and End go to the first and last pair, A and B choose the bank, Left and Right move the leaf by 1 mm (with Shift by 1 cm). A click moves the nearest leaf.';
   function leafEditor(X) {
     const lim = () => M.checkSegment(opening(), { overTravel: S.mach.overTravel, minGap: S.mach.minGap, interdigitate: S.mach.interdig });
@@ -982,7 +1004,10 @@
       if (a[r] !== o.a[r] || b[r] !== o.b[r]) S.bev = { w: S.geo.leafW, a: a, b: b };
       draw(); if (!quiet) { save(); say(here() + '. ' + limText()); }
     }
-    const V = bevStage(X, 'mlc-bev', { label: where, keys: EDKEYS, get: () => { const o = opening(); return { a: o.a, b: o.b, leafW: S.geo.leafW, jaw: S.mach.jaw }; }, sel: () => ED, set: move,
+    let was = null;                              // the opening and the leaf chosen when the pointer went down
+    const V = bevStage(X, 'mlc-bev', { hold: () => { was = { bev: S.bev, r: ED.r, bank: ED.bank }; }, undo: () => { if (!was) return; S.bev = was.bev; ED.r = was.r; ED.bank = was.bank; save(); draw(); },
+      choose: (r, bank) => { ED.r = r; ED.bank = bank; V.st.redraw(); V.st.say(); say(here() + '.'); },
+      label: where, keys: EDKEYS, get: () => { const o = opening(); return { a: o.a, b: o.b, leafW: S.geo.leafW, jaw: S.mach.jaw }; }, sel: () => ED, set: move,
       describe: () => { const o = opening(); let n = 0; for (let r = 0; r < NR; r++) if (o.b[r] > o.a[r]) n++; return (S.bev ? 'Your opening. ' : 'The example opening, from an arc. ') + here() + '. ' + n + ' of ' + NR + ' pairs are open. ' + limText(); },
       onKey(ev) {
         const k = ev.key, o = opening(), at = ED.bank === 'a' ? o.a[ED.r] : Math.max(o.a[ED.r], o.b[ED.r]), d = ev.shiftKey ? 1 : 0.1;
@@ -1002,7 +1027,7 @@
       if (S.bev) back.removeAttribute('aria-disabled'); else back.setAttribute('aria-disabled', 'true');
       status(X, S.bev ? 'Your opening' : 'An opening from the example arc', { text: n ? 'Limits broken: ' + l.interdig + ' interdigitation, ' + l.minGap + ' opening, ' + l.overTravel + ' over-travel' : 'Within the leaf limits', kind: n ? 'warn' : 'good' }, 'mlc-limchip');
     }
-    return { pane: { id: 'bev', title: 'Beam’s-eye view', short: 'Leaves', el: V.el, caption: 'Click or drag to move the nearest leaf, or use the arrow keys.' }, draw: draw, back: back };
+    return { pane: { id: 'bev', title: 'Beam’s-eye view', short: 'Leaves', el: V.el, caption: 'Click or drag to move the nearest leaf, or use the arrow keys. On a touch screen, drag it sideways.' }, draw: draw, back: back };
   }
 
   function tabCol(X) {
@@ -1303,13 +1328,14 @@
     // a study runs one plan a frame, so the page stays responsive
     function startJob(kind, by) {
       if (job) return;
-      if (kind === 'trade') job = { kind: 'trade', name: 'Trade-off curve', ws: [0.03, 0.1, 0.3, 1, 3, 10, 30, 100], i: 0, n: 8, pts: [], x: Float64Array.from(st.opt.x), by: by };
+      if (kind === 'trade') job = { kind: 'trade', name: 'Trade-off curve', ws: [0.03, 0.1, 0.3, 1, 3, 10, 30, 100], i: 0, n: 8, pts: [], nb: pi.nb, x: Float64Array.from(st.opt.x), by: by };
       else { job = { kind: 'beams', name: 'Beam-number study', nbs: [2, 3, 5, 7, 9], i: 0, n: 5, rows: [], by: by }; table.setRows([]); }
       busyNow(); wake();
     }
     function jobStep() {
       const J = job;
       if (J.kind === 'trade') {
+        if (J.nb !== pi.nb) Object.assign(J, { nb: pi.nb, i: 0, pts: [], x: Float64Array.from(st.opt.x) });      // another number of beams is another plan: the curve starts again
         const w = J.ws[J.i++], P = M.makeProblem(st.pat, st.infl, { wO: [w, pi.w2], limO: [pi.lim1 / 100, pi.lim2 / 100], wN: pi.wN, lam: pi.lam * 0.002 }), o = M.optimiser(P, J.x);
         o.step(150); J.x = o.x; const s = M.planStats(P, o.D); J.pts.push([100 * s[1].mean, 100 * s[0].d95, w]);
         chT.set({ x: { label: 'organ 1 mean dose (% of prescription)' }, y: { label: 'target D95 (% of prescription)', min: 50, max: 105 }, series: [{ name: 'Weight sweep', color: '--s1', pts: J.pts.map(p => [p[0], p[1]]) }], label: 'Trade-off between target coverage and organ dose' });
@@ -1434,6 +1460,8 @@
     return out;
   }
   const isNum = v => typeof v === 'number' && isFinite(v);
+  // a published value as it is listed: when it lies outside the range of the page's control, the value used is said too
+  const tookText = (v, used, lo, hi, d, unit) => fmt.fix(v, d) + unit + (Math.abs(v - used) > 1e-9 ? ' (this page takes ' + fmt.sig(lo, 3) + ' to ' + fmt.sig(hi, 3) + unit + '; ' + fmt.fix(used, d) + unit + ' is used)' : '');
   // applies a record to the leaf settings; returns what was set and what the record does not give
   function applyMachine(id) {
     const r = { id: id, set: [], missing: [], notes: [], refs: [], model: '' };
@@ -1443,10 +1471,10 @@
     S.machine = id; r.model = m.vendor + ' ' + m.model + ', ' + rec.model; r.refs = (rec.source || []).slice();
     const widths = [0.25, 0.5, 1];
     if (isNum(rec.widthAtIso)) { const w = widths.reduce((a, b) => (Math.abs(b - rec.widthAtIso) < Math.abs(a - rec.widthAtIso) ? b : a)); S.geo.leafW = w; r.set.push('leaf width ' + fmt.fix(rec.widthAtIso * 10, 2) + ' mm' + (Math.abs(w - rec.widthAtIso) > 1e-9 ? ' (the page offers 2.5, 5 and 10 mm; ' + fmt.fix(w * 10, 1) + ' mm is used)' : '')); } else r.missing.push('leaf width');
-    if (isNum(rec.endRadius)) { S.geo.R = clamp(rec.endRadius, 3, 40); r.set.push('leaf end radius ' + fmt.fix(rec.endRadius, 1) + ' cm'); } else r.missing.push('leaf end radius');
-    if (isNum(rec.transmission)) { S.geo.tIntra = clamp(rec.transmission, 0.3, 4); r.set.push('transmission ' + fmt.fix(rec.transmission, 2) + ' %'); } else r.missing.push('transmission');
-    if (isNum(rec.thickness) && rec.thicknessUnit === 'cm') { S.geo.T = clamp(rec.thickness, 4, 9); r.set.push('leaf height ' + fmt.fix(rec.thickness, 2) + ' cm'); }
-    if (isNum(rec.maxSpeed)) { S.mach.leafMax = clamp(rec.maxSpeed, 1, 6); r.set.push('leaf speed ' + fmt.fix(rec.maxSpeed, 1) + ' cm/s'); } else r.missing.push('maximum leaf speed');
+    if (isNum(rec.endRadius)) { S.geo.R = clamp(rec.endRadius, 3, 40); r.set.push('leaf end radius ' + tookText(rec.endRadius, S.geo.R, 3, 40, 1, ' cm')); } else r.missing.push('leaf end radius');
+    if (isNum(rec.transmission)) { S.geo.tIntra = clamp(rec.transmission, 0.3, 4); r.set.push('transmission ' + tookText(rec.transmission, S.geo.tIntra, 0.3, 4, 2, '%')); } else r.missing.push('transmission');
+    if (isNum(rec.thickness) && rec.thicknessUnit === 'cm') { S.geo.T = clamp(rec.thickness, 4, 9); r.set.push('leaf height ' + tookText(rec.thickness, S.geo.T, 4, 9, 2, ' cm')); }
+    if (isNum(rec.maxSpeed)) { S.mach.leafMax = clamp(rec.maxSpeed, 0.2, 6); r.set.push('leaf speed ' + tookText(rec.maxSpeed, S.mach.leafMax, 0.2, 6, 1, ' cm/s')); } else r.missing.push('maximum leaf speed');
     if (typeof rec.interdigitation === 'boolean') { S.mach.interdig = rec.interdigitation; r.set.push('interdigitation ' + (rec.interdigitation ? 'allowed' : 'not allowed')); }
     if (isNum(rec.dlg)) r.notes.push('Recorded dosimetric leaf gap: ' + fmt.fix(rec.dlg, 2) + ' mm. This page works its own DLG out from the leaf end (see the collimator page), so the recorded value is for comparison and is not set.');
     if (rec.dlgNote) r.notes.push(rec.dlgNote);
@@ -1464,7 +1492,7 @@
       const cites = r.refs.map(k => (BL.REFS && BL.REFS[k] ? BL.REFS[k].cite : null)).filter(Boolean);
       if (cites.length) note.appendChild(BL.ui.disclosure('Sources', h('ul', null, cites.map(c => h('li', { class: 'small', text: c })))));
     };
-    const load = BL.ui.button({ id: 'mlc-machine-load', label: 'Load its MLC parameters', icon: 'download', size: 'small', onClick: () => { const r = applyMachine(sel.value); save(); show(r); if (cur) cur.rebuild(); } });
+    const load = BL.ui.button({ id: 'mlc-machine-load', label: 'Load its MLC parameters', icon: 'download', size: 'small', onClick: () => { const r = applyMachine(sel.value); if (!fits(S.bev)) S.bev = null; save(); show(r); if (cur) cur.rebuild(); } });
     return BL.ui.group('Machine', [sel, load, note], { id: 'mlc-machine-group', collapsible: true });
   }
 
@@ -1475,13 +1503,20 @@
   const OWNUI = { keep: false };
   const recall = k => { try { return BL.importer.recall(OWNKEY[k]); } catch (e) { return null; } };
   function keepOn(k, res) { try { BL.importer.remember(OWNKEY[k], res, OWNUI.keep); } catch (e) { /* the page still works without storage */ } }
+  const keptOwn = () => { try { return BL.importer.kept().some(k => Object.values(OWNKEY).indexOf(k.key) >= 0); } catch (e) { return false; } };
+  // data from the load window. Its own "Keep this data" tick turns the switch of the page on, and the switch is for every plane loaded here
+  function takeIn(k, res, keep) {
+    if (keep && !OWNUI.keep) { OWNUI.keep = true; for (const other of Object.keys(OWNKEY)) { const r = other === k ? null : recall(other); if (r) keepOn(other, r); } }
+    keepOn(k, res);
+  }
   function clearOwn() { for (const k of Object.keys(OWNKEY)) { try { BL.importer.forget(OWNKEY[k]); } catch (e) { /* nothing kept */ } } }
   const infoOf = r => (r ? r.name + ': ' + (r.nx || r.width) + ' × ' + (r.ny || r.height) + ' points' + (r.spacing && r.spacing[0] ? ', ' + fmt.sig(r.spacing[0], 3) + ' mm' : ', spacing not given (1 mm assumed)') + (r.nz > 1 ? ', slice ' + (Math.floor(r.nz / 2) + 1) + ' of ' + r.nz : '') : 'nothing loaded');
 
   // the analysis half, shared by both pages. cfg: { id, state, unit, what, names: [reference, evaluated], emptyText,
   // data() -> { ref: plane, evl: Float64Array, notes: [strings] } | null }
   function compareBody(X, cfg) {
-    const P = cfg.state, id = cfg.id, has = !!cfg.data(), wb = X.wb;
+    const P = cfg.state, id = cfg.id, now = cfg.data(), has = !!now, wb = X.wb;
+    const rowOf = ref => clamp(P.row >= 0 ? P.row : Math.floor(ref.ny / 2), 0, ref.ny - 1);      // the row of the profile: the middle one until the trainee names another
     const upd = k => v => { P[k] = v; save(); update(); };
     const mG = mapStage(X, id + '-img-gamma', 'Gamma map');
     const mR = has ? mapStage(X, id + '-img-ref', cfg.names[0]) : null, mE = has ? mapStage(X, id + '-img-evl', cfg.names[1]) : null, mD = has ? mapStage(X, id + '-img-diff', 'Difference: ' + cfg.names[1] + ' minus ' + cfg.names[0]) : null;
@@ -1495,7 +1530,7 @@
       BL.ui.slider({ id: id + '-thr', label: 'Threshold: ignore points below, of the maximum', min: 0, max: 50, step: 1, value: P.thr, unit: '%', decimals: 0, onChange: upd('thr') }),
       BL.ui.toggle({ id: id + '-global', label: 'Global normalisation (otherwise local)', value: P.global, onChange: v => upd('global')(!!v) }),
       BL.ui.button({ id: id + '-teach', label: 'Set the teaching criteria (' + M.TEACH.dd + ' % / ' + M.TEACH.dta + ' mm, ' + M.TEACH.thr + ' % threshold)', size: 'small', kind: 'quiet', onClick: () => { Object.assign(P, { dd: M.TEACH.dd, dta: M.TEACH.dta, thr: M.TEACH.thr, global: true }); save(); X.rebuild(id + '-dd'); } })];
-    if (has) ctl.push(BL.ui.number({ id: id + '-row', label: 'Row for the profile', min: 0, max: 2000, step: 1, value: P.row >= 0 ? P.row : 0, empty: false, onChange: upd('row') }));
+    if (has) ctl.push(BL.ui.number({ id: id + '-row', label: 'Row for the profile', min: 0, max: now.ref.ny - 1, step: 1, value: rowOf(now.ref), empty: false, onChange: upd('row') }));
     const table = has ? BL.ui.table({ id: id + '-crit', caption: 'Pass rate at each criterion', columns: [{ key: 'c', label: 'Criterion', rowHeader: true }, { key: 'p', label: 'Pass rate (%)', num: true }, { key: 'r', label: 'Against ' + M.TEACH.pass + ' %' }], rows: [] }) : null;
     if (has) { wb.trace({ chart: chA }); panels(X, [BL.ui.panel('Profile', chA.box, { id: id + '-profile' }), BL.ui.panel('Which criteria pass', table, {}), BL.ui.panel('What this analysis assumes', assume, { span: 'all' })]); }
     function update() {
@@ -1509,7 +1544,7 @@
       const ref = d.ref, v = ref.v, mx = r.refMax || 1, dm = Math.max(1e-12, r.maxDiff);
       mR.set(gridOf(ref, v), { map: 'dose', lo: 0, hi: mx, unit: cfg.unit, iso: [0.5 * mx] }); mE.set(gridOf(ref, d.evl), { map: 'dose', lo: 0, hi: mx, unit: cfg.unit, iso: [0.5 * mx] });
       mD.set(gridOf(ref, r.diff), { map: 'diff', lo: -dm, hi: dm, unit: cfg.unit }); mG.set(gridOf(ref, r.gam), { map: 'gamma', lo: 0, hi: 2, unit: 'gamma', iso: [1] });
-      const row = clamp(P.row >= 0 ? P.row : Math.floor(ref.ny / 2), 0, ref.ny - 1), a = [], b = [], dd = [];
+      const row = rowOf(ref), a = [], b = [], dd = [];
       for (let i = 0; i < ref.nx; i++) { const x = ref.x0 + i * ref.dx; a.push([x, v[row * ref.nx + i]]); b.push([x, d.evl[row * ref.nx + i]]); dd.push([x, r.diff[row * ref.nx + i]]); }
       chA.set({ x: { label: 'x', unit: 'cm' }, y: { label: cfg.what, unit: cfg.unit }, series: [{ name: cfg.names[0], color: '--s1', pts: a }, { name: cfg.names[1], color: '--s1', pts: b, dash: [5, 3] }, { name: 'Difference', color: '--s3', pts: dd, dash: [2, 3] }], label: 'Profile along row ' + row + ': ' + cfg.names[0] + ' solid, ' + cfg.names[1] + ' dashed' });
       const big = ref.nx * ref.ny > 40000;
@@ -1533,7 +1568,7 @@
       const r = recall(k);
       return h('div', { class: 'stack' }, BL.ui.button({ id: 'mlc-own-load-' + k, label: (r ? 'Replace ' : 'Load ') + label, icon: 'plus', size: 'small', kind: r ? 'quiet' : undefined, onClick: () => BL.importer.open({ accept: ['dose', 'table'], title: 'Load ' + label,
         help: 'A DICOM RT Dose file or a table of one plane of dose in gray (a matrix, or x, y, dose columns). A three-dimensional file uses its middle slice.', sample: () => M.samplePlanes()[k],
-        onData: res => { let q = res; if (q.kind === 'table') { try { q = BL.importer.gridFromTable(q, 'dose'); } catch (e) { BL.toast('That table could not be read as a plane.'); return; } } keepOn(k, q); X.rebuild(); } }) }),
+        onData: res => { let q = res; if (q.kind === 'table') { try { q = BL.importer.gridFromTable(q, 'dose'); } catch (e) { BL.toast('That table could not be read as a plane.'); return; } } takeIn(k, q, res.keep); X.rebuild(); } }) }),
       h('p', { class: 'ui-hint', id: 'mlc-own-info-' + k, text: infoOf(r) }));
     };
     const data = () => {
@@ -1557,7 +1592,7 @@
     const r = recall('f');
     const load = BL.ui.button({ id: 'mlc-own-load-f', label: (r ? 'Replace the ' : 'Load a ') + 'measured fluence', icon: 'plus', size: 'small', kind: r ? 'quiet' : undefined, onClick: () => BL.importer.open({ accept: ['image', 'table'], title: 'Load a measured fluence',
       help: 'An image (DICOM RT Image or EPID image, TIFF, PNG) or a table of one 2D map. Set the pixel size below if the file does not give it.', sample: () => M.sampleMeasured(cal.F, G),
-      onData: res => { let q = res; if (q.kind === 'table') { try { q = BL.importer.gridFromTable(q, 'image'); } catch (e) { BL.toast('That table could not be read as an image.'); return; } } keepOn('f', q); X.rebuild(); } }) });
+      onData: res => { let q = res; if (q.kind === 'table') { try { q = BL.importer.gridFromTable(q, 'image'); } catch (e) { BL.toast('That table could not be read as an image.'); return; } } takeIn('f', q, res.keep); X.rebuild(); } }) });
     const data = () => {
       const m = recall('f'); if (!m) return null;
       const pm = M.planeFromResult(m, { pixel: P.pix > 0 ? P.pix : 0, flip: P.flip }); if (!pm) return null;
@@ -1611,6 +1646,8 @@
     enter(root, arg) {
       BL.addStyle('mlc', CSS); W3.add(MISSIONS);
       try { S = merge(JSON.parse(JSON.stringify(DEFAULT)), BL.store.get('mlc', {})); } catch (e) { S = merge(JSON.parse(JSON.stringify(DEFAULT)), {}); }
+      if (!fits(S.bev)) S.bev = null;
+      if (keptOwn()) OWNUI.keep = true;          // a copy is kept on this device, so the switch says so
       const known = arg && PRE[arg] ? String(arg) : null, presets = { view: 'mlc', current: known };
       const wb = BL.ui.workbench({ id: 'mlc', section: 'mlc', eyebrow: 'Planning', title: 'MLC and IMRT', purpose: 'How a multileaf collimator makes a modulated beam, how that beam is delivered and optimised, and how it is checked, with your own measurements.',
         presets: presets, missions: true, stage: 'screen', stageTitle: 'Leaves',
