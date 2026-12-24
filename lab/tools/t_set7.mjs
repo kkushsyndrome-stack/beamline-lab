@@ -158,16 +158,20 @@ const S = Bq.SRC.ir192, m = Bq.model('ir192', { gsrc: 'pub', useF: true, L: S.L 
   expect('btcylinder', 3, [fit.m.total], 'fit total time'); expect('btcylinder', 4, [pct(fit, 0)], 'fit apex');
   const mx = (r, s) => 100 * Math.max(Bq.planShift(Object.assign({}, DEFP, { mode: r === fit ? 'fit' : 'geo' }), r, s).maxFit, Bq.planShift(Object.assign({}, DEFP, { mode: r === fit ? 'fit' : 'geo' }), r, -s).maxFit);
   expect('btcylinder', 5, [mx(fit, 0.1)], 'fit, 1 mm, largest change'); expect('btcylinder', 6, [mx(fit, 0.3)], 'fit, 3 mm, largest change');
-  ok(Math.abs(mx(g, 0.1) - 6.5) < 0.1 && Math.abs(fit.m.meanRx / 100 - 6.60) < 0.01 && Math.abs(pct(fit, 3) - 121.9) < 0.3 && Math.abs(pct(fit, 1) - 121.9) < 0.3 && Math.abs(fit.m.total / g.m.total - 1.247) < 0.005, 'btcylinder: values quoted in the text (geometric 1 mm: 6.5%; mean Rx 6.60 Gy; fit surface 122%, lateral 122%; 25% more time)');
+  ok(Math.abs(mx(g, 0.1) - 6.5) < 0.1 && Math.abs(fit.m.meanRx / 100 - 6.53) < 0.01 && Math.abs(pct(fit, 3) - 120.9) < 0.3 && Math.abs(pct(fit, 1) - 122.7) < 0.3 && Math.abs(fit.m.total / g.m.total - 1.253) < 0.005, 'btcylinder: values quoted in the text (geometric 1 mm: 6.5%; mean Rx 6.53 Gy; fit surface at mid-length 121%, lateral 123%; 25% more time)');
+  // the surface of the cylinder all along the active length, in steps of 1 mm: the table of the page has only the point at mid-length
+  const wall = r => Array.from(Bq.superpose(r.src, r.timed, DEFP.SK, Array.from({ length: 64 }, (_, i) => [1.5, -3 + 0.1 * i, 0])), v => v / 7), wf = wall(fit), wg = wall(g), top = wf.indexOf(Math.max(...wf));
+  ok(Math.abs(wf[top] - 200) < 5 && top >= 50 && Math.abs(Math.max(...wg) - 145.5) < 0.5 && Math.abs(wg[57] - 120) < 2, 'btcylinder: highest surface dose near the top about 200% with the fit, at most 146% with geometric times, which give 120% near the top (' + f(wf[top], 1) + '% at y = ' + f(-3 + 0.1 * top, 1) + ' cm; ' + f(Math.max(...wg), 1) + '%; ' + f(wg[57], 1) + '%)');
+  ok(fit.timed.filter(d => d.t < 0.05).length === 2, 'btcylinder: two dwells in the middle get no time (' + fit.timed.map(d => f(d.t, 1)).join(' ') + ')');
   // the page's id br-p-shift is used twice (the input and the sentence), so the sentence is found by its text
   const sentence = () => (Array.from(app.$$('p')).map(e => e.textContent).find(t => /source-position error/.test(t)) || '');
   const most = () => (sentence().match(/at most ([\d.]+)%/) || [0, '?'])[1], tm = () => parseFloat((app.text('#br-p-time').match(/Total dwell time\s*([\d.]+)/) || [0, 'x'])[1]);
   app.visit('brachy-cylinder'); app.pump(2); app.click('#brachy-tab-plan'); app.pump(2);
   ok(Math.abs(tm() - g.m.total) < 0.6 && most() === '6.5', 'btcylinder: the page shows the geometric plan (' + tm() + ' s; at most ' + most() + '%)');
   app.click('#br-p-mode-fit'); app.pump(2);
-  ok(Math.abs(tm() - fit.m.total) < 0.6 && most() === '7.4', 'btcylinder: the page shows the least-squares plan (' + tm() + ' s; at most ' + most() + '%)');
+  ok(Math.abs(tm() - fit.m.total) < 0.6 && most() === '7.6', 'btcylinder: the page shows the least-squares plan (' + tm() + ' s; at most ' + most() + '%)');
   app.input('input#br-p-shift', '3'); app.pump(2);
-  ok(most() === '25.3', 'btcylinder: with 3 mm the page states 25.3% (' + most() + '%)'); }
+  ok(most() === '25.9', 'btcylinder: with 3 mm the page states 25.9% (' + most() + '%)'); }
 { const kt = Bq.kTP(22.5, 100.6), meas = 65.48 * kt * 412.0, exp = Bq.decay(39650, 73.827, 41);
   expect('btwell', 0, [kt], 'k_TP'); expect('btwell', 1, [meas], 'measured strength'); expect('btwell', 2, [exp], 'decayed certificate');
   expect('btwell', 3, [100 * (Bq.decay(39650, 73.827, 48) / exp - 1)], 'change if 48 days are used');

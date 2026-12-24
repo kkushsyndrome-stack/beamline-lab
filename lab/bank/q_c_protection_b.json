@@ -467,7 +467,7 @@
   ],
   "ans": "(a) 41.1 mGy/h at 1 m; 36.5 mGy per week at the wall; (b) B = 2.74 × 10<sup>-3</sup>, n = 2.56, 38 cm concrete or 5.1 cm lead; (c) 49 cm of concrete.",
   "num": [{ "label": "(a)", "of": "air-kerma rate at 1 m", "v": "41.1", "unit": "mGy/h" }, { "label": "(a)", "of": "unshielded weekly kerma at the wall", "v": "36.5", "unit": "mGy per week" }, { "label": "(b)", "of": "required transmission", "v": "2.74 × 10<sup>-3</sup>", "unit": "" }, { "label": "(b)", "of": "number of tenth-value layers", "v": "2.56", "unit": "" }, { "label": "(b)", "of": "concrete thickness, original occupancy", "v": "38", "unit": "cm" }, { "label": "(b)", "of": "lead thickness, original occupancy", "v": "5.1", "unit": "cm" }, { "label": "(c)", "of": "concrete thickness, full-time occupancy", "v": "49", "unit": "cm" }],
-  "x": "The source strength used is the maximum at exchange, not the average over the source's life, and the walls are all treated as primary."
+  "x": "The source strength used is the maximum at exchange, not the average over the source's life, and the walls are all treated as primary. The single TVL of 15 cm holds for large attenuation, and the first layer is thicker (about 18 cm). A published broad-beam transmission curve for Ir-192 gives 40 cm of concrete in (b) and 50 cm in (c): behind the 38 cm found with the single TVL the dose would be about 1.3 times the design goal. For lead the single TVL is on the safe side (3.6 cm from the curve)."
  },
  {
   "id": "prb-p10",
