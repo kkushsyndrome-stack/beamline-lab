@@ -213,9 +213,10 @@
     return 2 * 0.5 * (lo + hi);
   }
   // Noise-equivalent count rate for the schematic scanner model: activity a (arbitrary units), randoms equal trues at ax,
-  // scatter fraction sf (scatter / trues), dead-time constant ad, k = 1 (delayed counts not subtracted) or 2
+  // scatter fraction sf = S / (T + S), dead-time constant ad; k = 1 when the randoms are estimated with little noise (from the singles, or smoothed),
+  // k = 2 when the counts of a delayed window are subtracted, whose own noise is then added once more
   function necr(a, o) {
-    const d = Math.exp(-a / o.ad), T = d * a, S = T * o.sf, R = d * a * a / o.ax;
+    const d = Math.exp(-a / o.ad), T = d * a, S = T * o.sf / (1 - o.sf), R = d * a * a / o.ax;
     return { T: T, S: S, R: R, necr: T * T / (T + S + o.k * R) };
   }
   // ---- registration measures. a, b: arrays of values in [0, 1] ----
@@ -981,8 +982,8 @@
     // true, scattered, random
     const nA = num('Activity to read', 'pet-a', st.cnt.a, 5, 0, 3000, null, v => { g.a = v; cnt(); }), toA = v => { g.a = v; nA.set(v); cnt(); };
     const act = c.act('pet-act', () => (g.a < 600 ? ['Raise the activity by 100', () => toA(Math.min(600, g.a + 100))] : ['Back to an activity of 100', () => toA(100)]));
-    const g = Object.assign({}, st.cnt), curve = chart({ aspect: 0.55, maxH: 320, minH: 210, fill: true });
-    const tRf = tile('pet-t-randoms', 'Randoms fraction of all prompts'), tSf = tile('pet-t-scatter', 'Scatter fraction of trues + scatter'), tPk = tile('pet-t-peak', 'Noise-equivalent count rate peaks near'), oPair = tile('pet-o-pair', 'Randoms for one detector pair');
+    const g = Object.assign({}, st.cnt, { sf: Math.min(0.8, st.cnt.sf) }), curve = chart({ aspect: 0.55, maxH: 320, minH: 210, fill: true });
+    const tRf = tile('pet-t-randoms', 'Randoms fraction of all prompts'), tSf = tile('pet-t-scatter', 'Scatter ÷ trues'), tPk = tile('pet-t-peak', 'Noise-equivalent count rate peaks near'), oPair = tile('pet-o-pair', 'Randoms for one detector pair');
     function cnt() {
       st.cnt = g; save(); act.paint();
       const pts = { T: [], S: [], R: [], N: [] }; let best = 0, bestA = 0;
@@ -990,7 +991,7 @@
       for (let i = 0; i <= 80; i++) { const a = amax * i / 80, r = necr(a, g); pts.T.push([a, r.T]); pts.S.push([a, r.S]); pts.R.push([a, r.R]); pts.N.push([a, r.necr]); if (r.necr > best) { best = r.necr; bestA = a; } }
       const at = necr(g.a, g), rf = at.R / (at.T + at.S + at.R);
       tRf.put(fmt.fix(100 * rf, 0), '%', 'at the activity set, ' + g.a);
-      tSf.put(fmt.fix(100 * g.sf / (1 + g.sf), 0), '%', 'does not change with activity');
+      tSf.put(fmt.fix(g.sf / (1 - g.sf), 2), '', 'does not change with activity');
       tPk.put(fmt.fix(bestA, 1), '', 'activity units');
       const sz = g.pair; oPair.put(sg(sz.w * 1e-9 * sz.s * 1e3 * sz.s * 1e3, 3), 'counts/s', '2τ S₁ S₂ with 2τ = ' + sz.w + NB + 'ns');
       curve.set({ x: { label: 'Activity in the field of view', unit: 'arbitrary', min: 0 }, y: { label: 'Count rate', unit: 'arbitrary', min: 0 },
@@ -999,13 +1000,13 @@
     }
     c.dock(
       U.group('Activity', [nA, num('Randoms equal trues at activity', 'pet-ax', g.ax, 10, 20, 1000, null, v => { g.ax = v; cnt(); }), num('Dead-time activity constant', 'pet-ad', g.ad, 10, 20, 2000, null, v => { g.ad = v; cnt(); })], { id: 'pet-g-act' }),
-      U.group('Scatter and randoms', [num('Scatter ÷ trues', 'pet-sf', g.sf, 0.05, 0, 2, null, v => { g.sf = v; cnt(); }),
+      U.group('Scatter and randoms', [num('Scatter fraction S / (T + S)', 'pet-sf', g.sf, 0.05, 0, 0.8, null, v => { g.sf = v; cnt(); }),
         sel('Randoms method k', 'pet-k', [[1, 'k = 1 (smoothed estimate)'], [2, 'k = 2 (delayed window, noisy)']], g.k, v => { g.k = +v; cnt(); })], { id: 'pet-g-rand' }),
       U.group('One detector pair', [num('Singles per detector', 'pet-s', g.pair.s, 10, 1, 2000, 'kcps', v => { g.pair.s = v; cnt(); }), num('Window 2τ', 'pet-w', g.pair.w, 0.5, 0.5, 20, 'ns', v => { g.pair.w = v; cnt(); })], { id: 'pet-g-pair' }));
     c.strip([tRf, tSf, tPk, oPair], tRf);
     c.stage(curve.box);
     c.panel('True, scattered and random coincidences', [
-      P('A coincidence is two photons detected within a short window, typically a few nanoseconds. A true coincidence is the pair from one annihilation, unscattered, and gives a correct line. A scattered coincidence has one or both photons deflected in the patient and gives a line that misses the source. A random coincidence is two photons from different annihilations that fall in the same window. Trues and scatter rise in proportion to the activity, but randoms rise as its square (two singles must coincide) and so dominate at high activity. For one pair of detectors the randoms rate is R = 2τ S₁ S₂, with 2τ the coincidence window and S₁, S₂ the singles rates. Dead time reduces everything at high rates. The noise-equivalent count rate, NECR = T² / (T + S + kR), where k is 1 or 2 depending on how randoms are estimated, summarises the count quality, and peaks at some activity.'),
+      P('A coincidence is two photons detected within a short window, typically a few nanoseconds. A true coincidence is the pair from one annihilation, unscattered, and gives a correct line. A scattered coincidence has one or both photons deflected in the patient and gives a line that misses the source. A random coincidence is two photons from different annihilations that fall in the same window. Trues and scatter rise in proportion to the activity, but randoms rise as its square (two singles must coincide) and so dominate at high activity. For one pair of detectors the randoms rate is R = 2τ S₁ S₂, with 2τ the coincidence window and S₁, S₂ the singles rates. Dead time reduces everything at high rates. The noise-equivalent count rate, NECR = T² / (T + S + kR), where k is 1 when the randoms are estimated with little noise (from the singles rates, or smoothed) and 2 when the counts of a delayed window are subtracted, summarises the count quality, and peaks at some activity.'),
       limits('The count-rate curves are a schematic model with the stated parameters, not a measurement on a particular scanner: its curve shape (trues linear, randoms quadratic, a dead-time factor) is standard but the numbers are placeholders in arbitrary units.')]);
     c.panel('What limits resolution, and what time of flight does', [
       fields(num('Ring diameter', 'pet-D', o.D, 10, 200, 1200, 'mm', v => { o.D = v; res(); }), num('Detector element width', 'pet-d', o.d, 0.5, 1, 10, 'mm', v => { o.d = v; res(); }),

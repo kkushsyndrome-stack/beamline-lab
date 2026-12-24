@@ -906,7 +906,7 @@ html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdo
         N('hpdose-i-ownrel', 'Uncertainty when none is given (%, 1 sd)', st.own.rel, { min: 0.1, max: 100, step: 1, onChange: v => { st.own.rel = v; drawOwn(); } })),
       h('div', { class: 'row' }, BTN('hpdose-i-ownbtn', 'Use my own bioassay series', () => BL.importer.open({ accept: ['table'], title: 'Your bioassay series', help: 'Two columns: the time after the intake and the measured activity. A third column with the 1 sd uncertainty is optional. Use data from a phantom, a standard or a worked example, not from a named person.',
         columns: [{ id: 't', label: 'Time after intake', match: /time|day|\bt\b|after/i, index: 0, units: [['d', 1], ['h', 1 / 24], ['min', 1 / 1440], ['wk', 7]] }, { id: 'y', label: 'Measured activity', match: /act|bq|meas|value|reading|count/i, index: 1, units: [['Bq', 1], ['kBq', 1000], ['mBq', 0.001]] }, { id: 'sd', label: 'Uncertainty, 1 sd (optional)', required: false, match: /sd|unc|err|sigma/i, index: 2, units: [['Bq', 1], ['kBq', 1000], ['mBq', 0.001]] }],
-        sample: () => sampleBio(), onData: r => { try { useOwn(r, true); } catch (e) { BL.toast(e.message); } } }), { icon: 'table' }), clr), BL.importer.privacyNote(), ownOut);
+        sample: () => sampleBio(), onData: r => { try { useOwn(r, true); } catch (e) { BL.toast(e); } } }), { icon: 'table' }), clr), BL.importer.privacyNote(), ownOut);
     function drawOwn() {
       BL.clear(ownOut); clr.hidden = !own;
       const p3 = pics.set(own ? PANES.concat({ id: 'own', title: 'Your series', el: ownChartBox }) : PANES);
@@ -1322,7 +1322,7 @@ html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdo
       const F = st.fit;
       const imp = BTN('hpdose-e-fitbtn', 'Use my own readings', () => BL.importer.open({ accept: ['table'], title: 'Dose-rate readings round an incident', help: 'Three columns: x and y position (metres, in any grid with the same origin) and the dose-rate reading. Use exercise data, not data from a real person or site.',
         columns: [{ id: 'x', label: 'x position', match: /^x|east|easting/i, index: 0, units: [['m', 1], ['cm', 0.01], ['km', 1000]] }, { id: 'y', label: 'y position', match: /^y|north|northing/i, index: 1, units: [['m', 1], ['cm', 0.01], ['km', 1000]] }, { id: 'v', label: 'Dose-rate reading', match: /dose|rate|read|sv|value/i, index: 2, units: [['mSv/h', 1], ['µSv/h', 0.001], ['nSv/h', 1e-6], ['mrem/h', 0.01]] }],
-        sample: () => surveyText(), onData: r => { try { useReadings(r); } catch (e) { BL.toast(e.message); } } }), { icon: 'table' });
+        sample: () => surveyText(), onData: r => { try { useReadings(r); } catch (e) { BL.toast(e); } } }), { icon: 'table' });
       clr = BL.importer.clearButton('hpdose-fit', () => { readings = null; fitRes = null; stage.redraw(); fitPanel(); imp.focus(); });
       unload = BTN('hpdose-e-unload', 'Remove the sample readings', () => { st.sample = false; readings = null; fitRes = null; const o = own(); if (o && o.map) takeReadings(o); fitPanel(); imp.focus(); }, { kind: 'quiet', size: 'small' });
       buttons();
