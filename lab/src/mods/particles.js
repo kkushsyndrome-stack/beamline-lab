@@ -893,17 +893,32 @@
         if (!o.aside) wb.busy(false, { done: false }); else if (word) ux.announce(word + '.');
         return true;
       };
-      // panes: a chart among them has its chart named, and Trace reads the chart in view (the one chosen on the switch first). It
-      // goes while only a picture without a curve shows.
+      // panes: a chart among them has its chart named, and Trace reads the chart in view: the one last clicked or focused, else the
+      // one chosen on the switch, else the first. It goes while only a picture without a curve shows.
       ctx.panes = (list, po) => {
-        let traced = null;
+        let traced = null, used = null;      // used: { k, at }, the chart last clicked or focused and where the switch stood then
         const P = wb.panes(list.map(p => Object.assign({}, p, { onShow: () => follow() })), po);
         function follow() {
           const sw = BL.$('pt-pane-switch'), at = sw ? +sw.value : 0, seen = i => !!(list[i] && list[i].chart && !P.panes[i].hidden);
-          const i = seen(at) ? at : list.findIndex((p, k) => seen(k)), c = i < 0 ? null : list[i].chart;
+          const i = used && used.at === at && seen(used.k) ? used.k : seen(at) ? at : list.findIndex((p, k) => seen(k)), c = i < 0 ? null : list[i].chart;
           if (c === traced) return;
           traced = c; wb.trace(null); if (c) wb.trace({ chart: c });
         }
+        // an open trace moves to another chart on a click there; the Tab key passes over a chart on its way to the trace's own bar and leaves it
+        const use = (k, click) => {
+          const sw = BL.$('pt-pane-switch'), T = BL.trace && BL.trace.now ? BL.trace.now() : null, open = !!(T && T.open);
+          used = { k: k, at: sw ? +sw.value : 0 };
+          if (open && !click) return;
+          const was = traced; follow();
+          if (open && traced !== was) { const N = BL.trace.now(); if (N) N.openIt(); }
+        };
+        // two of three panes: a press on the switch can choose the other of the two in view, which brings no pane into view
+        const chosen = BL.$('pt-pane-switch'); if (chosen) for (const e of ['click', 'keydown']) chosen.addEventListener(e, () => follow());
+        list.forEach((p, k) => {
+          if (!p.chart) return;
+          const cv = p.chart.canvas;
+          cv.addEventListener('focus', () => use(k)); cv.addEventListener('keydown', () => use(k)); cv.addEventListener('click', () => use(k, true));
+        });
         try {
           const m = new MutationObserver(follow);
           for (const e of P.panes) m.observe(e, { attributes: true, attributeFilter: ['hidden'] });

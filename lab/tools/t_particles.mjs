@@ -189,7 +189,16 @@ app.input('#pt-range-hi', '5'); ok('...and the lower one', $('#pt-range-lo').val
   const inView = () => { const now = BL.ui.workbenchNow().wb.traces().slice(-1)[0]; if (!now) return 'none'; let e = now.chart.el; while (e && !(e.classList && e.classList.contains('wb-pane'))) e = e.parentNode; return e ? (e.hidden ? 'hidden ' : '') + e.id : 'no pane'; };
   BL.store.set('panes', {}); open('scanning'); ok('scanning: Trace reads the line of spots, not the hidden penumbra', inView() === 'pt-pane-line', inView());
   app.click('#pt-pane-switch-2'); app.pump(4); ok('...and the penumbra once that is chosen', inView() === 'pt-pane-edge', inView());
+  if (!$('#pt-pane-line').hidden) { app.click('#pt-pane-switch-1'); ok('...and the line again, though both stay in view', inView() === 'pt-pane-line', inView()); } else ok('the line of spots stays in view beside the penumbra', false);
   open('robust'); ok('two panes: Trace reads the first', inView() === 'pt-pane-depth', inView());
+  const cvs = id => document.querySelector('#pt-pane-' + id).querySelector('canvas'), fire = (id, type, o) => cvs(id).dispatchEvent(Object.assign(new Event(type, { bubbles: type !== 'focus' }), o || {}));
+  for (const [t, a, b] of [['scattering', 'edge', 'comp'], ['robust', 'depth', 'lat'], ['let', 'let', 'rbe'], ['hu', 'cal', 'err']]) {
+    open(t); fire(b, 'focus'); const x = inView(); fire(a, 'click'); const y = inView();
+    ok(t + ': Trace reads the second chart once it has the focus, and the first again after a click there', x === 'pt-pane-' + b && y === 'pt-pane-' + a, x + ', ' + y); }
+  { let opened = 0, isOpen = true; BL.trace.now = () => ({ open: isOpen, openIt: () => { opened++; } });
+    open('robust'); fire('lat', 'focus'); ok('an open trace stays with its chart when the Tab key passes the other one', inView() === 'pt-pane-depth' && opened === 0, inView());
+    fire('lat', 'click'); ok('...and moves there, still open, on a click', inView() === 'pt-pane-lat' && opened === 1, inView() + ', ' + opened);
+    fire('depth', 'focus'); isOpen = false; fire('depth', 'keydown', { key: 't' }); ok('...closed, the next key on a chart takes that chart', inView() === 'pt-pane-depth' && opened === 1, inView()); delete BL.trace.now; }
   BL.store.set('panes', { particles: 'single' }); open('scanning'); ok('only the spot map in view: no Trace', inView() === 'none', inView()); app.click('#pt-pane-switch-1'); app.pump(4); ok('...and Trace comes with a curve', inView() === 'pt-pane-line', inView());
   BL.store.set('panes', {}); BL.trace = real; }
 
