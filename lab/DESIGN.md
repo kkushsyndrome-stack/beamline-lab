@@ -1,670 +1,814 @@
 # Beamline Lab design system
 
-Every section is built from the same tokens (in `src/styles/00-tokens.css`), the same components (`BL.ui`, in `src/ui.js`) and
-the same three layouts. The two reference sections are the **Water tank** (`src/mods/tank.js`) and **Beam models**
-(`src/mods/beamview.js`): copy their structure. DEV.md section 1 still applies in full.
+This document says how Beamline Lab looks, how its pages are put together and which rules a page has to meet. It is for
+anyone who changes the look, adds a section or judges whether a page fits.
 
-## 1. Identity
+The program is built from three things. The **tokens** are named values for colour, type, space and time
+(`src/styles/00-tokens.css`). The **kit**, `BL.ui`, holds the controls, frames and pictures (`src/ui.js` and a few files
+in `src/mods/`). The **shell** is what stands round every page: navigation, top bar, search and display settings. A
+section brings only its physics and its words.
 
-A calm, precise scientific instrument. Think of good laboratory software: quiet casework, one dark screen where the
-physics happens, numbers set in tabular mono digits, and nothing that moves unless the physics moves.
+The comment above each kit function lists its options. `DEV.md` covers files, building and testing, `DESIGN_3D.md` the
+3D kit. Paths start in `lab/`.
 
-- **Casework** (page, cards, rail) is light or dark with the theme. **The stage** (simulation pictures, beam's-eye
-  views, dose maps) is always dark, in both themes, so colour maps and beam light read the same everywhere.
-- One accent colour (mineral green) for the current choice, primary actions and focus. Colour otherwise carries data only.
-- Sentence case everywhere. Labels say what a thing is and its unit: "Field size, X (cm)".
-- Numbers: mono, tabular, right-aligned in tables, units always shown, uncertainty shown when it exists.
-- No decoration that carries no information: no gradients on casework, no shadows inside the stage, no emoji.
+## 1. What it should feel like
+
+Beamline Lab should feel like a good instrument in a quiet room. The physics happens on one lit screen. Around it are
+controls, numbers and text on calm surfaces. Nothing moves unless the physics moves or the trainee moves it.
+
+These principles settle most arguments. An earlier one wins over a later one.
+
+1. **The physics is never bent for the look.** A picture, a scale or a number shows what the model gives, with its unit,
+   its uncertainty where it has one, and the limits of the model.
+2. **Everyone can use it.** Nothing depends on colour alone, on a mouse, on motion or on small text.
+3. **The picture comes first.** Every simulator opens on its picture, with the controls beside it and the readings under
+   it. A lesson opens on its text with its figures lit where the text needs them. A reference page opens on the answer.
+4. **One main action.** A page has one filled button.
+5. **Colour is information.** The green accent marks the current choice and the main action. Amber on the stage means
+   beam or running.
+6. **Things stay where they are.** A control keeps its place, its name and its id while a run goes on, when a set-up
+   changes and when the window narrows. A page that is built again keeps the focus on the same control.
+7. **Use what exists.** A new component needs a reason that the present ones cannot meet.
+
+Two words recur. **Casework** is everything outside the picture: page, cards, dock, menus. It is light or dark with the
+theme. **The stage** is the picture area. It is dark in both themes, so that an image reads the same everywhere.
 
 ## 2. Tokens
 
-Use tokens, never raw colours, for anything outside a canvas. On a canvas read them with `BL.css('--token')` and redraw
-on `BL.onTheme` (the stage kit and BL.Chart do this for you).
+`src/styles/00-tokens.css` is the only file that declares a token. Everywhere else a rule uses `var(--name)`. On a
+canvas, read a token with `BL.css('--name')` and draw again on `BL.onTheme`; `BL.ui.stage` and `BL.Chart` do both by
+themselves.
 
-### Colour roles (casework)
+Dark is the base, on `:root`. The light values apply when the system asks for light and `data-theme` on `<html>` is not
+`dark`, or when it is `light`.
 
-The values are the ones the page ships. `src/styles/00-tokens.css` is `briefs/v4/tokens_v4.css` byte for byte (SPEC section 2),
-and it is the only file that declares a token: dark is the base `:root`, light comes from the system setting
-(`@media (prefers-color-scheme: light)`, unless `data-theme="dark"`) or from `html[data-theme="light"]`, and the settings
-(`data-text`, `data-space`, `data-size`, `data-contrast="more"`, `data-motion="reduce"`) and the forced-colours block
-follow. `tools/t_v4_cascade.mjs` checks the copy and the one-file rule; `tools/t_w1_platform.mjs` checks that this table
-and the page agree.
+### Casework colours
+
+`tools/t_w1_platform.mjs` compares the casework and series tables below with the values the page ships.
 
 | Token | Role | Light | Dark |
 |---|---|---|---|
-| `--bg` | page background | `#f3f5f4` | `#0b1114` |
-| `--surface` | cards, panels, inputs | `#fbfcfb` | `#10181c` |
-| `--surface-2` | rail, table heads, hover | `#ebefed` | `#162127` |
-| `--well` | wells, tracks, quiet fills | `#e5e9e7` | `#080d10` |
-| `--raised` | casework raised over the stage (`.casework`: popovers and sheets that open over the dark screen) | `#ffffff` | `#1b282e` |
-| `--ink`, `--ink-2`, `--ink-3` | text: primary, secondary, muted (all at least 4.5:1 on `--surface`; `--ink-3` is also the placeholder colour) | `#0e1615` `#3f4b49` `#586462` | `#e9f0ef` `#b5c2c0` `#8f9d9b` |
-| `--line`, `--line-2` | hairlines; quiet edges (cards, menus, table heads) | `#dce1df` `#c2cac7` | `#1f2b30` `#2c3a40` |
-| `--line-ctl` | the edge of a form control: inputs, selects, number boxes, segmented controls, the switch and slider tracks (at least 3:1 on `--bg`, `--surface`, `--surface-2` and `--well`) | `#6e7c79` | `#667c82` |
-| `--accent`, `--accent-2`, `--on-accent`, `--tint` | current choice, primary action, its hover, text on it, its soft fill | `#066351` `#044a3c` `#ffffff` `#d8ece5` | `#83d6ba` `#a6e6cf` `#052019` `#15302a` |
-| `--focus` | focus ring, in the accent's hue (at least 3:1 on every casework background); `--focus-c` holds the casework value and `.screen` sets `--focus` to `--screen-focus` | `#076f5b` | `#9be3c9` |
-| `--good`/`--good-bg`, `--warn`/`--warn-bg`, `--bad`/`--bad-bg` | status only (pass, check, fail): always with an icon and a word | | |
-| `--star` | earned stars and the "complete" edge of a mission (at least 3:1 on `--surface` in both themes) | `#a87200` | `#f2bd4b` |
-| `--overlay` | behind dialogs, sheets and the tour | | |
+| `--bg` | the page | `#f3f5f4` | `#0b1114` |
+| `--surface` | cards, panels, inputs, the dock | `#fbfcfb` | `#10181c` |
+| `--surface-2` | table heads, hover, a tile inside a box | `#ebefed` | `#162127` |
+| `--well` | tracks, wells, quiet fills | `#e5e9e7` | `#080d10` |
+| `--raised` | menus, pop-overs, the search box; casework over the stage | `#ffffff` | `#1b282e` |
+| `--ink`, `--ink-2`, `--ink-3` | text: main, secondary, quiet | `#0e1615` `#3f4b49` `#586462` | `#e9f0ef` `#b5c2c0` `#8f9d9b` |
+| `--line`, `--line-2` | hairlines, quiet edges | `#dce1df` `#c2cac7` | `#1f2b30` `#2c3a40` |
+| `--line-ctl` | the edge of anything that can be set | `#6e7c79` | `#667c82` |
+| `--accent`, `--accent-2` | current choice and main action; its hover | `#066351` `#044a3c` | `#83d6ba` `#a6e6cf` |
+| `--on-accent`, `--tint` | text on the accent; its soft fill | `#ffffff` `#d8ece5` | `#052019` `#15302a` |
+| `--focus-c` | the focus ring on casework (`--focus` points to it) | `#076f5b` | `#9be3c9` |
+| `--good`, `--good-bg` | passed, within tolerance | `#0a6b23` `#dcf1e1` | `#56d477` `#10301a` |
+| `--warn`, `--warn-bg` | check this | `#7a5200` `#fbefcc` | `#f2bd4b` `#33270a` |
+| `--bad`, `--bad-bg` | failed, out of tolerance | `#a8261f` `#f9e0dd` | `#f4887c` `#3a1613` |
+| `--star` | an earned star, a finished mission | `#a87200` | `#f2bd4b` |
+| `--live-ink` | a word about a live beam, on casework (declared, not used yet) | `#7d4f00` | `#f2b759` |
 
-### The stage (dark in both themes)
+`--here` is the fill of the row you are on in the sidebar and equals `--tint`. `--path` and `--path-rest` draw the steps
+done and still to do, and equal `--accent` and `--line-ctl`. `--overlay` is the veil behind a dialog.
 
-`--screen` (background), `--screen-2` (bars), `--screen-3` (raised: toolbar buttons), `--screen-ink`, `--screen-dim`,
-`--screen-line`, `--screen-grid`, `--screen-focus` (the focus ring on the stage); beam light `--lamp` (amber) and `--lamp-off`; `--laser` (red laser lines),
-`--lightfield` (the light field), `--water` (water in a tank). Series on the stage: `--ss1` … `--ss4`.
+### Series colours
 
-### Series (categorical) colours
+| Token | Role | Light | Dark |
+|---|---|---|---|
+| `--s1`, `--s2` | first and second series: blue, orange | `#2a78d6` `#d2501c` | `#3987e5` `#d95926` |
+| `--s3`, `--s4` | third and fourth series: green, magenta | `#12875a` `#b5429f` | `#199e70` `#c858b4` |
+| `--grid`, `--axis` | chart grid, chart axis | `#e4e9e7` `#6e7c79` | `#1a2529` `#667c82` |
 
-`--s1` blue, `--s2` orange, `--s3` aqua, `--s4` magenta, in that order, never cycled, **at most four on one chart**.
-Validated (OKLab ΔE, colour-vision deficiency simulation) for all pairs in both themes against `--surface`: worst
-CVD ΔE 8.8, worst normal-vision ΔE 18 or more. (`--s4` was violet; it failed against blue for protan and deutan
-viewers, so it is now magenta.) On the light theme every series colour is at least 3:1 on `--bg`, `--surface`, `--surface-2` and
-`--well` (`--s2` was raised from `#eb6834` to `#d2501c` and `--s3` from `#1baf7a` to `#12875a`, the same hues; `--s1` against
-`--s4` and `--s2` against `--s3` are as far apart for protan and deutan viewers as before; `tools/t_calm2_a11y.mjs` checks both).
-A chart keeps its legend, its tooltip, its table and its CSV export (BL.Chart always has all four). When a model and a measurement share a chart, the
-model is solid and the measurement dashed or with markers, so the two differ by more than colour; a reference curve
-that is not a series of its own (the true dose under a simulated scan) is drawn in the ink colour, dashed.
+Four series is the limit. A fifth becomes a second chart or a table. On the stage the series are `--ss1` to `--ss4`,
+which have the dark values above in both themes.
+
+### Stage colours
+
+These have the same value in both themes.
+
+| Token | Role | Value |
+|---|---|---|
+| `--screen`, `--screen-2`, `--screen-3` | the picture's ground, its bars, its raised buttons | `#0b1018` `#111824` `#18212f` |
+| `--screen-ink`, `--screen-dim` | text on the stage: main, quiet | `#e3eaf4` `#97a5bb` |
+| `--screen-line`, `--screen-grid` | hairline and grid | `#243046` `#172131` |
+| `--screen-ctl` | the edge of a control on the stage | `#6b7fa3` |
+| `--screen-accent`, `--screen-accent-2` | current choice and its hover | `#83d6ba` `#a6e6cf` |
+| `--screen-on-accent`, `--screen-tint` | text on the accent, soft fill | `#052019` `#17332d` |
+| `--screen-focus`, `--screen-datum` | focus ring; the line that marks a reading | `#9be3c9` `#ffffff` |
+| `--screen-good`, `--screen-warn`, `--screen-bad` | states | `#56d477` `#f2bd4b` `#f4887c` |
+| `--lamp`, `--lamp-off` | beam on or running; off | `#f2b759` `#3a4254` |
+| `--laser`, `--lightfield`, `--water` | laser line, light field, water | `#ff4d5e` `#ffe7a3` `#2f78c4` |
+
+A menu or sheet opened over the stage carries the class `.casework`, which gives it casework colours and the casework
+focus ring. `ui.menu` adds the class by itself. A menu or a number box in the toolbar of the stage takes the stage's
+ground, edge and ink in both themes; `t_v4_kit.mjs` measures 4.5:1 for its words.
+
+### More contrast and forced colours
+
+With `data-contrast="more"`, or when the system asks for more contrast, quiet things move one step up. `--ink-2` becomes
+`--ink`, `--ink-3` becomes the usual `--ink-2`, `--line` becomes `--line-2`, `--line-2` becomes `--line-ctl`, and
+`--screen-dim` becomes `--screen-ink`. The focus ring grows from 3 to 4 px, and links are underlined.
+
+The heading that takes the focus when a page opens shows a bar of the focus colour under its text, not a ring round it
+(`05-base.css`); a transparent outline stays, which forced colours draw. Every other control keeps the ring.
+
+In forced colours, a setting of some systems, the system's colours replace the program's. The accent and the focus ring
+become `Highlight`, control edges and hairlines `CanvasText`, soft fills `Canvas`. A fill that carries meaning needs its
+own rule there, because the browser drops backgrounds and shadows. Charts then draw in system colours, and so do the
+drawings of the figures in lessons (`71-figures.css`).
 
 ### Typography
 
-Display `--font-d` (Barlow Semi Condensed: headings, buttons, labels), body `--font-b` (IBM Plex Sans), numbers
-`--font-m` (IBM Plex Mono, tabular). Line heights come only from three tokens: `--lh` 1.5 (body text, controls),
-`--lh-read` 1.65 (reading text in lessons and journals) and `--lh-head` 1.15 (headings, numbers, one-line labels); 0 is
-allowed for a box with no line of text. Measure: `p`, `li`, `dd` and `figcaption` are capped at 72 characters (`72ch`)
-everywhere, and so are a page's purpose line, its limits note and the hint line of a panel. A list item that is a layout row
-(the home page's "Today" rows and "A first hour" steps) spans its list instead, and a well that is itself a paragraph
-(`p.well`) fills its row while its end padding keeps the text to 72ch.
+Three faces are built into the page (the files are in `src/fonts`). `--font-d`, a condensed sans face, is for headings,
+buttons and labels, `--font-b`, a plain sans face, for text, and `--font-m`, a mono face, for numbers. A simulator's title and an item card's title are
+set in the text face.
 
 | Token | px | Used for |
 |---|---|---|
-| `--t-xs` | 12 | **the minimum for any text**: units, hints, eyebrows and group titles (uppercase, tracked), table heads, slider scales, tile sub-lines, the version line. Subscripts and superscripts never go below it (`max(var(--t-xs), .75em)`) |
-| `--t-s` | 13 | secondary text: list sub-lines, help popovers, the breadcrumb's area, tile labels (13, display face) |
-| `--t-m` | 14 | the default: body text, controls, menus, the sidebar (13.5) |
-| `--t-l` | 16 | panel titles; list headings (area rows, module titles) |
-| `--t-read` | 17 | reading text in lessons |
-| `--t-xl` | 20 | dashboard section headings, dialog titles |
-| `--t-2xl` | 26 | titles of a block inside a page (the "continue" card); page titles on a phone |
-| `--t-3xl` | 34 | the page title (the one h1) and the title of the boot frame; a page keeps 34 px (28 px below 640 px) where it states its own size |
-| `--t-4xl` | 44 | the largest display size (none in use yet) |
-| `--t-num` | 28 | large numbers in a readout |
+| `--t-xs` | 12 | the smallest text there is: units, hints, group names, table heads |
+| `--t-s` | 13 | secondary lines, tile labels, help, figure captions |
+| `--t-m` | 14 | the default: text, controls, menus |
+| `--t-l` | 16 | panel titles, the result in words, the text of the plain reading form |
+| `--t-read` | 17 | the text of a lesson (the reading frame) |
+| `--t-xl` | 20 | section headings, a read-out in the strip, the lead of a lesson |
+| `--t-2xl` | 26 | the title of a feature card |
+| `--t-3xl` | 34 | the page title; only the title of the loading screen drops to 28 at 640 px wide, and the All labs title takes `--t-2xl` at the compact tier |
+| `--t-4xl` | 44 | the score of a finished question set |
+| `--t-num` | 28 | the lead read-out |
 
-Numbers in tiles: 22 px, one step smaller (18) for a value of 11 to 13 characters and two steps (15) beyond that, then
-they wrap: a value is never cut. In the rail and in `tiles({ dense: true })`: 19, 16, 14. 11 px is allowed only for
-dense tick labels on charts and stage axes (canvas text), never for HTML text.
+Every size is a product of the text scale `--ts`, which is 1 by default. `data-text` on `<html>` sets it to 1.1, 1.25 or
+1.5. New HTML text takes a token, or `calc(Npx * var(--ts))` for a size between two tokens. A bare pixel size makes
+`tools/t_v4_type.mjs` fail. Canvas text scales through `BL.ui.px(n)`. The text of the figures in lessons scales the same
+way. Units and symbols are never set in capitals by the style: in capitals the micro sign becomes an M, so "µSv/h" would
+read "MSV/H". `tools/t_v4_pages.mjs` reports any unit or symbol that the style shows in capitals.
 
-Text size scale. Every HTML text size is a product of one root property, `--ts` (text scale, 1 by default, declared with
-the tokens in `src/styles/00-tokens.css`): each token is `calc(12px * var(--ts))` and so on, and `html[data-text="110"]`, `"125"` and
-`"150"` set `--ts` to 1.1, 1.25 and 1.5 (the groundwork for a text size setting; at 1 nothing moves). The pixel sizes in
-the table and in this section are the sizes at 1. Rule for new code: HTML text takes a token, or `calc(Npx * var(--ts))`
-for a size between the tokens (13.5, 15, 22, 34), in the style files, in `BL.addStyle` CSS and in inline styles alike; a
-floor scales too (`max(var(--t-xs), .75em)`), and so do the pixel bounds of a `clamp()` and a line height given in
-pixels. Never a bare pixel size for HTML text: `tools/t_v4_type.mjs` fails on one. Canvas text (`ctx.font`, the stage
-kit, the charts) and the text of SVG pictures drawn in code are separate and keep their pixel sizes.
+Weights are `--w-body` 400, `--w-num` 500 and `--w-head` 600. Line heights are `--lh` 1.5, `--lh-read` 1.65 for lessons
+and `--lh-head` 1.15 for headings and numbers. Letter, word and paragraph spacing are `--ls`, `--ws` and `--para`. The
+Spacing setting changes these three, `--lh` and `--lh-read`, so do not write values of your own. `--ls-head` and
+`--ls-cap` are the letter spacing of headings and small capitals. Running text stops at 72 characters; the column of a
+lesson is 68.
 
-### Space, radius, elevation, motion
+### Space, radius, elevation, sizes
 
-- Spacing scale: `--sp-1` 4, `--sp-2` 8, `--sp-3` 12, `--sp-4` 16, `--sp-5` 24, `--sp-6` 32, `--sp-7` 48 px.
-  4 between an icon and its text; 8 between related controls and chips; 12 between fields in a group; 16 between
-  cards and panels (and the page gutter `--gutter` on phones); 24 between page regions (the stage, the results strip and the
-  panels in a workbench; also the gutter from 1024 px); 32 between the rail and the stage; 48 only for large breaks.
-- Radius: `--r-xs` 2 (chips inside controls, the focus ring), `--r-s` 4 (controls), `--r` 6 (cards, stage), `--r-l` 10 (dialogs, sheets).
-- Elevation: `--e1` cards (in effect a hairline: surfaces are separated by their border, not by shadow), `--e2` popovers
-  and menus, `--e3` dialogs, sheets and the navigation drawer. Nothing inside the stage casts a shadow. `--shadow` is
-  kept and equals `--e1`.
-- Flat nesting: a card or panel inside another card, panel, the rail or a disclosure loses its box (border, shadow,
-  background); its heading and the spacing carry the grouping. Tiles inside a box sit on `--surface-2` without a
-  border. Never draw a box in a box in a box.
-- Motion: every duration is a token: `--t-press` 80 ms (press, the reduced-motion stub), `--t-fast` 120 (hover),
-  `--t-exit` 140, `--t-mid` 180 (open, close, the page change), `--t-enter` 220, `--t-slow` 280, `--t-draw` 600 (a
-  line drawing itself, a celebration), `--t-long` 900, `--t-loop` 1400 (a repeating hint); `--ease`. Every
-  `@keyframes`, `transition` and `animation` of the page is in one file, `src/styles/94-motion.css` (zero durations
-  excepted, such as the drawer's `visibility 0s`); `tools/t_v4_cascade.mjs` fails on a duration literal or a timed rule
-  anywhere else. Only state changes animate; the stage animates only what the physics does (a scan moving, particles).
-  With `prefers-reduced-motion` or `data-motion="reduce"` every token is 0 ms and every transition and animation is
-  cut to a stub, and simulations jump to their result (`BL.ui.reduced()`). A page change fades the content area for 80
-  to 180 ms (see "Page changes" in section 7); motion that starts by itself can be paused (section 7).
-- Focus: one ring everywhere, `outline: var(--focus-w) solid var(--focus)` (3 px) with `outline-offset: var(--focus-off)`
-  (2 px); inside a box that clips it (the stage canvas, a tab row) the offset is `calc(-1 * var(--focus-w))`. On the stage
-  the ring takes `--screen-focus`; casework opened over the stage (`.casework`) takes the casework value back.
-  In forced colours the ring, control edges and the primary button use the system colours (`Highlight`, `ButtonText`).
-  Where an inset ring would fall on a `Highlight` fill (the current sidebar row) it is `HighlightText`, set in by two ring
-  widths so a band of `Highlight` stays outside it; a menu item, whose focus is an inset shadow that forced colours drop, takes
-  an inset `Highlight` ring.
-- Toasts: `src/styles/33-toast.css` (their entrance is in the motion file). `#toasts` is not a live region: the one
-  `#announcer` speaks for the page.
+Space comes in steps: `--sp-0` 2, `--sp-1` 4, `--sp-2` 8, `--sp-3` 12, `--sp-4` 16, `--sp-5` 24, `--sp-6` 32, `--sp-7`
+48, `--sp-8` 64 px. Use 4 between an icon and its word, 8 between related controls, 12 between fields, 16 between panels
+and 24 between regions of a page. `--gutter`, the page margin, is 16 px, 24 from 1024 px and 32 from 1680 px.
 
-### First paint
+Corners are `--r-xs` 2, `--r-s` 4 for controls, `--r` 6 for cards and the stage, `--r-l` 10 for dialogs and sheets.
 
-`src/page.html` carries a short script before the style sheet that copies the display settings saved on this device
-(`beamline-lab-v1`: text, space, size, contrast, motion, side, labels, marks, map) onto `<html>` as `data-*`
-attributes, and `data-theme` for a stored Light or Dark only, so the first frame is drawn with them (no flash of the
-wrong theme or size). Until the first view is built the page shows a boot frame: the nine area names in the navigation,
-the area and title of the page asked for (a lesson, tutorial, assignment or challenge shows its area only, since its
-own title is not in the table) and a hairline, all plain text, hidden from speech and with nothing to focus.
-Its title table follows the sidebar names of the sections; `tools/t_v4_cascade.mjs` checks it against the program.
-The page also carries three empty mount points for later stages: `aside#display`, `nav#tabbar` (after `main`) and
-`button#side-toggle` in the sidebar head, all hidden.
+Elevation says what lies over what. `--e0` is a hairline ring (the dock, the read-outs, item cards, figures), `--e1` a
+slight lift (cards, panels), `--e2` menus and pop-overs, `--e3` dialogs, sheets and the drawer. `--seat` and `--bezel`
+frame the stage and lit plates. Do not draw a box in a box: use a heading and space.
+
+| Size | Value | What it is |
+|---|---|---|
+| `--row`, `--hit` | 36 px | height of a control and its usual hit area (44 large, 32 compact); toolbar buttons are 32 px |
+| `--focus-w`, `--focus-off` | 3 px, 2 px | the focus ring and its gap |
+| `--side-w`, `--rail-w` | 248 px, 64 px | the sidebar open and as a rail (the rail grows with the text size) |
+| `--top-h` | 48 px | the top bar, measured |
+| `--tab-h`, `--sheet-h` | 0 px | the bottom bar and an open sheet, measured while they show |
+| `--dock-w`, `--read-w` | 296 px, 400 px | the dock; the analysis column on a very wide page |
+| `--tb-h`, `--status-h`, `--strip-h` | 44, 28, 96 px | toolbar, status line, read-out strip |
+| `--wb-chrome` | 204 px | what the stage column spends beside the picture: toolbar, status line, strip and gaps |
+
+Layers use the `--z-` tokens, from `--z-stage` (1) to `--z-skip` (300). `05-base.css` and `10-shell.css` use them
+throughout. A few rules still write a number: `32-item.css`, `40-charts.css`, `60-kit.css` (the menu, its veil and the
+pop-over), `68-trace.css`, `75-palette.css` and `90-display.css`. The menu, its veil and the pop-over use 76, 75 and
+40; the rest, 0 to 5, only order parts inside one box.
+
+### Motion tokens
+
+| Token | ms | Used for |
+|---|---|---|
+| `--t-press` | 80 | a press; the old page fading out |
+| `--t-fast` | 120 | hover and state changes |
+| `--t-exit` | 140 | something leaving |
+| `--t-mid` | 180 | opening, closing, the new page |
+| `--t-enter` | 220 | something arriving |
+| `--t-slow` | 280 | a larger move |
+| `--t-draw` | 600 | a line drawing itself, a celebration |
+| `--t-long` | 900 | a ring filling |
+| `--t-loop` | 1400 | something that repeats |
+
+The curves are `--ease` and `--ease-out`. With reduced motion all nine times are 0.
+
+### The style files and how a rule wins
+
+The style sheet is kept as files in `src/styles/`. `tools/files.mjs` joins them **in name order**, so the number at the
+front of a name is its place in the cascade.
+
+| Files | What they hold |
+|---|---|
+| `00-tokens`, `05-base` | tokens; elements, focus ring, helper classes |
+| `10-shell`, `11-nav`, `15-layout` | sidebar and top bar, navigation, page widths |
+| `20-surfaces`, `25-controls`, `30-pieces` to `33-toast` | panels and callouts, buttons and tabs, small parts, section glyphs, item cards, messages |
+| `35-stage`, `40-charts` | the dark stage, charts |
+| `45-home`, `46-labs`, `50-questions`, `55-linac` | pages with rules of their own |
+| `60-kit`, `61-kit4`, `62-kit2` | kit parts |
+| `65-workbench`, `66-panes`, `67-learn`, `68-trace`, `69-immersive` | the simulator frame, panes, the Learn menu, trace, full window |
+| `70-reading`, `71-figures`, `75-palette`, `80-engagement` | reading pages, the figures of lessons, search, missions and predictions |
+| `82-touch`, `90-display`, `92-phonebar` | touch and print, display settings, the bottom bar |
+| `94-motion` | every keyframe, transition and animation |
+
+- At equal weight the later file wins. To change a rule, edit it where it stands; do not add a later file to beat it.
+- `BL.addStyle(id, css)` lets a section bring rules for its own drawing. Do not rely on their order: they come after the
+  style sheet in `beamline-lab.html` opened directly, but before it in `preview.html` and the desktop copy. A rule that
+  must win needs one more class, not `!important`.
+- Prefix a section's classes with its name (`.tank-stage`). Do not restyle a kit class from a section.
+- `tools/t_v4_cascade.mjs` fails on a token declared elsewhere (`--focus` on `.screen` and `.casework` excepted), a hex
+  colour or a duration outside the token file, and timed rules outside `94-motion.css`. It also pins the token file by
+  its sha256, so a change to a token is a change to the test. The exceptions are listed in the test with exact counts,
+  and the lists may only shrink.
 
 ## 3. Layouts
 
-### The shell (every page)
+### Width tiers
 
-```
-+-------------------+---------------------------------------------------------------+
-| BEAMLINE LAB      | Beam lab > Water tank          [Search  Ctrl K] (o) [ROMP v] 4%|  top bar, sticky, 53 px
-+-------------------+---------------------------------------------------------------+
-| [] Learn        > |                                                               |
-| () Physics lab  > |   the page (.wrap: max 1560 px, gutter 16 px, 24 px from 1024)|
-| |  Beam lab     v |                                                               |
-|      Beam models  |                                                               |
-|    | Water tank   |                                                               |
-|      ...          |                                                               |
-| (o) Planning    > |                                                               |
-| ...               |                                                               |
-+-------------------+                                                               |
-| Sections for ROMP |                                                               |
-| [o] Show all      |                                                               |
-+-------------------+---------------------------------------------------------------+
-```
+A page is laid out by the room it has, not by the window, because the sidebar and the display sheet take their share.
+The page area `#view` carries its tier in `data-tier`: `compact` under 600 px, `medium` under 900, `expanded` under
+1280, `wide` under 1700 and `ultra` above. `ui.tier()` gives it and `ui.onTier(fn)` reports a change. Use the tier for a
+page's own layout; window widths are for the shell.
 
-- **Sidebar** (`#side`, 252 px, from 1024 px): the brand, then `#nav`: one group per area (`BL.GROUPS`, icon from
-  `BL.ui.GROUP_ICON`) that has sections for the chosen pathway (`BL.sections(group)`), each a button (`#nav-g-<group>`,
-  `data-g`) opening its list (`#nav-list-<group>`) of section links (`data-s`, `aria-current="page"` on the current
-  one). The current group opens; a group the trainee opens or closes stays so (`BL.store` key `navOpen`). The footer
-  (`#side-foot`) says which pathway the sections follow and holds "Show all sections" (`#side-showall`). It scrolls on
-  its own. Drawn by `drawNav` in core.js; wired by `BL.ui.install`.
-- **Drawer** (below 1024 px): the same sidebar slides in over the page from the menu button (`#top-menu`). Escape, the
-  close button, the backdrop or following a link closes it; while it is open focus stays inside it (Tab goes round),
-  the page behind (`#shell`) is inert, and the focus returns to the menu button. `BL.ui.drawer.open()`, `.close()`.
-- **Top bar** (`.top`, sticky): menu button (narrow screens), the breadcrumb `#crumbs` ("Area > Section"; on a set-up or
-  a sub-page the section is a link back), search (`#top-search`, opens the Ctrl+K palette, which also offers the full
-  text search; hidden on the home page, which has its own search box), theme (`#top-theme`), pathway (`#role-chip` and
-  its menu), the due count (`#top-due`) and progress (`#top-progress`, hidden below 640 px). Nothing in it is ever
-  clipped: from 360 to 1920 px it drops words, never controls. `--top-h` holds its height for sticky offsets.
-- `<html data-route="…">` names the open view, for the few shell rules that depend on it.
+### The shell
+
+| Window width | Navigation | Bars | Display sheet |
+|---|---|---|---|
+| under 768 px | drawer | top bar and bottom bar | along the foot of the window |
+| 768 to 1023 px | drawer | top bar and bottom bar | a column of 360 px |
+| 1024 to 1279 px | rail | top bar | a column of 360 px |
+| 1280 px and more | open sidebar, or rail in a simulator and on All labs | top bar | a column of 400 px |
+
+**The sidebar** (`#side`) lists Home, All labs, Continue, up to eight pinned sections, up to three recent pages, then
+the nine areas with their sections. The form in use is in `html[data-side-now]`: `drawer`, `rail` or `open`. A simulator
+folds the sidebar to the rail before the page is built, so the picture is drawn at the width it keeps. From 1280
+px the trainee can choose, with `#side-toggle`, the backslash key or the display settings. In the rail each area is an
+icon over a short word, and its list opens beside it. Home, the sidebar, the bottom bar's Next key, the search box and
+the keyboard (G then C) all go to the same place when the trainee asks to continue.
+
+**The top bar** holds these parts.
+
+| Part | Where it shows |
+|---|---|
+| Breadcrumb (`#crumbs`: area, section, set-up) | everywhere; under 600 px a back arrow and the last part |
+| Search (`#top-search`) | not on Home, which has its own box, nor while the bottom bar shows; with its word from 900 px |
+| Pause motion (`#top-motion`) | only on a page with motion that starts by itself |
+| Help (`#top-help`) | from 640 px; below that in the foot of the drawer |
+| Display (`#top-display`) | everywhere; with its word from 1024 px |
+| Theme (`#top-theme`) | from 768 px; below that in the display sheet |
+| Progress (`#top-progress`) | from 640 px |
+
+**The bottom bar** (`#tabbar`) shows in windows under 1024 px wide and at least 480 px high. It has five keys, each an
+icon over one word. On most pages they are Home, Labs, Next, Search and Menu. In a simulator they are Controls, Set-ups,
+Run, Results and Menu. Where the page's main button runs something, the middle key reads Run, is the one filled key and presses that button, so
+the toolbar's own copy turns quiet; it reads Stop while a lab runs. A main button that does something else (it loads a
+file, or changes one thing) lends the key its own icon and its short word (`data-short`, at most nine letters, such as
+"Load"). A lab with no main button has four keys and no Run. A page with its own actions hands its bar to `ui.actionbar(el)`. Where the
+page has no controls or no analysis of its own, the bar does not offer that key.
+
+**All labs** (`#labs`) shows 42 sections, each once, as a small lit window in the rack of its area. Home is not one of
+them: it is the page where the labs are found. A detail panel, or a sheet
+below 1100 px of page width, gives the facts and every set-up. Each rack is one Tab stop. A filter box and the chips
+All, My pathway, Pinned and Not opened yet narrow the list, and the filter is kept on Back.
+
+**Search** (Ctrl K, `/` or `#top-search`) is one box for sections, set-ups, lessons, tutorials, questions and actions.
+Results come in groups with the matching letters underlined, and each opens exactly what it shows: a question by its
+own id, a lesson at the passage found. A page can add to it with `ui.palette.addSource`, `ui.palette.addAction` and
+`ui.palette.setPreview`.
+
+**Display and access** (`#display`) is a sheet, not a dialog, so that each choice is seen on the page at once. On a
+phone the chosen text or button size stays in sight when the sheet is scrolled.
+
+A window under 480 px high, such as a phone on its side, has no bottom bar, and nothing in it is pinned or sticky.
+
+An unknown address opens a page that says so and offers search. A known page with an unknown part opens as usual and
+says so in one line (`BL.unknownArg`). A reload and Back return to the same place on the page and the same control.
+
+**Messages** (`BL.toast`) have a kind, each with its own icon: done, note and problem. A problem stays until it is
+dismissed and is never pushed away unread; two messages show at most and the others wait. Escape dismisses the newest
+problem. Hand the error itself to `BL.toast(e)` and it is shown and said as a problem.
 
 ### (a) Workbench: every simulator
 
-```
-+-----------------------------------------------------------------------------------+
-| EYEBROW                                                                           |
-| Title  [ 6 MV depth dose v ]                                           [actions]  |
-| One line of purpose, clamped … Show more                                          |
-+--------------+--------------------------------------------------------------------+
-| Controls     |  STAGE (dark) Stage title  [run, stop | zoom, fit | export] [Missions 0/4] [eye] |
-| [group]      |  canvas or SVG, plus a live chart beside it if the page needs one  |
-|  slider      +--------------------------------------------------------------------+
-|  seg         |  one hint line                                  Results  Model limits |
-| ----------   |  tile | tile | tile | tile   (one strip, hairlines between)         |
-| [group]      +--------------------------------------------------------------------+
-|  select      |  panel (chart)      panel (table)       (hairline on top, no box)  |
-|  toggle      |  panel (log, span-all)                                             |
-+--------------+--------------------------------------------------------------------+
-| About this model and its limits: one visible paragraph + a disclosure             |
-+-----------------------------------------------------------------------------------+
-```
-
-One region and one primary action per screen; the rest is one click away. Regions are split by hairlines and space, not
-boxes: only the stage keeps its dark screen. The page head is short: at most about 110 px at 1280 px wide and 150 px on a
-phone. It holds the eyebrow, then one title row (the title, the set-ups as ONE menu button beside it, then the head
-actions), then the purpose clamped to ONE line with "Show more" when it is longer. The set-ups button is labelled with the
-current set-up's name when one is current, else "Set-ups (n)"; it opens a menu of the set-ups (a sheet on a phone). The chip
-links themselves stay in the page, out of sight (`hidden`), so tutorials, tests and a new tab all reach them: chips are
-links (`href="#view-id"`, id `view-preset-id`, `data-preset`), and `nav.setCurrent(id)` keeps the button's name right.
-`presets: { wrap: true }` still shows every chip, wrapping, under the title. Never more than two rows of navigation inside a
-page: page tabs (underline) and, if a page needs them, sub-tabs (`BL.ui.tabs({ sub: true })`, a small segmented control).
-
-**Missions are on request.** There is no idle dock. The stage toolbar has a quiet "Missions 0/4" button at its right end
-(done of total for the section); it opens the mission cards in a sheet. While a mission is under way, or just finished, a slim
-one-line bar shows between the head and the body (section 9).
-
-**The stage toolbar.** Its label (the workbench's `stageTitle`) is at the left end, then the run, stop and export buttons, then
-at the right end Missions and Focus (an eye button that hides the rail, the dock and the line under the stage). There is no
-separate instrument bar.
-
-**One line under the stage.** `wb.hint(content)` puts one quiet line of guidance there (id `<workbench id>-hint`) and
-returns the element; calling it again replaces the text; the line is hidden until it has something. On its right are two quiet
-text links, "Results" and "Model limits" (class `lab-jump`), that move focus to the panels and to the about section. The
-older hand-made "Try this" callouts in the modules are being moved to `wb.hint`.
-
-The rail is 280 px (300 from 1440 px) beside the stage when the content column is wide enough: from 1180 px with the
-sidebar, and from 1000 to 1023 px without it (sticky under the top bar, scrolling on its own). It has no box: its groups are
-separated by hairlines. Otherwise it sits on top behind a "Controls" bar, collapsed at first. Code:
+`BL.ui.workbench(options)` makes the page of every simulator: all 31 labs stand on it. The water tank
+(`src/mods/tank.js`) calls it like this.
 
 ```js
-const wb = BL.ui.workbench({ id: 'tank', eyebrow: 'Beam lab', title: 'Water tank', stageTitle: 'Scanning tank',
-  purpose: 'A scanning water phantom: …', presets: { view: 'tank', current: arg },
-  limits: 'The true dose is this program’s beam model; …', about: [h('p', …)] });
+const wb = BL.ui.workbench({ id: 'tank', eyebrow: 'Beam lab', title: 'Water tank',
+  purpose: 'A scanning water phantom. ...', presets: { view: 'tank', current: arg },
+  stageTitle: 'Scanning tank', limits: 'The true dose is ...', about: explainer() });
 root.appendChild(wb.root);
-wb.rail.appendChild(BL.ui.group('Beam and field', [ BL.ui.select({ id: 'tank-beam', label: 'Beam', items, value, onChange }), … ]));
-wb.toolbar.appendChild(BL.ui.button({ id: 'tank-run', label: 'Run scan', icon: 'play', kind: 'primary', onClick }));
-wb.stage.appendChild(canvas);           const st = BL.ui.stage(canvas, { world, draw });
-wb.hint('Press Run scan, then read the depth of maximum dose.');
-wb.tiles.appendChild(BL.ui.tile({ id: 'tank-tile-dmax', label: 'Depth of maximum', unit: 'cm' }));
-wb.panels.appendChild(BL.ui.panel('Analysis', table, { id: 'tank-analysis', span: 'all' }));
 ```
 
-Markup produced (for reference and CSS only; always build it with `BL.ui.workbench`):
+Copy its call and its regions. A page that opens several topics puts them in the head (`wb.topics`); the topic that is
+open fills the same stage, dock and strip.
 
-```html
-<div class="wrap wb" id="tank">
-  <header class="wb-head"><div class="wb-head-main"><div class="wb-eyebrow">Beam lab</div>
-    <div class="wb-title-row"><h1 class="wb-title" id="tank-title">Water tank</h1>
-      <nav class="ui-chips is-menu" id="tank-presets"><button class="ui-chips-open">6 MV depth dose</button>
-        <div class="ui-chips-row" hidden><a class="ui-chip" id="tank-preset-pdd6" href="#tank-pdd6" data-preset="pdd6">…</a>…</div></nav>
-      (<div class="wb-head-actions">…</div>)</div>
-    <div class="wb-purpose-row"><p class="wb-purpose is-clamped" id="tank-purpose">…</p><button class="wb-more" id="tank-purpose-more">Show more</button></div></div></header>
-  <section class="ms-dock" hidden>…</section>          <!-- shown only while a mission is under way -->
-  <div class="wb-body">
-    <aside class="wb-rail"><button class="wb-rail-toggle">Controls</button><div class="wb-rail-body">groups…</div></aside>
-    <div class="wb-main">
-      <section class="wb-stage screen"><div class="wb-toolbar" role="toolbar"><span class="wb-toolbar-label">…</span>…
-        <div class="wb-toolbar-end"><button class="btn quiet small ms-tool">Missions 0/4</button><button>Focus</button></div></div><div class="wb-stage-body">…</div></section>
-      <div class="wb-under"><div class="wb-hint-slot"><p class="ui-hintline" id="tank-hint">…</p></div><nav class="wb-links"><button class="lab-jump">Results</button><button class="lab-jump">Model limits</button></nav></div>
-      <div class="ui-tiles wb-tiles">…</div>
-      <div class="wb-panels">…</div></div></div>
-  <section class="wb-about"><h3>About this model and its limits</h3><p class="wb-limits">…</p><details class="ui-disc">…</details></section>
-</div>
-```
+The workbench gives named regions:
 
-Rules: one primary button (Run) in the toolbar; Stop and Clear next to it; zoom, fit and export at the right end of the
-toolbar, before Missions and Focus (the end group is last whatever order the page adds its buttons in). Toolbar helpers: `h('span', { class: 'sep' })` pushes what follows to the right, `h('span', { class: 'vr' })`
-is a divider, `h('span', { class: 'wb-status' }, h('span', { class: 'lamp' }, h('i'), 'Ready'))` is the run lamp
-(add class `on` while running). A line of status text under the picture goes in `h('div', { class: 'wb-stage-foot' })`
-appended to `wb.stageEl`. Panels that come and go (a fault finder, a log) sit in `h('div', { class: 'wb-slot' })`
-wrappers: a slot is `display: contents`, so its panel is still a grid item (and `span: 'all'` works), and an empty
-slot takes no room. Results that change with every run go in tiles; anything with more than six numbers goes in a table panel.
-Tiles are one strip split by hairlines (no box of their own). Panels have a hairline on top and no box. `stage: 'surface'`
-gives a light stage for pages whose main object is a chart rather than a picture (Beam models). The primary button is the
-accent everywhere, on the dark stage too (the amber `--lamp` is only the run lamp and the beam).
+| Region | What goes in | What does not |
+|---|---|---|
+| head | the title, one sentence of purpose, set-ups, topics | results, warnings, instructions |
+| `wb.railEl`, the dock ("Set up") | everything the trainee sets before a run, in groups | results; tools that act on the picture |
+| `wb.toolbar` | the main button first, then tools for the picture | settings of the experiment |
+| `wb.stage` | the picture, or a few panes | tables, paragraphs, forms |
+| `wb.status(text)` | one line about what the picture shows now | a result |
+| `wb.tiles`, the read-outs | the few numbers the run is for, the most important first | more than about six |
+| `wb.words(text)` | the result in one sentence | a repeat of the read-outs |
+| `wb.panels`, the analysis | curves, tables and comparisons made from the result | controls that change the run |
+| limits and about | what the model leaves out; how it works | anything needed to use the page |
+
+Append groups to `wb.rail`, the body of the dock. Order the groups in the order of the work: what is calculated, what is
+asked, what is placed, what is shown.
+
+**Head.** It holds the area name, a 36 px lit tile, the `h1`, the set-up switcher, the Learn button and the page's own
+actions. The `h1` is the section's name from `BL.meta`; a different `title` becomes a subtitle. The purpose keeps to one
+line with "Show more". A page with several topics puts them in the last line of the head with `wb.topics(tabs)`. The
+Learn button lists the lessons, the tutorials and the questions that teach the lab; a page with nothing related shows no
+button. On a narrow head the button gives up its word, then the tile gives up its place, then the switcher its icon.
+
+**Set-ups.** A set-up is a ready-made scenario with an address of its own, such as `#tank-pdd6`. The switcher shows its
+name and place ("3 of 7") and steps with `[` and `]`. Its list has a filter and two columns above eight set-ups. Apply a
+set-up through `wb.setup(arg, apply)`: it applies once for one visit and never on going Back, so the trainee's own
+values are kept.
+
+**Changed and Reset set-up.** When a set-up opens, the kit records the value of every kit control in the dock. A value
+that then differs marks the set-up as changed: the switcher shows the word "changed", and "Reset set-up" offers to put
+everything back. A number marks the set-up when it is entered, not at each key. A guess in a prediction box, a help
+text that is open, and a value that the page moves by itself (an arc that plays) do not mark it. The mark goes when
+every recorded control has the value of the set-up again. "Reset set-up" shows only where it can do its work; a page
+with a state of its own gives the kit that state (`presets.state`), and a page that puts everything back each time a
+set-up opens says so (`presets.restores`). It is reached by keys: Tab from the open list of set-ups goes to it. On a
+phone the controls sheet has its own Reset.
+
+**Columns.**
+
+| Tier | Layout |
+|---|---|
+| `ultra` | dock 312 px, stage, analysis 400 px |
+| `wide` | dock 296 px, stage with the analysis under it |
+| `expanded` | dock 264 px, stage with the analysis under it |
+| `medium`, `compact` | one column: stage and read-outs, dock, analysis |
+
+The stage comes before the dock in the page at every width, so the reading order does not change. A grip between dock
+and stage changes the dock from 220 to 410 px: by drag, by the arrow keys in steps of 12 px, and by a click or Enter
+through 264, 296 and 360 px. The width is kept on the device.
+
+**Stage height.** The picture gets the height that is left: the window less the bars, the head, the guide strip, the
+toolbar, the status line and the read-outs. This budget is 240 px (times the text scale) to 760 px. The kit writes it
+into `--stage-h` and sends `bl:stagebudget` when it changes. `ui.stage`, `ui.stage.svg`, `BL.Chart` and the 3D views
+obey it. `ui.stage` stops at 720 px unless you pass `maxH`. With the controls sheet open on a phone the budget may go
+down to 160 px. A picture made by hand asks `ui.stage.cap(el)` or `ui.stage.fit(el, want)`. A lab never gives its
+picture a fixed height.
+
+**Toolbar.** One row at least 44 px high. Append tools straight to it, without a wrapper, so the kit can fold them:
+first the toolbar's title goes, then the end tools move into "More", then icon tools lose their words, and only then
+does the row scroll. A tool that holds the focus is never put into More, and a tool whose word changes keeps its word in
+sight or changes its picture and its tooltip with it. The end group is the kit's: More, Missions, Trace and Full window.
+The toolbar is one Tab stop and the arrow keys move inside it, unless it holds a choice group, tabs, a list, a slider or
+a box: then each tool is a Tab stop. For a toolbar outside a workbench call `ui.foldBar(el)`.
+
+**A run.** Call `wb.busy(true, { label, value, max, stop })` at the start and as it goes, and `wb.busy(false, { say })`
+at the end; or give the work to `wb.run(label, job)`. The kit then shows the amber line and lamp, moves a lost focus to
+the read-outs, and says the result once; do not announce it again. A run that can be stopped turns its main button into
+Stop; the button stays live. If the page has given its chart to `wb.trace({ chart })`, the kit also stores the last run
+for Home. If the read-outs are out of sight, a "Results ready" button shows on the stage. The run button is marked
+`aria-disabled`, never `disabled`, so it keeps the focus.
+
+**Read-outs.** They stand directly under the stage. The lead tile is wider, with its number at 28 px; the others are at
+20 px. A long value steps down in size and then wraps; it is never cut. `wb.strip.set(list, { lead })` fills them. A
+number that the prediction asks for does not stand in the lead tile until the guess is made.
+
+**Prediction.** Make the card with `const p = ui.predict({...})` and place it with `wb.predictSlot(p.el)`. It stands
+where the read-outs will be until the first run, then moves to the end of the stage column.
+
+**Panes.** When two pictures belong together, such as an apparatus and its curve, use `wb.panes([...])`. Side by side
+each pane has at least 400 px, or the `min` the page gives (320 for `ui.imagePane`); otherwise one shows and the toolbar
+gets a switch (the tank's reads "Tank | Curve"). Do not stack two pictures in the stage body.
+
+**The guide strip.** One line under the head, present only while a mission or a tutorial step is under way. For a
+mission it gives the title, the step and what to do next. For a tutorial it carries the step with the trainee into the
+lab: the question of the step, "Whole step" for the rest, the answer box and the way back. A mission is reached from the
+toolbar's end group, or from the head's first line where the page has no toolbar.
+
+**The model's limits.** The status line says "Teaching model. Not for clinical use." Below the analysis stand one
+visible paragraph of limits (`limits`) and a fold for how the model works (`about`). Where the program was compared with
+published data, the Data page and the validation pages say with what, how wide the agreement is, and what stays open.
+
+**On a phone** the Controls key opens the dock as a sheet over the lower half of the window, with the stage pinned above
+it. The sheet can fold, grow taller, reset and close. At the medium tier the sheet stands at the left, 320 px wide.
+
+**Full window** (`#<id>-expand`, key `f`) gives the stage column the whole window, with toolbar and read-outs. Controls
+opens the dock over it as a solid panel of 320 px. Escape leaves.
+
+**First view.** `tools/t_v4_fold.mjs` holds two rules for each simulator. At 1440 x 900, after the main action, the
+toolbar, the whole stage and the first row of read-outs are in the window, and the stage covers at least half of the
+view below the top bar. At 375 x 812 the toolbar, 240 px of picture and the lead read-out are in view together. Not
+every section meets both today: 29 known failures in 6 sections (Accelerator physics 1, Monte Carlo bench 14, Detector
+lab 4, Linac 2, MR physics 2 and Machine QA 6) are listed with a reason in `tools/v4_fold_known/`, and the list may
+only shrink.
 
 ### (b) Reading: lessons and tutorials
 
-`BL.ui.reading({ eyebrow, title, lead })` returns `{ root, body, side, buildContents, contents }`. One meta line sits above the
-title: the eyebrow text at the left and, after `buildContents()` has run, a "Contents" menu button (`contents`, id
-`<id>-contents`) at the right, built from the h3 headings of the body: a popover, a sheet on a phone, at every width (it replaces
-the list that used to stand in the right column). The page title is 34 px (28 on a phone); the lead is one paragraph. Body text
-at 68 characters, 16 px. The right column (`side`, from 1100 px) is for asides such as "Key point" (and a tutorial's steps); it is
-empty and out of sight until something is put in it. Callouts (`BL.ui.callout`) for "Key point" (note), "Common mistake" (warn)
-and "Try it" (tip, with a link to a preset). Figures with `BL.ui.figure(content, caption, { n })`: caption under the figure,
-starting "Figure n." and saying what to look at. Equations with `BL.ui.equation(html, { n })`: centred, numbered on the right,
-every symbol defined in the next sentence.
+A **lesson** stands in the reading frame (`BL.syllabus.readingFrame`, `70-reading.css`): the head with the title, the
+lead and a line for the time left; an outline of the lesson; the text; and beside the text the blocks "what to try", the
+terms the lesson defines, the questions and further links. The columns that stand side by side depend on the room and on
+the text size: one (the text alone, with a Contents bar), two (text and blocks), or three (outline, text and blocks). A
+larger text gives up its side columns before its measure. The text is 17 px (`--t-read`) in a column of 68 characters.
+A reading line under the top bar grows as the lesson is read, and the place in the lesson is kept: Home offers to go on
+from it.
 
-### (c) Dashboard: progress and overviews
+**Tutorials and assignments** use the plain form: `BL.ui.reading({ id, eyebrow, title, lead })` makes a head, a text
+column of at most 72 characters, and from 1100 px a column of 240 px for asides. `buildContents()` makes a Contents
+button from the `h3` headings. `setSpine(items)` puts an outline of 208 px beside the text, and `setProgress` and
+`setMeta` fill the reading line and the quiet line under the title.
 
-A page title row, then a row of tiles (`BL.ui.tiles`), then a grid of panels (`<div class="ui-dash">`, two to three
-columns of `BL.ui.panel`). Tables are sortable (`BL.ui.table({ sortable: true })`). One idea per panel, the most
-important at the top left. Progress is a bar (`.bar > i`) plus the number, never a bar alone.
+- One idea a paragraph. Use `ui.figure` where a picture says it sooner; its caption says what to look at.
+- Equations go through `ui.equation`. The next sentence defines every symbol.
+- Callouts: "Key point" (`note`), "Common mistake" (`warn`), "Try it" (`tip`, with a link to a set-up). Keep to two on a
+  screen.
+- A page ends with one next step.
 
-The home page follows this and stays short: the title with the one search box; **Today** (`#home-today`: about fifteen
-minutes built from the reviews due, the study plan or the module under way, and one mission, with one Start button)
-beside **Continue where you left off** (the module, then "Recently": the last simulators and tutorials, from
-`BL.places()`), "Due soon" and, for a trainee who has not begun, "Start here"; **Your progress** (`#home-progress`: the
-streak with the last fourteen days, four numbers, milestones with the next one and how far there is to go, and a ring
-per area of the syllabus that opens the area below); a row of the pathway's simulators; the syllabus as one list of
-areas, collapsed (each opens onto its modules, and the choice is kept); a quiet "What this is and is not" at the end.
-Long lists elsewhere follow the same pattern: grouped, collapsed, with a count on each group (the missions page does it
-too).
+**Figures of the lessons.** Most lessons carry lit figures: curves, pictures and drawings that the program computes from
+its own models when the lesson opens. Each stands where the text needs it, on a plate in the stage's colours, and has
+four parts:
 
-## 4. Components (BL.ui)
+1. the plate: a chart, two charts side by side (one under the other on a phone), one to four pictures, or a drawing;
+2. the caption, numbered "Figure n.", one to three sentences; the first says what is drawn and for which conditions,
+   and where a simple model differs from published values the caption says so;
+3. the button "See it in the lab", which opens the set-up that makes the figure, where there is one;
+4. "In words": what there is to see, in numbers, for a reader who cannot see the plate.
 
-Every component returns an element. If it holds a value: `el.value` (get, set without firing), `el.set(v, true)`
-(set and fire), `el.onChange(fn)`. Ids: the control you type into or click has `opts.id`; its labelled wrapper is
-`id-field`, parts are `id-part`. Give every control an id (tests use them).
+No number of a figure is typed: the curve and every number of its words come from the program's own functions. Lines
+that have no room for a name are named in the legend. A drawing follows the text size and the theme. The plate is made
+when the lesson opens and kept, so the lesson opens faster the second time.
 
-| Component | Use it for | Notes |
-|---|---|---|
-| `slider({ id, label, min, max, step, value, unit, format, log, live, help, hint, onChange })` | a continuous physical quantity with a sensible range | number box carries the id and takes typed values (decimal comma accepted); range is `id-range`; arrows step, Shift or PageUp/PageDown 10 steps, Home/End; `log: true` for spans over a decade; `live: false` fires only on release |
-| `number({ id, label, value, min, max, step, unit, decimals, empty })` | a precise value, or one without a natural range | clamps on commit, arrows step, Escape reverts |
-| `stepper({ … })` | small integers (fraction count, number of beams) | `id-dec`, `id-inc` |
-| `select({ id, label, items, value, numeric })` | five or more choices, or long names | items `[[v, label]]`, `{ value, label, disabled }`, `{ group, items }` |
-| `seg({ id, label, items, value, multi, min })` | two to five short choices seen at once | a radio group (arrow keys); `multi` for toggles (value is an array); buttons `id-value` |
-| `toggle({ id, label, value, check })` | on or off | a switch; `check: true` for a tick box in a list |
-| `chips({ view, current, items, wrap, menu })` | the preset set-ups of a section (the workbench makes them) | links to `#view-id`, ids `view-preset-id`, `data-preset`; the workbench passes `menu: true`: the links stay in the page out of sight and one button, named for the current set-up (else "Set-ups (n)"), opens them; without `menu`: one line plus "More set-ups (n)", and "Set-ups (n)" below 768 px; `wrap: true` shows every chip; `nav.setCurrent(id)` |
-| `menu(button, { items, title, label })` | a short list of choices or links behind a button | items `{ id, label, sub, href, current, onSelect }` (an item's `id` exists only while the menu is open); a popover, a sheet on a phone; arrow keys, Escape; returns `{ open, close, isOpen }` |
-| `notice({ id, textId, text })` | the statement about named machines, wherever a named machine is offered | ONE quiet line beside the machine picker, always visible, never folded: "Matched to published data, not the manufacturer’s; not affiliated with or endorsed by any manufacturer." and a link, "About these data" (`id-link`), to the full statement (`BL.machines.notice`) on the About page (section `about-machines`, text `about-machines-text`); the line's text has the id `textId` (default `id-text`) |
-| `hint(content, { id })` | one quiet line of guidance under the stage | no box, no fill, no bar: `--ink-2`, `--t-s`, a small icon; `el.set(content)` replaces the text; the workbench's `wb.hint(content)` places it (id `<workbench id>-hint`) |
-| `button({ id, label, icon, kind, size })` | actions | kinds `primary` (one per region), `quiet`, `danger`; icon-only needs `ariaLabel` |
-| `tile({ id, label, value, unit, sub, state })`, `tiles(list, { dense, hideUntilValue })` | the headline numbers of a run | `el.update({ value, sub, state })`; state `good`, `warn`, `bad` shows an icon and a word; the label wraps (two lines are normal) and a long value is set smaller, then wraps: nothing is ever cut; `tiles(..., { hideUntilValue: true })` keeps the row hidden until a tile has a value (`el.sync()` re-checks) |
-| `table({ id, columns, rows, sortable, empty })` | more than six numbers, comparisons | columns `{ key, label, labelHtml, num, format, cellId }`; returns the scrolling wrapper, `.setRows(rows)` |
-| `panel(title, body, { id, actions, help, span })` | a titled analysis block | no box: a hairline on top, the title, padding 16 to 20; `span: 'all'` for full width |
-| `group(title, kids, { collapsible, open })` | a block of controls in the rail | at most about six controls per group; groups are separated by hairlines, not cards |
-| `help(text, { label })` | the definition of a quantity, a convention | an "i" button with a popover; never hide something a trainee must read |
-| `callout(kind, body, { title })` | note, tip, good, warn, bad | warn for "the number you see is not dose" kinds of message |
-| `disclosure(summary, body, { open })` | long explanations, method details | |
-| `tabs({ id, items, value, sub, onChange })` | two to eight views of one object | tabs `id-value`, arrow keys move, `el.panel` is the tab panel; page tabs are underline tabs (they wrap on a wide screen and scroll with faded edges on a phone); `sub: true` for the second level, a small segmented control |
-| `modal({ title, body, actions, wide, sheet })` | a short task that must finish before going on | native dialog; Escape closes; focus returns; `sheet: true` makes it a sheet along the bottom of a phone screen |
-| `icon(name, { size, label })` | inside buttons and labels | names in `BL.ui.ICONS` (play, pause, stop, step, reset, settings, info, warning, check, close, plus, minus, download, copy, zoom-in, zoom-out, search, fit, layers, eye, ruler, crosshair, beam, chamber, chart, table, book, flask, target, shield, atom, scan, grid, lock, unlock, chevron-*, chevrons-*, more, menu, arrow-right, image, drop, sun, moon, contrast, seed, clipboard, library, home, star, star-fill, bolt, calendar, flag, clock, help, keyboard, compass, repeat) |
-| `predict({ id, prompt, unit, tolerance, relative, format, label, onReveal })` | a prediction before a run (section 9) | returns `{ el, reveal(actual), reset(), value(), lock(v) }`; ids `id-input`, `id-lock`, `id-result`, `id-again` |
-| `celebrate(el, 'small' \| 'big', { origin })` | the moment a goal is met (section 9) | a ring (small); ring, lift and sparks (big); a still outline with reduced motion |
-| `stars(n, { max, size })`, `ring(f, { size, text, label })` | stars won; a share as a ring | both are one image with a name for screen readers |
-| `missionDock(section)`, `missionCard(m)`, `missionStrip(section)` | missions (section 9) | the workbench adds the dock by itself: hidden while idle, its `dock.button` ("Missions 0/4") in the stage toolbar |
-| `badge(text, state)` | a status word in a table or a heading | |
-| `reading`, `figure`, `equation` | lessons | see 3(b): a meta line with a Contents menu, the right column for asides |
-| `BL.toast(text)` | confirmation of an action that changed nothing on screen ("Copied") | also said once through the status region (`BL.ui.announce`); the visible box is not live |
+**The same figures elsewhere.** The Library has a Figures tab: a wall of all the plates by area, in the order of the
+syllabus. A plate is made when it comes near the window and given back when it is far away, and a press opens the lesson
+at that figure. On Home, the lit window shows the first figure of the lesson that comes next.
 
-The older helpers keep working (`BL.card`, `BL.readout`, `BL.seg`, `BL.field`, the CSS classes), and now look like the
-new ones, but new code uses `BL.ui`.
+### (c) Overview, assessment and reference pages
 
-## 5. The stage kit and charts
+**Overview pages** answer "what next?" before "how am I doing?". Home names one next action ("Carry on reading: <lesson>"
+or "Start reading: <lesson>") on one filled button, with a quiet Continue that never repeats it. A trail of Done, Now
+and Then stops shows where the trainee is. Beside it stands a lit window. It shows, in this order: the last stored run;
+else the first figure of the lesson that comes next; else the lab that follows that lesson; else a plain line about what
+comes next. A newcomer first meets "Choose your pathway" as rows. Labs for the pathway, pinned and recent places and the
+progress by area follow; areas not started stand under a closed disclosure.
 
-`const st = BL.ui.stage(canvas, opts)` sizes the canvas to its container (height from `aspect`, `height`, `minH`,
-`maxH`), sets the backing store to width × devicePixelRatio, redraws on resize and theme change, and gives a world
-transform: `opts.world = { x0, x1, y0, y1 }` in cm (or any unit), `yUp` for physics axes, `pad`. Call `st.redraw()`
-after a change (it draws once on the next frame) and `st.destroy()` in `leave`. Your `draw(ctx, st)` works in CSS
-pixels; convert with `st.toScreen(x, y)`, `st.toWorld(px, py)`, `st.len(d)`.
+**Assessment pages** show one question or one list at a time. Build answers with `ui.choice`: rows of at least 48 px
+that say "Your answer" and "Correct answer" in words. Build lists from item cards (`ui.item`). The Questions page opens
+on six ways to practise as cards, each with its count; the topics are one searchable list, closed until it is asked for.
+A question keeps its place: the button for the next step stands at the same spot (on a phone in the bar at the foot),
+the explanation opens under the answer, and a button that was just pressed is not switched off under the finger. When the
+next question replaces the last one in place, call `ui.arrive(heading, sentence)`, which moves the focus and says it once.
+An assignment shows one main button at a time. A challenge has its picture, its goals and its test in the first view.
 
-- Zoom: Ctrl or Cmd with the wheel and a two-finger pinch zoom about the pointer; a plain wheel scrolls the page; `+`,
-  `-`, `0` on the focused canvas; `st.tools(prefix)` gives zoom-in, zoom-out and fit buttons for the toolbar. Drag pans
-  when `pan: true`. Tools that drag things on the picture use `onPointer(kind, [wx, wy], ev)` and return true.
-- Helpers: `st.text(s, x, y, { size, color, align, halo })` (a halo of the stage colour keeps text legible over data;
-  never below 11 px), `st.arrow`, `st.dim(x1, y1, x2, y2, label)` (dimension line), `st.scaleBar()`, `st.axis({ edge,
-  from, to, at, label, unit })`, `st.grid({ step })`, `st.colorBar(map, { x, y, min, max, label, unit })`,
-  `st.image(grid, map, { min, max, alpha })` (a dose wash), `st.isolines(grid, levels)`.
-- `BL.ui.contour(grid, level)` is marching squares on `{ nx, ny, x0, y0, dx, dy, v }`.
+**Reference pages** put the answer first and its source beside it. Build them with `ui.page({ id, section, purpose,
+tabs })`: the same head as a simulator, without a stage or a switcher, and the tabs as the head's last line. The Study
+plan, Tutorials, Curriculum map, Library, Questions, Missions, Assignments, Data, About, the Validation centre and
+Search are built on it.
+The body holds paper panels. Every tab and every view has an address.
 
-BL.Chart (same spec as before, see DEV.md section 3) now also takes, per series, `band: [[x, lo, hi], …]` (shaded
-uncertainty), `bandStyle: 'bars'` (error bars instead), `markers: true | 'circle' | 'square' | 'triangle' | 'diamond'`;
-per chart, `diff: { label, unit, series, min, max }` (a second panel for differences, sharing x), `file` (the name of a
-saved PNG), `keepZoom: false` (forget the zoom on the next `set`), and `screen: true` in the options for a chart drawn
-on the stage (it uses the stage tokens and `--ss1` to `--ss4`). `BL.chartTicks` exposes the tick and number formats. Every chart has a legend whose items hide and show
-series, a crosshair whose tooltip lists every series at that x (arrow keys move it when the chart has focus), drag
-across the plot to zoom in x (double-click or "Reset zoom" to undo), and a menu to copy the data as CSV, download a PNG or show
-the data as a table. With the chart focused the keys do what the pointer does: arrows, Home and End move the crosshair, `+` and
-`-` zoom about it, `0` resets (Ctrl or Cmd with these keys is left to the browser). The table (`.chart-table`, under the chart,
-in a focusable region that scrolls) has one column per series with the unit in the header and the same rows as the CSV (the first
-1000, with a note, for a longer one). The canvas's `aria-label`, and a visually hidden paragraph, are one sentence made from the
-data: the series, the ranges with units, and for one series where its maximum is; it follows the data, the series shown and the zoom.
-The canvas's name is the short label only, and the paragraph is its description (`aria-describedby`), so the text is read once, not
-twice. The sentence is worked out when the spec is set, a series is hidden or shown, or the zoom changes, never on a hover draw. The
-data table is rebuilt at most every 150 ms while it is open (a drag or a run sets the spec many times a second); opening it builds it
-at once. A chart has no live region of its own: its zoom and keyboard crosshair readouts go through `BL.ui.announce`. All of it is
-built once in `BL.Chart`, so a section gets it with no work. The stage kit's `label` option (`BL.ui.stage(canvas, { label })`)
-gives the canvas that name (see section 5, Names); the kit's own `+`, `-`, `0` leave Ctrl and Cmd to the browser.
+Pages of these kinds that use the class `.pg` share their plain look: hairlines and space instead of boxes.
+
+## 4. Components
+
+A kit part brings its keyboard behaviour, names, sizes, forced colours and text scaling with it. Do not make another.
+Use the kit's in new work.
+
+| You need | Use |
+|---|---|
+| a button | `ui.button`; `kind: 'primary'` once a page, `quiet` for tools, `danger` for what cannot be undone |
+| a number in a range | `ui.slider` (it has a number box) |
+| an exact number | `ui.number`; `ui.stepper` for small whole steps |
+| one of two to five short choices | `ui.seg` |
+| one of many | `ui.select`; the set-up switcher for set-ups |
+| on or off | `ui.toggle`; `check: true` for a tick box in a list |
+| controls that belong together | `ui.group` in the dock |
+| a result | `ui.tile` in `wb.tiles` |
+| rows and columns | `ui.table` |
+| a titled block of analysis | `ui.panel` |
+| one of several views in the same place | `ui.tabs`; `sub: true` for the second level, never a third |
+| more detail for those who want it | `ui.disclosure` |
+| what a term means | `ui.help`, an "i" button beside the label |
+| one line of guidance | `wb.hint`, `ui.hint` |
+| a point in running text | `ui.callout` |
+| a list of actions | `ui.menu` |
+| something beside the page that stays usable | `ui.sheet` |
+| a question that must be answered first | `ui.modal`, rarely |
+| a lesson, mission or question in a list | `ui.item`: `row` 48 px, `card` 132 px, `feature` 200 px |
+| answers to a question | `ui.choice` |
+| a named machine on offer | `ui.notice({ id })`, one line beside the picker, never folded |
+| a message that something was done | `BL.toast` |
+| many parts, one Tab stop | `ui.roving` |
+| rebuilding a list without losing the focus | `ui.keepFocus(fn)` |
+
+- A section's mark is `BL.glyph(id)`, and `BL.litWindow(id)` on a dark plate. Their source is `tools/meta/`, and
+  `tools/make_meta.mjs` writes them. Other icons come from `ui.icon`.
+- A table is named by its caption, its label or the heading before it. From five columns it becomes a list of records at
+  the compact tier; from six its first column stays in view; a stacked table writes the unit in brackets after the
+  label. A cell out of tolerance carries a word as well as a colour.
+- A number box takes a decimal comma and a space between thousands. A value out of range is set to the nearest end, and
+  the box says so; the message goes when code sets the box to another value. A share that is kept as 0 to 1 and shown as
+  0 to 100 is read as it is shown: 45 is 45%.
+- Keep the id of every control that a test, a tutorial or a link uses.
+- A key goes through `ui.keys.add({ id, keys, label, run })`. It refuses a key that is taken, ends with the page, and
+  puts the key in the list that `?` opens. Do not add a listener on the document.
+- Anything that opens over the page registers with `ui.layers.push`, so that Escape closes the innermost first. Menus,
+  sheets and dialogs of the kit do this already.
+- What a page starts on its own ends with the page: hand each removal to `ui.onLeave`, and follow the size of an
+  element with `ui.onSize`.
+
+## 5. Pictures: stage kit, charts and trace
+
+### The stage kit
+
+| Call | For |
+|---|---|
+| `ui.stage(canvas, { world, label, describe, draw })` | a drawing in physical units on a canvas |
+| `ui.stage.svg(svg, { label, describe })` | a drawing made in SVG |
+| `ui.stage.image(host, { image, map, W, L })` | an image of values, with square pixels at a whole-number size |
+| `ui.imagePane({ image, title })` | the same as a pane, with its name and window values |
+| `ui.chain({ factors, result })` | a calculation written out, where there is nothing to draw |
+
+`const st = ui.stage(canvas, {...})` returns the stage; `st` below is that object.
+
+- Draw in centimetres or another real unit with `st.toScreen`, `st.toWorld` and `st.len`. The kit handles size,
+  sharpness, theme and redrawing. Call `st.redraw()` after a change and `st.destroy()` when the page is left.
+- Write with `st.text`. It scales with the text size, never draws below 12 px, and puts a dark halo round the letters.
+  A drawing is laid out from the stage's own size, so its lettering stays clear on a phone.
+- `st.dim`, `st.scaleBar`, `st.axis`, `st.grid`, `st.colorBar`, `st.image` and `st.isolines` draw the usual parts.
+- A plain wheel scrolls the page. Ctrl or Cmd with the wheel, a pinch, and `+`, `-`, `0` zoom. `st.tools(prefix)` gives
+  the buttons for the toolbar. A picture that is turned or zoomed by keys says so in its name.
+- Motion that belongs to the picture runs in `st.loop(fn)` or `ui.loop(fn, { host, busy })`. These rest when the picture
+  is out of view, covered or paused. A run the trainee asked for goes on computing.
+- `label` is the picture's name and `describe` gives one sentence about its state now.
+- A drawing that was changed while it was hidden shows the new state when it comes back.
+
+### Charts
+
+`BL.Chart` (`src/core.js`) draws curves. Make the chart, then give it data.
+
+```js
+const ch = new BL.Chart(el, { aspect, minH, maxH, plate, label });
+ch.set({ x, y, series, marks, diff, label, empty, file });
+```
+
+- Each chart has a legend that hides series, a crosshair that reads every series at one x, zoom in x with three buttons
+  ("Zoom in on the chart", "Zoom out of the chart", "Show the whole chart"), and a "Chart options" menu to copy the data,
+  save a picture or show a table.
+- The crosshair stands on the data's own x values, steps with the arrow keys and says each new reading once. Escape
+  clears it.
+- Lines that share a dash take different markers, also in the legend and in the crosshair's chip. A series with
+  `dash: true`, as a stored run says it, is dashed everywhere in the chart, also as one point or as bars.
+- In a series, `band` draws an uncertainty band and `bandStyle: 'bars'` makes it error bars. `diff` in the data adds a
+  second panel for differences under the same x axis. There is never a second y axis.
+- An axis is named with its quantity first and its unit in brackets ("Depth in water (cm)"). The unit is left out of the
+  name only when it already stands there as a word of its own. An axis that counts (leaves, a fraction of a number)
+  takes `whole: true`, so that its ticks stand at whole numbers only.
+- On a dark stage a chart takes the stage colours and the stage height by itself. The option `plate: true` makes a still
+  plot without tools, for a lit window; the figures of lessons and Home's window use it.
+- A plot under 420 px wide (times the text scale) is lean: no axis titles, the unit stands on the last tick, and the
+  per cent sign follows its number without a space.
+- A chart without data shows its axes when the page gives both ranges, and the sentence in `empty`. Write it so that it
+  says what to do.
+
+### Trace
+
+Trace lets a trainee walk a curve with the arrow keys. A lab asks for it with `wb.trace({ chart, datum })`. The toolbar
+then has a Trace button (key `t`), and a bar under the picture gives the reading, with step buttons, a Step switch and
+a table of readings near the cursor. An arrow moves by 2% of the plot, or by one point. `datum(reading)` says where the
+reading lies in the picture, and the kit draws the line there. On a page with several charts Trace reads the one the
+trainee last clicked or focused.
 
 ## 6. Data visualisation
 
-- **Form first.** One number: a tile. A curve against depth or position: a line chart. A distribution in a plane: a
-  stage image with isolines and a colour bar. Never a pie. Never two y axes: use the `diff` panel or two charts.
-- **Axis labels** in sentence case with the unit in brackets: "Depth (cm)", "Dose (% of maximum)". Give `unit` in
-  the spec and the chart adds it. Ticks are 1, 2, 2.5 or 5 times a power of ten; a log axis labels decades.
-- **Categorical** colours `--s1` to `--s4` in order (`--ss1` to `--ss4` on the stage), at most four series; more becomes
-  small multiples or a table. The colour follows the thing (a detector keeps its colour when others are hidden).
-- **Sequential** maps (`BL.ui.colormap`): `dose` (deep indigo through magenta and coral to pale yellow; OKLab lightness
-  rising evenly from 0.30 to 0.97, so it reads on the dark stage in both themes and in greyscale), `seq` (one blue hue,
-  for light surfaces), `gray` (images), `hot`. **Diverging**: `diff` for the stage (dark neutral centre, blue for
-  negative, orange-red for positive), `diff-light` for light surfaces (light neutral centre). Always centre a
-  diverging map on zero and show its colour bar with the unit.
-- **Dose wash**: `st.image(grid, BL.ui.colormap('dose'), { min: 0, max: 110, alpha: t => Math.min(0.85, t * 1.6) })`
-  so low dose fades into the anatomy, then isolines on top.
-- **Isodose lines**: `BL.ui.isoColor(level)` (the dose map lifted so every line is light enough on the stage; above 100%
-  a hot-spot red). Label each line with its level ("50%") at the axis or the line end, 11 px with a halo. Lines 1.5 px;
-  the prescription line 2 px.
-- **Materials** on the stage: `BL.ui.mat(key)` (the bench's own table, so geometry and bench agree): water, air, lung,
-  bone, pmma, plastic, graphite, concrete, aluminium, iron or steel, copper, lead, tungsten, detector, tissue.
-- **Uncertainty**: a Monte Carlo or measured result carries its uncertainty: a band (`band`) for curves, error bars
-  for a few points, "± 0.4% (k = 1)" in tiles and tables. Say how many histories or readings.
-- **Annotation**: marks (`marks: [{ x, label }]`) for dmax, R50, field edges; short labels in `--ink-2`; never a number
-  on every point. Text is never in the series colour.
-- **Model and measurement**: the model solid, the measurement dashed (or with markers), the difference in a `diff` panel.
+- **Choose the form first.** One number is a tile. A curve against depth or position is a line chart. Values over a
+  plane are an image with isolines and a colour bar. Never use a pie chart.
+- **Axes.** Sentence case, the quantity first and the unit in brackets: "Depth in water (cm)". Give `unit` in the spec and
+  the chart adds it. An axis has as many numbers as fit, and no more.
+- **Series.** At most four. The kit gives the colours: 1, 2, 3, 4 on casework and 1, 4, 3, 2 on the stage, where the
+  orange comes last because it is close to the lamp. A colour stays with its thing when another series is hidden. Text
+  is never in a series colour. The kit gives a series without a dash its own; where two share one, each gets a marker.
+  A picture of a flagged point uses its shape as well as its colour.
+- **Model and measurement.** The model is a solid line. The measurement is dashed or has markers. Their difference goes
+  in the `diff` panel.
+- **Uncertainty.** A Monte Carlo or measured result shows it: a band on a curve, bars on a few points, a value in a tile
+  ("± 0.4%, k = 1"). Say how many histories or readings it rests on. A Monte Carlo interval has the coverage the
+  trainee chose, wherever it is shown.
+- **Colour maps** come from `ui.colormap(name)`: `dose` for dose, `gray` for images, `hot`, and `seq` for light
+  surfaces. `diff` is for differences on the stage and `diff-light` on casework; centre both on zero. Always show the
+  colour bar with its unit. Do not make another ramp.
+- **Isodose lines** take `ui.isoColor(level)` and carry their level as text. **Materials** take `ui.mat(key)`.
+- **Images** keep square pixels. Scale bar and colour bar stand beside the image, not on it.
+- **Marks.** Label what matters (a maximum, a field edge) with a short word. A label sits on its line and stays on the
+  picture; it does not run over the axis numbers.
+- **Origin.** Name the model behind a curve and the source of a measurement. If settings changed since a run, clear the
+  result or name its set-up.
+- **Figures in lessons** follow the same rules, and their caption states the conditions.
 
-## 7. Accessibility
+## 7. Motion, display settings and accessibility
 
-- Contrast: text 4.5:1, large text and graphical objects 3:1, in both themes. `--ink-3` is the lightest text allowed. The
-  edge of a form control uses `--line-ctl` (3:1), never `--line` or `--line-2`.
-- Focus: every interactive element shows a 2 px `--focus` ring with a 2 px offset (`:focus-visible`); never remove it. A
-  slider shows the same ring round its thumb (a 2 px gap in `--surface`, then 2 px of `--focus`). The focus ring and the
-  hover of a primary action (`--accent-2`) are in the accent's hue.
-- Keyboard: everything works without a mouse. Radio groups and tabs use arrow keys with roving focus; sliders take
-  arrows, PageUp/PageDown, Home/End; dialogs trap focus, close with Escape, and return focus; Ctrl+K opens the
-  palette. Canvases that can be zoomed are focusable.
-- Names: every control has a visible label (`label`) or, if icon-only, `ariaLabel`. A still canvas carries `role="img"` and an
-  `aria-label` that says what the picture shows now; give the same numbers in tiles or a table. A stage that takes the pointer or
-  keys (`onPointer`, `onKey` or `pan`) is `role="group"` with the same name, so it is not announced as an image; when the kit itself
-  answers keys the name ends with them ("Drag or use the arrow keys to move, plus and minus to zoom."). Every canvas has a name
-  (WCAG 1.1.1): pass `label` to `BL.ui.stage` (or set `aria-label` in the markup); when none is given, `BL.ui.stage` names
-  the canvas "<page name> picture" ("<page name> picture 2" for the next one on the same page) and `BL.Chart` "<page name> chart"
-  until its first draw, then the chart's own label (`BL.pageName()` is the window title without "| Beamline Lab"). That fallback is a floor, not an answer: say what the
-  picture shows. `tools/t_calm2_canvas.mjs` opens every route, fails if a stage or chart canvas has no name, and counts the
-  raw canvases (a `createElement('canvas')` in a page) that have none; the count may fall, never grow.
-- Text: 12 px minimum for every piece of HTML text, subscripts included (11 px only for dense tick labels drawn on a
-  canvas). Never cut a label or a number with an ellipsis: wrap it, or set it one step smaller. Targets: 36 px minimum
-  height for controls (`.btn.small` and chips are 30 px but sit in rows with room around them; below 768 px and on touch
-  screens they grow to 36, icon buttons to 36 × 36, a tick box to 24 px inside a 36 px label row, and "Show more" and
-  the set-up jump buttons get a 36 px hit area without moving the layout).
-- Landmarks: the sidebar navigation, the breadcrumb ("You are here"), `main`. The drawer is a modal dialog while open.
-  The first thing the keyboard reaches is "Skip to main content" (`#skip-link`), which moves the focus to `#view`.
-- Headings and names: the page title is the page's one `h1` (the workbench and reading titles are `h1`, set at their
-  page size by their class); the window title follows the route ("Water tank, 6 MV depth dose | Beamline Lab"); the
-  page language is `en-AU`.
-- Check the layout in a real browser with `tools/ui_audit.js` (how to run it is at the top of that file): no horizontal
-  overflow, nothing truncated, nothing under 12 px, page heads within their height, at 1280, 1024, 768 and 390 px,
-  light and dark. The Node stand-in (`tools/dom.mjs`) cannot measure layout.
-- Colour is never the only carrier: status has an icon and a word; series have a legend, and dash or markers when
-  two could be confused.
-- Motion: respect `prefers-reduced-motion` (global CSS rule plus `BL.ui.reduced()` for canvas animation).
-- Width: everything works at 375 px and at 320 px (WCAG 1.4.10, 320 x 640): columns stack, the rail collapses, wide tables
-  scroll in their own box, and the page never scrolls sideways. Check it with `BL_SIZES=320x640 node tools/calm_shots.mjs <outdir>
-  <routes>` (a line says OVERFLOW when the page is wider than the window; `BL_AUDIT=1` names what sticks out).
+### Motion
 
-### Page changes: transition, focus, announcement (core.js `BL.swapView`, ui.js `BL.ui.announce`)
+All timed styles are in `94-motion.css` and use the time tokens.
 
-- **One place.** Every page change goes through `BL.swapView(fn)`; `fn` (the route function) leaves the old page, builds the new one and
-  scrolls to the top, and is called exactly once per change. With `document.startViewTransition`, `BL.ui.reduced()` false, a visible
-  document, motion neither reduced nor paused (`BL.ui.motionPaused()`: the system setting, the program's setting or the "Pause
-  motion" button), a page that is not the first and no other change running, the content area (`#view`, named `page` only while a change
-  runs, by the class `vt-page` on `html`) fades out in 90 ms and in over 160 ms (the group lasts 180 ms; `page.html`). The stage and
-  its canvas are never named. Otherwise `fn` runs at once. A change that starts while one runs skips the old one and runs at once;
-  the old change is marked done first, because a browser still calls the callback of a skipped transition, and that call must not
-  build the page a second time (a superseded change's `fn` never runs; `tools/t_calm2_swap.mjs` counts the builds with a stand-in that
-  calls skipped callbacks like Chrome). A browser that throws or never calls back still gets its page (after 500 ms at most). The page is frozen while `fn` runs, so the time it takes
-  is measured (`BL.swapStats = { last, max, count }`, in ms) and a build over 150 ms switches the animation off for the next change.
-- **Focus (WCAG 2.4.3).** After the page is built, a new section moves the focus to the page's `h1` (given `tabindex="-1"`; no
-  ring unless `:focus-visible`), or to `#view` when there is none. The first page does not. When only the argument changes (the same
-  section), the focus stays on the control it was on, found again by its id, and nothing else moves: a set-up (`BL.PRESETS`) says
-  "Set-up: <title>", any other sub-page (the tabs of MR physics and About, a tutorial) says only its title, so a keyboard user moving
-  along a tab list stays on the tab. Pages should keep stable ids on their set-up controls and on the buttons of a tab list.
-- **Announcement (WCAG 4.1.3).** One polite status region, `#announcer` (visually hidden, `role="status"`). `BL.ui.announce(text)`
-  puts text in it: the last text said within 60 ms wins, and text said again later is announced again (the region is emptied first).
-  There are two queues of one message each, a plain one and a result (`announceResults`, 500 ms): a toast never cancels a waiting
-  result nor the other way round, both are said (the earlier due first, 150 ms apart when both are waiting), and a message alone
-  is never held back. While a modal dialog is open the page behind it is hidden from assistive technology, so the text goes into a
-  status region inside the open dialog (`[data-announcer]`, made when needed) and not into `#announcer`. No other region may
-  repeat what `announce` says: the CT status line (`#ct-status`), the electrometer readout (`#rd-meter`) and the charts are not live
-  regions, and the page says the result once through `BL.calmL2.say` or `announceResults`.
-  A new section says "<Page title>, page loaded" and a set-up change "Set-up: <title>". A page that has a result a person is
-  waiting for calls `BL.ui.announceResults(text)` (it waits 500 ms, so a burst is said once): say what changed in one plain sentence,
-  never a table. A toast (`BL.toast`, the mission toast) is said once through the same region: the visible `#toasts` box is not a
-  live region, so a message is never read twice.
-- **Motion that starts by itself (WCAG 2.2.2).** `BL.ui.motionPaused()` is true when motion is reduced (the system setting or the
-  program's) or the person pressed "Pause motion" (the button `#top-motion` in the top bar, remembered as `motionPaused` in
-  `BL.store`). A page that moves by itself for more than a moment calls `BL.ui.animates()` when it starts, so the button shows for
-  that page only, and checks `motionPaused()` each frame; `BL.ui.onMotion(fn)` hears a change. The stage kit does it all:
-  `const stop = st.loop((ts, dt) => …)` runs one function per frame, none while paused or hidden (it draws one still frame when
-  paused), starts again on resume, and `st.destroy()` stops it. Page changes obey it too (no transition while paused). Simulations
-  that run on a click, jobs with a progress bar, and effects under a second (a ring, a pop) are not covered: the first two are the
-  person's own action and the last stop under reduced motion. The xray, linac, nm, accel and bench loops pause. What does not yet
-  pause is the 3D track replay (`particles_3d.js`, about 6 s, starts by itself and checks only `reduced()`, so "Pause motion" does not
-  stop it: WCAG 2.2.2). It belongs to the graphics session, which owns that file; the other 3D views run on a click or a drag.
-- **Forced colours (WCAG 1.4.11).** `@media (forced-colors: active)` in `page.html` gives each state that is only a colour a system
-  colour and a border: the focus ring and slider thumb ring in `Highlight`; the switch, slider fill, the chosen option of a segmented
-  control (`aria-checked` or `aria-pressed`), a pressed button, swatch or flow button, the current chip, the current navigation link
-  and the chosen row of the palette in `Highlight` and `HighlightText` (checked in a browser with the emulation on, 15 Dec 2026); bars, rings, stars, mission dots in `Highlight` inside a `CanvasText` border;
-  tile state bars and chips by thickness and dash as well as colour. Canvases (charts, stages) keep their own colours; their
-  legends, tooltips, tables and text carry the meaning. `@media (prefers-contrast: more)` and the setting `html[data-contrast="more"]` make muted text the body ink and
-  lines one step stronger, underline links, and give cards, tiles, chart tables, buttons and segmented controls the control edge
-  colour. `tools/t_calm2_a11y.mjs` reads the CSS and checks a rule exists for each state. A new control whose chosen state
-  is a background colour needs a line in that block.
-- **Reflow and text spacing (WCAG 1.4.10, 1.4.12).** Running text (`p`, `li`, `dd`, `figcaption`, outside tables) breaks a long
-  web address or code word (`overflow-wrap: anywhere`, one rule in `page.html`); a wide table scrolls in its own wrapper. Checked at
-  320 x 640 on eight routes (the page was not wider than the window on any). The 320 layout audit (`BL_SIZES=320x640 BL_AUDIT=1
-  node tools/calm_shots.mjs`) had flagged one cut title, the running mission's name on the MR physics page ("Unfold the head", a
-  one-line ellipsis in the mission bar); below 481 px the bar's title now wraps (`page.html`) and the audit is clean on that route,
-  but the other sections have not each been audited at 320. Text spacing was checked with line height 1.5, letter spacing .12em, word spacing
-  .16em and paragraph spacing 2em injected on the home page, a lesson, the water tank and the questions: nothing overlaps; text that
-  a line clamp cuts (`-webkit-line-clamp` in the home plan, tutorial cards and `.wb-purpose.is-clamped`, which has "Show more") is
-  the only loss, so keep a clamp only where the full text is one click away.
+- A page change is one short cross-fade, the same every time: the old page fades out in 80 ms and the new one fades in
+  over 180 ms with a rise of 6 px, and no frame shows two pages of text. It goes through `BL.swapView`, which skips the effect
+  when motion is reduced or paused, on the first page, when the document is hidden, and under the first tour. A slow build
+  does not switch the next change off: the old page stays on screen until the new one is built. The shell stays live
+  during it.
+- Motion that starts by itself must be able to pause. A picture that uses `st.loop` makes the "Pause motion" button show
+  in the top bar.
+- The run line, the lamp and the landing of the read-outs move only while a calculation runs or ends. With reduced
+  motion, with the system's setting, or with Pause motion, each has a still form.
+- With reduced motion nothing slides or fades, `ui.reduced()` is true, and a simulation goes to its result. A
+  celebration becomes a still outline. The curve of Home's window draws itself once, and not under reduced motion.
+- Nothing flashes, plays sound or moves to draw attention.
 
-### The command palette (`BL.ui.palette` in ui.js, styles in the "command palette" part of page.html)
+### The first run
 
-- **Opening.** Ctrl+K (⌘ K on a Mac), `/` outside a field, or the top-bar button (`#top-search`) opens one dialog (`#cmdk`, a native
-  `dialog`, `role="dialog"`, `aria-modal`, named "Search Beamline Lab"). Escape closes it and returns the focus to what had it;
-  choosing a result closes it and goes to the page (and moves the focus as any page change does).
-- **What it searches.** Sections, set-ups, tutorials, lessons and questions, through `BL.search.search` (the index built into the page
-  by `build.mjs`, with spelling help: "Showing results for ..."; one edit is allowed for words of five letters or more, and for a
-  four-letter word that starts with the same letter, against the words of titles and keywords only; "trs398", "trs-398" and
-  "TRS 398" are the same query; a phrase typed whole ranks higher where it appears in a title, keyword or lesson text). If the
-  embedded index is missing or does not match, `search.js` makes the same index from the registries at first use; only a page
-  that loads no search file falls back to the titles of sections, set-ups, tutorials and modules (`ui.paletteItems`,
-  `ui.paletteFilter`). An empty box lists the last few places (recent). Results are grouped by
-  kind with a hairline between groups, a snippet with the match marked, and where the page sits in the programme.
-- **Keyboard.** The box is a combobox (`role="combobox"`, `aria-controls="cmdk-list"`, `aria-activedescendant` the chosen row); arrows
-  move (wrapping), Enter opens, Tab stays in the box (the one stop). One speaker: the visible count ("9 results") is not live; a hidden
-  status region inside the dialog (`#cmdk-say`; the page behind a modal dialog is hidden from assistive technology, so a region outside
-  it would not be heard) says the count and any spelling note ("Showing results for ...") once, 350 ms after typing stops. The
-  palette does not call `BL.ui.announce`.
-- **Looks.** Width 640 px (the window minus 24 px when narrower), up to 70% of the height, rows of kind, title and place; below
-  560 px a row is one column and the key hints in the foot are dropped (they are hidden on touch screens as well). The chosen row has the
-  tint and a 3 px accent bar; in forced colours it is `Highlight`. One set of `.cmdk-*` rules in `page.html` carries all of it.
+A trainee with an empty store chooses a pathway and meets a tour of four cards. It ends on the main button of a real lab, named by
+the word that button shows (Run, Scan or Run scan), and pressing that button ends it. It ends too when the page changes under it, and it finds its place again when the window
+turns.
 
-## 8. Migration: what to replace with what
+### Display settings
 
-| Old | New |
+Display and access has twelve settings. Each acts at once, is stored on the device, and puts its attribute on `<html>`.
+`src/page.html` applies the stored values before the first paint.
+
+| Setting | Attribute and values | What it must reach |
+|---|---|---|
+| Theme | `data-theme`: none (system), `light`, `dark` | all casework; the stage stays dark |
+| Text size | `data-text`: 100, 110, 125, 150 | every word, also in charts and pictures |
+| Spacing | `data-space`: `standard`, `roomy` | lines, letters, words, paragraphs |
+| Control size | `data-size`: `standard`, `large`, `compact` | every control through `--row` and `--hit`; compact only with a mouse or trackpad |
+| Contrast | `data-contrast`: `standard`, `more` | quiet text, lines, the focus ring |
+| Motion | `data-motion`: `system`, `reduce` | styles, page changes, simulations |
+| Pause motion | `data-motion-paused` | motion that starts by itself |
+| Words beside icons | `data-labels`: `on` | every icon-only button (its short word is `data-short`) |
+| Chart marks | `data-marks`: `auto`, `always` | a marker on every series |
+| Colour map | `data-map`: `standard`, `even`, `grey` | the maps `dose`, `hot` and `seq`; never the data |
+| Sidebar | `data-side`: `auto`, `open`, `rail` | the navigation from 1280 px |
+| Single-key shortcuts | `data-keys1`: `off` | all keys without Ctrl; Escape, Enter and arrows still work |
+
+A page that uses tokens, the kit and `BL.ui.px` follows them without code. A fixed height round text breaks this.
+
+### Accessibility rules
+
+The tests are in `tools/`.
+
+| Rule | Held by |
 |---|---|
-| hand-made header (`legend` + `h2` + `p.muted`) and preset links or buttons | `BL.ui.workbench({ eyebrow, title, purpose, presets: { view, current } })` |
-| `.tank-grid`-style two-column grids, `split` around a canvas | the workbench regions: `rail`, `stage`, `tiles`, `panels`, `about` |
-| `BL.card(title, body)` for controls | `BL.ui.group(title, kids)` in `wb.rail` |
-| `BL.card` for results | `BL.ui.panel(title, body, { id })` in `wb.panels` |
-| `BL.field(label, input)` with `input.num` and `input-unit` | `BL.ui.number({ id, label, unit, … })` or `BL.ui.slider` |
-| `BL.seg(id, items, value, fn)` | `BL.ui.seg({ id, items, value, onChange })` (same button ids) |
-| a checkbox in `label.check` | `BL.ui.toggle({ id, label, value })` (same id on the input) |
-| `BL.readout` rows above or below a chart | `BL.ui.tile` in `wb.tiles` |
-| `table.tbl` built by hand | `BL.ui.table({ columns, rows })` (keep cell ids with `cellId`) |
-| `.screen` + `.screen-bar` + `canvas` + `.screen-foot` | `wb.stage` (already a screen) + `wb.toolbar` + `BL.ui.stage(canvas)` |
-| manual devicePixelRatio, ResizeObserver, onTheme code | `BL.ui.stage(canvas, { draw })` |
-| local colour ramps for dose | `BL.ui.colormap('dose')`, `st.image`, `st.isolines`, `st.colorBar` |
-| local marching squares | `BL.ui.contour` |
-| `callout` with ad hoc text | `BL.ui.callout(kind, body, { title })` |
-| "how it works" card at the end | `limits` (one visible paragraph) and `about` (the disclosure) of the workbench |
-| a file input and paste box for own data | `BL.importer.open({ accept, columns, sample, onData })` (DEV.md 4b), with `BL.importer.privacyNote()` and a "Clear my data" button |
+| Control edges and the focus ring reach 3:1 on `--bg`, `--surface`, `--surface-2` and `--well` in both themes | `t_w1_platform.mjs` |
+| Light series colours reach 3:1 on the same grounds, and the pairs most easily confused stay apart for red-green colour blindness | `t_calm2_a11y.mjs` |
+| No HTML text below 12 px, none cut, no sideways page scroll, one `h1`, targets of at least 24 x 24 px | `t_v4_pages.mjs` |
+| The shell's controls are at least 36 px in one direction on a phone | `t_v4_pages.mjs` |
+| Nothing with the focus lies under a bar or a sheet | `t_v4_pages.mjs` |
+| The frame (top bar, sidebar, bottom bar, sheets) and what opens over a page have no control without a name, no field without a label, no repeated id and no skipped heading level, and in the walks the focus is on a visible element at every key press | `t_v4_access.mjs` |
+| Text can be spaced out without being cut or overlapping | `t_v4_pages.mjs --spacing wcag` (it lists, it does not fail) |
+| A unit or a symbol is never shown in capitals | `t_v4_pages.mjs` |
+| A new page puts the focus on its `h1` and says its name once; a set-up change keeps the focus | `t_calm2_a11y.mjs` |
+| Back and Forward return to the same place and the same control | `t_v4_nav.mjs` |
+| A page that builds its dock or itself again keeps the focus on the same control | `t_v4_settle.mjs` |
+| Every stage and chart canvas has a name; the number of unnamed canvases made by hand may only fall | `t_calm2_canvas.mjs` |
+| A chart has a summary in words, a data table and keyboard zoom | `t_calm2_a11y.mjs`, `t_v4_chart.mjs` |
+| Every figure of a lesson has axes with names, a caption and its words | `t_v4_figures.mjs` |
+| Motion can be paused and reduced | `t_calm2_a11y.mjs`, `t_motion_setting.mjs`, `t_v4_motion.mjs` |
+| The toolbar's keys, the set-up switcher and the run state work from the keyboard | `t_v4_workbench.mjs`, `t_v4_settle.mjs` |
+| Sheets open and close by keyboard and give the focus back | `t_v4_display.mjs`, `t_v4_kit2.mjs` |
+| The bottom bar's keys have a size, a name and a word that is not cut | `t_v4_phone.mjs` |
+| A page that is left leaves nothing in memory | `t_v4_memory.mjs` |
 
-Keep every id that a test or a tutorial uses. Keep `leave()` complete: destroy stages and charts, cancel frames.
+With `--all`, `t_v4_pages.mjs` runs at five window sizes from 1440 x 900 to 320 x 640 in dark and at two in light. It
+measures targets in the first view. Known faults are in `tools/v4_pages_baseline.json`; a new one fails.
 
-## 9. Engagement: missions, predictions, celebrations, progress
+Aim for text at 4.5:1 or more, and for large text and for lines and marks that carry meaning at 3:1 or more, in both
+themes. Computed from the tokens, `--ink-3`, the quietest text, is at least 5.0:1 on the four casework grounds, and
+`--screen-dim` at least 6.4:1 on the stage grounds. No test holds these two values.
 
-The fun comes from mastery and good feedback, not decoration: short goals with stars, a prediction before each reveal,
-progress that is visible, and a small, quick mark when something is achieved. No sound, no mascots, no confetti; every
-animation is off with `prefers-reduced-motion` (a still highlight takes its place). Text and colour follow sections 2
-and 7: stars are `--star`, always with a count in words for screen readers.
+Some rules rest on review rather than a test:
 
-### Missions (core.js registry and API; ui.js dock)
+- One place speaks. Say things with `ui.announce(text)`, or `ui.announceResults(text)` for a result someone is waiting
+  for. Both use `#announcer`. Do not add `aria-live` or `role="status"` to a page; some sections still have their own.
+- Prefer `aria-disabled` with a reason to `disabled` for a button that may hold the focus.
+- Colour never stands alone. A state has an icon and a word; a series has a dash or a marker.
+- What a drag does, keys or a number box can do too.
+- `h2` for a region, `h3` for a block in it. The kit mends a skipped level under its own headings.
+
+**Not tested.** The speech of a screen reader: the tests read roles, names and the announcer's text, and do not listen.
+Nor do they cover real browser zoom, voice control or switch control. They run in one browser engine, with
+touch and forced colours emulated. This document claims no conformance with an accessibility standard. The About page
+has a page on accessibility that says what was tested, what works and what does not yet.
+
+## 8. Words on the screen
+
+- **Say what a thing is.** "Field size, X (cm)", not "X". "Run the scan", not "Go".
+- **Sentence case** everywhere. The style sheet makes the capitals of small group names.
+- **Numbers** are in the mono face, with a real minus sign, and right-aligned in tables. A no-break space joins a number
+  to its unit: "1.5 cm". The per cent sign follows its number with no space: "35%". Give no more figures than the result
+  supports.
+- **Symbols and units keep their case**, also in a heading set in capitals. Use `span.sym` where the kit has not.
+- **Buttons are verbs**: Run, Stop, Check, Reset set-up. A control keeps its name while it works. A button whose word
+  changes with the state is one button, so the way back is the same button ("Show FLAIR", then the reverse).
+- **The purpose and the result** are full sentences: "The dose is highest at 1.5 cm."
+- **A figure's caption** says what is drawn and for which conditions in its first sentence, then what to notice.
+- **Errors and empty places** say what happened and what to do next.
+- **Tone.** Calm and direct, in the second person and the present tense. No exclamation marks, jokes or emoji.
+- Australian spelling (ionisation, centre, colour). Explain an abbreviation at its first use on a page.
+
+## 9. Missions, predictions and progress
+
+The reward is getting better at the physics. Nothing is given for what the trainee did not do.
+
+### Missions
+
+A mission is a small goal on one section with up to three stars. `BL.addMission` registers it.
 
 ```js
-BL.addMission({ id: 'tank-flat20', section: 'tank', title: 'Flatten a 20 × 20 field',     // title: imperative, 48 characters at most
-  goal: 'Scan a 20 × 20 cm profile at 10 cm depth and read its flatness.', level: 1,      // 1, 2 or 3
-  roles: ['romp'], preset: 'pdd6', steps: ['Choose 6 MV', 'Set 20 × 20', 'Run a crossline scan'],  // steps: four at most
-  hint: 'Flatness is measured over the central 80 % of the field.', learn: 'Why: ...',
-  stars: ['Scan done', 'Flatness within 0.5 %', 'Under 3 minutes'] });    // what earns 1, 2 and 3 stars
-BL.missions.step(id, i); BL.missions.progress(id, 0.6, '2 of 3 depths'); BL.missions.complete(id, { stars, value, unit, note });
+BL.addMission({ id: 'tank-dmax', section: 'tank', title: 'Measure dmax of a 6 MV beam', level: 1, preset: 'pdd6',
+  goal: '...', steps: ['...'], hint: '...', learn: '...', stars: ['...', '...', '...'] });
+BL.missions.step(id, i); BL.missions.progress(id, 0.6, note); BL.missions.complete(id, { stars, value, unit, note });
 ```
 
-- Only the **active** mission listens: `step`, `progress` and `complete` return false and change nothing otherwise, so a
-  page that meets a goal by itself (a default set-up) never hands out stars. One mission is active at a time;
-  `start(id)` makes it active and loads its preset (`start(id, { go: false })` only marks it); `stop()` ends it.
-- A started mission is also **armed** only once the trainee has acted after the start: a pointer press, a key, a click,
-  an input or a change made by the trainee (`event.isTrusted`), anywhere in the page. Before that `step`, `progress` and
-  `complete` are quiet, so a page that reports its default state at once credits nothing on "Start". The event that
-  started the mission does not count; a replay starts unarmed; `BL.missions.armed()` says whether it is armed; automatic
-  missions are exempt. In Node, `app.click`, `app.input` and `app.fire` act as the trainee (tools/dom.mjs).
-- `complete` is idempotent: the same or fewer stars in a run change nothing; more stars in the same run are kept; the
-  best result (`state(id).best`) is never lowered. With no `stars` given: one star if the mission lists star criteria,
-  three if it lists none. Starting a finished mission again is a replay: a new run with a fresh checklist, the best kept.
-- **A completion ticks no step; only `BL.missions.step` does.** `complete` sets the result and the progress (a finished run's
-  progress is 1) and nothing else, so a record shows which steps the trainee took. A record that an older completion ticked in
-  full loads as it is. The dock (under "Why"), the mission card and the missions page say "2 of 3 steps taken" in words as well
-  as ticks for a finished run; the stars and the result line do not change. Tested by `tools/t_w2a_steps.mjs`.
-- **Start puts the page back to the mission's set-up.** After Start every control of the page equals what a first visit to
-  that mission's route shows, so a setting made before Start is never the trainee's answer. The only exceptions are display-only
-  controls that the mission never reads, each named in the allow-list of `tools/t_w2a_start.mjs` with its reason. A page
-  owner checks a section with `node tools/t_w2a_start.mjs --only <section>`.
-- `auto: true` (an addition) marks a mission that counts wherever the trainee is, without being started: the learning
-  missions (Read your first lesson; Finish your first tutorial, three tutorials, a clean sheet; Ten in a row; Finish a
-  rapid-fire round; Clear the day's review; Sit a timed paper; Pass a design challenge; Call it: five good predictions).
-- Also: `state(id)` = `{ started, done, stars, best, progress, steps, active, result, note }`, `list(section, every)`
-  (pathway-filtered, by level), `active()`, `get(id)`, `next(id)` (same section, then same area, then anywhere),
-  `summary(list)` = `{ total, done, stars, max, three }`, `on(fn)` (events `start`, `step`, `progress`, `complete`,
-  `stop`, `reset`), `reset(id)`. Saved under the store key `missions`, so the progress file carries it.
+- Only the active mission listens, and only after the trainee has acted since the start. A page whose first state
+  already meets the goal gives nothing.
+- `complete` may be called again. The best result is kept.
+- Finishing ticks no step. Only `BL.missions.step` does (`tools/t_w2a_steps.mjs`).
+- Starting puts every control back to the mission's set-up. `node tools/t_w2a_start.mjs --only <section>` checks a
+  section.
+- `auto: true` marks a mission that counts without being started.
+- A prediction a mission asks for cannot be copied from another page.
+- Write the title as an instruction and keep the steps few. `learn` says afterwards why it matters.
 
-**The dock** (`ui.missionDock(section)`, `.ms-dock`, id `<section>-missions`) is added by `BL.ui.workbench` between the
-page head and the controls, for the section of `presets.view` (or `missions: 'route'`; `missions: false` for none). It is
-**on request**: while idle the `.ms-dock` element exists but is `hidden`, and nothing shows but one quiet button at the right
-end of the stage toolbar, "Missions 0/4" (done of total for the section; `dock.button`, id `<section>-missions-btn`, class
-`ms-tool`), which opens the mission cards in a sheet (a dialog; along the bottom on a phone). While a mission is **active** or
-**complete** the dock shows as a slim one-line bar under the page head, with a hairline under it and no box. *Active*: the
-title, step dots, "2 of 3 steps", a bar, "Stop" and "Details" (the goal, the checklist ticking as `step` is called, what
-earns each star, a hint). *Complete*: "Mission complete" with the stars and the result line, "Next mission", "Try for n
-stars", "Not now", and "Why" (the steps taken, "1 of 3 steps taken", with a tick or "not taken" on each; the reasons for the
-stars and "Why it matters" from `learn`). The bar stays one line. Starting a mission does not open
-the details by itself. Below 768 px the bar is one button that opens the same as a sheet. A completion out of sight (or of an
-auto mission) is told in a toast with the stars and a link to the missions page. Ids: `-start`, `-toggle`, `-body`, `-steps`,
-`-step-i`, `-complete`, `-stars`, `-next`, `-replay`, `-stop`, `-open`, `-btn`; the sheet gives its own copies the prefix `-sh-`
-so no id is ever twice on the page. Two workbenches of one section on a page (tabs) show one button and one bar.
+The workbench adds the Missions button and the guide strip by itself. A tutorial step that sends the trainee to a lab
+uses the same strip through `ui.guide.set({ lab, title, n, of, body, action })`.
 
-**The missions page** (`#missions`, `#missions-todo`, `#missions-done`, assess group): the numbers (done, stars, full
-marks, streak), the mission under way (or a suggested one), then one row per area with its ring of stars, opening onto
-its sections' mission cards (`ui.missionCard`). Learning pages show their missions as one line of chips
-(`ui.missionStrip`): questions, tutorials, challenges.
+### Predict, then look
 
-### Predict, observe, explain
+`ui.predict({ id, prompt, unit, tolerance })` asks for a number before a run. `reveal(actual)` then shows how close it
+was: in words, in numbers and on a small scale. Within the tolerance it says "Well judged", within twice "Close", beyond
+that "Some way off". `relative: true` reads the tolerance as a fraction of the result; without a tolerance it is 10%.
+Call `reset()` when the set-up changes the question. `ui.predictMark(chart, { x, y })` puts the guess on the chart. Ask
+one thing, where a wrong guess teaches something.
 
-`BL.ui.predict({ id, prompt, unit, tolerance, relative, format })` asks for a number before a run ("Lock in"; a decimal
-comma is fine; a typed number not locked in is taken when the result arrives). `reveal(actual)` scores it: within the
-tolerance is *Well judged*, within twice is *Close*, beyond is *Some way off*, each with an icon and a word, the numbers
-("You said 1.5 cm; measured 1.42 cm: 0.08 cm high (5.6 %)") and a small scale with the tolerance band round the
-measured value. `tolerance` is in the unit, or with `relative: true` a fraction of the measured value (above 1 read as per
-cent); with none, 10 %. A revealed prediction is counted once (`predict.stats()`, `predict.on(fn)`). Put it in the rail
-or above the stage, next to the control it is about; call `reset()` when the set-up changes the question.
+### Celebration and progress
 
-### Celebrate
+`ui.celebrate(el, 'small')` marks a good prediction, and a mission finished or a goal met for the first time. The kit
+does both by itself. `'big'` is for a finished tutorial and a question set with every answer right. A step shows its
+tick and nothing more. Stars, streaks and bars always come with their number. A share of the syllabus that is above 0
+shows at least 1%.
 
-`BL.ui.celebrate(el, 'small')` for a step done or a good prediction (one soft ring, 0.75 s); `'big'` for a mission or a
-tutorial complete, or a perfect set (a ring in the star colour, a 2 px lift and twelve short sparks from `origin`, about
-one second). Never for anything the trainee did not do. With reduced motion: a still outline for a moment.
+Work done in two windows is kept. The store lays only the entry that this window changed over what the other window
+saved, so a lesson keeps every mark from either window and a visit its longer stay. A page that keeps a record of many
+items, such as the tutorials and the assignments, names the item it changed (`BL.store.set(key, record, id)`).
 
-### Progress, streak, places
+## 10. Names that are gone
 
-`BL.activity.mark(kind)` records the day (questions, tutorial answers, lessons read, missions, predictions, challenges);
-`BL.activity.streak()` = `{ current, today, best }` (a streak stays alive until the end of a day with nothing done).
-`BL.places()` lists the simulators, set-ups, tutorials and modules opened most recently ("Recently" on the home page).
+| Gone, or not for new code | Use |
+|---|---|
+| the style files `84-instrument.css`, `86-calm.css`, `88-calm2.css` | the file of the component |
+| the section titles "Syllabus" and "Bench" | "Home" and "Monte Carlo bench" (their routes are still `home` and `bench`) |
+| `BL.card` for controls, for results | `ui.group`, `ui.panel` |
+| `BL.field`, `BL.seg`, `BL.readout` | `ui.number` or `ui.slider`, `ui.seg`, `ui.tile` |
+| a page head and set-up buttons made by hand | the workbench head and its switcher |
+| own code for canvas size, pixel ratio and theme | `ui.stage` |
+| own dose ramps, own contour lines | `ui.colormap`, `ui.contour`, `st.isolines` |
 
-### Questions and tutorials
+The `BL.` functions on the left still work, because older pages use them.
 
-Practice sets show a streak chip (`#quiz-streak`; a quiet ring every five). **Rapid fire** (`#go-rapid`, route
-`#questions-rapid`): twenty multiple-choice questions; a right answer is short ("Why it is right" one click away) and
-moves on by itself after 1.6 s unless the trainee stays (`#quiz-stay`, any key, or the setting `#quiz-auto`); a wrong
-one stops and shows the worked explanation. Every set ends with **What moved** (`#quiz-moved`): accuracy by topic before
-and after (the eight that moved most), the review schedule, module progress and the longest run. Missed questions show
-the answer that was chosen. The tutorial runner shows the steps done with the minutes left (`#tut-progress`), slides a
-step in from the side it comes from, and ends on a completion card (`#tut-wrapup`): what was done, what was learned (the
-take-away), and what to do next (the nearest tutorial, a mission on the simulator it used, questions on its topic). A
-jump to the take-away without answering half the questions is not counted as a finish.
+## 11. Checklist for a new or changed page
 
-### Tour, help, shortcuts (app.js)
+**Structure**
 
-After the pathway is chosen, a tour of five steps (`BL.ui.tour.start()`): the navigation (the menu button on a phone),
-search, then on a simulator of the pathway its set-ups, its Missions button (in the stage toolbar) and its results, ending on a first mission. The
-page is dimmed and inert, a window is cut round the thing explained, the card traps the focus; arrow keys and Enter
-move, Escape leaves; it is shown once by itself (`tourDone`). The help button in the top bar (`#top-help`; in the
-navigation footer on a phone) re-opens it and the keyboard shortcuts, which `?` also opens (`BL.ui.keys`).
+- The page uses `ui.workbench`, `ui.page` or `ui.reading`, and nothing of its own for the head.
+- There is one `h1` and one filled button, and each thing is in its region (section 3).
+- Each set-up has its own address and applies through `wb.setup`. "Reset set-up" works (section 3, Changed and Reset
+  set-up).
+- Stages, charts and loops end when the page is left, and so does everything the page started on its own.
 
-### A note on CSS order
+**Look**
 
-`BL.addStyle` puts its rules in the document head, before the page's own stylesheet. A rule there that must override a
-page rule of the same weight needs one more class (`.qz-card .opt`, `.side-foot .side-help`), not a later position.
+- Colours, sizes, times and layers are tokens. There is no `!important`.
+- It looks right in light, dark, more contrast and forced colours.
+- It works at 1440, 1024, 768, 375 and 320 px, and with the display sheet open.
+- At 150% text with roomy spacing nothing is cut and nothing overlaps.
 
-### Apparatus, acquisition and results
+**Picture and numbers**
 
-On the chamber routes, Apparatus reads the active XY material and scoring arrays. Selecting a region connects its outline to its material, dimensions and cell count. Run opens Transport. The source annotation describes how histories start. Display schematic dimensions separately from coordinates used in scoring.
+- The stage and the lead read-out are in the first view, also on a phone.
+- Every axis, number and colour bar has its unit. Uncertainty is shown where there is one.
+- No more than four series, and they can be told apart without colour.
+- The limits of the model are stated. A page that offers a named machine shows `ui.notice`.
 
-The bench counts each requested acquisition from its starting history. The progress strip freezes that increment on stop or completion, including any batch overshoot. Live trickle can continue to add to the cumulative dose and the exported snapshot. Separate local acquisitions, such as the water-tank scan and MR profile, use their own progress and cancellation controls.
+**Use**
 
-An edited setup needs a fresh result or a visible record of which setup produced the retained result. Give an analytic curve its model name, an imported measurement its origin, and a statistical interval its uncertainty convention. Keep numerical selection available by keyboard as well as directly on the apparatus.
+- The whole page works from the keyboard, and the focus is always in sight.
+- Every picture has a name and a sentence about its state. A result is said once.
+- Motion that starts by itself can be paused.
+- The words follow section 8.
+
+**Tests**, run in `lab/` after `node build.mjs`
+
+- `node tools/t_v4_type.mjs`, `node tools/t_v4_cascade.mjs`, `node tools/t_w1_platform.mjs`
+- `node tools/t_v4_pages.mjs --only <route>`
+- for a simulator, `node tools/t_v4_fold.mjs --only <section>`, `node tools/t_v4_settle.mjs`,
+  `node tools/t_v4_memory.mjs --routes <route>` and `node tools/t_w2a_start.mjs --only <section>`
+- for a lesson with figures, `node tools/t_v4_figures.mjs --only <lesson id>`
+- `node tools/t_calm2_canvas.mjs` and the section's own test
