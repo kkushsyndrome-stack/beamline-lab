@@ -1,0 +1,26 @@
+2026-12-24T08:33:08+10:00
+rule: RULE2.txt, part F (sha256 23e3e3075228fe50). Compared: src/mods/a_beams.js as it now is, with the file before this change.
+Replaces the first fit, which was not taken over (10 MV: TPR20,10 0.738 to 0.722). so and kz of x10 held.
+shape co60: a 0.0683 to 0.116, w 0.842 to 1.07, rms 1.71 %
+shape x6fff: a 0.0413 to 0.0663, w 0.779 to 0.985, rms 1.78 %
+shape x6: a 0.0367 to 0.0625, w 0.81 to 1.11, rms 1.46 %
+shape x10fff: a 0.0346 to 0.0479, w 0.947 to 1.11, rms 1.70 %
+shape x10: a 0.039 to 0.0555, w 1.296 to 1.58, rms 1.45 %
+shape x15: a 0.0356 to 0.0452, w 1.348 to 1.52, rms 1.60 %
+shape x18: a 0.0378 to 0.0413, w 1.64 to 1.71, rms 1.31 %
+co60: 4 published values, mean deviation 0.22 to 0.20; 0 worse by more than 0.3; the worst: co60 Percentage depth dose at 10 cm, 10 × 10 cm at the surface, SSD 100 cm: published 59, model 59.01 to 58.82 (+0.16)
+x6fff: 18 published values, mean deviation 1.05 to 0.82; 0 worse by more than 0.3; the worst: x6fff Percentage depth dose at 10 cm, 40 × 40 cm at the surface, SSD 100 cm: published 67.3, model 67.18 to 67.13 (+0.05)
+x6: 14 published values, mean deviation 0.22 to 0.16; 0 worse by more than 0.3; the worst: x6 Percentage depth dose at 5 cm, 10 × 10 cm at the surface, SSD 100 cm: published 86, model 85.97 to 86.10 (+0.07)
+x10fff: 32 published values, mean deviation 0.64 to 0.57; 0 worse by more than 0.3; the worst: x10fff Percentage depth dose at 20 cm, 40 × 40 cm at the surface, SSD 100 cm: published 45.8, model 47.49 to 47.76 (+0.27)
+x10: 10 published values, mean deviation 0.20 to 0.21; 0 worse by more than 0.3; the worst: x10 Output factor at the depth of maximum, 30 × 30 cm at the isocentre distance, relative to 10 × 10 cm: published 1.077, model 1.081 to 1.083 (+0.25)
+x15: 13 published values, mean deviation 0.40 to 0.43; 0 worse by more than 0.3; the worst: x15 Percentage depth dose at 10 cm, 40 × 40 cm at the surface, SSD 100 cm: published 76.9, model 77.56 to 77.75 (+0.19)
+x18: 7 published values, mean deviation 0.38 to 0.37; 0 worse by more than 0.3; the worst: x18 Output factor at 10 cm depth, 20 × 20 cm at the isocentre distance, SSD 100 cm, relative to 10 × 10 cm: published 1.062, model 1.062 to 1.061 (+0.03)
+all: 98 values, mean deviation 0.544 to 0.471, 0 worse by more than 0.3 points
+TAKE OVER the new fit
+change of the model, co60: depth dose at most -1.56 points (3 x 3 cm, 10 cm deep), phantom scatter factor 0.21 % (40 x 40 cm)
+change of the model, x6fff: depth dose at most -0.34 points (3 x 3 cm, 30 cm deep), phantom scatter factor -0.68 % (40 x 40 cm)
+change of the model, x6: depth dose at most 1.26 points (3 x 3 cm, 10 cm deep), phantom scatter factor 0.17 % (3 x 3 cm)
+change of the model, x10fff: depth dose at most 0.38 points (40 x 40 cm, 30 cm deep), phantom scatter factor -0.19 % (40 x 40 cm)
+change of the model, x10: depth dose at most -0.82 points (3 x 3 cm, 20 cm deep), phantom scatter factor 0.18 % (40 x 40 cm)
+change of the model, x15: depth dose at most -0.38 points (3 x 3 cm, 30 cm deep), phantom scatter factor -0.07 % (40 x 40 cm)
+change of the model, x18: depth dose at most 0.31 points (40 x 40 cm, 30 cm deep), phantom scatter factor 0.11 % (40 x 40 cm)

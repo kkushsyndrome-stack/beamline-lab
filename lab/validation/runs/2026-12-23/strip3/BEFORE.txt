@@ -1,0 +1,41 @@
+Rule for the runs in this folder (D-21), written 24 December 2026 before them. Tool: tools/strip_square.mjs.
+Set A gives the table, set B judges it. No history is used twice. A comparison that fails is reported as failed.
+
+A. seeds 53001 to 53004: co60 1000000, mv6 1000000, mv10 1000000, mv18 800000.
+   Used for the table: widths 0.5, 0.7, 30 and 40 cm (all beams) and all widths at 10 MV. Cobalt-60, 6 and 18 MV from 1 cm: the
+   recorded table of BM-GEOM-001 (strip2, seeds 52001 to 52003), not these runs.
+B. seeds 53101 to 53104: co60, mv6, mv10, mv18, 2000000 each (mv18 1600000). seeds 53105, 53106: fff6 and mv15, 1000000 each:
+   beams whose factor is interpolated in TPR20,10.
+   Compared: dose on the axis of a square with the side that the program's rule gives, over the dose of the strip, both
+   from a source at 100 cm from the surface, field size on the surface, mean over +-1 cm of depth, no head scatter, no source size.
+   Limits: 0.5 % at 10 cm depth for 1 to 20 cm (cobalt-60, 6, 10 and 18 MV; also asked: 0.5, 0.7, 30 and 40 cm, and fff6 and mv15);
+   2.5 % at 5 and 20 cm depth for 2 to 20 cm (30 and 40 cm the same). The old factor 2 is printed beside it.
+   Each run also keeps the rules of BM-GEOM-001 (strip across y = strip across z; published squares).
+K. kilovoltage, page:<energy>, water table of the page, coherent scattering off, parallel beam. Table: photons of
+   15, 20, 30, 40, 50, 60, 80, 100, 150 and 200 keV, 1000000 each, seeds 53201 to 53210: width of the strip with the dose of the
+   circle at 2 cm depth, over the diameter (1 to 20 cm; src/mods/xray.js asks for 18 cm). Judged with the five qualities of the page (k50, k70, k100, k150, k250), 1000000
+   each: parallel, seeds 53301 to 53305, and from a source at 15 cm, seeds 53311 to 53315.
+   Limit: 2 % of the dose at 0 to 5 cm depth (bands: 0 to 0.2 cm, then +-0.5 cm) for diameters of 2 to 10 cm.
+   If one factor cannot do that: the factor with the smallest largest error is taken instead, and its error stated.
+Started twice and stopped before any output, because the PC gave the process no time; 30 and 40 cm were added then.
+
+Added after three runs of set A (co60, mv6, mv10) and before any run of set B:
+- the table also takes 1.5, 4, 7 and 15 cm from set A: at 6 MV the factor at 1.5 cm is 1.80, a line from 1 to 2 cm gives 1.75;
+- fff6, fff10 and mv15 get a run of their own in set A (1000000 each, seeds 53005, 53006, 53007), and so a row in the table: under
+  3 cm the factor does not follow a straight line in TPR20,10. Set B: fff6 53105, fff10 53106, mv15 53107, 1000000 each. Same limits.
+- the run co60 of set A failed one comparison of BM-GEOM-001 (strip across y against across z at 20 cm: +0.13 %, limit 3 standard
+  errors); it stands as failed.
+Before the judging runs of K: the row of 15 keV is not put in the table. Its factor is not determined from 10 cm (0.780 +- 0.083 at 10 cm,
+ 0.729 +- 4.654 at 14 cm), because the dose there no longer depends on the width. Softer spectra read the row of 20 keV.
+
+After the first judging runs of K (kp_*.txt, kd_*.txt; seeds 53301 to 53315): the factor for 2 cm depth FAILED the limit of 2 % in all ten runs
+(largest +2.5 to +5.0 %, at 5 cm depth). So the second half of the rule applies: the factor with the smallest largest error over 0 to 5 cm.
+It is taken from the same ten runs of the table, repeated with their seeds (same histories, one more line of output: ke_*.txt), and
+judged with new seeds: parallel 53321 to 53325, source at 15 cm 53331 to 53335, 1000000 each. Same limit; its largest error is stated.
+
+After b_co60 and b_mv6 (seeds 53101, 53102), which both FAILED: cobalt-60 at 20 cm depth, 3 cm -2.82 +- 0.08 % and 4 cm -2.72 +- 0.08 %
+(limit 2.5 %); 6 MV at 10 cm depth, 1 cm -0.52 +- 0.06 % (limit 0.5 %). The second has a cause in the use of the rule: the table is for
+widths at 10 cm depth, the widths here are on the surface, 1.1 times smaller, and at 6 MV the factor changes fast at 1 cm. The rule is
+now applied to the width at 10 cm depth (side of 1.1 w, over 1.1). The first is the nature of the rule: one square serves all depths.
+The table and the limits stay. Runs that start after this line print both ways. Judged with new seeds: co60 53111, mv6 53112, mv10
+53113, histories as in B.

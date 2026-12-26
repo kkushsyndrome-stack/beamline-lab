@@ -253,7 +253,7 @@ const DAY = 86400, HOUR = 3600;
   check('own data: the sample series is fitted to an intake near 2e6 Bq with chi-squared per dof near 1', of && Math.abs(of.I - 2e6) < 3 * of.sd + 0.1 * 2e6 && of.chi2 / of.dof < 3, of ? of.I.toPrecision(4) + ' +- ' + of.sd.toPrecision(2) + ', red chi2 ' + (of.chi2 / of.dof).toFixed(2) : 'no fit');
   check('own data: the fit tiles and a clear button are shown', /Bq/.test(T('#hpdose-i-own-int')) && T('#imp-clear-hpdose-bio').length > 0, T('#hpdose-i-own-int'));
   app.visit('hpdose-tcs');
-  check('transport tab: Cs-137 box gives 0.130 mSv/h, TI 0.4, YELLOW-II, 0.5 of A2', near(tileNum('hpdose-t-tile-surf'), 0.130, 0.005) && near(tileNum('hpdose-t-tile-ti'), 0.4, 0.01) && /YELLOW-II/.test(T('#hpdose-t-tile-label')) && near(tileNum('hpdose-t-tile-a'), 0.5, 0.01), T('#hpdose-t-tile-label'));
+  check('transport tab: Cs-137 box gives 0.139 mSv/h, TI 0.4, YELLOW-II, 0.5 of A2', near(tileNum('hpdose-t-tile-surf'), 0.139, 0.005) && near(tileNum('hpdose-t-tile-ti'), 0.4, 0.01) && /YELLOW-II/.test(T('#hpdose-t-tile-label')) && near(tileNum('hpdose-t-tile-a'), 0.5, 0.01), T('#hpdose-t-tile-label'));
   app.visit('hpdose-tir');
   check('transport tab: Ir-192 above A1 needs Type B, TI 2.2, YELLOW-III', /Type B/.test(T('#hpdose-t-tile-a')) && near(tileNum('hpdose-t-tile-ti'), 2.2, 0.01) && /YELLOW-III/.test(T('#hpdose-t-tile-label')));
   app.input('#hpdose-t-cm', '0'); app.pump(2);

@@ -1,0 +1,6 @@
+PASS shower 12 histories, 27052 segments, 236.23063974384445 MeV in material tally
+PASS orbits 4 histories, 4012 segments, 0 MeV in material tally
+PASS orbitsReversed 4 histories, 4006 segments, 0 MeV in material tally
+NOTE ere returns into upstream water: [158]
+PASS ere 160 histories, 9265 segments, 144.44404785500683 MeV in material tally
+captured shower, orbits, orbitsReversed, ere at b13c460eeb0dbd6c1956a9a7a2568043685652b4 on win32-x64 v24.19.0

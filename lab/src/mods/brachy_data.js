@@ -7,8 +7,8 @@
  * Ir-192, Co-60 and Cs-137: computed on 15 December 2026 with this program's engine as changed on 14 December 2026 (coherent scattering sampled;
  * run file validation/runs/2026-12-15/d14/brachy_gen.txt).
  * I-125 and Pd-103: the tables computed on 1 December 2026 with the engine before 14 December 2026 (coherent scattering booked as absorption), kept on
- * purpose: with the current engine these two sources read above the TG-43U1 consensus (D-19, validation/runs/2026-12-15/d19/NOTES.md), and the earlier
- * tables read below it, so they stay until the cause is found. The whole-file date below is that of the regeneration.
+ * purpose: with the current engine the bare lines of I-125 read above the TG-43U1 consensus (D-19, validation/runs/2026-12-23/mu_between), and the earlier
+ * tables read below it, so they stay until Pd-103 is understood. The whole-file date below is that of the regeneration.
  * These are NOT published
  * tables. The Ir-192 curve agrees with the published fit to 1 to 2 percent to 8 cm (tools/t_brachy.mjs). */
 (function () {

@@ -1,0 +1,51 @@
+ok   the patch of strip_square.mjs fits src/engine.js and the patched engine starts  PASS the patch fits src/engine.js (sha256, LF, d1555465edcd8ca4) and the patched engine starts: 18 materials
+ok   src/engine.js is not changed by it
+ok   co60: the reference square has the dose of the strip at 10 cm depth within 0.5 %, 0.5 to 20 cm wide  -0.36 % at 0.5 cm
+ok   co60: a square of twice the width does not  +3.51 % at 10 cm
+ok   co60: within 2.5 % at 5 cm depth, 2 to 20 cm wide  +0.71 % at 2 cm
+ok   co60: at 20 cm depth the limit of 2.5 % is known to fail (D-21); it is not worse than 3.5 %  -3.14 % at 3 cm
+ok   x6fff: the reference square has the dose of the strip at 10 cm depth within 0.5 %, 0.5 to 20 cm wide  -0.17 % at 2 cm
+ok   x6fff: a square of twice the width does not  +5.13 % at 0.5 cm
+ok   x6fff: within 2.5 % at 5 cm depth, 2 to 20 cm wide  +0.52 % at 2 cm
+ok   x6fff: within 2.5 % at 20 cm depth, 2 to 20 cm wide  -2.23 % at 2 cm
+ok   x6: the reference square has the dose of the strip at 10 cm depth within 0.5 %, 0.5 to 20 cm wide  -0.25 % at 1.5 cm
+ok   x6: a square of twice the width does not  +6.49 % at 0.5 cm
+ok   x6: within 2.5 % at 5 cm depth, 2 to 20 cm wide  +0.48 % at 2 cm
+ok   x6: within 2.5 % at 20 cm depth, 2 to 20 cm wide  -2.03 % at 2 cm
+ok   x10fff: the reference square has the dose of the strip at 10 cm depth within 0.5 %, 0.5 to 20 cm wide  -0.24 % at 2 cm
+ok   x10fff: a square of twice the width does not  +7.59 % at 0.5 cm
+ok   x10fff: within 2.5 % at 5 cm depth, 2 to 20 cm wide  +0.73 % at 2 cm
+ok   x10fff: within 2.5 % at 20 cm depth, 2 to 20 cm wide  -2.02 % at 2 cm
+ok   x10: the reference square has the dose of the strip at 10 cm depth within 0.5 %, 0.5 to 20 cm wide  -0.18 % at 3 cm
+ok   x10: a square of twice the width does not  +9.31 % at 0.5 cm
+ok   x10: within 2.5 % at 5 cm depth, 2 to 20 cm wide  +0.74 % at 2 cm
+ok   x10: within 2.5 % at 20 cm depth, 2 to 20 cm wide  -1.99 % at 2 cm
+ok   x15: the reference square has the dose of the strip at 10 cm depth within 0.5 %, 0.5 to 20 cm wide  -0.48 % at 0.7 cm
+ok   x15: a square of twice the width does not  +9.15 % at 0.5 cm
+ok   x15: within 2.5 % at 5 cm depth, 2 to 20 cm wide  +0.77 % at 2 cm
+ok   x15: within 2.5 % at 20 cm depth, 2 to 20 cm wide  -1.78 % at 2 cm
+ok   x18: the reference square has the dose of the strip at 10 cm depth within 0.5 %, 0.5 to 20 cm wide  -0.44 % at 0.5 cm
+ok   x18: a square of twice the width does not  +9.60 % at 0.5 cm
+ok   x18: within 2.5 % at 5 cm depth, 2 to 20 cm wide  +0.71 % at 2 cm
+ok   x18: within 2.5 % at 20 cm depth, 2 to 20 cm wide  -1.55 % at 2 cm
+ok   x7mrl: the reference square has the dose of the strip at 10 cm depth within 0.5 %, 0.5 to 20 cm wide  +0.18 % at 0.5 cm
+ok   x7mrl: a square of twice the width does not  +14.84 % at 0.5 cm
+ok   x7mrl: within 2.5 % at 5 cm depth, 2 to 20 cm wide  +1.13 % at 2 cm
+ok   x7mrl: at 20 cm depth the limit of 2.5 % is known to fail (D-21); it is not worse than 3.5 %  -2.60 % at 2 cm
+ok   the side grows with the width and the inverse gives the width back  1.2e-15
+ok   eqSquare without a beam is an error, not a guess
+ok   halfway between two rows the factor is halfway between those of the two runs   TPR20,10 0.7214, 2 cm 1.600
+ok   head scatter is read at 4 x area / perimeter of w x 40 cm
+ok   the reference dose takes it from there  1.000000 1.000000 1.000000
+ok   the Monte Carlo option takes it from there  0.91324, expected 0.91324; with the square of the same dose 0.90373
+ok   kilovoltage, 20 keV: the strip of the page is that of the run for every diameter
+ok   kilovoltage, 30 keV: the strip of the page is that of the run for every diameter
+ok   kilovoltage, 40 keV: the strip of the page is that of the run for every diameter
+ok   kilovoltage, 50 keV: the strip of the page is that of the run for every diameter
+ok   kilovoltage, 60 keV: the strip of the page is that of the run for every diameter
+ok   kilovoltage, 80 keV: the strip of the page is that of the run for every diameter
+ok   kilovoltage, 100 keV: the strip of the page is that of the run for every diameter
+ok   kilovoltage, 150 keV: the strip of the page is that of the run for every diameter
+ok   kilovoltage, 200 keV: the strip of the page is that of the run for every diameter
+ok   kilovoltage, 70 keV: between the rows of 60 and 80 keV, on a logarithmic scale of energy
+all checks passed

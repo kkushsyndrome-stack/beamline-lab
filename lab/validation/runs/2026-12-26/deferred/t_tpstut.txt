@@ -1,0 +1,157 @@
+ok    between 10 and 12 planning-system tutorials are registered (12)
+ok    tpslung: 6 steps, 6 numeric and 2 open questions, wrap-up and references
+ok    tpslung: area, modules, title and summary
+ok    tpslung: every reading reference is registered (tg65, ahnesjo1999, tg105, podgorsak)
+ok    tpslung: every question has text and either a model answer or an answer, tolerance and explanation
+ok    tpslung: go "tps-lung" names a registered preset
+ok    tpslung: route tps-lung opens the scenario
+ok    tpshetero: 6 steps, 6 numeric and 1 open questions, wrap-up and references
+ok    tpshetero: area, modules, title and summary
+ok    tpshetero: every reading reference is registered (tg65, trs430, khan)
+ok    tpshetero: every question has text and either a model answer or an answer, tolerance and explanation
+ok    tpshetero: go "tps-lung" names a registered preset
+ok    tpshetero: route tps-lung opens the scenario
+ok    tpssource: 6 steps, 6 numeric and 1 open questions, wrap-up and references
+ok    tpssource: area, modules, title and summary
+ok    tpssource: every reading reference is registered (trs483, tg106, mppg5b, podgorsak)
+ok    tpssource: every question has text and either a model answer or an answer, tolerance and explanation
+ok    tpssource: go "tps-sourcesize" names a registered preset
+ok    tpssource: route tps-sourcesize opens the scenario
+ok    tpsmlc: 5 steps, 5 numeric and 1 open questions, wrap-up and references
+ok    tpsmlc: area, modules, title and summary
+ok    tpsmlc: every reading reference is registered (tg106, mppg5b, podgorsak)
+ok    tpsmlc: every question has text and either a model answer or an answer, tolerance and explanation
+ok    tpsmlc: go "tps-grid" names a registered preset
+ok    tpsmlc: route tps-grid opens the scenario
+ok    tpscontam: 5 steps, 6 numeric and 1 open questions, wrap-up and references
+ok    tpscontam: area, modules, title and summary
+ok    tpscontam: every reading reference is registered (mppg5b, tg106, podgorsak)
+ok    tpscontam: every question has text and either a model answer or an answer, tolerance and explanation
+ok    tpscontam: go "tps-contamination" names a registered preset
+ok    tpscontam: route tps-contamination opens the scenario
+ok    tpsgrid: 5 steps, 5 numeric and 1 open questions, wrap-up and references
+ok    tpsgrid: area, modules, title and summary
+ok    tpsgrid: every reading reference is registered (tg53, trs430, podgorsak)
+ok    tpsgrid: every question has text and either a model answer or an answer, tolerance and explanation
+ok    tpsgrid: go "tps-grid" names a registered preset
+ok    tpsgrid: route tps-grid opens the scenario
+ok    tpsmedium: 5 steps, 3 numeric and 1 open questions, wrap-up and references
+ok    tpsmedium: area, modules, title and summary
+ok    tpsmedium: every reading reference is registered (tg105, tg329, tg65, khan)
+ok    tpsmedium: every question has text and either a model answer or an answer, tolerance and explanation
+ok    tpsmedium: go "tps-medium" names a registered preset
+ok    tpsmedium: route tps-medium opens the scenario
+ok    tpsctcal: 5 steps, 5 numeric and 1 open questions, wrap-up and references
+ok    tpsctcal: area, modules, title and summary
+ok    tpsctcal: every reading reference is registered (tg66, tg53, mppg5b, podgorsak)
+ok    tpsctcal: every question has text and either a model answer or an answer, tolerance and explanation
+ok    tpsctcal: go "ct-edphantom" names a registered preset
+ok    tpsctcal: route ct-edphantom opens
+ok    tpsctcal: go "tps-ctcal" names a registered preset
+ok    tpsctcal: route tps-ctcal opens the scenario
+ok    tpsctcal: go "tps-contamination" names a registered preset
+ok    tpsctcal: route tps-contamination opens the scenario
+ok    tpship: 5 steps, 5 numeric and 1 open questions, wrap-up and references
+ok    tpship: area, modules, title and summary
+ok    tpship: every reading reference is registered (tg63, tg65, tg66, podgorsak)
+ok    tpship: every question has text and either a model answer or an answer, tolerance and explanation
+ok    tpship: go "tps-hip" names a registered preset
+ok    tpship: route tps-hip opens the scenario
+ok    tpswedge: 7 steps, 11 numeric and 1 open questions, wrap-up and references
+ok    tpswedge: area, modules, title and summary
+ok    tpswedge: every reading reference is registered (khan, tg71, podgorsak)
+ok    tpswedge: every question has text and either a model answer or an answer, tolerance and explanation
+ok    tpswedge: go "tps-wedge" names a registered preset
+ok    tpswedge: route tps-wedge opens the scenario
+ok    tpswedge: go "tps-opposed" names a registered preset
+ok    tpswedge: route tps-opposed opens the scenario
+ok    tpsmcnoise: 5 steps, 3 numeric and 1 open questions, wrap-up and references
+ok    tpsmcnoise: area, modules, title and summary
+ok    tpsmcnoise: every reading reference is registered (tg105, podgorsak, trs430)
+ok    tpsmcnoise: every question has text and either a model answer or an answer, tolerance and explanation
+ok    tpsmcnoise: go "tps-mcnoise" names a registered preset
+ok    tpsmcnoise: route tps-mcnoise opens the scenario
+ok    tpscommission: 7 steps, 7 numeric and 1 open questions, wrap-up and references
+ok    tpscommission: area, modules, title and summary
+ok    tpscommission: every reading reference is registered (mppg5b, mppg5a, trs430, tg53, tg106, podgorsak)
+ok    tpscommission: every question has text and either a model answer or an answer, tolerance and explanation
+ok    tpscommission: go "tps-sourcesize" names a registered preset
+ok    tpscommission: route tps-sourcesize opens the scenario
+ok    tutorial ids are unique across all files (34 ids)
+ok    tpslung, in the text: 6; computed 5.92
+ok    tpslung, in the text: 4; computed 3.96
+ok    tpslung, in the text: 88.4, 83.5, 83.5; computed 88.47, 83.53, 83.53
+ok    tpslung, in the text: 83.5, 11.4; computed 83.53, 11.43
+ok    tpshetero, in the text: 83.4, 98.5, 89.1; computed 83.48, 98.53, 89.08
+ok    tpshetero, in the text: 94; computed 94.34
+ok    tpsmcnoise, in the text: 163; computed 163.01
+ok    tpsmcnoise, in the text: 186.5; computed 186.51
+ok    tpslung.0.0: stored 0.26 (tol 0.04), computed 0.260
+ok    tpslung.1.0: stored 88.4 (tol 6), computed 88.471
+ok    tpslung.2.0: stored 83.5 (tol 6), computed 83.530
+ok    tpslung.2.1: stored 5.9 (tol 4), computed 5.915
+ok    tpslung.3.0: stored 7.5 (tol 3), computed 7.471
+ok    tpslung.3.1: stored 11.4 (tol 3), computed 11.431
+ok    tpshetero.0.0: stored 83.4 (tol 6), computed 83.476
+ok    tpshetero.1.0: stored 98.5 (tol 6), computed 98.534
+ok    tpshetero.2.0: stored 89.1 (tol 6), computed 89.078
+ok    tpshetero.3.0: stored 0 (tol 0.4), computed 0.000
+ok    tpshetero.4.0: stored 95.4 (tol 6), computed 95.452
+ok    tpshetero.4.1: stored 94.9 (tol 6), computed 94.909
+ok    tpssource.0.0: stored 77.2 (tol 6), computed 77.187
+ok    tpssource.1.0: stored 0.484 (tol 0.03), computed 0.484
+ok    tpssource.2.0: stored -28 (tol 14), computed -28.061
+ok    tpssource.2.1: stored 0 (tol 0.8), computed -0.046
+ok    tpssource.4.0: stored 4 (tol 3), computed 4.000
+ok    tpssource.4.1: stored 0 (tol 1), computed 0.000
+ok    tpsmlc.1.0: stored 1 (tol 0.3), computed 0.997
+ok    tpsmlc.1.1: stored 1.46 (tol 0.3), computed 1.457
+ok    tpsmlc.2.0: stored 1.24 (tol 0.3), computed 1.244
+ok    tpsmlc.3.0: stored 18.9 (tol 8), computed 18.870
+ok    tpsmlc.3.1: stored 0.44 (tol 0.5), computed 0.444
+ok    tpscontam.0.0: stored 64.6 (tol 8), computed 64.414
+ok    tpscontam.1.0: stored 60.9 (tol 8), computed 60.709
+ok    tpscontam.1.1: stored 77.7 (tol 8), computed 77.362
+ok    tpscontam.2.0: stored 0 (tol 1.5), computed 0.000
+ok    tpscontam.2.1: stored 3 (tol 2), computed 3.000
+ok    tpscontam.3.0: stored 99.7 (tol 6), computed 99.752
+ok    tpsgrid.0.0: stored 5.8 (tol 2), computed 5.730
+ok    tpsgrid.1.0: stored 7.1 (tol 2), computed 7.107
+ok    tpsgrid.2.0: stored 12.5 (tol 3), computed 12.466
+ok    tpsgrid.3.0: stored 82.7 (tol 5), computed 82.943
+ok    tpsgrid.3.1: stored 3.8 (tol 3), computed 3.834
+ok    tpsmedium.1.0: stored 1.139 (tol 0.04), computed 1.139
+ok    tpsmedium.1.1: stored 1.001 (tol 0.03), computed 1.001
+ok    tpsmedium.2.0: stored 1 (tol 0.02), computed 1.000
+ok    tpsctcal.0.0: stored 2278 (tol 150), computed 2274.923
+ok    tpsctcal.0.1: stored 1551 (tol 150), computed 1540.645
+ok    tpsctcal.2.0: stored -0.4 (tol 1.4), computed -0.347
+ok    tpsctcal.2.1: stored -4.5 (tol 3), computed -4.474
+ok    tpsctcal.3.0: stored -3 (tol 1.6), computed -2.905
+ok    tpship.0.0: stored 126.8 (tol 12), computed 126.812
+ok    tpship.1.0: stored 109.3 (tol 12), computed 109.318
+ok    tpship.1.1: stored -13.8 (tol 5), computed -13.795
+ok    tpship.2.0: stored 96.3 (tol 12), computed 96.319
+ok    tpship.3.0: stored 0 (tol 1), computed -0.001
+ok    tpswedge.1.0: stored 0.731 (tol 0.06), computed 0.732
+ok    tpswedge.1.1: stored 137 (tol 10), computed 136.563
+ok    tpswedge.2.0: stored 1.24 (tol 0.12), computed 1.240
+ok    tpswedge.2.1: stored 0.393 (tol 0.06), computed 0.395
+ok    tpswedge.3.0: stored 1.17 (tol 0.1), computed 1.168
+ok    tpswedge.3.1: stored 1.258 (tol 0.1), computed 1.254
+ok    tpswedge.4.0: stored 5 (tol 0.6), computed 5.000
+ok    tpswedge.5.0: stored 110 (tol 8), computed 109.761
+ok    tpswedge.5.1: stored 98 (tol 8), computed 98.096
+ok    tpswedge.5.2: stored 63.9 (tol 8), computed 63.675
+ok    tpswedge.5.3: stored 54.2 (tol 8), computed 54.211
+ok    tpsmcnoise.1.0: stored 23 (tol 15), computed 22.390 (Monte Carlo)
+ok    tpsmcnoise.2.0: stored 0.47 (tol 0.2), computed 0.476 (Monte Carlo)
+ok    tpsmcnoise.3.0: stored 6.8 (tol 3), computed 6.899 (Monte Carlo)
+ok    tpscommission.1.0: stored 41 (tol 5), computed 41.000
+ok    tpscommission.1.1: stored 0 (tol 1), computed 0.000
+ok    tpscommission.2.0: stored 18 (tol 4), computed 18.000
+ok    tpscommission.2.1: stored 53.3 (tol 4), computed 53.300
+ok    tpscommission.3.0: stored 0 (tol 1.5), computed 0.000
+ok    tpscommission.4.0: stored 12 (tol 5), computed 12.000
+ok    tpscommission.5.0: stored 4 (tol 3), computed 4.000
+T_TPSTUT passed: 156 checks

@@ -3,7 +3,7 @@
 //   node tools/t_tpstut.mjs --print    prints the value of every answer function and exits
 // Every numeric answer is computed here with BL.tps and BL.tpscalc using the settings its step tells the trainee to use.
 // KEY maps 'tutorial id.step.question' to a function. A deterministic answer must be within tol / 2 of the stored
-// answer; a Monte Carlo answer within tol (the tolerance already covers the noise).
+// answer; so must the median of several Monte Carlo runs (the tolerance covers the noise of a single one).
 import { boot } from './dom.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -50,7 +50,9 @@ const hip = (a, red, gant) => memo('hip' + a + red + gant, () => { const st = pl
 const wedgeRun = (ang, pair) => memo('wedge' + ang + pair, () => { const st = plan('wedge'); st.beams[0].wedge = ang; if (pair) { const b = JSON.parse(JSON.stringify(st.beams[0])); st.beams = [Object.assign({}, b, { gantry: 315, wedgeDir: 1 }), Object.assign({}, b, { gantry: 45, wedgeDir: -1 })]; } const r = run(st, 'ccc'); return { c: at(r, 22, 14), thin: at(r, 18, DEPTH10), thick: at(r, 26, DEPTH10), t: gs(r, 'target') }; });
 const wedgeF = f => memo('wedgeF' + f, () => { const st = plan('wedge'); const a = at(run(st, 'ccc'), 22, 14), b = at(run(st, 'ccc', { wedgeF: f }), 22, 14); return 100 * (b / a - 1); });
 const opposed = (beam, box) => memo('opp' + beam + box, () => { const st = plan('opposed'); st.rx.mode = 'point'; const b0 = st.beams[0]; st.beams = (box ? [0, 90, 180, 270] : [0, 180]).map(g => Object.assign(JSON.parse(JSON.stringify(b0)), { gantry: g, beam })); const r = run(st, 'ccc'); return at(r, 22, 5.6) * T.normK(r) / st.rx.dose * 100; });
-const mc = n => memo('mc' + n, () => { const st = plan('mcnoise'), r = run(st, 'mc', { mcHist: n, mcUnc: 0.2 }); return { noise: meanNoise(r), hist: r.histories }; });
+// with few histories one hot cell can raise the maximum, and then few cells count: of 300 runs of 40 000 histories half gave 20 to 23 %, but 14 gave more
+// than 40 %. The tolerances of the tutorial hold 95 % of single runs; here the median of several runs must come within half of them
+const mc = n => memo('mc' + n, () => { const st = plan('mcnoise'), all = []; for (let i = 0; i < (n < 1e5 ? 7 : 3); i++) { const r = run(st, 'mc', { mcHist: n, mcUnc: 0.2 }); all.push({ noise: meanNoise(r), hist: r.histories }); } return all.sort((a, b) => a.noise - b.noise)[all.length >> 1]; });
 const commRows = (o, a) => memo('comm' + JSON.stringify(o) + a, () => C.commission('x6', o, a || 'ccc'));
 
 const KEY = {
@@ -121,6 +123,26 @@ for (const t of mineT) {
   ok(dup.length === 0, 'tutorial ids are unique across all files (' + Object.keys(seen).length + ' ids' + (dup.length ? '; duplicates: ' + dup.map(k => k + ' in ' + seen[k].join(', ')).join('; ') : '') + ')');
 }
 
+// ---------- numbers quoted in the texts (wrap-ups, explanations, model answers), not only the stored answers ----------
+// tutorial, a piece of its text with (number)s, and what each number must be, within half of the last digit printed and 0.2 % more
+const txt = id => JSON.stringify(BL.TUTORIALS.find(t => t.id === id));
+const TEXT = [
+  ['tpslung', /pencil beam read about ([\d.]+)% higher than superposition/, () => [100 * (lung('pbc').min / lung('ccc').min - 1)]],
+  ['tpslung', /penumbra about ([\d.]+) mm narrower/, () => [lung('ccc').pen - lung('pbc').pen]],
+  ['tpslung', /\(([\d.]+) − ([\d.]+)\) ÷ ([\d.]+)/, () => [lung('pbc').min, lung('ccc').min, lung('ccc').min]],
+  ['tpslung', /\(about [\d.]+ cGy against ([\d.]+)\)[^(]*\(about [\d.]+ mm against ([\d.]+)\)/, () => [lung('ccc').min, lung('ccc').pen]],
+  ['tpshetero', /off \(([\d.]+) cGy at the tumour\), path length only \(([\d.]+)\) and full \(([\d.]+)\)/, () => [0, 1, 2].map(h => het('ccc', h))],
+  ['tpshetero', /path-length answer, here about ([\d.]+) cGy/, () => [het('pbc', 1)]],
+  ['tpsmcnoise', /against about ([\d.]+) from superposition/, () => [noNoise().min]],
+  ['tpsmcnoise', /above it \(about [\d.]+ against about ([\d.]+)\)/, () => [noNoise().max]],
+];
+const noNoise = () => memo('noNoise', () => gs(run(plan('mcnoise'), 'ccc'), 'gtv'));
+for (const [id, re, f] of TEXT) {
+  const m = re.exec(txt(id)); if (!m) { ok(false, id + ': the text no longer has ' + re); continue; }
+  const want = f(), said = m.slice(1), bad = said.filter((s, i) => Math.abs(+s - want[i]) > 0.5 * Math.pow(10, -(s.split('.')[1] || '').length) + 0.002 * Math.abs(want[i]));
+  ok(!bad.length, id + ', in the text: ' + said.join(', ') + '; computed ' + want.map(x => x.toFixed(2)).join(', '));
+}
+
 // ---------- every numeric answer reproduces ----------
 for (const t of mineT) {
   t.steps.forEach((s, si) => {
@@ -129,7 +151,7 @@ for (const t of mineT) {
       if (a.ans === undefined) return;
       const key = t.id + '.' + si + '.' + qi, f = KEY[key];
       if (!f) { ok(false, key + ': numeric answer has no computation in this test'); return; }
-      const v = f(), lim = MC.has(key) ? a.tol : a.tol / 2;
+      const v = f(), lim = a.tol / 2;
       ok(Math.abs(v - a.ans) <= lim, key + ': stored ' + a.ans + ' (tol ' + a.tol + '), computed ' + v.toFixed(3) + (MC.has(key) ? ' (Monte Carlo)' : ''));
     });
   });

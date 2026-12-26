@@ -1,0 +1,140 @@
+PASS  browser: a fresh load of hpdose-motc stays at the top of the page   scrollY 0
+PASS  browser: the dock opens with its first group open and the later ones closed   [["Chain",true],["Members",false],["Axes",false]], 344 px
+PASS  browser: one hpdose-d-n-field and one hpdose-d-count-field   1 1
+PASS  browser: a page tab writes its address with no new history entry, names the page in the title and keeps the focus   {"at":"#hpdose-internal","title":"Internal dosimetry · Dose assessment and emergencies · Beamline Lab","n":0,"f":"hpdose-tabs-internal","back":"#hpdose-motc","hl":9,"shown":"9"}
+PASS  browser: a tab goes back to the set-up left there, with the trainee's value   #hpdose-motc 9
+PASS  browser: Back keeps the trainee's value   #hpdose-motc 9
+PASS  browser: a set-up picked again puts its own values back   2.7479
+PASS  browser: the arrow keys move the responder (Shift: 10 m), and the picture says where   Responder at x -19 m, y 18 m, 26.2 m from the source: 0.363 mSv/h. 248 mSv/h at 1 m; 0.1 m
+PASS  browser: no error on these pages
+PASS  section hpdose is registered in the protect group for the hp role   protect ["hp"]
+PASS  22 presets with unique ids   motc motcgen srsec rarn equal five iinhal cswb srorg insol ibio tcs tir tco tmix tex eloss eshield ereact epublic etl eloc
+PASS  five-member chain: matrix exponential equals the closed Bateman form (distinct half-lives)   worst relative difference 8.8e-15
+PASS  equal half-lives: A2 = A0 lambda t exp(-lambda t) to 1e-12   0.2450645359
+PASS  half-lives equal to one part in 10^9: continuous with the equal case (1e-8)
+PASS  three equal half-lives: A3 = A0 x^2 / 2 exp(-x) (Poisson form)   0.08830329388
+PASS  branching 1 and a stable last member conserve the number of atoms   1000000000.00
+PASS  a very small number keeps its relative accuracy (200 half-lives)   5.980e-57
+PASS  Mo-99 to Tc-99m: time of the maximum 22.84 h   22.844 h
+PASS  Mo-99 to Tc-99m equilibrium ratio 0.964 against the LNHB value 0.963 (21)   0.9638
+PASS  transient and secular are told apart
+PASS  Sr-90 and Y-90: after 10 daughter half-lives the activities agree to 0.1 %   0.99928
+PASS  Ra-226 and Rn-222: radon is 99 % of equilibrium after 25 days
+PASS  generator: first yield = eta x equilibrium ratio x A0   16.384 GBq
+PASS  generator: second yield equals the independent ingrowth of 24 h from the 15 % left behind, and later yields keep falling   11.858 GBq
+PASS  with no decay every unit of intake is in a compartment or excreted (mass balance)   worst 9.1e-10
+PASS  rapid set, inhaled, 3 d: urinary fraction per day is 0.101   0.1006
+PASS  decays in 50 y cannot exceed the number from a fixed unit decaying alone (1 / lambda)   2.242e+5 of 1.000e+6
+PASS  point estimate = measured / fraction, and with no uncertainty every percentile equals it   1.2208e+6
+PASS  with uncertainty the 5th to 95th range contains the point estimate and is wider   9.58e+5 to 1.88e+6
+PASS  a series generated from an intake of 2e6 Bq is fitted back to it exactly   2000000.0
+PASS  with 10 % noise on eight points the fit is within 3 sd of the true intake and chi-squared per dof is near 1   1.993e+6 +- 7.1e+4, red chi2 1.01
+PASS  I-131 in the thyroid from 1 to 30 days agrees with PNNL-15614 table 12.5 within 5 %   0.256 0.248 0.226 0.155 0.0802 0.0180
+PASS  I-131 in the 24-hour urine from 1 to 30 days agrees with the same table within 15 %   0.590 0.0449 0.00268 0.000217 0.000213 0.0000767
+PASS  I-131 inhaled as vapour, days 1 to 6: thyroid and urine agree with IAEA SRS 37, table II-1, within 5 %   0.230/0.530 0.223/0.0416 0.204/0.00248 0.185/0.000268 0.169/0.000168 0.153/0.000181
+PASS  I-125: 1.4E-8 Sv/Bq as vapour and 1.5E-8 swallowed (IAEA SRS 37, table 3) within 25 %   1.50e-8 1.66e-8
+PASS  thyroid dose per Bq injected: 4.38E-7 Sv/Bq (PNNL-15614 table 12.8, 1.62E-3 rem/nCi) within 10 %   4.273e-7
+PASS  effective dose per Bq: ICRP 119 gives 2.2E-8 swallowed and 2.0E-8 inhaled as iodine vapour, within 15 %   2.11e-8 1.92e-8
+PASS  the quick form for the draws gives the numbers of the full model
+PASS  both I-131 set-ups use the model with a thyroid of 20 g   [["I-131","iodine",0.02],["I-131","iodine",0.02]]
+PASS  build-up factors agree with the printed table of NUREG/CR-5740 within 4 %   0.6 -0.4 0.4 0.0 0.2 -0.4 0.1 -0.3 -0.1 2.5 1.1 %
+PASS  0.511 MeV through 2 to 8 cm of lead: the same transmission as the Monte Carlo of HPA-RPD-030 at the same thickness within 5 %   1.006 1.001 0.997 0.994
+PASS  tenth-value layers of concrete round a point source: Cs-137 26 and 17 cm, Co-60 32 cm (Monte Carlo of spheres in spheres, CNSC booklet) within 10 %   25.0 16.7 30.6 22.0 (the second one of Co-60, 19.5 there, is 13 % off)
+PASS  third tenth-value layers of Co-60, Cs-137 and Ir-192 in lead, steel and concrete agree with IAEA SRS 47, table 22, within 15 %   [[3.97,6.5,20.54],[2.07,4.83,15.56],[1.76,4.2,13.48]]
+PASS  first tenth-value layers in steel: 8.7, 6.9 and 4.9 cm there, within 15 %   8.55 6.63 5.17
+PASS  a box or container with air outside passes what the Monte Carlo gives, 1 m away and at the surface, within 12 %   -1 -0 2 -6 -1 3 3 -3 5 6 %
+PASS  close behind a concrete wall of 20 cm: Ir-192 0.0699, Cs-137 0.120, Co-60 0.211 (Monte Carlo of a wide parallel beam) within 25 %
+PASS  two layers: 2 cm of lead outside 20 cm of concrete passes 0.0069 (Monte Carlo) within 10 %; two layers of one material are one   0.00663
+FAIL  lead inside 20 cm of concrete, air outside: 0.0116 (0.5 cm, 0.316 MeV), 0.00291 (2 cm, 0.468), 0.0169 (2 cm, 0.662) and 0.0254 (4 cm, 1.25) by Monte Carlo, the page 0 to 25 % higher
+PASS  steel (4 cm) inside 20 cm of concrete and outside it: 0.0273 and 0.0182 at 0.662 MeV by Monte Carlo, within 15 %
+PASS  air kerma rate constants of Co-60, Ir-192, Au-198 and Tc-99m agree with the published ones within 3 %   Co-60 305.8, Ir-192 108.2, Au-198 54.1, Tc-99m 14.0
+PASS  I-125 air-kerma rate constant from the TG-43U1 lines agrees with the printed 0.0355 uGy m2 h-1 MBq-1 to 5 % (settles the unit)   0.0355
+PASS  computed air-kerma rate constants are positive and Co-60 > Ir-192 > Cs-137 > Au-198 > Tc-99m   0.3058 0.0757 0.1082 0.0541 0.0140
+PASS  one-line transmission through lead is exp(-mu x)
+PASS  inverse-square: 1/4 at twice the distance   90.8535 mSv/h at 1 m for 1 TBq of Cs-137
+PASS  transport index: rounded up to the next tenth, 0.05 or less is zero
+PASS  the worked example in 49 CFR 172.403(b): TI 0.8 and 0.6 mSv/h give YELLOW-III
+PASS  label table: thresholds at 0, 1 and 10 (TI) and 0.005, 0.5, 2 mSv/h (surface)   WHITE-I YELLOW-II YELLOW-II YELLOW-II YELLOW-III YELLOW-III YELLOW-III YELLOW-III
+PASS  exclusive use above TI 10 or 2 mSv/h; forbidden above 10 mSv/h
+PASS  A1 and A2 values read from 49 CFR 173.435
+PASS  mixture A2 = 1 / sum(f / A2): half Cs-137 and half Co-60 gives 0.48 TBq
+PASS  the exercise generator gives a valid case for 200 seeds, and the same case for the same seed
+PASS  dose rate at 1 m = air-kerma constant x activity x the per-line ambient dose coefficient (Ir-192: 1.25)   248.39 mSv/h
+PASS  a 2 cm lead shield lowers the rate by 30 to 50 times, equally in every direction   37.9
+PASS  a wall casts a shadow behind it and nothing elsewhere
+PASS  the dose-rate grid agrees with the function at its nodes
+PASS  responder dose: stay = rate x time; transit is small next to it   0.631 mSv
+PASS  public action: high rate gives evacuation, a low one no action; doses fall none > shelter > evacuation   37.7 18.8 0.80 mSv
+PASS  a short-lived source gives a smaller four-day dose than its rate x 96 h
+PASS  reconstruction with no position error equals rate x decay-corrected time
+PASS  position uncertainty widens the dose range around the central value   0.090 to 0.169
+PASS  survey fit recovers the source position within 2 sd and 2 m   37.53 +- 0.56, -21.30 +- 0.62, red chi2 1.92
+PASS  and its activity within 3 sd and 5 % of 1800 GBq   1737 GBq
+PASS  noise-free readings are fitted to the exact position   37.00000, -22.00000
+PASS  with the background fitted too it comes back near 2 uSv/h   2.31 uSv/h
+PASS  timeline parser reads commas and spaces, skips comments and reports bad lines
+PASS  all 22 presets open without an error
+PASS  decay tab: the time of the peak is kept back until it is predicted or asked for   Daughter activity peaks at–predict it below
+PASS  decay tab: tiles show the transient type, 0.95 d to the maximum and ratio 0.964   Daughter activity peaks at0.952d22.8 h, time of maximum daughter activity
+PASS  decay tab: switching to the generator mode shows two elution tiles and the elution table   First elution yield0.819GBqat 0 h
+PASS  decay tab: five-member chain with two close half-lives shows the method check
+PASS  decay tab: log scales, atoms and a new span apply without error
+PASS  internal tab: tiles give fraction 0.00248, intake 2.02e5 Bq and dose 3.88 mSv   Estimated intake202000Bqmeasured value ÷ fraction
+PASS  internal tab: doubling the measured value doubles the intake
+PASS  internal tab: I-125 brings 0.03 MeV per decay, another nuclide leaves the iodine set, and the iodine set brings back I-131   [[0.03,"iodine"],[0.2,"rapid",70],["I-131",0.2,0.02]]
+PASS  own data: the bioassay sample has a header and eight rows
+PASS  own data: the sample series is fitted to an intake near 2e6 Bq with chi-squared per dof near 1   1.958e+6 +- 6.9e+4, red chi2 0.56
+PASS  own data: the fit tiles and a clear button are shown   Fitted intake1.96e6Bq± 69400 Bq (1 sd, from the fit)
+FAIL  transport tab: Cs-137 box gives 0.130 mSv/h, TI 0.4, YELLOW-II, 0.5 of A2   Label categoryYELLOW-IITI and surface rate agree
+PASS  transport tab: Ir-192 above A1 needs Type B, TI 2.2, YELLOW-III
+PASS  transport tab: removing the shield makes the package unacceptable (above 10 mSv/h)
+PASS  transport tab: mixture panel gives A2 of the mixture   Total 0.5 TBq. A2 of the mixture (normal form) = 0.545 TBq, so the contents are 
+PASS  transport tab: the exercise states a case and checks answers
+PASS  transport tab: right answers are marked correct, all four   Correct. The transport index is 4.2 (0.0419 mSv/h at 1 m, ti
+PASS  emergency tab: 248 mSv/h at 1 m, 0.1 mSv/h out to 49.8 m   Dose rate at 1 m248mSv/h
+PASS  emergency tab: switching the shield on lowers the rate at 1 m by 30 to 50 times   Dose rate at 1 m6.56mSv/h
+PASS  emergency tab: the protective-action exercise marks all five choices correct for the best answers   Site 1: correct. Evacuating leaves 0.845 mSv; the least disruptive action under 
+PASS  emergency tab: timeline reconstruction gives a total with a range   Reconstructed dose0.697mSv5th to 95th percentile 0.559 to 0.928 mSv
+PASS  emergency tab: the sample survey is fitted to (37, -22) within 2 m, and the fit tiles are shown   Fitted x37.5m± 0.556 m Fitted y-21.3m± 0.617 m
+PASS  tabs: choosing Internal dosimetry swaps the workbench
+PASS  emergency tab: typed responder position sets the dose rate there   Dose rate at the responder2.48mSv/h10 m from the source
+PASS  leaving the page leaves no error
+PASS  four tutorials with unique ids, each with at least one numeric question and one open question
+PASS  every go-link of the tutorials names a preset of this page   hpdose-motc hpdose-motcgen hpdose-ibio hpdose-srorg hpdose-tcs hpdose-tir hpdose-tex hpdose-eloss hpdose-eshield hpdose-eloss hpdose-epublic hpdose-eloc
+FAIL  every numeric tutorial answer is reproduced by the page’s own functions within its tolerance   tr.1a ans 0.13 got 0.1393685949759409
+PASS  the tiles show the numbers the tutorials ask for   248 0.00248 2.2
+PASS  no id occurs twice on any of the 22 set-ups (one hpdose-d-n-field, one hpdose-d-count-field)
+PASS  an empty lung gives no intake, no range and no dose, and the page says why   Estimated intake–Bqnothing is left there at this time | Intake, 5th to 95th percentile–nothing is left there at this time | Committed dose (illustrative)–mSvnothing is left there at this time | No estimate: in this model nothing is left there at this time, so no intake can 
+PASS  and the thyroid gives one again   Estimated intake89700Bqmeasured value ÷ fraction
+PASS  frame: the h1 is the name of the section on every page
+PASS  frame: the page tabs stand in the head, in its topic row
+PASS  switcher: all 22 set-ups, in the four pages' groups   6 5 5 6
+PASS  transport tab: "Load this case" sets the controls in place
+PASS  every unit and nuclide in a column head or a strip label keeps its case (22 set-ups)   0 
+PASS  locate: the status line names the fitted source and whose contours these are   Fitted source at x 37.5 m, y -21.3 m. The contours belong to the source in Set up.
+PASS  locate: its panel comes first on its own set-up
+PASS  locate: the sample is not kept as the trainee's own data
+PASS  locate: the sample does not show on the other set-ups of the page
+PASS  locate: the untouched sample is there again after another tab
+PASS  locate: own readings and the nuclide chosen stand after another tab   6 readings, Co-60
+PASS  locate: they stand after Back as well   #hpdose-eloc 6 Co-60
+PASS  locate: the sample taken away brings the trainee's own readings back   6
+PASS  map: a scrolling finger leaves the responder, a tap places it, the mouse drags it   -20 8 | -20 8 | 5 5 | 12 9
+PASS  map: the lead tile is guidance over dose rate, in minutes   Time to reach the guidance there2720minabout 45.3 h; guidance 50 mSv
+PASS  map: a very long stay is said in days too   Time to reach the guidance there9.78e6minabout 6790 days; guidance 50 mSv
+PASS  stay time: the axis names its unit   Distance from the source (m)
+PASS  prediction: the diamond stands on the daughter's curve at the time guessed   1.25 0.6729057144487551 against 0.6729
+PASS  prediction: it stays after another tab
+PASS  prediction: it goes when the half-life changes
+PASS  ratio chart: a point is the ratio of the two activities   1.2 0.8654485067341576
+PASS  exercise: its panel comes first and the number starts empty
+PASS  exercise: a question left open is said so and not answered   Transport index: no answer given.Not quite. The label is YELLOW-III (surface 5.07 mSv/h gi
+PASS  exercise: the answers and their marks stand after another tab   3.3
+PASS  exercise: a loaded case says so beside its button
+PASS  transport: a shield thicker than its box is said to be impossible
+PASS  transport: the Co-60 set-up is named after the shield it has   Co-60 in a lead container
+PASS  own series: the same intake is fitted after another tab   1.95808e+6
+PASS  set-up: a set-up about one group opens with that group   A bioassay result | Generator | Responder | Public
+PASS  leaving: every chart is destroyed and every listener to the colours has ended   3 charts, 3 destroyed, 3 then 0 listeners
+PASS  no error in all of this
+3 check(s) FAILED

@@ -295,7 +295,7 @@ for (const id of Object.keys(P.PRE)) {
 }
 const gmPage = () => P.page();
 app.visit('hpfield-gm-bare');
-ok(app.$('#hpf-tabs-survey').getAttribute('aria-selected') === 'true' && app.text('#hpf-t-resp-value').indexOf('4.67') === 0, 'GM preset: tab selected and the tile shows the response 4.67 at 60 keV (' + app.text('#hpf-t-resp-value') + ')');
+ok(app.$('#hpf-tabs-survey').getAttribute('aria-selected') === 'true' && app.text('#hpf-t-resp-value').indexOf('4.69') === 0, 'GM preset: tab selected and the tile shows the response 4.69 at 60 keV (' + app.text('#hpf-t-resp-value') + ')');
 app.input('#hpf-inst', 'ion'); ok(app.text('#hpf-inst-note').indexOf('Wall thickness') >= 0 && gmPage().st.inst === 'ion', 'choosing the chamber updates the note and the state');
 app.input('#hpf-e', '0.662'); ok(Math.abs(+app.text('#hpf-t-resp-value') - 1) < 1e-9, 'at 0.662 MeV the response tile reads 1');
 app.input('#hpf-inst', 'gm'); app.input('#hpf-dose', '3000000'); ok(+app.text('#hpf-t-read-value') < 3000000 * 0.1, 'GM at 3e6 uGy/h reads far too low (' + app.text('#hpf-t-read-value') + ')');

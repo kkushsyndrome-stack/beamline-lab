@@ -1,0 +1,13 @@
+# Molybdenum above its K edge (20.00 keV), cm2/g: is XCOM or the straight log-log line of xray_data.js between the NIST points at 20 and 30 keV right?
+# CXRO: x-ray attenuation length of Mo (density 10.22), Center for X-Ray Optics, LBNL, henke.lbl.gov/optical_constants/atten2.html, read 24 Dec 2026; it
+# leaves out coherent scattering: carbon at 30 keV is 0.217 there, XCOM photoelectric + incoherent 0.223, with coherent 0.256. XCOM: element page read
+# 23 Dec 2026. So the coherent part of XCOM is taken off XCOM's and the program's total before they are compared.
+# keV    CXRO            XCOM           program (each without coherent) | XCOM/CXRO  program/CXRO
+ 22.13    62.75          70.94         60.99                       | 1.130      0.972
+ 22.72    58.57          67.15         56.93                       | 1.146      0.972
+ 23.18    55.56          63.99         54.02                       | 1.152      0.972
+ 24.00    50.68          58.23         49.32                       | 1.149      0.973
+ 24.49    48.03          54.82         46.78                       | 1.141      0.974
+ 27.11    36.59          38.99         35.88                       | 1.066      0.981
+ 27.47    35.31          37.22         34.67                       | 1.054      0.982
+ 30.00    27.80          27.54         27.54                       | 0.991      0.991

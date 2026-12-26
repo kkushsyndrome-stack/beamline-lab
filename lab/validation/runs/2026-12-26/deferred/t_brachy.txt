@@ -1,0 +1,178 @@
+ok    decay over one half-life is 0.5
+ok    decay over three half-lives is 1/8
+ok    time scales as the inverse of the strength
+ok    activity to air-kerma strength and back  [40330]
+ok    G_L tends to 1/r^2 far away, r=50 theta=10  [1.0000124]
+ok    G_L tends to 1/r^2 far away, r=50 theta=45  [1.0000043]
+ok    G_L tends to 1/r^2 far away, r=50 theta=90  [0.9999957]
+ok    G_L tends to 1/r^2 far away, r=200 theta=10  [1.0000008]
+ok    G_L tends to 1/r^2 far away, r=200 theta=45  [1.0000003]
+ok    G_L tends to 1/r^2 far away, r=200 theta=90  [0.9999997]
+ok    G_L equals beta / (L r sin theta)  [0.189555]
+ok    beta is the angle subtended at the point
+ok    long axis uses 1/(r^2 - L^2/4)
+ok    the axis form is the limit of the off-axis form  [0.9999999971117758]
+ok    a point source (L = 0) is 1/r^2
+ok    dose rate at the reference point = S_K * Lambda, ir192  [12458.506]
+ok    dose rate at the reference point = S_K * Lambda, co60  [12334.932]
+ok    dose rate at the reference point = S_K * Lambda, cs137  [12289.996]
+ok    dose rate at the reference point = S_K * Lambda, i125  [10840.810]
+ok    dose rate at the reference point = S_K * Lambda, pd103  [7706.524]
+ok    published fit 1 and fit 2 both give g(1 cm) = 1 within 1e-4  [1.00000 1.00000]
+ok    the two published fits agree within 1% from 0.5 to 15 cm
+ok    two equal dwells give a symmetric dose (y -> -y)  [63.570 63.570]
+ok    two equal dwells give a symmetric dose (x -> -x)
+ok    superposition is the sum of the single-dwell doses
+ok    dose is proportional to time
+ok    the isodose of a single dwell, 6 cm out, is a circle within 1%  [radius 6.000 to 6.004]
+ok    the contour finder returns a closed curve around the source
+ok    NNLS recovers a known non-negative solution  [2.00000 0.00000 3.00000 0.00000 1.50000]
+ok    NNLS satisfies the optimality conditions on a problem that has no exact solution
+ok    the bare fit (no weight on the neighbours) reproduces a known set of dwell times  [30.000 12.000 20.000 0.000 50.000 8.000]
+ok    geometric weights give the ends of a line more time than the middle  [1.000 0.641 0.609 0.641 1.000]
+ok    the line-to-point inversion reproduces a known radial function within 3%  [0.54%]
+ok    the forward transform of the recovered function matches the data
+ok    stored Ir-192 radial dose function agrees with the published fit within 3% (0.75 to 8 cm)  [1.22%, 8.0 M histories]
+ok    ... and within 7% from 10 to 15 cm  [3.71%]
+ok    a fresh 1.2 M-history run agrees within 5% from 1.5 to 6 cm  [2.43%, 13 s]
+ok    Co-60 and Cs-137 curves are within 15% of 1 out to 15 cm and fall slowly  [g(15): 0.7682 0.7819]
+ok    Pd-103 falls faster than I-125, which falls faster than Ir-192  [g(5 cm): 0.0688 0.3288 0.9945]
+ok    mean photon energy of the Pd-103 and I-125 line lists is close to the read values  [28.37 20.74]
+ok    I-125 model reproduces the consensus g_L table (r = 0.5, 1, 2, 5, 10 cm)
+ok    I-125 model reproduces the consensus F table at table nodes and by symmetry
+ok    I-125 dose rate at the reference point = S_K x 0.965
+ok    anisotropy factor from the tables agrees with the printed phi_an within 2%  [0.971 0.945 0.942 0.942 0.945 vs 0.973 0.944 0.941 0.942 0.944]
+ok    engine g_P(r) for I-125 within 5% of the consensus g_P to 3 cm (known to fall low beyond)  [computed / consensus: 2 cm: 0.980, 3 cm: 0.962, 4 cm: 0.901, 5 cm: 0.896, 6 cm: 0.860, 8 cm: 0.781, 10 cm: 0.737]
+ok    Ir-192 reference dose rate still S_K x Lambda
+ok    half-lives are the read values
+ok    permanent-implant dose is the initial rate times 1.4427 half-lives
+ok    half the dose in one half-life, three quarters in two
+ok    BED of a permanent implant matches a numerical integral of the LQ model with repair  [151.26 vs 151.43]
+ok    BED tends to the physical dose when repair is fast
+ok    a short half-life at the same total dose gives a higher BED
+ok    implant tool: the strength needed scales so that the minimum surface dose is the prescription
+ok    implant tool: a lattice of 1 cm in a 3 cm sphere has 19 seeds and the centre is above the minimum surface dose  [19 seeds, centre/minimum surface 1.59]
+ok    calibration: the evaluated strength recovers the true strength (no noise, scan at 0.5 cm)  [-0.000%]
+ok    calibration: the deviation from the decayed certificate is the hidden offset  [-2.39% vs -2.39%]
+ok    calibration: the sweet spot is near the true one  [0.00 vs 0]
+ok    calibration: k_TP is 1 at 20 C and 101.325 kPa and rises with temperature
+ok    calibration: decay to the certificate date
+ok    a line of 13 dwells: the times of an independent solver within 1%  [57.6 50.6 39.6 28.3 19.4 14.2 12.5 14.2 19.4 28.3 39.6 50.6 57.6]
+ok    a line of 13 dwells: longest at the ends, shortest in the middle, no step above a factor 1.6  [largest step 1.44]
+ok    check of total time, cylinder of 2 cm, Co-60: total time of the mean published plan within 15%  [11.3 against 10.79 min]
+ok    check of total time, cylinder of 2.5 cm, Co-60: total time of the mean published plan within 15%  [15.0 against 13.54 min]
+ok    check of total time, cylinder of 3 cm, Co-60: total time of the mean published plan within 15%  [24.0 against 21.7 min]
+ok    all 16 cylinder settings, by area: coverage at most 12 points below the bare fit and at least 20 above equal and geometric times  [largest loss 11.0, smallest gain 24.8, least D90 88%]
+ok    plan single: mean Rx-point dose equals the prescription (geometric weights)  [700.00]
+ok    plan single: total reference air kerma = S_K x total time  [1583.76 uGy m2]
+ok    plan single: the least-squares fit matches its dose points better than equal times  [rms 9.8% vs 22.9%]
+ok    plan single: a zero position error changes nothing
+ok    plan cylinder: mean Rx-point dose equals the prescription (geometric weights)  [700.00]
+ok    plan cylinder: total reference air kerma = S_K x total time  [4245.18 uGy m2]
+ok    plan cylinder: the least-squares fit matches its dose points better than equal times  [rms 14.3% vs 35.0%]
+ok    plan cylinder: a zero position error changes nothing
+ok    plan tandem: mean Rx-point dose equals the prescription (geometric weights)  [700.00]
+ok    plan tandem: total reference air kerma = S_K x total time  [4332.96 uGy m2]
+ok    plan tandem: the least-squares fit matches its dose points better than equal times  [rms 7.8% vs 53.7%]
+ok    plan tandem: a zero position error changes nothing
+ok    plan implant: mean Rx-point dose equals the prescription (geometric weights)  [700.00]
+ok    plan implant: total reference air kerma = S_K x total time  [3642.71 uGy m2]
+ok    plan implant: the least-squares fit matches its dose points better than equal times  [rms 12.5% vs 16.6%]
+ok    plan implant: a zero position error changes nothing
+ok    plan mould: mean Rx-point dose equals the prescription (geometric weights)  [700.00]
+ok    plan mould: total reference air kerma = S_K x total time  [4556.99 uGy m2]
+ok    plan mould: the least-squares fit matches its dose points better than equal times  [rms 8.5% vs 19.8%]
+ok    plan mould: a zero position error changes nothing
+ok    cylinder: left and right Rx doses are equal
+ok    cylinder: a 1 mm source-position error changes the mid-length dose by less than 3%  [-0.03% -0.03%]
+ok    cylinder: equal times underdose the target ends: coverage below 100% and the fit improves D90
+ok    cylinder: the fit raises the target coverage above that of equal times  [46.2% -> 81.3%]
+ok    tandem and ovoids: point A doses equal left and right  [B/A 0.27]
+ok    plan times scale as 1/S_K at fixed prescription
+ok    shielding: ir192 in concrete, the published broad-beam table within 3%  [120.1/120 319.9/320 481.8/480]
+ok    shielding: ir192 in lead, the published broad-beam table within 3%  [8.1/8 21.8/22 43.8/44]
+ok    shielding: cs137 in concrete, the published broad-beam table within 3%  [150.6/150 388.8/390 545.1/540]
+ok    shielding: cs137 in lead, the published broad-beam table within 3%  [15.0/15 45.2/45 65.5/65]
+ok    shielding: co60 in concrete, the published broad-beam table within 3%  [151.2/150 477.6/480 676.8/680]
+ok    shielding: co60 in lead, the published broad-beam table within 3%  [30.1/30 79.8/80 120.3/120]
+ok    shielding: three walls of a published worked example within 10%
+ok    shielding: ir192, tenth-value layer of concrete at large attenuation within 6% of NCRP 49  [13.9 against 14.7]
+ok    shielding: cs137, tenth-value layer of concrete at large attenuation within 6% of NCRP 49  [16.1 against 15.7]
+ok    shielding: co60, tenth-value layer of concrete at large attenuation within 6% of NCRP 49  [21.0 against 20.6]
+ok    shielding: 22.2 GBq of cs137, the two concrete walls of IAEA SRS-47, Table 19, within 10%  [28.3/28 36.1/36]
+ok    shielding: 185 GBq of co60, the two concrete walls of IAEA SRS-47, Table 19, within 10%  [69.0/68 79.0/77]
+ok    shielding: 37 GBq of ir192, the two concrete walls of IAEA SRS-47, Table 19, within 10%  [29.0/31 35.7/36]
+ok    shielding: 370 GBq of ir192, the two concrete walls of IAEA SRS-47, Table 19, within 10%  [42.9/44 49.6/51]
+ok    shielding: a wall for a narrow beam would be thinner; no data gives no number
+ok    shielding: thickness is zero for no reduction and grows with the reduction
+ok    shielding: concrete needs many times the thickness of lead  [lead 1.11 cm, concrete 18.0 cm]
+ok    shielding: Co-60 needs more lead than Ir-192
+ok    lead half-value layer of Cs-137 is a few millimetres (NIST data, narrow beam)  [5.53 mm]
+ok    transit dose is positive and small against a 60 s dwell at 2 cm  [0.318%]
+ok    transit dose is inversely proportional to the speed
+ok    3 mm tungsten behind the source cuts the dose on that side to less than 40%, and the open side stays within 15% of 1  [shielded 0.267, open 0.955, 7 s]
+ok    near the skin surface the dose in the top 5 mm falls below the water value, by more than it does straight down (regression only; the value is tested by tools/skin_paired.mjs (D-17): side 2 cm within 0.9224 +- 3 x 0.0330)  [surface layer 2 cm 0.908, 3 cm 0.824; straight down 2 cm 0.970]
+ok    an air cavity raises the dose just outside it (less attenuation): by 3% to 30% for Ir-192, by more than 50% for I-125  [I-125 1.571 at 2.5 cm; Ir-192 1.141]
+ok    every preset opens  [sources tg43 cylinder tandem implant seeds well shielded]
+ok    page: strength after one half-life is half  [Strength today20000Ufrom 40000 U at calibration]
+ok    page: the time for the same dose doubles  [Time, same dose600.0splanned: 300 s]
+ok    page: the dose rate at the reference point is S_K x Lambda  [Dose rate44360cGy/hat P, for S_K = 40000 U | Reference-point rate S_K Λ44360cGy/hat 1 cm and 90°]
+ok    page: G_L reads 1/r^2 at 30 cm  [G_L(r, θ)0.0011111cm⁻²line-source geometry]
+ok    page: planning bench shows a total reference air kerma  [Total reference air kerma4697.6µGy m²strength × time]
+ok    page: the well-chamber scan gives a result  [Measured S_K today20017UM k_TP N at the sweet spot Differencewithin 3%0.77%against certificate]
+ok    page: the seed tool reports a number of seeds  [Seeds in the lattice191 cm apart]
+ok    page: the note says that plain water is the 14 cm bench, not the unlimited water of TG-43  []
+ok    page: near the skin, the shortfall is given for the bench and for unlimited water, as for an endless line of sources  []
+ok    page: the Monte Carlo demonstration runs to the end  [10 s]
+ok    page: the stuck-source exercise records elapsed time  [Elapsed since the alarm17.9minthe time your choices took | patient Dose to tissue 1 cm from the source13246.4cGythe source stays where it is | staff Dose to staff so far10.37mGyno shielding]
+ok    page: the barrier thickness is shown  [Barrier thickness30.2cmof concrete, broad beam]
+ok    frame: the nine tabs are tabs of the section head, not of the page below it  [tablist]
+ok    frame: the tabs name the panel they change  [tabpanel]
+ok    frame: every tab has a picture on the stage  []
+ok    frame: every tab has its read-outs in the strip, and each says what it is  [none: ; without a second line: ]
+ok    frame: every table has a caption  []
+ok    frame: every tab keeps its limits  []
+ok    frame: a tab writes its own address  [brachy-tg43 brachy-dose brachy-cylinder]
+ok    frame: a tab without a set-up opens by its address  []
+ok    frame: each set-up stands under the name of its tab  [Sources, TG-43, Planning, Planning, Planning, Seed implants, Calibration, My well data, Beyond TG-43, Safety]
+ok    set-up: opening Sources again puts back the days and the time  [30 300]
+ok    set-up: a plan comes back with its own applicator, times and position error  [1]
+ok    safety: every point of the barrier curve is shieldThickness at that distance  [61 points]
+ok    safety: this room stands on the barrier curve and is the read-out  [Barrier thickness30.2cmof concrete, broad beam]
+ok    safety: the transit curve starts at nothing, is half way at the dwell position and ends on transitDose  [1 s, 0.07290134393151061 cGy]
+ok    safety: the transit dose never falls while the source travels
+ok    safety: the transit read-out is the end of the curve  [Transit dose0.0729cGyout and back, 1.00 s]
+ok    exercise: an answered question keeps its answers in reach of the keyboard  [12 answers]
+ok    exercise: the answer given says so in words  [Open the door and walk to the afterloader to see what has happened.Your choice]
+ok    exercise: a second answer to the same question changes nothing  [Elapsed since the alarm0.4minthe time your choices took]
+ok    beyond TG-43: another shield clears the numbers of the last run  [Shielded side, at 2 cm0.264× water± 0.018; at 4 cm 0.323 ± 0.017 -> Shielded side, at 2 cm–× waternot run yet]
+ok    read-out: the fraction left and the new time are decayFactor and timeScale  [Fraction left86.59%after 400 d | Time, same dose346.5splanned: 300 s]
+ok    read-out: coverage, D90, area at 150% and time are those of planCompute  [77 91 3.9 664]
+ok    read-out: a change that rounds to nothing has no sign, and a point is not named Rx twice  [A source-position error of 1.0 mm along every catheter changes the dose at the Rx points by 0.0%, and at the dose points used for ]
+ok    read-out: g_L and G_L keep their case where names are set in capitals  [g_L(r)]
+ok    reset: another applicator marks the set-up as changed, and the dock is not built again  [true true true]
+ok    reset: applicator, By hand, Reset set-up gives the cylinder plan again  [cylinder Target covered53.4%by the Rx isodose]
+ok    back: a plan kept under the address of its own tab is still the trainee's  [brachy-implant: implant fit 22000]
+ok    back: the address of another plan puts that plan back  [tandem geo 40000]
+ok    back: the days typed before stay  [74]
+ok    well: a reading is said once, with its place and the count  [Reading 83.097 nA at 0.0 cm. 18 readings in the log.]
+ok    well: the readings stay when the set-up is opened again  [Measured S_K today32895UM k_TP N at the sweet spot]
+ok    own data: what was loaded and what it gives is said  [17 readings loaded. Measured S_K 30565 U, 1.27% above the certificate, within 3%.]
+ok    safety: half way between two points of the concrete curve the line is shieldThickness within 1%, room at 30 cm  [0.017%]
+ok    safety: half way between two points of the lead curve the line is shieldThickness within 1%, room at 30 cm  [0.032%]
+ok    safety: with no barrier needed the chart says so  [No barrier is needed at these settings.]
+ok    exercise: after an answer its reason and the next question come into the window  [br-sf-why0 nearest, br-sf-1-0 nearest]
+ok    prediction: one button, not two
+ok    plan: the prescription line has its label in a small picture too  [without: ]
+ok    geometry: P stays clear of the name of the long axis, and r of θ, near the axis  [true true true true]
+ok    beyond TG-43: while it runs the button is a live Stop, and Stop ends the run  [Stop null -> Run; Dose against plain water started | Stopped.]
+ok    beyond TG-43: a change during a run ends it and leaves no result  [Press Run to compare with plain water.]
+ok    beyond TG-43: a run started in the same frame as the change shows the new shield  [8 mm: 0.077]
+ok    beyond TG-43: the page says what the colours mean and where they end
+ok    beyond TG-43: a finished run is there again after another tab, and only with its own settings  [0.077 NaN 0.077]
+ok    beyond TG-43: the map is below water behind the shield and near it on the open side  [-1.00]
+ok    frame: a page that is left leaves no listener on the document  [0 left]
+ok    saved data with a null in it opens  []
+ok    page logged no errors  [0 ]
+
+176 of 176 checks passed

@@ -1,0 +1,72 @@
+ok    four tutorial ids: upgdosown, upgmuown, upgsmallown, upgkvown
+ok    every id is registered
+ok    ids are unique across all 172 tutorials
+ok    upgdosown: 6 steps
+ok    upgdosown: 6 numeric and 2 open questions, model answers present
+ok    upgdosown: numeric asks carry ans, tol, q and why
+ok    upgdosown: every step has a heading and a body
+ok    upgdosown: every reference key is registered
+ok    upgdosown: link #dosimetry-own398 goes to a page and a preset
+ok    upgdosown: link #dosimetry-own398 goes to a page and a preset
+ok    upgdosown: link #dosimetry-own398 goes to a page and a preset
+ok    upgdosown: link #dosimetry-own398 goes to a page and a preset
+ok    upgdosown: link #dosimetry-own398 goes to a page and a preset
+ok    upgdosown: link #dosimetry-own398 goes to a page and a preset
+ok    upgmuown: 5 steps
+ok    upgmuown: 4 numeric and 1 open questions, model answers present
+ok    upgmuown: numeric asks carry ans, tol, q and why
+ok    upgmuown: every step has a heading and a body
+ok    upgmuown: every reference key is registered
+ok    upgmuown: link #mu-sad goes to a page and a preset
+ok    upgmuown: link #mu-sad goes to a page and a preset
+ok    upgmuown: link #mu-sad goes to a page and a preset
+ok    upgmuown: link #mu-databook goes to a page and a preset
+ok    upgmuown: link #mu-sad goes to a page and a preset
+ok    upgsmallown: 5 steps
+ok    upgsmallown: 4 numeric and 1 open questions, model answers present
+ok    upgsmallown: numeric asks carry ans, tol, q and why
+ok    upgsmallown: every step has a heading and a body
+ok    upgsmallown: every reference key is registered
+ok    upgsmallown: link #small-own goes to a page and a preset
+ok    upgsmallown: link #small-own goes to a page and a preset
+ok    upgsmallown: link #small-own goes to a page and a preset
+ok    upgsmallown: link #small-own goes to a page and a preset
+ok    upgsmallown: link #small-own goes to a page and a preset
+ok    upgkvown: 5 steps
+ok    upgkvown: 6 numeric and 2 open questions, model answers present
+ok    upgkvown: numeric asks carry ans, tol, q and why
+ok    upgkvown: every step has a heading and a body
+ok    upgkvown: every reference key is registered
+ok    upgkvown: link #kv-own goes to a page and a preset
+ok    upgkvown: link #kv-own goes to a page and a preset
+ok    upgkvown: link #kv-hvl goes to a page and a preset
+ok    upgkvown: link #kv-own goes to a page and a preset
+ok    upgkvown: link #kv-own goes to a page and a preset
+ok    upgdosown answer 0 (water temperature): page value 22.3 against 22.3 +- 0.05
+ok    upgdosown answer 1 (k_TP): page value 0.9976 against 0.9976 +- 0.001
+ok    upgdosown answer 2 (k_pol): page value 0.99782 against 0.9978 +- 0.001
+ok    upgdosown answer 3 (k_s): page value 1.0061 against 1.0061 +- 0.002
+ok    upgdosown answer 4 (k_Q): page value 0.99394 against 0.9939 +- 0.0015
+ok    upgdosown answer 5 (dose per MU at dmax): page value 0.9863 against 0.986 +- 0.01
+ok    upgdosown: the quoted pressure, PDD and dose at 10 cm are those of the example
+ok    upgdosown: the quoted hidden output of session 398 is 0.9875 (0.9875)
+ok    upgmuown answer 0 (equivalent square): page value 12 against 12 +- 0.05
+ok    upgmuown answer 1 (model MU): page value 245.13 against 245.1 +- 0.6
+ok    upgmuown answer 2 (MU with your data): page value 244.75 against 244.7 +- 0.6
+ok    upgmuown answer 3 (difference, per cent): page value -0.15314 against -0.15 +- 0.2
+ok    upgmuown: the factors quoted for the model are the page's
+ok    upgsmallown: after loading the sample the chamber, reference and intermediate fields are the ones the steps use
+ok    upgsmallown answer 0 (chamber plain ratio): page value 0.4609 against 0.461 +- 0.01
+ok    upgsmallown answer 1 (chamber after volume averaging): page value 0.61866 against 0.619 +- 0.01
+ok    upgsmallown answer 2 (model 0.6 cm): page value 0.63544 against 0.635 +- 0.005
+ok    upgsmallown answer 3 (diode daisy-chain at 1 cm): page value 0.75943 against 0.759 +- 0.008
+ok    upgsmallown: the quoted 2.6% shortfall and 0.762 model value are the page's
+ok    upgkvown answer 0 (HVL1): page value 2.0981 against 2.1 +- 0.04
+ok    upgkvown answer 1 (HVL2): page value 3.7037 against 3.7 +- 0.08
+ok    upgkvown answer 2 (homogeneity coefficient): page value 0.56649 against 0.567 +- 0.015
+ok    upgkvown: the quoted model HVL1, quarter-value thickness and model coefficient are the page's
+ok    upgkvown answer 3 (k_TP): page value 1.022 against 1.022 +- 0.001
+ok    upgkvown answer 4 (k_ion): page value 1.0095 against 1.0095 +- 0.002
+ok    upgkvown answer 5 (dose rate at the surface): page value 3.962 against 3.96 +- 0.03
+ok    upgkvown: the room, N_K and corrected reading quoted are the example's
+all 71 checks passed

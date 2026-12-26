@@ -50,7 +50,21 @@
 
   const EMIN = 10;        // keV. The tables start here; softer photons are left out
   const DETOUR = 0.5;     // assumed: depth an electron has reached in the anode, as a share of the path it has travelled
-  const STRIP = 0.443;    // strip width that scatters like a circle of diameter 1 (4A/P rule, then the equal-area circle)
+  /* The beam of the engine is a strip, an applicator is round. Width of the strip over the diameter, by photon energy (keV,
+   * rows) and diameter (cm, columns): the width whose largest error in dose, against the circle, at 0 to 5 cm depth is
+   * smallest. From runs of the engine in three dimensions, tools/strip_square.mjs page:<energy> (BM-GEOM-001). Outside the
+   * table the nearest row or column is used. */
+  const STRIP_D = [1, 1.5, 2, 3, 4, 5, 7, 10, 14, 20], STRIP_E = [20, 30, 40, 50, 60, 80, 100, 150, 200], STRIP_K = [
+    [0.466, 0.502, 0.539, 0.587, 0.628, 0.669, 0.720, 0.769, 0.816, 0.866],
+    [0.382, 0.424, 0.458, 0.509, 0.546, 0.578, 0.628, 0.677, 0.718, 0.762],
+    [0.349, 0.381, 0.410, 0.459, 0.493, 0.522, 0.567, 0.619, 0.667, 0.713],
+    [0.318, 0.351, 0.376, 0.419, 0.455, 0.484, 0.529, 0.580, 0.629, 0.682],
+    [0.305, 0.331, 0.357, 0.401, 0.436, 0.461, 0.506, 0.557, 0.608, 0.660],
+    [0.301, 0.326, 0.348, 0.385, 0.415, 0.440, 0.482, 0.531, 0.580, 0.632],
+    [0.308, 0.332, 0.353, 0.385, 0.414, 0.438, 0.475, 0.521, 0.567, 0.618],
+    [0.320, 0.343, 0.361, 0.394, 0.420, 0.441, 0.475, 0.515, 0.554, 0.599],
+    [0.327, 0.353, 0.376, 0.407, 0.432, 0.447, 0.476, 0.508, 0.548, 0.594]
+  ];
   const RE2 = 2.8179403262e-13 * 2.8179403262e-13, NA = 6.02214076e23;
   // Tungsten K shell. Edge from the NIST table in the engine. Line energies, relative intensities and the
   // fluorescence yield are typical handbook values, rounded: treat the lines as approximate.
@@ -58,18 +72,24 @@
 
   // "MeV cm2/g" pairs from the NIST X-ray mass attenuation tables, 10 to 500 keV, read on 1 December 2026:
   // tin (element table, Z = 50), beryllium (Z = 4) and "Muscle, Skeletal" (ICRU 44). Densities are typical values.
+  // Between these energies the engine reads them like its own tables (tableMaterial, D-20): the scattering of muscle comes
+  // from its composition (NIST, mass shares), that of tin and beryllium from their own coherent (coh) and incoherent (inc)
+  // cross-sections, NIST XCOM, read on 23 December 2026.
   const EXTRA = {
     tin: { name: 'Tin', rho: 7.31,
       mu: '0.01 138.4;0.015 46.64;0.02 21.46;0.0292001 7.76;0.0292001 43.6;0.03 41.21;0.04 19.42;0.05 10.7;0.06 6.564;0.08 3.029;0.1 1.676;0.15 0.6091;0.2 0.326;0.3 0.1639;0.4 0.1156;0.5 0.09374',
-      en: '0.01 132.7;0.015 44.13;0.02 19.9;0.0292001 6.876;0.0292001 15.14;0.03 14.9;0.04 9.835;0.05 6.314;0.06 4.211;0.08 2.101;0.1 1.189;0.15 0.4119;0.2 0.199;0.3 0.08179;0.4 0.05138;0.5 0.0398' },
+      en: '0.01 132.7;0.015 44.13;0.02 19.9;0.0292001 6.876;0.0292001 15.14;0.03 14.9;0.04 9.835;0.05 6.314;0.06 4.211;0.08 2.101;0.1 1.189;0.15 0.4119;0.2 0.199;0.3 0.08179;0.4 0.05138;0.5 0.0398',
+      coh: '0.01 2.647;0.015 1.744;0.02 1.227;0.0292001 0.7193;0.03 0.6914;0.04 0.4513;0.05 0.3199;0.06 0.2378;0.08 0.1456;0.1 0.09862;0.15 0.0479;0.2 0.02827;0.3 0.01315;0.4 0.007564;0.5 0.004906',
+      inc: '0.01 0.06067;0.015 0.07731;0.02 0.08807;0.0292001 0.1001;0.03 0.1009;0.04 0.1077;0.05 0.1113;0.06 0.1129;0.08 0.1132;0.1 0.1115;0.15 0.1049;0.2 0.09821;0.3 0.0872;0.4 0.07888;0.5 0.07244' },
     beryllium: { name: 'Beryllium', rho: 1.848,
       mu: '0.01 0.6466;0.015 0.307;0.02 0.2251;0.03 0.1792;0.04 0.164;0.05 0.1554;0.06 0.1493;0.08 0.1401;0.1 0.1328;0.15 0.119;0.2 0.1089;0.3 0.09463;0.4 0.08471;0.5 0.07739',
-      en: '0.01 0.4255;0.015 0.1143;0.02 0.0478;0.03 0.01898;0.04 0.01438;0.05 0.01401;0.06 0.01468;0.08 0.01658;0.1 0.01836;0.15 0.02157;0.2 0.02353;0.3 0.02548;0.4 0.0262;0.5 0.02639' },
-    muscle: { name: 'Muscle', rho: 1.05,
+      en: '0.01 0.4255;0.015 0.1143;0.02 0.0478;0.03 0.01898;0.04 0.01438;0.05 0.01401;0.06 0.01468;0.08 0.01658;0.1 0.01836;0.15 0.02157;0.2 0.02353;0.3 0.02548;0.4 0.0262;0.5 0.02639',
+      coh: '0.01 0.09749;0.015 0.0558;0.02 0.03538;0.03 0.0177;0.04 0.01054;0.05 0.006956;0.06 0.00492;0.08 0.002823;0.1 0.001824;0.15 0.0008186;0.2 0.0004621;0.3 0.0002059;0.4 0.0001159;0.5 0.00007424',
+      inc: '0.01 0.1262;0.015 0.1411;0.02 0.1477;0.03 0.1508;0.04 0.1493;0.05 0.1465;0.06 0.1433;0.08 0.1369;0.1 0.1308;0.15 0.1181;0.2 0.1085;0.3 0.09442;0.4 0.0846;0.5 0.07731' },
+    muscle: { name: 'Muscle', rho: 1.05, comp: { 1: 0.102, 6: 0.143, 7: 0.034, 8: 0.71, 11: 0.001, 15: 0.002, 16: 0.003, 17: 0.001, 19: 0.004 },
       mu: '0.01 5.356;0.015 1.693;0.02 0.8205;0.03 0.3783;0.04 0.2685;0.05 0.2262;0.06 0.2048;0.08 0.1823;0.1 0.1693;0.15 0.1492;0.2 0.1358;0.3 0.1176;0.4 0.1052;0.5 0.09598',
       en: '0.01 4.964;0.015 1.396;0.02 0.5638;0.03 0.161;0.04 0.07192;0.05 0.04349;0.06 0.03258;0.08 0.02615;0.1 0.02544;0.15 0.02745;0.2 0.02942;0.3 0.03164;0.4 0.03249;0.5 0.03269' },
   };
-  const parse = s => s.split(';').map(p => p.split(' ').map(Number));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const cache = {};
   // A material by key: { name, rho (g/cm3), mu(E keV) and en(E keV) in cm2/g, eng (the engine's record, if it has one) }
@@ -78,8 +98,8 @@
     const B = BL.B;
     let m;
     if (EXTRA[key]) {
-      const d = EXTRA[key], mp = parse(d.mu), ep = parse(d.en);
-      m = { key: key, name: d.name, rho: d.rho, mu: E => B.muAt(mp, E / 1000), en: E => B.muAt(ep, E / 1000), eng: null };
+      const d = EXTRA[key], t = B.tableMaterial(d);
+      m = { key: key, name: d.name, rho: d.rho, mu: E => t.muRho(E / 1000), en: E => t.muEn(E / 1000), eng: null };
     } else {
       const e = B.MATS[BL.ID[key]];
       if (!e || !e.muRho) throw new Error('Kilovoltage: no attenuation table for ' + key);
@@ -197,6 +217,14 @@
     const h1 = solve(0.5), q = solve(0.25);
     return { hvl1: h1, hvl2: q - h1, hc: h1 / (q - h1), material: m.key };
   }
+
+  // width (cm) of the strip that stands for a round field of this diameter, for the mean photon energy of the spectrum
+  function stripWidth(diam, spec) {
+    const place = (xs, x) => { let i = 0; while (i < xs.length - 2 && x > xs[i + 1]) i++; return [i, Math.min(1, Math.max(0, Math.log(x / xs[i]) / Math.log(xs[i + 1] / xs[i])))]; };
+    const [i, a] = place(STRIP_E, meanEnergy(spec)), [j, b] = place(STRIP_D, diam), row = k => STRIP_K[k][j] * (1 - b) + STRIP_K[k][j + 1] * b;
+    return diam * (row(i) * (1 - a) + row(i + 1) * a);
+  }
+
   function meanEnergy(spec) {
     let a = 0, b = 0;
     for (let i = 0; i < spec.E.length; i++) { a += spec.w[i] * spec.E[i]; b += spec.w[i]; }
@@ -302,11 +330,11 @@
     e.mu = job.tab.mu; e.pC = job.tab.pC; if (pR0) e.pR = new Float64Array(pR0.length);
     try { return fn(); } finally { e.mu = mu0; e.pC = pC0; e.pR = pR0; }
   }
-  /* A job: a water phantom from the surface down, a point source at the SSD, the beam as a strip STRIP times the
-   * applicator diameter wide. o: { spec, diam, ssd, depth (12), margin (8), h (0.1), coherent ('off' | 'engine'),
+  /* A job: a water phantom from the surface down, a point source at the SSD, the beam as a strip as wide as
+   * stripWidth says for the applicator diameter. o: { spec, diam, ssd, depth (12), margin (8), h (0.1), coherent ('off' | 'engine'),
    * strip (cm, overrides diam), slab (cm: water only this deep, the rest vacuum, to test the normalisation) } */
   function mcJob(o) {
-    const B = BL.B, hh = o.h || 0.1, wid = o.strip || STRIP * o.diam, margin = o.margin === undefined ? 8 : o.margin;
+    const B = BL.B, hh = o.h || 0.1, wid = o.strip || stripWidth(o.diam, o.spec), margin = o.margin === undefined ? 8 : o.margin;
     const nx = Math.max(4, Math.round((o.depth || 12) / hh)), ny = Math.max(4, Math.round((wid + 2 * margin) / hh)), yc = ny * hh / 2;
     const W = B.createWorld(nx, ny, hh, {});
     const water = BL.ID.water, e = B.MATS[water];
@@ -624,7 +652,7 @@
    * relative to the open field. Electrons are not transported (they stop where they are made), so electrons from the lead
    * do not reach the tissue: see the note on the page. */
   function shieldJob(o, lead) {
-    const B = BL.B, hh = 0.05, wid = o.strip || STRIP * o.diam, margin = 3.5, tcm = o.tmm / 10, k = Math.max(1, Math.round(tcm / hh));
+    const B = BL.B, hh = 0.05, wid = o.strip || stripWidth(o.diam, o.spec), margin = 3.5, tcm = o.tmm / 10, k = Math.max(1, Math.round(tcm / hh));
     const win = o.win || [0.1, 0.6], nx = k + Math.round(((o.depth || 2)) / hh), ny = Math.round((wid + 2 * margin) / hh), yc = ny * hh / 2;
     const W = B.createWorld(nx, ny, hh, {}), water = BL.ID.water, pb = BL.ID.lead, row0 = Math.round(yc / hh);
     W.mat.fill(water);
@@ -670,7 +698,7 @@
     return out;
   }
 
-  BL.kv = { EMIN: EMIN, STRIP: STRIP, WK: WK, PUB: PUB, QUALS: QUALS, mat: mat, spectrum: spectrum, mono: mono, filter: filter, build: build, kerma: kerma, transmission: transmission,
+  BL.kv = { EMIN: EMIN, stripWidth: stripWidth, WK: WK, PUB: PUB, QUALS: QUALS, mat: mat, spectrum: spectrum, mono: mono, filter: filter, build: build, kerma: kerma, transmission: transmission,
     hvl: hvl, meanEnergy: meanEnergy, effectiveEnergy: effectiveEnergy, enRatio: enRatio, matchAl: matchAl, invSquare: invSquare, standOff: standOff,
     scatterGeometry: scatterGeometry, reading: reading, measure: measure, hvlFromPoints: hvlFromPoints, hvlVerdict: hvlVerdict, kleinNishina: kleinNishina, waterTable: waterTable,
     mcJob: mcJob, mcRun: mcRun, mcResult: mcResult, mcQuick: mcQuick, pddAt: pddAt, qParams: qParams, qBeam: qBeam, muenWaterAir: muenWaterAir,
@@ -1079,7 +1107,7 @@
           }
           out.appendChild(U.panel('Depth dose against published values', [table('kv-pddtable', 'Depth dose, Monte Carlo and published', ['Quality', 'Depth, cm', 'Monte Carlo, %', 'Published, %', 'Difference, points'], rows),
             inTable ? null : note('The published table covers applicators of ' + PUB.diams[0] + ' to ' + PUB.diams[PUB.diams.length - 1] + ' cm.', 'kv-pddrange'),
-            fold('Where the published values come from, and why they differ', 'Published: ' + PUB.cite + ' (Table 7, a commissioned 50 to 100 kV skin unit, SSD 15 cm; columns between the tabulated applicator diameters are interpolated here). The qualities are matched to the vendor half-value layers, but the unit\'s filtration is not stated, so the spectrum shape differs. The engine is a 2D slice with a strip standing in for the circular applicator. In these runs the Monte Carlo depth dose is typically higher than the published one, by several points at 50 kV and fewer at 100 kV. Part of that is the model: the photon tables start at 10 keV, so the soft tail that a real 50 kV beam has below 10 keV (which is absorbed in the first fraction of a millimetre and makes the surface dose higher) is missing. Nothing has been tuned to close the gap. It is also a lesson: a half-value layer does not fix a depth dose.', 'kv-pddnote')], { id: 'kv-p-pdd' }));
+            fold('Where the published values come from, and why they differ', 'Published: ' + PUB.cite + ' (Table 7, a commissioned 50 to 100 kV skin unit, SSD 15 cm; columns between the tabulated applicator diameters are interpolated here). The qualities are matched to the vendor half-value layers, but the unit\'s filtration is not stated, so the spectrum shape differs. The engine is a 2D slice with a strip standing in for the circular applicator. In these runs the Monte Carlo depth dose is typically higher than the published one, by several percentage points at both 50 and 100 kV. Part of that is the model: the photon tables start at 10 keV, so the soft tail that a real 50 kV beam has below 10 keV (which is absorbed in the first fraction of a millimetre and makes the surface dose higher) is missing. Nothing has been tuned to close the gap. It is also a lesson: a half-value layer does not fix a depth dose.', 'kv-pddnote')], { id: 'kv-p-pdd' }));
           const brow = done.map(r => {
             const q = r.id === 'cur' ? null : QUALS.find(x => x.id === r.id), pb = q && q.pub ? PUB.bw[q.pub] : null, hcu = r.hcu;
             const t1 = tg61Bw(hcu, diam, 10), t2 = tg61Bw(hcu, diam, 100);
@@ -1091,7 +1119,7 @@
             note('Monte Carlo: B_w, the surface dose over the free-in-air collision kerma. Sheu 2015: TG-61 by HVL, 5 cm applicator, SSD 15 cm. Table IVb: the subset of the TG-61 table read, SSD 10 to 100 cm; “outside” is outside it. HVL: the first one, in copper.'),
             fold('How B_w is found, and its sources', 'B_w is the surface dose in the phantom divided by the water collision kerma in free air at the same point; the Monte Carlo value is fitted over the first 1.5 cm. Sources: ' + PUB.cite + ' (Table 4); ' + PUB.tg61.cite + ' The table subset read covers HVLs of 0.1 to 5 mm Cu and field diameters of 1 to 20 cm at SSDs of 10 and 100 cm, so the 50 to 100 kV qualities lie outside it; the range shown is its SSD 10 and SSD 100 cm values at this HVL and diameter. Backscatter grows with field size and falls as the beam hardens beyond about 1 mm Cu.', 'kv-bwnote')], { id: 'kv-p-bw' }));
         }
-        body.appendChild(U.panel('Dose in water: the Monte Carlo engine', note('A point source at the SSD irradiates a water phantom through a strip beam standing in for the applicator; the strip is about 0.44 times the applicator diameter so that it scatters like a circle. The engine has no fluorescence and is a 2D slice, and the runs on this page leave out coherent (Rayleigh) scattering in water. Depth doses are given relative to the surface dose, which includes backscatter. Uncertainties are one standard error from the batches.'), { id: 'kv-p-engine' }));
+        body.appendChild(U.panel('Dose in water: the Monte Carlo engine', note('A point source at the SSD irradiates a water phantom through a strip beam standing in for the applicator; its width depends on photon energy and applicator diameter, chosen to minimise the dose difference from the circle at 0 to 5 cm depth (BM-GEOM-001). This geometry comparison uses the engine against itself; errors still reach about 3.2%. The engine has no fluorescence and is a 2D slice, and the runs on this page leave out coherent (Rayleigh) scattering in water. Depth doses are given relative to the surface dose, which includes backscatter. Uncertainties are one standard error from the batches.'), { id: 'kv-p-engine' }));
       }
       function updateDoseChart() {
         const c = stageChart('dose', 'Percentage depth dose', 'depth'), series = [], cols = ['--s1', '--ss4', '--s3', '--s2'];

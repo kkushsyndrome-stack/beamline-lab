@@ -1,0 +1,16 @@
+A  mu_en read log-log again (the old fault) in every material but water
+     exit 1 | FAIL Air: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +3.46 % at 0.06928 MeV / FAIL Plastic: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +3.25 % at 0.03464 MeV | 15 FAILED 
+B  mu_en of water read log-log again above 40 keV
+     exit 1 | FAIL Air: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +3.46 % at 0.06928 MeV / FAIL Water: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +3.37 % at 0.06928 MeV | 16 FAILED 
+C  total read log-log again (the old fault) in air, lung, bone, concrete
+     exit 1 | FAIL Air: mu/rho between the table energies within 1 % of XCOM  worst +4.26 % at 0.02449 MeV / FAIL Air: the value used in transport within 1 % of XCOM  worst +4.31 % at 0.02449 MeV | 9 FAILED 
+D  total 10 % too high between the points of the intervals 1-1.25, 1.5-2, 3-4, 5-6, 6-8, 15-20 MeV
+     exit 1 | FAIL Air: mu/rho between the table energies within 1 % of XCOM  worst +10.02 % at 6.928 MeV / FAIL Air: the value used in transport within 1 % of XCOM  worst +10.02 % at 6.928 MeV | 30 FAILED 
+E  control: water total 2 % high at 24 keV
+     exit 1 | FAIL Water: mu/rho between the table energies within 1 % of XCOM  worst +1.74 % at 0.02747 MeV / FAIL Water: the value used in transport within 1 % of XCOM  worst +1.83 % at 0.0272 MeV | 3 FAILED 
+F  a table that ends below 1 MeV read with the branch above 1 MeV (no guard)
+     exit 1 | FAIL a table that ends at 0.5 MeV is read like the full one  largest difference 2.2e-1 / FAILED | 1 FAILED 
+G  copper without its XCOM value at 12.25 keV
+     exit 1 | FAIL Copper: mu/rho between the table energies within 1 % of XCOM  worst -1.63 % at 0.01225 MeV / FAIL Copper: the value used in transport within 1 % of XCOM  worst -1.58 % at 0.01225 MeV | 3 FAILED 
+H  mu_en of lead and tungsten log-log above 1 MeV
+     exit 1 | FAIL Lead: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +1.81 % at 2.449 MeV / FAIL Tungsten: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +1.72 % at 2.449 MeV | 2 FAILED 

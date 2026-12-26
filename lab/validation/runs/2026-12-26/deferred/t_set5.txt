@@ -1,0 +1,298 @@
+ok    tutorial ids are unique within the file (14): muisocentre, mussdextended, mublocked, muwedgeoffaxis, muelectronssd, muindependent, shieldprimary, shieldsecondary, shieldmaze, shieldsurvey, rbtreatmentgap, rbfractionation, rbldrimplant, rbserialparallel
+ok    every id is registered in BL.TUTORIALS
+ok    ids are unique across all loaded tutorials (169 in 25 content files plus the built-in ones)
+ok    muisocentre: 7 steps (5 to 9)
+ok    muisocentre: 9 numeric and 2 open questions, model answers present
+ok    muisocentre: numeric asks carry ans, tol, q and why
+ok    muisocentre: every step has a heading and a body
+ok    muisocentre: level, minutes, summary, needs and wrap present
+ok    muisocentre: module ids are in coverage_matrix section D
+ok    muisocentre: refs exist (tg71, khan, podgorsak)
+ok    muisocentre: IAEA chapter reference is a bare chapter number
+ok    muisocentre: go route mu-databook opens a real preset
+ok    route mu-databook renders without errors
+ok    muisocentre: go route mu-sad opens a real preset
+ok    route mu-sad renders without errors
+ok    mussdextended: 6 steps (5 to 9)
+ok    mussdextended: 10 numeric and 2 open questions, model answers present
+ok    mussdextended: numeric asks carry ans, tol, q and why
+ok    mussdextended: every step has a heading and a body
+ok    mussdextended: level, minutes, summary, needs and wrap present
+ok    mussdextended: module ids are in coverage_matrix section D
+ok    mussdextended: refs exist (tg71, khan, podgorsak)
+ok    mussdextended: IAEA chapter reference is a bare chapter number
+ok    mussdextended: go route mu-ssd opens a real preset
+ok    route mu-ssd renders without errors
+ok    mussdextended: go route mu-extended opens a real preset
+ok    route mu-extended renders without errors
+ok    mublocked: 5 steps (5 to 9)
+ok    mublocked: 6 numeric and 1 open questions, model answers present
+ok    mublocked: numeric asks carry ans, tol, q and why
+ok    mublocked: every step has a heading and a body
+ok    mublocked: level, minutes, summary, needs and wrap present
+ok    mublocked: module ids are in coverage_matrix section D
+ok    mublocked: refs exist (tg71, khan, podgorsak)
+ok    mublocked: IAEA chapter reference is a bare chapter number
+ok    mublocked: go route mu-blocked opens a real preset
+ok    route mu-blocked renders without errors
+ok    muwedgeoffaxis: 6 steps (5 to 9)
+ok    muwedgeoffaxis: 6 numeric and 1 open questions, model answers present
+ok    muwedgeoffaxis: numeric asks carry ans, tol, q and why
+ok    muwedgeoffaxis: every step has a heading and a body
+ok    muwedgeoffaxis: level, minutes, summary, needs and wrap present
+ok    muwedgeoffaxis: module ids are in coverage_matrix section D
+ok    muwedgeoffaxis: refs exist (tg71, khan, podgorsak)
+ok    muwedgeoffaxis: IAEA chapter reference is a bare chapter number
+ok    muwedgeoffaxis: go route mu-wedge opens a real preset
+ok    route mu-wedge renders without errors
+ok    muelectronssd: 6 steps (5 to 9)
+ok    muelectronssd: 6 numeric and 1 open questions, model answers present
+ok    muelectronssd: numeric asks carry ans, tol, q and why
+ok    muelectronssd: every step has a heading and a body
+ok    muelectronssd: level, minutes, summary, needs and wrap present
+ok    muelectronssd: module ids are in coverage_matrix section D
+ok    muelectronssd: refs exist (tg71, khan, podgorsak)
+ok    muelectronssd: IAEA chapter reference is a bare chapter number
+ok    muelectronssd: go route mu-electrons opens a real preset
+ok    route mu-electrons renders without errors
+ok    muindependent: 6 steps (5 to 9)
+ok    muindependent: 7 numeric and 2 open questions, model answers present
+ok    muindependent: numeric asks carry ans, tol, q and why
+ok    muindependent: every step has a heading and a body
+ok    muindependent: level, minutes, summary, needs and wrap present
+ok    muindependent: module ids are in coverage_matrix section D
+ok    muindependent: refs exist (tg71, tg114, mppg5b)
+ok    muindependent: go route mu-check opens a real preset
+ok    route mu-check renders without errors
+ok    shieldprimary: 5 steps (5 to 9)
+ok    shieldprimary: 7 numeric and 1 open questions, model answers present
+ok    shieldprimary: numeric asks carry ans, tol, q and why
+ok    shieldprimary: every step has a heading and a body
+ok    shieldprimary: level, minutes, summary, needs and wrap present
+ok    shieldprimary: module ids are in coverage_matrix section D
+ok    shieldprimary: refs exist (ncrp151, srs47, podgorsak)
+ok    shieldprimary: IAEA chapter reference is a bare chapter number
+ok    shieldprimary: go route shielding-primary opens a real preset
+ok    route shielding-primary renders without errors
+ok    shieldsecondary: 6 steps (5 to 9)
+ok    shieldsecondary: 8 numeric and 1 open questions, model answers present
+ok    shieldsecondary: numeric asks carry ans, tol, q and why
+ok    shieldsecondary: every step has a heading and a body
+ok    shieldsecondary: level, minutes, summary, needs and wrap present
+ok    shieldsecondary: module ids are in coverage_matrix section D
+ok    shieldsecondary: refs exist (ncrp151, srs47, podgorsak)
+ok    shieldsecondary: IAEA chapter reference is a bare chapter number
+ok    shieldsecondary: go route shielding-secondary opens a real preset
+ok    route shielding-secondary renders without errors
+ok    shieldmaze: 6 steps (5 to 9)
+ok    shieldmaze: 6 numeric and 1 open questions, model answers present
+ok    shieldmaze: numeric asks carry ans, tol, q and why
+ok    shieldmaze: every step has a heading and a body
+ok    shieldmaze: level, minutes, summary, needs and wrap present
+ok    shieldmaze: module ids are in coverage_matrix section D
+ok    shieldmaze: refs exist (ncrp151, srs47, podgorsak)
+ok    shieldmaze: IAEA chapter reference is a bare chapter number
+ok    shieldmaze: go route shielding-maze opens a real preset
+ok    route shielding-maze renders without errors
+ok    shieldsurvey: 5 steps (5 to 9)
+ok    shieldsurvey: 5 numeric and 1 open questions, model answers present
+ok    shieldsurvey: numeric asks carry ans, tol, q and why
+ok    shieldsurvey: every step has a heading and a body
+ok    shieldsurvey: level, minutes, summary, needs and wrap present
+ok    shieldsurvey: module ids are in coverage_matrix section D
+ok    shieldsurvey: refs exist (ncrp151, srs47, podgorsak)
+ok    shieldsurvey: IAEA chapter reference is a bare chapter number
+ok    shieldsurvey: go route shielding-survey opens a real preset
+ok    route shielding-survey renders without errors
+ok    rbtreatmentgap: 6 steps (5 to 9)
+ok    rbtreatmentgap: 8 numeric and 1 open questions, model answers present
+ok    rbtreatmentgap: numeric asks carry ans, tol, q and why
+ok    rbtreatmentgap: every step has a heading and a body
+ok    rbtreatmentgap: level, minutes, summary, needs and wrap present
+ok    rbtreatmentgap: module ids are in coverage_matrix section D
+ok    rbtreatmentgap: refs exist (joiner, fowler1989, dale1985, podgorsak)
+ok    rbtreatmentgap: IAEA chapter reference is a bare chapter number
+ok    rbtreatmentgap: go route radbio-gap opens a real preset
+ok    route radbio-gap renders without errors
+ok    rbfractionation: 6 steps (5 to 9)
+ok    rbfractionation: 8 numeric and 1 open questions, model answers present
+ok    rbfractionation: numeric asks carry ans, tol, q and why
+ok    rbfractionation: every step has a heading and a body
+ok    rbfractionation: level, minutes, summary, needs and wrap present
+ok    rbfractionation: module ids are in coverage_matrix section D
+ok    rbfractionation: refs exist (joiner, fowler1989, hall, podgorsak)
+ok    rbfractionation: IAEA chapter reference is a bare chapter number
+ok    rbfractionation: go route radbio-bed opens a real preset
+ok    route radbio-bed renders without errors
+ok    rbfractionation: go route radbio-compare opens a real preset
+ok    route radbio-compare renders without errors
+ok    rbldrimplant: 6 steps (5 to 9)
+ok    rbldrimplant: 9 numeric and 1 open questions, model answers present
+ok    rbldrimplant: numeric asks carry ans, tol, q and why
+ok    rbldrimplant: every step has a heading and a body
+ok    rbldrimplant: level, minutes, summary, needs and wrap present
+ok    rbldrimplant: module ids are in coverage_matrix section D
+ok    rbldrimplant: refs exist (joiner, dale1985, fowler1989, podgorsak)
+ok    rbldrimplant: IAEA chapter reference is a bare chapter number
+ok    rbldrimplant: go route radbio-doserate opens a real preset
+ok    route radbio-doserate renders without errors
+ok    rbserialparallel: 5 steps (5 to 9)
+ok    rbserialparallel: 6 numeric and 1 open questions, model answers present
+ok    rbserialparallel: numeric asks carry ans, tol, q and why
+ok    rbserialparallel: every step has a heading and a body
+ok    rbserialparallel: level, minutes, summary, needs and wrap present
+ok    rbserialparallel: module ids are in coverage_matrix section D
+ok    rbserialparallel: refs exist (joiner, lyman1985, niemierko1997, kallman1992, podgorsak)
+ok    rbserialparallel: IAEA chapter reference is a bare chapter number
+ok    rbserialparallel: go route radbio-ntcp opens a real preset
+ok    route radbio-ntcp renders without errors
+ok    no mention of AI
+ok    no vendor or product names
+ok    no emoji
+ok    Australian spelling: no US forms found []
+ok    source has no closing script tag and no template substitutions
+ok    muisocentre#1 reference depth (cm): computed 1.406 against ans 1.41 +- 0.05
+ok    muisocentre#2 D'0: computed 1.028 against ans 1.0283 +- 0.002
+ok    muisocentre#3 equivalent square 10 x 15: computed 12.00 against ans 12 +- 0.05
+ok    muisocentre#4 Sc at 12 cm: computed 1.010 against ans 1.01 +- 0.003
+ok    muisocentre#5 TMR 10 cm, 12 cm field: computed 0.7840 against ans 0.784 +- 0.004
+ok    muisocentre#6 MU, TMR: computed 245.1 against ans 245.1 +- 1.5
+ok    muisocentre#7 MU, TPR: computed 245.2 against ans 245.2 +- 1.5
+ok    muisocentre#8 hand against model (%): computed -0.009989 against ans 0.04 +- 0.25
+ok    muisocentre#9 rounded MU: computed 245.0 against ans 245 +- 1
+ok    muisocentre: exact look-up within 1 MU of the interpolated result
+ok    muisocentre: the page readout equals the pure function (245.1)
+ok    mussdextended#1 SSD for the 10 cm point: computed 90.00 against ans 90 +- 0.01
+ok    mussdextended#2 surface Y: computed 13.50 against ans 13.5 +- 0.02
+ok    mussdextended#3 Mayneord factor, SSD 90, 10 cm: computed 0.9831 against ans 0.9831 +- 0.002
+ok    mussdextended#4 MU, SSD 90: computed 245.5 against ans 245.5 +- 1.5
+ok    mussdextended#5 SSD against SAD (%): computed 0.1612 against ans 0.16 +- 0.3
+ok    mussdextended#6 Mayneord factor, SSD 120, 8 cm: computed 1.020 against ans 1.0204 +- 0.002
+ok    mussdextended#7 ISF, SSD 120: computed 0.6977 against ans 0.6977 +- 0.003
+ok    mussdextended#8 MU, SSD 120: computed 375.8 against ans 375.8 +- 2
+ok    mussdextended#9 exact PDD at SSD 120 (%): computed 76.05 against ans 76.05 +- 0.5
+ok    mussdextended#10 exact above interpolated at SSD 150, 15 cm, 20 x 20 (%): computed 0.3705 against ans 0.5 +- 0.4
+ok    mussdextended: interpolated is below exact at 150 cm (741.9 against 744.7) and the 120 cm pair agrees within 0.5%
+ok    mussdextended: the page readout for the extended-SSD preset equals the pure function
+ok    mublocked#1 equivalent square 4A/P: computed 11.20 against ans 11.2 +- 0.05
+ok    mublocked#2 Sc 18 cm: computed 1.033 against ans 1.033 +- 0.003
+ok    mublocked#3 TMR 8 cm, 11.2 cm: computed 0.8380 against ans 0.838 +- 0.004
+ok    mublocked#4 MU blocked: computed 224.4 against ans 224.4 +- 1.5
+ok    mublocked#5 dose error if blocks forgotten (%): computed 3.340 against ans 3.3 +- 0.3
+ok    mublocked#6 dose error, shaped square for Sc as well (size, %): computed 2.614 against ans 2.6 +- 0.4
+ok    mublocked: forgotten blocks give too few MU, shaped square for Sc gives too many
+ok    muwedgeoffaxis#1 open MU: computed 223.4 against ans 223.4 +- 1.5
+ok    muwedgeoffaxis#2 wedge MU: computed 328.5 against ans 328.5 +- 1.5
+ok    muwedgeoffaxis#3 wedge and tray MU: computed 338.7 against ans 338.7 +- 1.5
+ok    muwedgeoffaxis#4 open-beam OAR at 4 cm: computed 1.001 against ans 1 +- 0.01
+ok    muwedgeoffaxis#5 TMR gradient at 7 cm (% per cm): computed 3.388 against ans 3.4 +- 0.3
+ok    muwedgeoffaxis#6 4 cm times the gradient (%): computed 13.55 against ans 13.55 +- 1.5
+ok    muwedgeoffaxis: OAR changes MU by under 1, wedge gives +47% against open
+ok    muelectronssd: the readings quoted in the step are those of the exercise at seed 1 (100, 93.73, 88.27, 81.41, 73.6, 67.26)
+ok    muelectronssd#1 depth of the 90% line (cm): computed 3.645 against ans 3.65 +- 0.1
+ok    muelectronssd#2 MU at SSD 100: computed 225.0 against ans 225 +- 1.5
+ok    muelectronssd#3 effective SSD (cm): computed 90.90 against ans 90.9 +- 1.5
+ok    muelectronssd#4 air-gap factor: computed 0.8158 against ans 0.8158 +- 0.003
+ok    muelectronssd#5 MU at SSD 110: computed 275.8 against ans 275.8 +- 2
+ok    muelectronssd#6 nominal SSD error (size, %): computed 1.712 against ans 1.7 +- 0.3
+ok    muelectronssd: cut-out factor 0.988 as in the answer text
+ok    muelectronssd: the effective-SSD exercise box exists on the page
+ok    muindependent#1 plan A independent MU: computed 251.9 against ans 251.9 +- 1.5
+ok    muindependent#2 plan A difference (%): computed 1.218 against ans 1.22 +- 0.15
+ok    muindependent#3 plan B independent MU: computed 338.7 against ans 338.7 +- 1.5
+ok    muindependent#4 plan B difference (%): computed 3.929 against ans 3.93 +- 0.2
+ok    muindependent#5 plan C independent MU: computed 242.7 against ans 242.7 +- 1.5
+ok    muindependent#6 plan C difference (%): computed 7.946 against ans 7.95 +- 0.3
+ok    muindependent#7 3% above the independent value: computed 250.0 against ans 250 +- 1
+ok    muindependent: verdicts good, warn, bad as the text says (good, warn, bad)
+ok    muindependent: the verdict wording matches the text
+ok    shieldprimary#1 workload (Gy/week): computed 600.0 against ans 600 +- 0.5
+ok    shieldprimary#2 first-pass TVLs: computed 5.229 against ans 5.23 +- 0.03
+ok    shieldprimary#3 first-pass thickness (cm): computed 179.4 against ans 179.4 +- 0.6
+ok    shieldprimary#4 converged thickness (cm): computed 172.5 against ans 172.5 +- 0.6
+ok    shieldprimary#5 barrier width (m): computed 3.830 against ans 3.83 +- 0.03
+ok    shieldprimary#6 thickness for T = 0.25 (cm): computed 152.6 against ans 151.8 +- 1
+ok    shieldprimary#7 thickness for double workload (cm): computed 182.5 against ans 183.3 +- 1
+ok    shieldprimary: built 175 cm gives 0.0168 mSv/week (text 0.017)
+ok    shieldprimary: B = 5.9e-6 at 6.65 m, n = 5.03 at 8.375 m
+ok    shieldprimary: the page report gives 172.5 cm, width 3.83 m, built 175 cm
+ok    shieldsecondary#1 leakage workload: computed 1800 against ans 1800 +- 1
+ok    shieldsecondary#2 leakage TVLs: computed 3.369 against ans 3.37 +- 0.03
+ok    shieldsecondary#3 leakage thickness (cm): computed 93.98 against ans 94 +- 0.6
+ok    shieldsecondary#4 scatter TVLs: computed 3.936 against ans 3.94 +- 0.03
+ok    shieldsecondary#5 scatter thickness (cm): computed 102.7 against ans 102.7 +- 0.6
+ok    shieldsecondary#6 half-value layer added (cm): computed 7.857 against ans 7.9 +- 0.2
+ok    shieldsecondary#7 required thickness (cm): computed 110.6 against ans 110.6 +- 0.6
+ok    shieldsecondary#8 dose behind 115 cm (mSv/week): computed 0.01016 against ans 0.0102 +- 0.001
+ok    shieldsecondary: leakage and scatter within one TVL (8.7 cm apart), built 115 cm
+ok    shieldsecondary: the page report gives 94.0, 102.7, 110.6 cm and 0.0102 mSv/week at 115 cm
+ok    shieldmaze#1 component 1: computed 0.6803 against ans 0.68 +- 0.02
+ok    shieldmaze#2 total at the door: computed 0.7352 against ans 0.735 +- 0.02
+ok    shieldmaze#3 share of component 1 (%): computed 92.53 against ans 92.5 +- 1
+ok    shieldmaze#4 door transmission: computed 0.1088 against ans 0.1088 +- 0.005
+ok    shieldmaze#5 door TVLs: computed 0.9633 against ans 0.963 +- 0.03
+ok    shieldmaze#6 total with d_r = 8 m: computed 0.4376 against ans 0.438 +- 0.015
+ok    shieldmaze: the page report gives 0.68 and 0.735 mSv/week
+ok    shieldsurvey: design background behind the north wall 4.70 microSv/h (page report 4.7)
+ok    shieldsurvey#1 background by design (microSv/h): computed 4.704 against ans 4.7 +- 0.5
+ok    shieldsurvey#2 highest coarse reading: computed 126.4 against ans 126 +- 12
+ok    shieldsurvey#3 position of the highest fine reading (m): computed 2.187 against ans 2.4 +- 0.4
+ok    shieldsurvey#4 peak over background: computed 51.23 against ans 50 +- 8
+ok    shieldsurvey#5 weekly dose at the gap over the limit: computed 26.03 against ans 26 +- 5
+ok    shieldsurvey: hidden gap at 2.23 m, width 0.46 m, factor 54.3
+ok    rbtreatmentgap#1 K (Gy/day): computed 0.5776 against ans 0.578 +- 0.005
+ok    rbtreatmentgap#2 planned tumour EQD2: computed 60.85 against ans 60.85 +- 0.1
+ok    rbtreatmentgap#3 tumour EQD2 lost by the delay: computed 2.888 against ans 2.88 +- 0.1
+ok    rbtreatmentgap#4 weekends: computed 2.000 against ans 2 +- 0.01
+ok    rbtreatmentgap#5 two-a-day days: computed 4.000 against ans 4 +- 0.01
+ok    rbtreatmentgap#6 late EQD2 rise, two a day, 6 h: computed 1.666 against ans 1.66 +- 0.1
+ok    rbtreatmentgap#7 extra fractions: computed 3.000 against ans 3 +- 0.01
+ok    rbtreatmentgap#8 late EQD2 with extra fractions: computed 76.18 against ans 76.18 +- 0.15
+ok    rbtreatmentgap: planned time 47 days, delayed 53 days, planned late EQD2 70.18, weekend restores the tumour
+ok    rbtreatmentgap: the rise at 8 h and 12 h is 1.12 and 0.69 (text 1.1 and 0.7)
+ok    rbtreatmentgap: the page shows the planned EQD2 60.9 and K 0.58
+ok    rbfractionation#1 d2 for 15 fractions: computed 3.217 against ans 3.217 +- 0.01
+ok    rbfractionation#2 late EQD2 of B: computed 63.25 against ans 63.25 +- 0.05
+ok    rbfractionation#3 tumour EQD2 of B: computed 58.44 against ans 58.44 +- 0.05
+ok    rbfractionation#4 matched dose per fraction: computed 2.653 against ans 2.653 +- 0.01
+ok    rbfractionation#5 tumour EQD2 at the matched schedule: computed 55.96 against ans 55.9 +- 0.2
+ok    rbfractionation#6 tumour EQD2 of A with repopulation: computed 54.22 against ans 54.22 +- 0.1
+ok    rbfractionation#7 tumour EQD2 of A, alpha/beta 1.5: computed 60.00 against ans 60 +- 0.05
+ok    rbfractionation#8 tumour EQD2 of B, alpha/beta 1.5: computed 66.79 against ans 66.8 +- 0.3
+ok    rbfractionation: overall times 40 and 26 days, B has no repopulation loss
+ok    rbfractionation: the compare page shows 63.3 (late B) and 58.4 (tumour B)
+ok    rbldrimplant#1 g: computed 0.03542 against ans 0.0354 +- 0.002
+ok    rbldrimplant#2 BED, alpha/beta 10: computed 72.75 against ans 72.75 +- 0.3
+ok    rbldrimplant#3 BED, alpha/beta 3: computed 102.5 against ans 102.5 +- 0.5
+ok    rbldrimplant#4 EQD2, alpha/beta 3: computed 61.50 against ans 61.5 +- 0.3
+ok    rbldrimplant#5 EQD2 at 1.2 Gy/h: computed 95.63 against ans 95.6 +- 0.5
+ok    rbldrimplant#6 EQD2 at 0.3 Gy/h: computed 51.41 against ans 51.4 +- 0.4
+ok    rbldrimplant#7 EQD2, half-time 3 h: computed 86.06 against ans 86.1 +- 0.6
+ok    rbldrimplant#8 permanent total dose: computed 144.0 against ans 144 +- 0.5
+ok    rbldrimplant#9 permanent EQD2: computed 121.8 against ans 121.8 +- 0.6
+ok    rbldrimplant: g values quoted in the answers (0.001, 0.083, 0.021, 0.0696): 0.0011 0.0828 0.0214 0.0695
+ok    rbldrimplant: the page shows BED 72.8 at the defaults
+ok    rbserialparallel#1 mean dose B: computed 20.00 against ans 20 +- 0.05
+ok    rbserialparallel#2 maximum dose B: computed 70.00 against ans 70 +- 0.1
+ok    rbserialparallel#3 gEUD B serial: computed 59.59 against ans 59.6 +- 0.3
+ok    rbserialparallel#4 LKB NTCP B serial (%): computed 28.96 against ans 29 +- 1
+ok    rbserialparallel#5 LKB NTCP A and B parallel (%): computed 17.05, 17.05 against ans 17.05 +- 0.3
+ok    rbserialparallel#6 relative-seriality NTCP B parallel (%): computed 23.25 against ans 23.3 +- 1
+ok    rbserialparallel: A has gEUD 20, serial NTCP near 0 and relative-seriality NTCP 1.4% as the text says
+ok    rbserialparallel: the page shows 29.0% and 17.1% for the equal-mean pair
+ok    muisocentre: 9 numeric answers, 9 reproduced
+ok    mussdextended: 10 numeric answers, 10 reproduced
+ok    mublocked: 6 numeric answers, 6 reproduced
+ok    muwedgeoffaxis: 6 numeric answers, 6 reproduced
+ok    muelectronssd: 6 numeric answers, 6 reproduced
+ok    muindependent: 7 numeric answers, 7 reproduced
+ok    shieldprimary: 7 numeric answers, 7 reproduced
+ok    shieldsecondary: 8 numeric answers, 8 reproduced
+ok    shieldmaze: 6 numeric answers, 6 reproduced
+ok    shieldsurvey: 5 numeric answers, 5 reproduced
+ok    rbtreatmentgap: 8 numeric answers, 8 reproduced
+ok    rbfractionation: 8 numeric answers, 8 reproduced
+ok    rbldrimplant: 9 numeric answers, 9 reproduced
+ok    rbserialparallel: 6 numeric answers, 6 reproduced
+ok    no page errors overall
+all 297 checks passed

@@ -1,0 +1,7 @@
+Third rule for this folder (D-21), written 24 December 2026 after the check b_mrl7 and before the run it names; not changed after it.
+
+b_mrl7 FAILED the limit of 0.5 % at 10 cm depth: 1.5 cm wide -0.53 +- 0.07 %, 2.5 cm wide -0.56 +- 0.05 %; and that of 2.5 % at 20 cm depth:
+2 cm -2.98 +- 0.14 %, 2.5 cm -2.85 +- 0.09 %. The first two have a cause in the table: a_mrl7 gives 1.38 at 1.5 cm where b_mrl7 gives 1.40, and a
+line from 2 to 3 cm gives too little at 2.5 cm. The last two are the nature of the rule, as with cobalt-60: one square serves all depths.
+The row of the 1.5 T beam now comes from both runs together (weights 1 and 2, as their histories), with columns of its own at 0.6, 0.85,
+1.25, 1.75 and 2.5 cm (b_mrl7 alone). Judged with new histories, d_mrl7: seed 54004, 2000000. Same quantities and limits.

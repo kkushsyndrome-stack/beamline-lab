@@ -1,8 +1,9 @@
 /* Beamline Lab: dose engines of the teaching planning system (window.BL.tpscalc). No user interface in this file.
  *
  * Everything is a 2D slice, uniform out of the plane, the same world as the Monte Carlo engine: x across, y down the
- * page, cell = iy * nx + ix. A field is therefore a long strip. A strip of width w has the depth dose and output of
- * the square field of side 2w (4 x area / perimeter), which is how every engine here is compared with BL.beams.
+ * page, cell = iy * nx + ix. A field is therefore a long strip. Its dose is read from BL.beams at the square field that
+ * has the same dose at 10 cm depth (BL.beams.strip, measured in three dimensions: BM-GEOM-001). Head scatter is read
+ * apart from that, at the square that stands for the collimator opening (headSquare).
  *
  *   BL.tpscalc.ALGOS                      [{ id, name, note }]: 'epl', 'pbc', 'ccc', 'mc'
  *   BL.tpscalc.SETTINGS                   [{ key, group, label, unit, min, max, step, def, help, algos, options? }]
@@ -16,7 +17,9 @@
  *   BL.tpscalc.gamma(a, b, grid, { dd, dta, local, cut })   { pass, map, mean, n }  (a is the reference)
  *   BL.tpscalc.dvh(dose, mask, bins)      { pts: [[dose, volume %], ...], mean, min, max, n, dAt(v%), vAt(dose) }
  *   BL.tpscalc.MEDIA                      the tissues the Monte Carlo engine knows: [{ key, name, id, rho, density }]
- *   BL.tpscalc.eqSquare(width)            side of the square field a strip stands for
+ *   BL.tpscalc.eqSquare(width, beamId, ssd)    side of the square field with the dose of the strip at 10 cm depth, for a photon beam
+ *   BL.tpscalc.stripWidth(side, beamId, ssd)   the inverse: the strip with the dose of a square field
+ *   BL.tpscalc.headSquare(width)          side of the square whose collimator scatter the strip takes
  *   BL.tpscalc.reference(beamId, x, depth, width, ssd)   the beam model's dose in water for a strip, cGy per MU
  *   BL.tpscalc.waterJob(beamId, width, ssd, opts)        a water phantom job (used by commission and the tests)
  *
@@ -146,10 +149,25 @@
     if (m.kind !== 'photon') throw new Error('tpscalc: "' + id + '" is not a photon beam');
     return m;
   }
-  const eqSquare = w => clamp(2 * w, 0.4, 40);
+  /* The square field a strip of width w stands for, both at the isocentre distance. m: the beam (a model or its id): the
+   * factor depends on the beam quality and on the magnetic field. It holds for the width 10 cm deep, so the width is taken there and back; ssd: 10 cm
+   * less than the isocentre distance if not given, where both are the same. The beam data end at 40 cm squares, which a
+   * strip of about 29 cm reaches: wider strips are read at 40 cm. */
+  const strips = () => BL.beams.strip, beamOf = m => (typeof m === 'string' ? model(m) : m), SMAX = 40;
+  const mag10 = (m, ssd) => (ssd > 0 ? (ssd + 10) / m.sad : 1);
+  function eqSquare(w, m, ssd) {
+    if (!m) throw new Error('tpscalc.eqSquare: which beam? The side depends on it');
+    m = beamOf(m); const g = mag10(m, ssd);
+    return clamp(strips().side(w * g, m.quality.tpr2010, m.B) / g, 0.4, SMAX);
+  }
+  function stripWidth(s, m, ssd) { m = beamOf(m); const g = mag10(m, ssd); return strips().width(Math.min(SMAX, s) * g, m.quality.tpr2010, m.B) / g; }
+  /* Head scatter comes from the filter and the primary collimator, seen through the opening of the jaws, and not from the
+   * water, so the factor above does not apply. What counts is the opening. No collimator opens further than about 40 cm, so
+   * the strip is taken as an opening of w x 40 cm, by the usual rule for openings, 4 x area / perimeter. */
+  const headSquare = w => 2 * w * SMAX / (w + SMAX);
   function refAxis(m, d, w, ssd) {
-    const s = eqSquare(w), o = m.oar(0, d, s, ssd) || 1;
-    return m.dose(0, 0, d, { fx: s, fy: s, ssd: ssd }) / (o * o);
+    const s = eqSquare(w, m, ssd), o = m.oar(0, d, s, ssd) || 1;
+    return m.dose(0, 0, d, { fx: s, fy: s, ssd: ssd }) / (o * o) * m.sc(headSquare(w)) / m.sc(s);
   }
   function refDose(m, x, d, w, ssd) { return refAxis(m, d, w, ssd) * m.oar(x, d, w, ssd); }
   // the same, averaged over the two sides (some beam models, for example with a magnetic field, are not symmetric)
@@ -581,7 +599,7 @@
   /* For 'pbc' and 'ccc': the ratio of the beam model's dose on the axis in water to the raw model's, made once with
    * the default settings, against depth (0.25 cm steps) and strip width. N is the value at the calibration point of
    * the reference strip (the absolute calibration); f = ratio / N is the fine-tune table. */
-  const WN = [0.5, 1, 1.5, 2.5, 4, 5, 7.5, 10, 15, 20], NCD = 160, CD = 0.25, XC = 0.125;   // XC: the centre of a cell next to the axis on the 0.25 cm commissioning grid
+  const WN = [0.5, 0.55, 0.6, 0.65, 0.7, 0.775, 0.85, 0.925, 1, 1.125, 1.25, 1.375, 1.5, 1.625, 1.75, 1.875, 2, 2.25, 2.5, 3, 3.5, 4, 5, 7.5, 10, 15, 20], NCD = 160, CD = 0.25, XC = 0.125;   // XC: the centre of a cell next to the axis on the 0.25 cm commissioning grid
   const corrCache = {};
   function corrTable(ph, algo) {
     const key = ph.id + algo;
@@ -608,8 +626,9 @@
   }
   /* The profile table: the ratio of the beam model's off-axis ratio in water at 10 cm depth to the raw model's, against
    * the distance from the field edge and the strip width, made once with the default settings. It does what the
-   * fluence and profile fitting of a real commissioning does (the horn, the roll-off, the dose far outside). */
-  const PE0 = -8, PDE = 0.125, PNE = 161;
+   * fluence and profile fitting of a real commissioning does (the horn, the roll-off, the dose far outside).
+   * Steps of 0.0625 cm: with 0.125 cm the axis of a strip of 0.55 to 0.8 cm lay up to 7 % off (24 December 2026). */
+  const PE0 = -8, PDE = 0.0625, PNE = 321;
   const profCache = {};
   function profTable(ph, algo) {
     const key = ph.id + algo;
@@ -647,13 +666,12 @@
   function computeBeamRaw(grid, rho, b, ph, S, algo, gcalc, extra) {
     const nx = grid.nx, ny = grid.ny, h = grid.h, n = nx * ny, m = ph.m, G = geom(grid, b, m.sad), o = beamSetup(ph, S, b, gcalc);
     const out = new Float32Array(n);
-    const dmx = m.dmax(eqSquare(o.w)), t0 = m.tpr(dmx, eqSquare(o.w));
+    const sq = eqSquare(o.w, m), dmx = m.dmax(sq), t0 = m.tpr(dmx, sq);
     const batho = algo === 'epl' && S.hetero > 0 && S.eplCorr === 1;
-    const tmrLn = batho ? (x => Math.log(Math.max(1e-6, m.tpr(Math.max(0, x) + dmx, eqSquare(o.w)) / t0))) : null;
+    const tmrLn = batho ? (x => Math.log(Math.max(1e-6, m.tpr(Math.max(0, x) + dmx, sq) / t0))) : null;
     const F = fanTrace(grid, rho, G, h / 2, h / 2, tmrLn);
     if (extra) extra.F = F;
     if (algo === 'epl') {
-      const s = eqSquare(o.w);
       for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
         const rx = (ix + 0.5) * h - G.sx, ry = (iy + 0.5) * h - G.sy, za = rx * G.dx + ry * G.dy;
         if (za < 6) continue;
@@ -791,7 +809,7 @@
       }
     }
     const S0 = merged(job.beams[0].beam, job.settings);
-    notes.push('Slice geometry: every field is a long strip; a strip of width w is counted as a square field of 2w (D-21).');
+    notes.push('Slice geometry: every field is a long strip; on the axis it has the dose of the square field with the same dose at 10 cm depth (BM-GEOM-001).');
     if (job.algo === 'epl') notes.push('Measurement-based: source, collimator, spectrum and kernel settings do not apply; profiles and transmission are the measured ones.');
     if (job.algo === 'pbc' && S0.hetero === 2) notes.push('Pencil-beam convolution cannot scale its kernel sideways: full correction is the same as path length only here.');
     if (job.algo === 'ccc' && S0.hetero === 1) notes.push('Path length only: TERMA uses the radiological depth, the kernels spread energy as in water.');
@@ -993,7 +1011,7 @@
     const g = S0.mcGrid / 10, f = g > grid.h * 1.4 ? Math.round(g / grid.h) : 1;
     const cgrid = f > 1 ? { nx: Math.ceil(grid.nx / f), ny: Math.ceil(grid.ny / f), h: grid.h * f, f } : null, cg = cgrid || { nx: grid.nx, ny: grid.ny, h: grid.h }, n = cg.nx * cg.ny;
     const notes = ['Monte Carlo: photons, electrons and positrons followed by the program\'s engine in the slice; coherent (Rayleigh) scattering with approximate angles and no fluorescence. Dose is calibrated once in water at 10 cm depth for the reference strip.',
-      'Slice geometry: every field is a long strip, and the engine follows it as one. The other algorithms count it as a square field of twice the width, so part of the difference from them comes from that (D-21).',
+      'Slice geometry: every field is a long strip, and the engine follows it as one. The other algorithms take the dose on its axis from the square field that agrees with the strip at 10 cm depth; at other depths part of the difference from them comes from that (up to about 1% at 5 cm and 2 to 3% at 20 cm depth, most for strips of 2 to 5 cm; D-21).',
       'The engine has fixed materials: each cell is air, lung (0.26 g/cm3), water or bone (1.92 g/cm3) by its density, unless the job gives materials. The CT offset does not apply.'];
     if (cgrid) notes.push('Dose is scored on a ' + (10 * cg.h).toFixed(1) + ' mm grid (setting "Monte Carlo scoring grid") and interpolated back to the calculation grid: coarser cells average more histories, so the noise falls by the ratio of the cell sizes, and details smaller than a cell are lost.');
     if (S0.bField) notes.push('Magnetic field ' + S0.bField + ' T perpendicular to the slice.');
@@ -1015,7 +1033,7 @@
       let dmax = 0;
       for (const mb of st.beams) {
         if (!mb.n) continue;
-        const k = mb.calJob.k * mb.mu * calScale(mb.ph, mb.S) * mb.ph.m.sc(eqSquare(mb.o.w)) / mb.ph.m.sc(eqSquare(mb.ph.wref)) * mb.C / mb.n, e = mb.W.edep, ms = mb.mass, toW = mb.S.doseTo === 1;
+        const k = mb.calJob.k * mb.mu * calScale(mb.ph, mb.S) * mb.ph.m.sc(headSquare(mb.o.w)) / mb.ph.m.sc(headSquare(mb.ph.wref)) * mb.C / mb.n, e = mb.W.edep, ms = mb.mass, toW = mb.S.doseTo === 1;
         for (let i = 0; i < n; i++) {
           if (!(ms[i] > 0) || !(mb.rho[i] > 0.0005)) continue;
           const fc = k / ms[i] * (toW ? (mb.spr[mb.mat[i]] || 1) : 1), d = e[i] * fc;
@@ -1105,7 +1123,7 @@
     const fields = mc ? [ph.wref] : [ph.wref / 2, ph.wref, ph.wref * 2];
     const cache = {};
     for (const w of fields) {
-      const r = (cache[w] = calc(w)), name = 'Depth dose, ' + eqSquare(w) + ' cm square (strip ' + w + ' cm)';
+      const r = (cache[w] = calc(w)), name = 'Depth dose, ' + eqSquare(w, m, ssd).toFixed(1) + ' cm square (strip ' + w + ' cm)';
       add(name, 'depth 0.5 cm (build-up)', 100 * refAx(0.5, w), axis(r, 0.5), 'cGy per 100 MU; diff %', 10);
       for (const d of [+dm.toFixed(1), 5, 10, 20, 30]) add(name, 'depth ' + d + ' cm', 100 * refAx(d, w), axis(r, d), 'cGy per 100 MU; diff %', 2);
     }
@@ -1124,7 +1142,7 @@
     const ref10 = axis(cache[ph.wref], 10), mref = refAx(10, ph.wref);
     for (const w of (mc ? [1.5, 10] : [0.5, 1, 1.5, 2.5, 7.5, 10, 15])) {
       const r = cache[w] || calc(w, { depth: 16 });
-      add('Output factor at 10 cm depth', eqSquare(w) + ' cm square (strip ' + w + ' cm)', refAx(10, w) / mref, axis(r, 10) / ref10, 'ratio; diff %', w < 1 ? 7 : w < 1.5 ? 5 : 2);
+      add('Output factor at 10 cm depth', eqSquare(w, m, ssd).toFixed(1) + ' cm square (strip ' + w + ' cm)', refAx(10, w) / mref, axis(r, 10) / ref10, 'ratio; diff %', w < 1 ? 7 : w < 1.5 ? 5 : 2);
     }
     add('Absolute dose', 'reference strip, depth ' + (+ph.calDepth.toFixed(1)) + ' cm, SSD ' + ssd + ' cm', 100 * refAx(ph.calDepth, ph.wref), axis(cache[ph.wref], ph.calDepth) / scale * 1, 'cGy per 100 MU; diff %', 2);
     return rows;
@@ -1185,7 +1203,7 @@
     sprTable(ph);
     return now() - t0;
   }
-  BL.tpscalc = { warm, ALGOS, SETTINGS, GROUPS, defaults, fitted, compute, mcStart, commission, gamma, dvh, eqSquare, waterJob, TOLERANCES,
+  BL.tpscalc = { warm, ALGOS, SETTINGS, GROUPS, defaults, fitted, compute, mcStart, commission, gamma, dvh, eqSquare, stripWidth, headSquare, waterJob, TOLERANCES,
     get MEDIA() { return media(); },
     reference(beamId, x, depth, width, ssd) { const m = model(beamId); return refDose(m, x || 0, depth, width, ssd || m.ssd0); },
     stoppingRatios(beamId) { const t = sprTable(phys(beamId)), out = {}; for (const md of media()) out[md.key] = t[md.id]; return out; },

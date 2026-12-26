@@ -112,7 +112,7 @@ const base = { model: 'x6', norm: 'TMR', D: 200 };
   expect('muelectronssd', 2, [fit.ssdEff], 'effective SSD (cm)');
   expect('muelectronssd', 3, [e110.factors.find(f => f.sym === 'AGF').val], 'air-gap factor');
   expect('muelectronssd', 4, [e110.mu], 'MU at SSD 110'); expect('muelectronssd', 5, [100 * Math.abs(e110n.mu / e110.mu - 1)], 'nominal SSD error (size, %)');
-  ok(Math.abs(e100.factors.find(f => f.sym === 'COF').val - 0.977) < 0.002, 'muelectronssd: cut-out factor 0.977 as in the answer text');
+  ok(Math.abs(e100.factors.find(f => f.sym === 'COF').val - 0.988) < 0.002, 'muelectronssd: cut-out factor 0.988 as in the answer text');
   app.visit('mu-electrons'); ok(!!app.document.getElementById('mu-effres') || !!app.document.getElementById('mu-effbox'), 'muelectronssd: the effective-SSD exercise box exists on the page');
   // independent check
   const ck = (o, mu) => C.checkPlan(Object.assign({ model: 'x6', tech: 'SAD', norm: 'TMR', D: 200, exact: false, mu: mu }, o));

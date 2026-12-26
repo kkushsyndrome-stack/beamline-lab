@@ -185,8 +185,7 @@ const off = BL.instruments(BL.bench, box, ['depth', 'profile']);      // in leav
 
 The engine is a 2D slice (uniform in z) with 3D directions. A long strip field does not scatter like a square of twice its
 width: at 10 cm depth a strip of 2 to 20 cm wide scatters like a square of 1.9 to 1.4 times its width with cobalt-60 and 6 MV,
-and 1.4 to 1.6 times with 18 MV, and more at 20 cm depth (`validation/benchmarks.json`, BM-GEOM-001). The planning system still takes twice
-the width as a reference. Coherent scattering has an approximate angular distribution, and there is no fluorescence. The Data and
+and 1.4 to 1.6 times with 18 MV, and more at 20 cm depth (`validation/benchmarks.json`, BM-GEOM-001). The planning system uses the beam-specific strip-to-square table at 10 cm depth (D-21), with its stated depth and narrow-field limitations. Coherent scattering has an approximate angular distribution, and there is no fluorescence. The Data and
 validation pages say with what the engine was compared and how wide the agreement is; they read one register, so the two
 cannot differ.
 

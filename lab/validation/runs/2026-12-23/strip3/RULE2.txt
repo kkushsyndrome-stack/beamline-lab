@@ -1,0 +1,21 @@
+Second rule for this folder (D-21), written 24 December 2026 before the runs it names, and not changed after them. Each run file
+begins with the time of its start and the sha256 of this file. (BEFORE.txt was added to between runs, so it cannot prove its order.)
+
+M. The eighth photon beam, x7mrl (7 MV without filter, 1.5 T). It had no run: it read the row of 10 MV without filter, because only
+   TPR20,10 was asked. A trial of the reviewer (other seeds, not used here) found that row up to 4 % wrong at 1 cm.
+   Tool: tools/strip_square.mjs mrl7. Spectrum: the one the planning page uses for this beam (6 MV without filter, energies x 7/6).
+   Source 133.5 cm from the surface, isocentre at 143.5 cm, field of 1.5 T along z (the long side of the strip).
+   Table, a_mrl7: seed 54001, 1000000 histories. Judged, b_mrl7: seed 54002, 2000000 histories. No history is used twice.
+   Compared and limits as in set B: dose of the square named by the rule over dose of the strip, on the axis: 0.5 % at 10 cm depth,
+   0.5 to 40 cm wide; 2.5 % at 5 and 20 cm depth, 2 to 20 cm wide.
+   With a field, y and z are not alike: only the strip across y is the strip of the program, and strip across y = strip across z is
+   not asked. Instead a control without field, c_mrl0 (same spectrum and distances), seed 54003, 1000000 histories, must keep that
+   rule within 3 standard errors and the published scatter factors within 2 %. With the field the scatter factors are printed only.
+F. Fit of the scatter shape. The first fit was not taken over, because 10 MV got worse (TPR20,10 0.738 to 0.722). Reason found by the
+   reviewer: the fitter moved the source size of the 10 MV model (so, kz), and no target of this beam is a field under 6 x 6 cm, so
+   nothing holds them; the old shape gives the same loss. Now so = 0.7 cm and kz = 0.01 of x10 stay as they are; everything else of the
+   fit stays. x7mrl is not fitted: its shape does not come from the strips. Rule unchanged: taken over only if none of the published depth
+   doses, TPR and scatter factors gets worse by more than 0.3 points and their mean deviation does not grow. A fit draws no random
+   numbers; the reviewer had already seen that it passes.
+L. Stored Monte Carlo doses of t_tpscalc (tools/tpsc_out): lungwater, lung and tumour made again with tools/tpsc_mcrun.mjs in the state
+   that is handed over, 1500000 histories each. All limits of t_tpscalc stay. What fails then is reported as failed.

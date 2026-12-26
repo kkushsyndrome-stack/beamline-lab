@@ -1,0 +1,7 @@
+Note to RULE3.txt, added 24 December 2026 by the second repair. RULE3.txt itself is left as it was; its limits stand.
+
+1. The cause it gives for the failure at 10 cm depth is wrong. b_mrl7 was judged with widths not taken from the surface to 10 cm depth
+   (RULE4.txt). With the right width the row in use before, that of a_mrl7 alone, passes on the same doses: -0.03 % at 1.5 cm and -0.27 %
+   at 2.5 cm (b_mrl7). The table was not too coarse.
+2. It says that b_mrl7 gives 1.40 at 1.5 cm. The run file prints 1.38, as a_mrl7 does.
+3. The row made from both runs stays: it has more histories and more widths, and it passes too.

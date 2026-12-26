@@ -1,0 +1,57 @@
+PASS  gamma, shift 1.5 mm: MLC page and QA page give the same pass rate, largest and mean gamma   pass 100.00 %, max 0.511, mean 0.165
+PASS  gamma, shift 1.5 mm: equal to a 0.02 mm brute-force search   brute: pass 100.00 %, max 0.511, mean 0.166
+PASS  gamma, uniform scale 1.025: MLC page and QA page give the same pass rate, largest and mean gamma   pass 100.00 %, max 0.833, mean 0.363
+PASS  gamma, uniform scale 1.025: equal to a 0.02 mm brute-force search   brute: pass 100.00 %, max 0.833, mean 0.365
+PASS  gamma, shift 3 mm: MLC page and QA page give the same pass rate, largest and mean gamma   pass 100.00 %, max 0.997, mean 0.332
+PASS  gamma, shift 3 mm: equal to a 0.02 mm brute-force search   brute: pass 100.00 %, max 0.997, mean 0.332
+PASS  gamma, shift 1.5 mm: the largest gamma is near 1.5 / 3 = 0.5, not near 1   0.511
+PASS  gamma: pixels of unequal width and height are handled   max 0.511
+PASS  gamma: the search used when qa.js is absent also reports minima, not the zero-distance value   max 0.512, mean 0.177
+PASS  gamma: a value at the cap reads "2 or more"
+PASS  gamma: the MLC page works when qa.js is not loaded   max 1.394
+PASS  the beam list names machines   TrueBeam 6 MV; TrueBeam 6 MV FFF; TrueBeam 10 MV
+PASS  tank page: the one-line statement (not the manufacturer data, not affiliated or endorsed) is present and visible, not folded   Matched to published data, not the manufacturer’s; not affiliated with or endorsed by any 
+PASS  tank page: the line links to the full statement on the About page
+PASS  tank page: the line sits in the same dock as the machine picker   tank-beam
+PASS  beams page: the one-line statement (not the manufacturer data, not affiliated or endorsed) is present and visible, not folded   Matched to published data, not the manufacturer’s; not affiliated with or endorsed by any 
+PASS  beams page: the line links to the full statement on the About page
+PASS  beams page: the line sits in the same dock as the machine picker   beams-models
+PASS  the About page holds the full statement of the named-machine notice   Names such as Varian, TrueBeam, Halcyon, Clinac, Elekta, Versa HD, Agi
+PASS  preset pdd6: entering runs no scan and says what to press   Nothing scanned yet. Press Run scan.
+PASS  preset prof6: entering runs no scan and says what to press   Nothing scanned yet. Press Run scan.
+PASS  preset fff: entering runs no scan and says what to press   Nothing scanned yet. Press Run scan.
+PASS  preset electrons: entering runs no scan and says what to press   Nothing scanned yet. Press Run scan.
+PASS  preset small: entering runs no scan and says what to press   Nothing scanned yet. Press Run scan, then change the detecto
+PASS  preset detectors: entering runs no scan and says what to press   Nothing scanned yet. Press Run scan, then change the detecto
+PASS  preset fault: entering runs no scan and says what to press   Nothing scanned yet. Press Run scan.
+PASS  tank-dmax: starting the mission and opening its page awards nothing   stars 0
+PASS  tank-small: starting the mission and opening its page awards nothing   stars 0
+PASS  tank-electron: starting the mission and opening its page awards nothing   stars 0
+PASS  tank-fault: starting the mission and opening its page awards nothing   stars 0
+PASS  tank-dmax: credited after the trainee’s own scan   stars 2
+PASS  tank-dmax: replaying the mission clears the earlier result
+PASS  tank-dmax: a new scan after the restart counts
+PASS  tank-electron: switching on Convert after a scan made before the mission gives nothing
+PASS  tank-electron: credited after a scan started after the mission   stars 3
+PASS  tank-small: one scan after the start plus one before it is not enough
+PASS  tank-small: credited after a scan with each kind of detector, both after the start   stars 3
+PASS  tank-fault: the right diagnosis with no scan earns nothing
+PASS  tank-fault: credited once the trainee has scanned   stars 3
+PASS  tank-dmax: the text gives 0.6 of the radius for photons, not half a radius
+PASS  the lesson is found   photonbeams
+PASS  textbook Mayneord example re-derived   F 1.0259, PDD 68.74
+PASS  textbook MU example re-derived   371.61 MU
+PASS  textbook TMR example re-derived   0.7838
+PASS  the textbook values are labelled as textbook values
+PASS  model: PDD(10) is quoted as 66.2 %   66.21
+PASS  model Mayneord inputs agree with the lesson   PDD 66.21, dm 1.406
+PASS  model Mayneord example re-derived   F 1.0262, Mayneord 67.95, model at 120 cm 67.85
+PASS  MU page factors Sc and Sp are quoted in the lesson   Sc 1.0158, Sp 1.0040
+PASS  model MU example equals the MU page   0.4757 cGy/MU, 378.41 MU
+PASS  the lesson gives the difference from the textbook MU and from the surface-field Scp   1.72 %
+PASS  model TMR: the 11 against 10 cm scatter ratio is quoted   1.0012
+PASS  model TMR example re-derived   0.7782
+PASS  at one fraction the recipe is above the simulated margin (the recipe is larger than the simulation only at one or two fractions)   recipe 11.8 mm, simulated 9.7 mm
+PASS  at five fractions it is closer   recipe 9.1 mm, simulated 9.4 mm
+PASS  the population page says what the formula approximates and by how much it differs   for these settings it differs from the simulated margin by +1.9 mm.
+all checks passed

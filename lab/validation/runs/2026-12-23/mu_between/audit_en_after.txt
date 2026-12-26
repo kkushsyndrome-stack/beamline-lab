@@ -1,0 +1,28 @@
+material    worst E   error %   energies over 1 % (E:error)
+air         0.2449    -0.35    0 
+water       0.1225    -0.33    0 
+plastic     0.1732    -0.30    0 
+graphite    0.1732    -0.32    0 
+concrete    0.01225   -0.37    0 
+aluminium   0.01225   -0.35    0 
+iron        0.01225   -0.46    0 
+copper      0.01107   -0.65    0 
+lead        2.449      0.67    0 
+no reference tungsten 0.01107 NaN 0.8751454873524295
+tungsten    2.449      0.79    0 
+detector    0.1732    -0.30    0 
+lung        0.1225    -0.33    0 
+bone        0.01225   -0.41    0 
+pmma        0.1225    -0.35    0 
+vapour      0.1225    -0.33    0 
+Seltzer 2003 Table 5: E, water mu_en engine/table, air mu_en engine / mu_tr table
+0.020074 0.9997 0.9993
+0.020216 0.9996 0.9998
+0.02272 1.0002 0.9992
+0.02318 0.9988 0.9993
+0.027202 0.9973 0.9977
+0.027472 1.0009 0.9970
+0.03098 1.0031 0.9974
+0.03171 1.0001 1.0027
+0.035492 0.9994 0.9996
+0.03975 0.9998 0.9992

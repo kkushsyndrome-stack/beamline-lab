@@ -1,0 +1,150 @@
+ok    monoenergetic 30 keV in aluminium: HVL 2.2767 mm, ln2/mu = 2.2767, HC 1.000
+ok    monoenergetic 60 keV in aluminium: HVL 9.2446 mm, ln2/mu = 9.2446, HC 1.000
+ok    monoenergetic 100 keV in aluminium: HVL 15.0714 mm, ln2/mu = 15.0714, HC 1.000
+ok    monoenergetic 60 keV in copper: HVL 0.4856 mm, ln2/mu = 0.4856, HC 1.000
+ok    monoenergetic 150 keV in copper: HVL 3.4894 mm, ln2/mu = 3.4894, HC 1.000
+ok    filtration hardens: HVL 0.64 -> 2.90 (2 mm Al) -> 8.19 (0.5 mm Cu); HC 0.40 -> 0.62 -> 0.89
+ok    mean energy rises with filtration: 38.0 -> 46.8 keV
+ok    50 kV: HVL1 0.51 mm Al, HVL2 0.85, HC 0.60
+ok    70 kV: HVL1 1.08 mm Al, HVL2 1.84, HC 0.59
+ok    100 kV: HVL1 2.08 mm Al, HVL2 3.70, HC 0.56
+ok    150 kV Cu: HVL1 12.64 mm Al, HVL2 13.36, HC 0.95
+ok    250 kV Sn: HVL1 17.71 mm Al, HVL2 18.12, HC 0.98
+ok    tungsten K lines only above the 69.5 keV edge
+Comparison with Johnstone et al. 2015, Table 1 (150 kV unit):
+ok      80 kV {"al":1.7}: model 2.06 mm Al, published 2.06 (-0.1%)
+ok      120 kV {"cu":0.05,"al":0.9}: model 4.16 mm Al, published 4.18 (-0.5%)
+ok      140 kV {"cu":0.2,"al":1.15}: model 8.08 mm Al, published 7.14 (+13.1%)
+ok      150 kV {"cu":1,"al":1.2}: model 12.64 mm Al, published 13.40 (-5.7%)
+ok      matched 50 kV: added Al 0.34 mm gives HVL 0.510 (vendor 0.51)
+ok      matched 70 kV: added Al 0.70 mm gives HVL 1.080 (vendor 1.08)
+ok      matched 100 kV: added Al 1.06 mm gives HVL 2.080 (vendor 2.08)
+ok    orthovoltage qualities fall in the IPEMB 0.5 to 4 mm Cu range: 150 kV 1.08, 250 kV 2.91 mm Cu
+ok    tin K edge at 29.2 keV: counts above / below the edge 1.036 without tin, 0.000 with 0.4 mm tin
+ok    reversed order lets tin K x-rays out: fraction of photons 3.0e-3% (correct order) against 0.22% (reversed)
+ok    bone / water mu_en at 30 keV 6.87, at 300 keV 0.95; muscle / water at 60 keV 1.021
+ok    muscle at 24.49 keV: mu/rho 0.5322, XCOM 0.5342
+ok    muscle at 69.28 keV: mu/rho 0.1920, XCOM 0.1924
+ok    tin at 244.9 keV: mu/rho 0.2245, XCOM 0.2243
+ok    beryllium at 12.25 keV: mu/rho 0.4228, XCOM 0.4251
+ok    beryllium at 24.49 keV: mu/rho 0.1955, XCOM 0.1965
+ok    muscle / water mu_en at 69.28 keV 1.0135, reference 1.0138
+ok    lead for 5% at 100 kV: 0.259 mm; transmission falls with thickness
+ok    stand-off 3 cm at SSD 15: 0.6944; stand-in raises the rate
+ok    water / air mu_en: surface 1.0242, at 2 cm 1.0268 (100 kV, computed here from NIST); the READ in-air values are 1.018 to 1.019
+ok    good geometry: measured HVL 2.088 mm Al, true 2.080
+ok    poor (broad-beam) geometry reads high: 2.228 mm Al (7.1% above the true value)
+ok    air k50: worksheet D0 6.4819 Gy/min against hidden true 6.48; kion 1.0066 (true 1.0067)
+ok    air k70: worksheet D0 4.5206 Gy/min against hidden true 4.52; kion 1.0092 (true 1.0092)
+ok    air k100: worksheet D0 2.7312 Gy/min against hidden true 2.73; kion 1.0099 (true 1.0099)
+ok    phantom k50: worksheet D0 5.2303 Gy/min against hidden true 5.23; kion 1.0065 (true 1.0065)
+ok    phantom k70: worksheet D0 6.9768 Gy/min against hidden true 6.98; kion 1.0053 (true 1.0053)
+ok    phantom k100: worksheet D0 2.3476 Gy/min against hidden true 2.35; kion 1.0123 (true 1.0123)
+ok    checked entries: right values pass; 2% error in k_TP and 5% in D fail
+ok    a measurement is reproducible from its seed
+ok    problem 2: A 70 kV skin unit has an air-kerma rate of 6.7 Gy/min free in air at the reference point, ... answer 141.3 s
+Monte Carlo, 5 cm applicator, SSD 15 cm, 400 000 histories each (published: Sheu 2015, Tables 4 and 7):
+ok    50 kV: B_w MC 1.088 +- 0.009 (published 1.081 to 1.083), 0.3 s
+      PDD MC  59.2 / 39.6 / 20.8 / 11.8 / 7.2   published 47.9 / 31.9 / 16.2 / 9.4 / 5.7
+ok    50 kV: depth dose falls with depth
+ok    70 kV: B_w MC 1.159 +- 0.014 (published 1.133 to 1.137), 0.5 s
+      PDD MC  74.4 / 56.9 / 35.3 / 22.8 / 15.4   published 65.1 / 49.3 / 29.3 / 18.8 / 12.4
+ok    70 kV: depth dose falls with depth
+ok    100 kV: B_w MC 1.221 +- 0.017 (published 1.179 to 1.19), 0.5 s
+      PDD MC  81.4 / 68.3 / 47.0 / 32.8 / 24.2   published 74.0 / 61.0 / 41.0 / 29.0 / 20.0
+ok    100 kV: depth dose falls with depth
+ok    k50: water / air mu_en in air 1.0250 (TG-61 Table 2, 1.0295), at 2 cm 1.0177 (Table 3, 1.0186)
+ok    k70: water / air mu_en in air 1.0209 (TG-61 Table 2, 1.0225), at 2 cm 1.0188 (Table 3, 1.0190)
+ok    k100: water / air mu_en in air 1.0242 (TG-61 Table 2, 1.0239), at 2 cm 1.0268 (Table 3, 1.0232)
+ok    k150: water / air mu_en in air 1.0790 (TG-61 Table 2, 1.0787), at 2 cm 1.0799 (Table 3, 1.0686)
+ok    k250: water / air mu_en in air 1.1025 (TG-61 Table 2, 1.1023), at 2 cm 1.1028 (Table 3, 1.0945)
+ok    k150: HVL 1.08 mm Cu, B_w MC 1.164 +- 0.021, TG-61 Table IVb subset, 5 cm: 1.194 to 1.212
+ok    k250: HVL 2.91 mm Cu, B_w MC 1.165 +- 0.020, TG-61 Table IVb subset, 5 cm: 1.123 to 1.135
+ok    two independent runs agree within their uncertainties: 1.178 and 1.199
+ok    lead edge (0.5 mm, 100 kV): under the lead 6.7% of open (narrow-beam primary alone 1.61%); open side near the edge 0.966 of open
+ok    opens #kv (5431 characters of text)
+ok    opens #kv-spectrum (5474 characters of text)
+ok    opens #kv-hvl (4825 characters of text)
+ok    opens #kv-depthdose (4256 characters of text)
+ok    opens #kv-backscatter (4230 characters of text)
+ok    opens #kv-bone (7106 characters of text)
+ok    opens #kv-lead (7086 characters of text)
+ok    opens #kv-tg61air (5673 characters of text)
+ok    opens #kv-tg61phantom (5789 characters of text)
+ok    opens #kv-trs398 (5594 characters of text)
+ok    opens #kv-timer (5354 characters of text)
+ok    changing the tin thickness updates the beam page
+ok    reversed filter order can be chosen
+ok    HVL page, good geometry: Within 3% of the narrow-beam value: the geometry is adequate for an HVL.
+ok    HVL page, poor geometry: Too high. Scattered photons from the absorber reach the cham
+ok    dose page: three qualities run in slices and finish with uncertainties
+ok    lead page: edge profile runs in slices and finishes
+ok    a finished edge profile names its lead: Done: 300 k histories in each run, 0.5 mm of lead.
+ok    after a change of the lead it says that the set-up has changed
+ok    an edge profile ended by a change of the lead says that it stopped
+ok    a depth-dose run ended by a change of the qualities says that it stopped
+ok    and so does one that was left for another topic
+ok    a change of the distance clears the run
+ok    worksheet page accepts correct entries
+ok    worksheet page flags a wrong correction factor
+ok    show working prints the chain
+ok    in-phantom worksheet accepts correct entries
+ok    treatment-time problem accepts the right answer
+ok    and rejects an answer 10% out
+ok    worked answer shown
+ok    HVL, copper, good geometry, thick sheets: the sheets are named, not scatter
+ok    HVL, copper: the thinnest sheets come within 3% (+ 0.02 mm)
+ok    HVL, aluminium, poor geometry, thin sheets: scatter is named, not the sheets
+ok    HVL: two causes are both named, and a low value gets neither
+ok    HVL, 50 kV in copper: with the thinnest sheet too thick the page sends you to aluminium
+ok    HVL: a change of al0 of a custom beam starts the readings again
+ok    HVL: a change of angle of a custom beam starts the readings again
+ok    HVL: a change of be of a custom beam starts the readings again
+ok    HVL: a guess made after Change gets its answer
+ok    dose: the run of the built beam is named by its kV: Current beam (100 kV)
+ok    dose: after a change of the built beam the results keep their own name and numbers, and the page says that the set-up has changed
+ok    dose: back at the beam of the run the sentence goes
+ok    dose: a change of the qualities says so too
+ok    dose: applicator 10 cm, no published value and no difference, and the page says what the table covers
+ok    dose: applicator 1 cm, no published value and no difference, and the page says what the table covers
+ok    dose: applicator 5 cm, published values stand beside the run
+ok    worksheet: entries with a decimal comma are read
+ok    worksheet: numbers are taken as they are, an empty box is missing
+ok    worksheet: a change of quality closes the working
+ok    worksheet: the button says what the page shows
+ok    own calibration: numbers kept in memory alone come back without the tick
+ok    own calibration: a stored copy comes back with it
+ok    Clear my data empties the calibration too
+ok    and it stays empty
+ok    lead edge: the set-up gives the dose under the lead: Under the lead5.3% of openfrom 3 mm under the lead to 2 mm before the beam edge
+ok    lead edge: with 2 cm the page gives the distance that is too short
+ok    own HVL: an exponential gives HVL1 = HVL2 = 2 mm and HC = 1 (2.0000, 2.0000)
+ok    no open-beam reading is refused
+ok    fewer than three readings are refused
+ok    readings that never reach half give the reason
+ok    a reading that rises with thickness is flagged
+ok    repeated readings at one thickness are averaged
+ok    a negative reading is refused
+ok    the sample HVL is within 3% of the model: 2.098 against 2.080 mm Al, HC 0.566
+ok    own TG-61 chain, k50: D0 6.4819 Gy/min equals the worksheet key 6.4819
+ok    own TG-61 chain, k70: D0 4.5206 Gy/min equals the worksheet key 4.5206
+ok    own TG-61 chain, k100: D0 2.7312 Gy/min equals the worksheet key 2.7312
+ok    a pressure of 760 entered as kPa is flagged
+ok    M2 above M1 is flagged
+ok    an N_K that is 100 times too large is flagged (unit)
+ok    no readings, no result
+ok    the own-readings page opens empty with the machines notice
+ok    the page shows the HVL tiles and the table for the loaded readings
+ok    the example in-air calibration shows the dose rate and the working
+ok    the calibration form names each quantity in words, its symbols with true subscripts
+ok    each hint belongs to its topic, and a topic without one shows none
+ok    the page does not speak of project notes
+ok    Clear my data empties the readings
+ok    the quality picker is grouped
+ok    the headline tiles are on every page
+ok    kv: the 4 plotted curves keep every value
+ok    kv-spectrum: the 4 plotted curves keep every value
+ok    kv-hvl: the 2 plotted curves keep every value
+ok    kv-bone: the 6 plotted curves keep every value
+ok    kv-lead: the 6 plotted curves keep every value
+all kilovoltage checks passed

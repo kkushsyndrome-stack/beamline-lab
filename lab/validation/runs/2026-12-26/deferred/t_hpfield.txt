@@ -1,0 +1,445 @@
+ok    the view and BL.hpfield exist
+ok    section registered in Radiation protection for hp, dimp and romp
+ok    every preset is registered (21)
+ok    air kerma rate constant of ir192  [got 0.1091, outside 0.1091, within 2%]
+ok    air kerma rate constant of co60  [got 0.3060, outside 0.309, within 2%]
+ok    air kerma rate constant of tc99m  [got 0.01408, outside 0.0141, within 2%]
+ok    air kerma rate constant of f18  [got 0.1349, outside 0.1351, within 2%]
+ok    spectrum: peak to total of the germanium crystal at 662 keV  [got 0.3426, outside 0.351, within 15%]
+ok    spectrum: peak to total of the BGO crystal at 662 keV  [got 0.8475, outside 0.844, within 15%]
+ok    full-energy share of a 3 x 3 inch BGO crystal at 662 keV  [got 0.9036, outside 0.89, within 10%]
+ok    BGO: single escape share of 1332 keV  [got 0.0032023, want 0.0041400 ± 0.0012]
+ok    BGO: double escape share of 1332 keV  [got 0.00071866, want 0.00053000 ± 0.0004]
+ok    spectrum, hpge, cs137: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, hpge, co60: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, hpge, am241: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, hpge, ba133: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, hpge, na22: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, hpge, i131: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, hpge, ir192: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, hpge, tc99m: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, hpge, cs137 and co60: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    ... and Co-60 for 2 h at 2 cm on hpge
+ok    spectrum, bgo, cs137: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, bgo, co60: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, bgo, am241: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, bgo, ba133: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, bgo, na22: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, bgo, i131: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, bgo, ir192: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, bgo, tc99m: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    spectrum, bgo, cs137 and co60: strongest line named in ten runs, no peak twice, no name of an absent nuclide
+ok    ... and Co-60 for 2 h at 2 cm on bgo
+ok    close lines of ba133 and i131 in germanium at 2 keV per channel: each found, named and measured in ten runs
+ok    close lines of ba133 and i131 in germanium at 1 keV per channel: each found, named and measured in ten runs
+ok    close lines of ir192 in germanium at 2 keV per channel: each found, named and measured in ten runs
+ok    the areas of the two Co-60 lines in BGO, which overlap, within 12% (worst 6%)
+ok    Na-22, alone and with Cs-137, for 2 h at 2 cm: no name of an absent nuclide in 60 runs
+ok    a name that rests on one peak below 6 sigma beside a much stronger one says so
+ok    own spectrum, bgo: 284 keV belongs to i131, and no peak twice (0 of 10 runs fail)
+ok    own spectrum, hpge: 317 keV belongs to ir192, and no peak twice (0 of 10 runs fail)
+ok    Co-60 for 2 h at 2 cm: 662 keV carries the note of the single escape of 1173 keV, 310 keV that of the double escape of 1332 keV
+ok    hpge: the counts of the whole spectrum belong to photons that interact  [got 4.590e+4, outside 45896.20073541224, within 0.5%]
+ok    bgo: the counts of the whole spectrum belong to photons that interact  [got 1.003e+5, outside 100337.03779279282, within 0.5%]
+ok    no peak below 20 keV for any nuclide, and every nuclide still shows peaks
+ok    no false bump between 230 and 305 keV above the backscatter peaks
+ok    efficiency page: i131 of 12 kBq within 5% in ten runs (worst 0.5%)
+ok    efficiency page: ir192 of 12 kBq within 5% in ten runs (worst 0.6%)
+ok    efficiency page: na22 of 12 kBq within 5% in ten runs (worst 0.6%)
+ok    efficiency page: tc99m of 12 kBq within 5% in ten runs (worst 1.7%)
+ok    efficiency page: f18 of 12 kBq within 5% in ten runs (worst 0.5%)
+ok    alpha probe over a large area at 5 mm  [got 0.71409, want 0.71420 ± 0.01]
+ok    alpha probe over a large area at 10 mm  [got 0.58869, want 0.58870 ± 0.01]
+ok    alpha probe over a large area at 20 mm  [got 0.33789, want 0.33830 ± 0.01]
+ok    alpha probe over a large area at 30 mm  [got 0.087097, want 0.087300 ± 0.01]
+ok    ... and over a spot at 20 mm  [got 0.33788, want 0.33830 ± 0.01]
+ok    no alpha counts beyond the range less the window (36 mm)
+ok    bare Geiger tube, 400 mg/cm2, at 40 keV  [got 1.388, outside 1.41, within 10%]
+ok    bare Geiger tube, 400 mg/cm2, at 50 keV  [got 3.393, outside 3.52, within 10%]
+ok    bare Geiger tube, 400 mg/cm2, at 60 keV  [got 4.686, outside 4.98, within 10%]
+ok    bare Geiger tube, 400 mg/cm2, at 83 keV  [got 4.430, outside 4.61, within 10%]
+ok    bare Geiger tube, 400 mg/cm2, at 100 keV  [got 3.269, outside 3.47, within 10%]
+ok    bare Geiger tube, 400 mg/cm2, at 162 keV  [got 1.282, outside 1.4, within 10%]
+ok    bare Geiger tube, 400 mg/cm2, at 250 keV  [got 0.7454, outside 0.81, within 10%]
+ok    bare Geiger tube, 400 mg/cm2, at 1250 keV  [got 1.344, outside 1.42, within 10%]
+ok    thin-walled tube at 33 keV: 0.57 of the measured response, as the page says
+ok    thin-walled tube at 48 keV: 0.59 of the measured response, as the page says
+ok    thin-walled tube at 65 keV: 0.59 of the measured response, as the page says
+ok    thin-walled tube at 83 keV: 0.59 of the measured response, as the page says
+ok    thin-walled tube at 100 keV: 0.55 of the measured response, as the page says
+ok    thin-walled tube at 118 keV: 0.53 of the measured response, as the page says
+ok    thin-walled tube at 162 keV: 0.49 of the measured response, as the page says
+ok    thin-walled tube at 207 keV: 0.45 of the measured response, as the page says
+ok    thin-walled tube at 248 keV: 0.64 of the measured response, as the page says
+ok    the sleeve, chosen to flatten this tube, gives what the page says from 60 keV to 1.25 MeV (0.63 to 1.59)
+ok    gamma constant of Cs-137 follows y E mu_en/rho (air) / 4 pi  [got 0.075739, want 0.075739 ± 1e-9]
+ok    Cs-137 and Co-60 constants are in the usual range (0.0757, 0.3060 uGy m2 / MBq h)
+ok    inverse square: half the distance, four times the rate  [got 4.0000, want 4.0000 ± 1e-12]
+ok    rate proportional to activity  [got 2.0000, want 2.0000 ± 1e-12]
+ok    decay: one half-life halves the activity  [got 50.000, want 50.000 ± 0.2]
+ok    line source ratio equals the integral along the line  [got 0.89376, want 0.89376 ± 0.000001]
+ok    disc ratio equals the integral over the disc  [got 0.85412, want 0.85412 ± 0.000001]
+ok    both tend to the point value far away
+ok    closer in, the rate is below the point value
+ok    a sphere with no self-attenuation tends to the point value  [got 1.0000, want 1.0000 ± 0.0001]
+ok    self-attenuation lowers the sphere's rate
+ok    narrow-beam transmission of one line is exp(-mu x) from the NIST table  [got 0.28602, want 0.28602 ± 1e-9]
+ok    HVL = ln 2 / mu for a single line  [got 0.55377, want 0.55377 ± 0.000001]
+ok    TVL = ln 10 / mu for a single line  [got 1.8396, want 1.8396 ± 0.000001]
+ok    higher energy, thicker TVL
+ok    zero slab: buildup is exactly 1  [got 1.0000, want 1.0000 ± 1e-9]
+ok    a very thin slab (0.13 mean free paths): buildup 1.12 +- 0.12, between 1 and 1.24 (1.138 ± 0.029)  [got 1.1383, want 1.1200 ± 0.12]
+ok    buildup grows with thickness in water (1.42, 1.80, 2.72)
+ok    buildup is larger in a low-Z shield than in lead at similar attenuation (concrete 2.58, lead 1.86)
+ok    concrete buildup at 2 mean free paths is of order 2 to 3 (2.58)
+ok    errors under 10% at 15 000 histories; narrow-beam value matches the table
+ok    two seeds agree within their errors (2.08, 1.91)
+     slab Monte Carlo took 1.8 s
+ok    bremsstrahlung rises with atomic number: lead 2.35%, aluminium 0.45%, PMMA 0.22%
+ok    no electron energy gets through 1.4 CSDA ranges; much gets through 0.3 ranges (0.01%, 23.7%)
+ok    total bremsstrahlung yield stays below 15% of the beta energy (0.34%, 0.68%, 2.22%)
+ok    beta spectrum weights sum to one  [got 1.0000, want 1.0000 ± 1e-9]
+ok    mean beta energy is about a third of Emax (0.715)
+ok    every response is 1 at 662 keV  [got 1.0000, want 1.0000 ± 1e-12]
+ok    tepc normalised at 662 keV  [got 1.0000, want 1.0000 ± 1e-12]
+ok    gm normalised at 662 keV  [got 1.0000, want 1.0000 ± 1e-12]
+ok    gmc normalised at 662 keV  [got 1.0000, want 1.0000 ± 1e-12]
+ok    plast normalised at 662 keV  [got 1.0000, want 1.0000 ± 1e-12]
+ok    crys normalised at 662 keV  [got 1.0000, want 1.0000 ± 1e-12]
+ok    the bare GM tube over-reads strongly at 60 keV and the sleeve cuts it (4.69 to 1.25)
+ok    a chamber wall removes the lowest energies only
+ok    a dense crystal counting every interaction over-reads at 60 keV
+ok    plastic scintillator is within 25% of flat at 300 keV
+ok    the rem counter shape: over-response low, flat in the middle, falling above 10 MeV
+ok    non-paralysable: m = n / (1 + n tau)  [got 909.09, want 909.09 ± 1e-9]
+ok    paralysable: m = n exp(-n tau)  [got 904.84, want 904.84 ± 1e-9]
+ok    paralysable maximum is 1 / (e tau) at n = 1 / tau  [got 2452.5, want 2452.5 ± 0.000001]
+ok    BL.uncert.counting recovers the true rate from the paralysable reading  [got 2000.0, want 2000.0 ± 0.001]
+ok    ... and the non-paralysable one  [got 2000.0, want 2000.0 ± 0.000001]
+ok    GM: accurate at low rate, and the reading falls in a very high field (306 at 800, 4 at 6000 uGy/h)
+ok    chamber: negligible recombination at low dose rate, large at high
+ok    rate-meter fluctuation is 1 / sqrt(2 n T)  [got 0.035355, want 0.035355 ± 1e-12]
+ok    a simulated rate meter fluctuates as 1 / sqrt(2 n T) (0.0642 vs 0.0645)  [got 0.99516, want 1.0000 ± 0.12]
+ok    ratemeter reaches 63% in one time constant  [got 0.63212, want 0.63212 ± 1e-12]
+ok    the fitted calibration factor is unbiased over 300 runs (mean 1.0814)  [got 1.0814, want 1.0800 ± 0.005]
+ok    the quoted error agrees with the scatter of the fitted factor (0.0101 vs 0.0091)  [got 1.1163, want 1.0000 ± 0.2]
+ok    noise-free data: the fit returns the true factor exactly  [got 1.0799, want 1.0800 ± 0.001]
+ok    a single-distance factor at 1 m is low by the scatter and background share (-0.0705)
+ok    linfit intercept  [got 1.0000, want 1.0000 ± 1e-12]
+ok    linfit slope  [got 2.0000, want 2.0000 ± 1e-12]
+ok    room field follows 1 / (r2 + 0.25 m2)  [got 3.8235, want 3.8235 ± 1e-9]
+ok    the point-source fit finds a noise-free source within 0.3 m (3.95, 3.04)
+ok    and the background (0.096)  [got 0.096413, want 0.10000 ± 0.03]
+ok    with 5% noise within 0.7 m (0.06 m)
+ok    fewer than four readings: no fit
+ok    readings on a line can still be fitted for the position along it
+ok    an Am-241 source reads far higher on the bare GM than on the chamber
+ok    rooms are reproducible from the seed
+ok    geometry falls with distance
+ok    a small spot almost touching a large probe: nearly all of the emission is intercepted
+ok    a point on the axis: 1 - cos(alpha), the solid angle of the disc over 2 pi  [got 0.29288, want 0.29289 ± 0.001]
+ok    a patch the size of the probe, touching it: all of the emission  [got 0.99918, want 1.0000 ± 0.01]
+ok    a patch much larger than the probe: the fraction is the ratio of the areas (0.987)  [got 0.98750, want 1.0000 ± 0.06]
+ok    far away the fraction is the probe's solid angle over 2 pi  [got 0.99661, want 1.0000 ± 0.02]
+ok    alpha: counts at 1 mm, none beyond the range, most at 30 mm
+ok    a thicker window takes range from alpha particles
+ok    C-14 betas are heavily absorbed by 5 mg/cm2, P-32 are not
+ok    beta transmission is 1% at the CSDA range of the maximum energy (the 1% rule)  [got 0.010000, want 0.010000 ± 1e-9]
+ok    d' = z(true positive) + z(1 - false positive) (1.392)  [got 1.3915, want 1.3917 ± 0.005]
+ok    static MDA = L_D / (t eps A / 100)  [got 7.1715, want 7.1715 ± 1e-9]
+ok    scan MDCR = d sqrt(b_i) / i  [got 0.76681, want 0.76681 ± 1e-12]
+ok    beta pancake total efficiency for the preset (0.4683)  [got 0.46826, want 0.46800 ± 0.003]
+ok    wipe activity = f_r a area / 100  [got 2.0000, want 2.0000 ± 1e-12]
+ok    dividing by the true removal fraction recovers the surface activity  [got 20.000, want 20.000 ± 1e-9]
+ok    assuming half the removal fraction doubles the reported activity  [got 40.000, want 40.000 ± 1e-9]
+ok    Currie: L_D = 2.71 + 4.65 sqrt(B) for alpha = beta = 0.05 and r = 1  [got 83.287, want 83.244 ± 0.05]
+ok    L_D = z2 + 2 L_C when alpha = beta  [got 83.287, want 83.287 ± 1e-9]
+ok    agrees with BL.uncert.counting.currie (L_C)  [got 40.291, want 40.291 ± 1e-9]
+ok    ... and L_D  [got 83.287, want 83.287 ± 1e-9]
+ok    a better-known background lowers the limit
+ok    simulated false-positive rate at L_C (B = 100) is about alpha (0.0490)  [got 0.048950, want 0.050000 ± 0.012]
+ok    simulated detection probability at L_D is about 1 - beta (0.9469)  [got 0.94695, want 0.95000 ± 0.02]
+ok    the best time split found by search equals sqrt(Rg / Rb)  [got 2.0030, want 2.0000 ± 0.02]
+ok    and the best uncertainty is (sqrt Rg + sqrt Rb) / sqrt T  [got 0.050000, want 0.050000 ± 0.0001]
+ok    net rate equals BL.uncert.counting.net  [got 0.085000, want 0.085000 ± 1e-12]
+ok    ... with the same uncertainty  [got 0.021922, want 0.021922 ± 1e-12]
+ok    peaks found at 662, 1173 and 1332 keV (474, 662, 1114, 1173, 1332, 1461)
+ok    identified as one Cs-137 and two Co-60 peaks
+ok    net area of cs137 662 keV agrees with the model (91869 vs 91792)
+ok    net area of co60 1173 keV agrees with the model (34500 vs 34396)
+ok    net area of co60 1332 keV agrees with the model (30926 vs 31263)
+ok    the Co-60 line areas follow the efficiency ratio  [got 1.1002, want 1.0975 ± 0.05]
+ok    a single-source spectrum has a peak
+ok    net-area pulls over 60 runs: mean -0.07, sd 0.80 (60 found)
+ok    a smooth continuum with Poisson noise gives few false peaks (0 in 20 spectra of 1024 channels)
+ok    line response is self-consistent  [got 0.34682, want 0.34682 ± 1e-12]
+ok    germanium peak efficiency is of the right order and falls with distance
+ok    the BGO photopeak is about 10% wide at 662 keV (9.8%)
+ok    two-point calibration gain  [got 2.0000, want 2.0000 ± 1e-9]
+ok    ... and offset  [got 0.0000, want 0.0000 ± 0.000001]
+ok    quadratic fit constant  [got 1.0000, want 1.0000 ± 1e-9]
+ok    ... and curvature  [got 1.0000, want 1.0000 ± 1e-9]
+ok    a small peak 511 keV below a larger one at 1332 keV is noted as a single-escape peak
+ok    ... and not when there is no peak at 1332 keV
+ok    the decay-corrected concentration recovers the true value  [got 20.000, want 20.000 ± 1e-9]
+ok    volume = flow x time  [got 0.60000, want 0.60000 ± 1e-12]
+ok    a long collection saturates at C Q ef / lambda  [got 0.99902, want 1.0000 ± 0.005]
+ok    a very long half-life: no decay, A = C Q ef t  [got 10.800, want 10.800 ± 0.001]
+ok    the count falls by exp(-lambda t_delay)  [got 0.47478, want 0.47478 ± 1e-9]
+ok    EEC weights sum to one  [got 1.0000, want 1.0000 ± 1e-12]
+ok    Pb-214 weighs most, then Bi-214, then Po-218
+ok    F = EEC / radon  [got 0.42919, want 0.42919 ± 1e-12]
+ok    EEC weight of Po-218 comes out near 0.105  [got 0.10416, want 0.10500 ± 0.005]
+ok    ... Pb-214 near 0.516  [got 0.51410, want 0.51600 ± 0.01]
+ok    ... Bi-214 near 0.379  [got 0.38174, want 0.37900 ± 0.01]
+ok    all three at the radon concentration give F = 1  [got 1.0000, want 1.0000 ± 1e-9]
+ok    Po-218 on the filter saturates at C Q ef / lambda  [got 0.99621, want 1.0000 ± 0.01]
+ok    the chain feeds Pb-214 and Bi-214
+ok    no activity, no alpha counts  [got 0.0000, want 0.0000 ± 1e-12]
+ok    counting later gives fewer alpha counts
+ok    twice the distance, a quarter of the dose  [got 0.25000, want 0.25000 ± 1e-12]
+ok    half the time, half the dose  [got 0.50000, want 0.50000 ± 1e-12]
+ok    a shield multiplies the dose by its transmission  [got 0.010124, want 0.010124 ± 1e-12]
+ok    baseline dose of the tutorial task (13453 uGy)  [got 13453, want 13450 ± 150]
+ok    preset gm-bare opens with its workbench, tabs and chip
+ok    preset ion opens with its workbench, tabs and chip
+ok    preset compensated opens with its workbench, tabs and chip
+ok    preset calibration opens with its workbench, tabs and chip
+ok    preset walkaround opens with its workbench, tabs and chip
+ok    preset mysurvey opens with its workbench, tabs and chip
+ok    preset alpha-probe opens with its workbench, tabs and chip
+ok    preset beta-probe opens with its workbench, tabs and chip
+ok    preset wipe opens with its workbench, tabs and chip
+ok    preset currie opens with its workbench, tabs and chip
+ok    preset times opens with its workbench, tabs and chip
+ok    preset spectrum opens with its workbench, tabs and chip
+ok    preset efficiency opens with its workbench, tabs and chip
+ok    preset mycounts opens with its workbench, tabs and chip
+ok    preset point opens with its workbench, tabs and chip
+ok    preset extended opens with its workbench, tabs and chip
+ok    preset slab opens with its workbench, tabs and chip
+ok    preset betashield opens with its workbench, tabs and chip
+ok    preset task opens with its workbench, tabs and chip
+ok    preset radon opens with its workbench, tabs and chip
+ok    preset filter opens with its workbench, tabs and chip
+ok    GM preset: tab selected and the tile shows the response 4.69 at 60 keV (4.69)
+ok    choosing the chamber updates the note and the state
+ok    at 0.662 MeV the response tile reads 1
+ok    GM at 3e6 uGy/h reads far too low (0)
+ok    the dead-time slider has the GM default
+ok    mode buttons switch to the calibration bench
+ok    new readings give a new factor near the truth (1.0857 then 1.0708)
+ok    tabs switch to air sampling
+ok    tabs switch to external dose
+ok    the tables print rounded numbers
+ok    leave and re-enter
+ok    walk-around: two hidden sources
+ok    six readings taken with the Enter key (6)
+ok    clear readings
+ok    a new room has a new seed
+ok    sample survey loaded: 24 readings (24)
+ok    the hot-spot estimate for the sample is near the true (6.2, 3.4): (6.28, 3.41)
+ok    clear my data empties the page
+ok    and the importer holds nothing for this view
+ok    the privacy note is on the page
+ok    sample counts: five rows, three detections (3)
+ok    sample spectrum: peaks found and identified (5 rows)
+ok    changing the gain recalculates
+ok    clear my data empties the counts
+ok    wipe: a longer count lowers the MDA (1.66)
+ok    beta probe at 40 mm: efficiency falls
+ok    switching to alpha selects Am-241
+ok    adding Ba-133 adds peaks (5 to 12)
+ok    BGO selected: wider peaks
+ok    point source: ratio 1
+ok    sphere: ratio below one (0.43)
+ok    doubling the flow doubles the volume
+ok    radon progeny controls appear
+ok    shielding page: the Monte Carlo sweep finishes with six points (6)
+ok    every point has a plausible buildup (1.17, 1.66, 2.24, 1.94, 2.03, 2.10)
+ok    the buildup tile shows a value above one (1.94)
+ok    beta page: four shields computed
+ok    lead gives more forward bremsstrahlung than PMMA on the page (2.57% vs 0.26%)
+ok    task page: Monte Carlo buildup for 2.2 cm of lead and Ir-192 (1.96)
+ok    the shielded dose with buildup exceeds the narrow-beam figure
+ok    changing the thickness forgets the buildup
+ok    all 16 pages: the section is the h1, the area the eyebrow, the pages and their parts stand in the head
+ok    all 16 pages: the main picture stands on the dark stage, the working stays on paper
+ok    all 16 pages: one leading read-out
+ok    all 16 pages: at most one filled button
+ok    all 16 pages: every control of the dock has an id of its own
+ok    all 16 pages: the stage has a title of 50 characters at the most
+ok    all 16 pages: every pane has a title of its own, 40 characters at the most
+ok    on a phone the values of the colour bar stand inside the picture (78 px at its right)
+ok    on a phone the pane of a plot keeps its title in sight
+ok    all 16 pages: the switcher holds all 21 set-ups
+ok    Back keeps the values the trainee had set (2400 s)
+ok    a set-up that is picked starts with its own values
+ok    Back keeps the readings of the walk (2)
+ok    a new room hides its sources again
+ok    the walk names its keys and its state (Meter at 2.25, 2.00 metres. No readings )
+ok    the spectrum cursor goes to a peak, one channel on and away by keys (channels 237, 238)
+ok    while the Monte Carlo runs the stage is busy and the button keeps the focus
+ok    the run ends once, with four shields
+ok    a changed shield asks for a new run
+ok    the pages keep no live region, dead button or document listener of their own
+ok    the plain address keeps the values over a look at another page (908)
+ok    Back to the plain address opens the page that stood there, not the one used last
+ok    the tabs lead back to the set-up that was left (#hpfield-ion)
+ok    every part button opens a set-up of its own part and says what it holds
+ok    Reset set-up puts the controls back and keeps the readings (time constant 3 s, 2 readings)
+ok    the walk shows no value before a reading, wherever the meter is moved
+ok    the lead is the reading taken and stays with it (0.0673 µGy/h)
+ok    another number of sources is said as a new room
+ok    revealing the sources and changing the instrument are said
+ok    the own-data page has nothing for a phone's bar to call Run
+ok    Back keeps the own readings while they are not cleared
+ok    Clear my data also clears the readings of an earlier visit (0)
+ok    own readings are gone after all own data was removed (0)
+ok    Clear my data clears the counts and the spectrum of an earlier visit
+ok    the pointer half-way along the axis stands on channel 512 (one on: 513)
+ok    the tenth-value layer is not on the page before it is predicted
+ok    it follows the prediction (1.84 cm)
+ok    another shield material takes the result away and asks for a new run
+ok    a run ends when its page is left (0 steps after it)
+ok    the end of the buildup run says the buildup, the dose and the constraint (Buildup 1.37 ± 0.072 (36390 histories). Dose for the task 1520 µGy, over your constraint.)
+ok    a buildup of a shield that has changed meanwhile is not used, and the page says so
+ok    a run that fails lets the stage and the button go
+ok    20 visits and 20 changes of page leave no listener on the document (0, 0)
+ok    the help says where a paralysable tube turns over: at a true rate of 1/tau, reading 1/(e tau)
+ok    the read-out that a tutorial names is there by that name
+ok    no errors from the interactions
+ok    leave clears the view
+ok    four tutorials with unique ids: hpfieldsurvey, hpfielddetect, hpfieldshield, hpfieldspec
+ok    ids unique across all content/t_*.js files (169 tutorials seen)
+ok    all registered
+ok    hpfieldsurvey: 6 steps
+ok    hpfieldsurvey: 13 numeric and 2 open questions with model answers
+ok    hpfieldsurvey: numeric asks carry ans, tol, q and why
+ok    hpfieldsurvey: every step has a heading and a body
+ok    hpfieldsurvey: level, minutes, area, summary, needs and wrap
+ok    hpfieldsurvey: module ids are real (hpdetectors, hpsampling, hpcounting, nmprotection, protectionpractice, hpprogramme)
+ok    hpfieldsurvey: refs exist (knoll, podgorsak, marssim, nureg1400, cember)
+ok    hpfieldsurvey: IAEA chapter is a bare number
+ok    hpfieldsurvey: go route hpfield-gm-bare opens a real preset
+ok    route hpfield-gm-bare renders without errors
+ok    hpfieldsurvey: go route hpfield-calibration opens a real preset
+ok    route hpfield-calibration renders without errors
+ok    hpfieldsurvey: go route hpfield-walkaround opens a real preset
+ok    route hpfield-walkaround renders without errors
+ok    hpfieldsurvey: go route hpfield-alpha-probe opens a real preset
+ok    route hpfield-alpha-probe renders without errors
+ok    hpfieldsurvey: go route hpfield-wipe opens a real preset
+ok    route hpfield-wipe renders without errors
+ok    hpfieldsurvey: go route hpfield-filter opens a real preset
+ok    route hpfield-filter renders without errors
+ok    hpfielddetect: 3 steps
+ok    hpfielddetect: 8 numeric and 1 open questions with model answers
+ok    hpfielddetect: numeric asks carry ans, tol, q and why
+ok    hpfielddetect: every step has a heading and a body
+ok    hpfielddetect: level, minutes, area, summary, needs and wrap
+ok    hpfielddetect: module ids are real (hpcounting, hpdetectors, detectors, statistics, hpenviron)
+ok    hpfielddetect: refs exist (currie68, knoll, marssim, cember)
+ok    hpfielddetect: go route hpfield-currie opens a real preset
+ok    route hpfield-currie renders without errors
+ok    hpfielddetect: go route hpfield-times opens a real preset
+ok    route hpfield-times renders without errors
+ok    hpfielddetect: go route hpfield-mycounts opens a real preset
+ok    route hpfield-mycounts renders without errors
+ok    hpfieldshield: 6 steps
+ok    hpfieldshield: 14 numeric and 2 open questions with model answers
+ok    hpfieldshield: numeric asks carry ans, tol, q and why
+ok    hpfieldshield: every step has a heading and a body
+ok    hpfieldshield: level, minutes, area, summary, needs and wrap
+ok    hpfieldshield: module ids are real (hpshieldcalc, hpsourcecontrol, dxshielding, staffdose, roomshielding, hpextdose, hpnuclear)
+ok    hpfieldshield: refs exist (cember, shultis, martin, tcs18, podgorsak)
+ok    hpfieldshield: IAEA chapter is a bare number
+ok    hpfieldshield: go route hpfield-point opens a real preset
+ok    route hpfield-point renders without errors
+ok    hpfieldshield: go route hpfield-extended opens a real preset
+ok    route hpfield-extended renders without errors
+ok    hpfieldshield: go route hpfield-slab opens a real preset
+ok    route hpfield-slab renders without errors
+ok    hpfieldshield: go route hpfield-task opens a real preset
+ok    route hpfield-task renders without errors
+ok    hpfieldshield: go route hpfield-task opens a real preset
+ok    route hpfield-task renders without errors
+ok    hpfieldshield: go route hpfield-betashield opens a real preset
+ok    route hpfield-betashield renders without errors
+ok    hpfieldspec: 3 steps
+ok    hpfieldspec: 6 numeric and 1 open questions with model answers
+ok    hpfieldspec: numeric asks carry ans, tol, q and why
+ok    hpfieldspec: every step has a heading and a body
+ok    hpfieldspec: level, minutes, area, summary, needs and wrap
+ok    hpfieldspec: module ids are real (hpcounting, hpdetectors)
+ok    hpfieldspec: refs exist (gilmore, knoll, currie68, cember)
+ok    hpfieldspec: go route hpfield-spectrum opens a real preset
+ok    route hpfield-spectrum renders without errors
+ok    hpfieldspec: go route hpfield-spectrum opens a real preset
+ok    route hpfield-spectrum renders without errors
+ok    hpfieldspec: go route hpfield-efficiency opens a real preset
+ok    route hpfield-efficiency renders without errors
+ok    no mention of AI in the tutorials or the page
+ok    no vendor or product names
+ok    no emoji
+ok    no closing script tag in the sources
+ok    Australian spelling in the tutorials
+ok    Australian spelling in the tutorial text
+ok    Australian spelling in the page text
+ok    the calibration page tile equals the pure function  [got 1.0900, want 1.0857 ± 0.006]
+ok    the probe page MDA tile equals the pure function  [got 7.1700, want 7.1675 ± 0.01]
+ok    the limits page L_D tile equals the pure function  [got 83.300, want 83.287 ± 0.1]
+     Ir-192 lead 2.4 cm: buildup 1.979 ± 0.151 (120 000 histories)
+     bremsstrahlung lead / PMMA forward: 8.6
+ok    the preset spectrum has the 1332 keV peak
+ok    the resolution tile equals the detector model  [got 1.4400, want 1.4446 ± 0.01]
+     calibration points: 60, 81, 276, 303, 356, 384, 662, 1173, 1332 keV; fit scatter 0.26%
+ok    hpfieldsurvey:0.0  answer 4.7 ± 0.3 against reproduced 4.68562
+ok    hpfieldsurvey:0.1  answer 1.25 ± 0.07 against reproduced 1.24928
+ok    hpfieldsurvey:0.2  answer 83.5 ± 5 against reproduced 83.74490
+ok    hpfieldsurvey:1.0  answer 1.08 ± 0.02 against reproduced 1.08568
+ok    hpfieldsurvey:1.1  answer -6.2 ± 1 against reproduced -6.34912
+ok    hpfieldsurvey:2.0  answer 0.227 ± 0.01 against reproduced 0.22722
+ok    hpfieldsurvey:2.1  answer 0.908 ± 0.03 against reproduced 0.90886
+ok    hpfieldsurvey:3.0  answer 16.7 ± 1.5 against reproduced 16.73640
+ok    hpfieldsurvey:3.1  answer 0.468 ± 0.02 against reproduced 0.46826
+ok    hpfieldsurvey:3.2  answer 7.17 ± 0.4 against reproduced 7.16751
+ok    hpfieldsurvey:4.0  answer 40 ± 1 against reproduced 40.00000
+ok    hpfieldsurvey:5.0  answer 0.6 ± 0.01 against reproduced 0.60000
+ok    hpfieldsurvey:5.1  answer 0.475 ± 0.02 against reproduced 0.47478
+ok    hpfielddetect:0.0  answer 40.3 ± 0.5 against reproduced 40.29052
+ok    hpfielddetect:0.1  answer 83.3 ± 0.7 against reproduced 83.28659
+ok    hpfielddetect:0.2  answer 0.653 ± 0.02 against reproduced 0.65323
+ok    hpfielddetect:0.3  answer 0.321 ± 0.01 against reproduced 0.32131
+ok    hpfielddetect:1.0  answer 2 ± 0.05 against reproduced 2.00000
+ok    hpfielddetect:1.1  answer 0.05 ± 0.002 against reproduced 0.05000
+ok    hpfielddetect:1.2  answer 800 ± 20 against reproduced 800.00000
+ok    hpfielddetect:2.0  answer 3 ± 0 against reproduced 3.00000
+ok    hpfieldshield:0.0  answer 75.6 ± 1 against reproduced 75.73875
+ok    hpfieldshield:0.1  answer 840 ± 5 against reproduced 841.54162
+ok    hpfieldshield:1.0  answer 0.827 ± 0.01 against reproduced 0.82738
+ok    hpfieldshield:1.1  answer 3.15 ± 0.4 against reproduced 3.19274
+ok    hpfieldshield:2.0  answer 1.83 ± 0.05 against reproduced 1.83957
+ok    hpfieldshield:2.1  answer 0.0804 ± 0.004 against reproduced 0.08181
+ok    hpfieldshield:2.2  answer 1.85 ± 0.4 against reproduced 2.08368
+ok    hpfieldshield:3.0  answer 13450 ± 100 against reproduced 13452.85913
+ok    hpfieldshield:3.1  answer 3360 ± 40 against reproduced 3363.21478
+ok    hpfieldshield:3.2  answer 11.6 ± 0.3 against reproduced 11.59865
+ok    hpfieldshield:3.3  answer 2.39 ± 0.1 against reproduced 2.39269
+ok    hpfieldshield:4.0  answer 196 ± 50 against reproduced 195.57274
+ok    hpfieldshield:5.0  answer 0.71 ± 0.03 against reproduced 0.71003
+ok    hpfieldshield:5.1  answer 9 ± 4 against reproduced 8.58198
+ok    hpfieldspec:0.0  answer 1332 ± 3 against reproduced 1332.00000
+ok    hpfieldspec:0.1  answer 1.44 ± 0.1 against reproduced 1.44456
+ok    hpfieldspec:1.0  answer 66.2 ± 3 against reproduced 66.20000
+ok    hpfieldspec:2.0  answer 9 ± 0 against reproduced 9.00000
+ok    hpfieldspec:2.1  answer 0.00453 ± 0.0003 against reproduced 0.00450
+ok    hpfieldspec:2.2  answer 12 ± 1 against reproduced 11.99720
+ok    41 numeric answers checked
+ok    the Compton edge is E × 2E / (2E + 511 keV), 478 keV for 662 keV
+ok    the runner opens hpfieldsurvey
+ok    the runner opens hpfielddetect
+ok    the runner opens hpfieldshield
+ok    the runner opens hpfieldspec
+
+all 439 checks passed

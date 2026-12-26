@@ -1,0 +1,11 @@
+Fourth rule for this folder (D-21), written 24 December 2026 before the runs it names; not changed after them.
+
+Fault in the judging of the 1.5 T beam: tools/strip_square.mjs took the width of a strip from the surface to 10 cm depth with
+(SSD + 10) / SAD = 1.000. The widths of these runs are on the surface, so the step is (SSD + 10) / SSD = 1.075. For the other beams both
+are 1.100. Doses, table and program are not touched by this; only the comparison with the program's rule is.
+
+b_mrl7 and d_mrl7 are run again with their own seeds (54002, 54004), 2000000 histories each: the same doses, judged with the right width.
+Their first files stay as b_mrl7_width.txt and d_mrl7_width.txt. The reviewer had judged those stored doses before, so they do not confirm.
+Confirming run, e_mrl7: seed 54005, 2000000 histories, not used before. Same quantities and limits as in RULE2.txt: 0.5 % at 10 cm depth,
+0.5 to 40 cm wide; 2.5 % at 5 and 20 cm depth, 2 to 20 cm wide. The row of the program is not changed, whatever the result.
+TPR20,10 of the spectrum: the mean of a, b, d and e, weighted by the inverse squares of their printed standard errors.

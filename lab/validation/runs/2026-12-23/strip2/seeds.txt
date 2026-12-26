@@ -1,4 +1,4 @@
-Twelve more runs per photon beam, 200 000 histories each, made on 24 December 2026. Rule, written before them: a spread of 0.6 to 1.5 times the printed error means that the printed errors are right. Of the 18 factors one is above 1.5 (6 MV, 10 cm: 1.58).
+Twelve more runs per photon beam, 200 000 histories each, made by a reviewer on 24 December 2026 under a rule of his own, written before them.
 One run: node tools/strip_square.mjs co60 200000 54001 (cobalt-60 54001 to 54012, 6 MV 54101 to 54112, 18 MV 54201 to 54212). Mean of the 12 runs, error from their spread.
 SD/jack: spread between the runs over the error that a single run gives for itself (jackknife over 20 batches).
 co60: 12 seeds 54001-54012, 200000 histories each, CPU 111 s

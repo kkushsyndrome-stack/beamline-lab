@@ -48,6 +48,9 @@ for (const [E, key] of [[30, 'aluminium'], [60, 'aluminium'], [100, 'aluminium']
 {
   const w = K.mat('water'), b = K.mat('bone'), m = K.mat('muscle');
   ok(b.en(30) / w.en(30) > 3 && b.en(300) / w.en(300) < 1.1 && Math.abs(m.en(60) / w.en(60) - 1) < 0.1, 'bone / water mu_en at 30 keV ' + (b.en(30) / w.en(30)).toFixed(2) + ', at 300 keV ' + (b.en(300) / w.en(300)).toFixed(2) + '; muscle / water at 60 keV ' + (m.en(60) / w.en(60)).toFixed(3));
+  // between the energies of the NIST tables (D-20): totals from NIST XCOM (read 23 Dec 2026), cm2/g; the ratio from XCOM parts scaled to the NIST mu_en
+  for (const [key, E, v] of [['muscle', 24.49, 0.5342], ['muscle', 69.28, 0.1924], ['tin', 244.9, 0.2243], ['beryllium', 12.25, 0.4251], ['beryllium', 24.49, 0.1965]]) ok(near(K.mat(key).mu(E), v, 0.01), key + ' at ' + E + ' keV: mu/rho ' + K.mat(key).mu(E).toPrecision(4) + ', XCOM ' + v);
+  ok(near(m.en(69.28) / w.en(69.28), 1.0138, 0.01), 'muscle / water mu_en at 69.28 keV ' + (m.en(69.28) / w.en(69.28)).toFixed(4) + ', reference 1.0138');
   const s = K.qBeam('k100').beam, t5 = K.thicknessFor(s, 'lead', 0.05);
   ok(near(K.transmission(s, 'lead', t5), 0.05, 1e-3) && K.transmission(s, 'lead', 1) < K.transmission(s, 'lead', 0.5), 'lead for 5% at 100 kV: ' + t5.toFixed(3) + ' mm; transmission falls with thickness');
   ok(near(K.standOff(15, 3), (15 / 18) ** 2, 1e-12) && K.standOff(15, -1) > 1, 'stand-off 3 cm at SSD 15: ' + K.standOff(15, 3).toFixed(4) + '; stand-in raises the rate');
@@ -196,7 +199,7 @@ for (const [E, key] of [[30, 'aluminium'], [60, 'aluminium'], [100, 'aluminium']
     app.visit('home'); app.visit('kv-own'); ok(!isFinite(O.cal.NK), 'and it stays empty'); }
   // the lead set-up gives its headline number; a narrow applicator gives the true reason
   fresh('kv-lead'); app.click('#kv-shield-run'); await app.until(() => /^Done/.test(app.text('#kv-sprog')), 120000); ok(/\d/.test(app.text('#kv-tile-under .ui-tile-num')), 'lead edge: the set-up gives the dose under the lead: ' + app.text('#kv-tile-under'));
-  app.input('#kv-sdiam', '2'); app.click('#kv-shield-run'); await app.until(() => /^Done/.test(app.text('#kv-sprog')), 120000); ok(/ends 4\.4 mm under the lead/.test(app.text('#kv-tile-under')), 'lead edge: with 2 cm the page gives the distance that is too short');
+  app.input('#kv-sdiam', '2'); app.click('#kv-shield-run'); await app.until(() => /^Done/.test(app.text('#kv-sprog')), 120000); ok(app.text('#kv-tile-under').includes('ends ' + (5 * K.stripWidth(2, K.qBeam('k100').beam)).toFixed(1) + ' mm under the lead'), 'lead edge: with 2 cm the page gives the distance that is too short');
   BL.store.reset();
 }
 
@@ -238,17 +241,45 @@ for (const [E, key] of [[30, 'aluminium'], [60, 'aluminium'], [100, 'aluminium']
   ok(/50 kV/.test(app.text('#kv-qrail')), 'the quality picker is grouped'); ok(/\d/.test(app.text('#kv-tile-hvl1')), 'the headline tiles are on every page');
 }
 
-// every plotted value is the one the page plotted before its curves moved onto the stage (count and digest of each array, recorded on
-// version 3.0.2's code): a curve may move or change its colour, never its data
+// Regression curves recorded after D-20; independent coefficient checks are in t_mu_between.
+// Reproduce with validation/runs/2026-12-26/deferred/kv_snapshot.mjs.
 {
   const digest = s => { let a = 2166136261; for (const ch of JSON.stringify(s)) { a ^= ch.charCodeAt(0); a = Math.imul(a, 16777619) >>> 0; } return a.toString(16); };
   const sig = pts => pts.length + ':' + digest(pts.map(p => p.map(v => (typeof v === 'number' && isFinite(v) ? Number(v.toPrecision(8)) : 'gap'))));
   const WAS = {
-    'kv': {"X-ray spectrum before and after filtration | Tube, inherent filter":"180:76c13a9b","X-ray spectrum before and after filtration | After the filters":"180:f94f1750","Transmission against aluminium thickness | Air-kerma transmission":"61:491c5f97","Transmission against aluminium thickness | Single energy with the same first HVL":"2:8e9b45b6"},
-    'kv-spectrum': {"X-ray spectrum before and after filtration | Tube, inherent filter":"180:76c13a9b","X-ray spectrum before and after filtration | After the filters":"180:a8bd5653","Transmission against aluminium thickness | Air-kerma transmission":"61:37bdd6b2","Transmission against aluminium thickness | Single energy with the same first HVL":"2:3baf3a14"},
-    'kv-hvl': {"Half-value layer measurement | Your readings":"1:4675ee48","Half-value layer measurement | Narrow-beam truth":"51:3a4ca8d3"},
-    'kv-bone': {"Bone and muscle to water energy-absorption ratios | Bone / water":"146:e67fa78d","Bone and muscle to water energy-absorption ratios | Muscle / water":"146:d57475d6","Lead transmission | Selected beam":"41:a59ae09d","Lead transmission | 50 kV":"41:e6ab04a9","Lead transmission | 100 kV":"41:a59ae09d","Lead transmission | 250 kV Sn":"41:ca4261a7"},
-    'kv-lead': {"Bone and muscle to water energy-absorption ratios | Bone / water":"146:e67fa78d","Bone and muscle to water energy-absorption ratios | Muscle / water":"146:d57475d6","Lead transmission | Selected beam":"41:a59ae09d","Lead transmission | 50 kV":"41:e6ab04a9","Lead transmission | 100 kV":"41:a59ae09d","Lead transmission | 250 kV Sn":"41:ca4261a7"} };
+  "kv": {
+    "X-ray spectrum before and after filtration | Tube, inherent filter": "180:176679e0",
+    "X-ray spectrum before and after filtration | After the filters": "180:4984fb36",
+    "Transmission against aluminium thickness | Air-kerma transmission": "61:e5a0e3ee",
+    "Transmission against aluminium thickness | Single energy with the same first HVL": "2:a7134338"
+  },
+  "kv-spectrum": {
+    "X-ray spectrum before and after filtration | Tube, inherent filter": "180:176679e0",
+    "X-ray spectrum before and after filtration | After the filters": "180:12ba16ab",
+    "Transmission against aluminium thickness | Air-kerma transmission": "61:5daaafb2",
+    "Transmission against aluminium thickness | Single energy with the same first HVL": "2:de2a9219"
+  },
+  "kv-hvl": {
+    "Half-value layer measurement | Your readings": "1:4675ee48",
+    "Half-value layer measurement | Narrow-beam truth": "51:4194b0d8"
+  },
+  "kv-bone": {
+    "Bone and muscle to water energy-absorption ratios | Bone / water": "146:cb25131f",
+    "Bone and muscle to water energy-absorption ratios | Muscle / water": "146:9ff4de62",
+    "Lead transmission | Selected beam": "41:a0e8b3c3",
+    "Lead transmission | 50 kV": "41:ecadb6d1",
+    "Lead transmission | 100 kV": "41:a0e8b3c3",
+    "Lead transmission | 250 kV Sn": "41:143340f7"
+  },
+  "kv-lead": {
+    "Lead transmission | Selected beam": "41:a0e8b3c3",
+    "Lead transmission | 50 kV": "41:ecadb6d1",
+    "Lead transmission | 100 kV": "41:a0e8b3c3",
+    "Lead transmission | 250 kV Sn": "41:143340f7",
+    "Bone and muscle to water energy-absorption ratios | Bone / water": "146:cb25131f",
+    "Bone and muscle to water energy-absorption ratios | Muscle / water": "146:9ff4de62"
+  }
+};
   let got = {}; const set0 = BL.Chart.prototype.set;
   BL.Chart.prototype.set = function (s) { for (const q of (s && s.series) || []) if (q.pts && q.pts.length) got[(s.label || '?') + ' | ' + q.name] = sig(q.pts); return set0.apply(this, arguments); };
   for (const r of Object.keys(WAS)) {

@@ -1,0 +1,58 @@
+FAIL Air: mu/rho between the table energies within 1 % of XCOM  worst +4.26 % at 0.02449 MeV
+FAIL Air: the value used in transport within 1 % of XCOM  worst +4.31 % at 0.02449 MeV
+FAIL Air: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +3.46 % at 0.06928 MeV
+FAIL Water: mu/rho between the table energies within 1 % of XCOM  worst +4.43 % at 0.02449 MeV
+FAIL Water: the value used in transport within 1 % of XCOM  worst +4.47 % at 0.02449 MeV
+FAIL Water: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +3.37 % at 0.06928 MeV
+FAIL Plastic: mu/rho between the table energies within 1 % of XCOM  worst +4.30 % at 0.02449 MeV
+FAIL Plastic: the value used in transport within 1 % of XCOM  worst +4.32 % at 0.02449 MeV
+FAIL Plastic: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +3.25 % at 0.03464 MeV
+FAIL Graphite: mu/rho between the table energies within 1 % of XCOM  worst +4.47 % at 0.02449 MeV
+FAIL Graphite: the value used in transport within 1 % of XCOM  worst +4.49 % at 0.02449 MeV
+FAIL Graphite: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +2.97 % at 0.03464 MeV
+FAIL Concrete: mu/rho between the table energies within 1 % of XCOM  worst +1.76 % at 0.02449 MeV
+FAIL Concrete: the value used in transport within 1 % of XCOM  worst +1.84 % at 0.024 MeV
+FAIL Concrete: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +4.90 % at 0.1225 MeV
+FAIL Aluminium: mu/rho between the table energies within 1 % of XCOM  worst +1.75 % at 0.06928 MeV
+FAIL Aluminium: the value used in transport within 1 % of XCOM  worst +1.77 % at 0.06928 MeV
+FAIL Aluminium: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +5.54 % at 0.1225 MeV
+FAIL Iron: mu/rho between the table energies within 1 % of XCOM  worst +3.65 % at 0.1225 MeV
+FAIL Iron: the value used in transport within 1 % of XCOM  worst +3.70 % at 0.1225 MeV
+FAIL Iron: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +4.53 % at 0.2449 MeV
+FAIL Copper: mu/rho between the table energies within 1 % of XCOM  worst +3.53 % at 0.1225 MeV
+FAIL Copper: the value used in transport within 1 % of XCOM  worst +3.61 % at 0.1225 MeV
+FAIL Copper: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +5.03 % at 0.2449 MeV
+FAIL Lead: mu/rho between the table energies within 1 % of XCOM  worst +1.59 % at 0.2449 MeV
+FAIL Lead: the value used in transport within 1 % of XCOM  worst +1.70 % at 0.2449 MeV
+FAIL Lead: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst -4.24 % at 0.1225 MeV
+FAIL Tungsten: mu/rho between the table energies within 1 % of XCOM  worst +1.92 % at 0.2449 MeV
+FAIL Tungsten: the value used in transport within 1 % of XCOM  worst +2.03 % at 0.2449 MeV
+FAIL Tungsten: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst -2.57 % at 0.1225 MeV
+FAIL Detector: mu/rho between the table energies within 1 % of XCOM  worst +4.30 % at 0.02449 MeV
+FAIL Detector: the value used in transport within 1 % of XCOM  worst +4.32 % at 0.02449 MeV
+FAIL Detector: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +3.25 % at 0.03464 MeV
+FAIL Crystal: mu/rho between the table energies within 1 % of XCOM  worst +1.50 % at 0.2449 MeV
+FAIL Crystal: the value used in transport within 1 % of XCOM  worst +1.61 % at 0.2449 MeV
+FAIL Lung: mu/rho between the table energies within 1 % of XCOM  worst +4.32 % at 0.02449 MeV
+FAIL Lung: the value used in transport within 1 % of XCOM  worst +4.37 % at 0.02449 MeV
+FAIL Lung: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +3.43 % at 0.06928 MeV
+FAIL Bone: mu/rho between the table energies within 1 % of XCOM  worst +1.80 % at 0.06928 MeV
+FAIL Bone: the value used in transport within 1 % of XCOM  worst +1.83 % at 0.06928 MeV
+FAIL Bone: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +5.80 % at 0.1225 MeV
+FAIL PMMA: mu/rho between the table energies within 1 % of XCOM  worst +4.61 % at 0.02449 MeV
+FAIL PMMA: the value used in transport within 1 % of XCOM  worst +4.63 % at 0.02449 MeV
+FAIL PMMA: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +2.67 % at 0.06928 MeV
+FAIL Water gas: mu/rho between the table energies within 1 % of XCOM  worst +4.43 % at 0.02449 MeV
+FAIL Water gas: the value used in transport within 1 % of XCOM  worst +4.47 % at 0.02449 MeV
+FAIL Water gas: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +3.37 % at 0.06928 MeV
+FAIL element 8: mu/rho within 1 % of XCOM  worst +4.19 % at 0.02449 MeV
+FAIL element 32: mu/rho within 1 % of XCOM  worst +3.33 % at 0.1225 MeV
+FAIL element 83: mu/rho within 1 % of XCOM  worst +1.53 % at 0.2449 MeV
+ok   the tables come back at their own energies, both sides of an edge  878 values, largest relative difference 4.0e-12
+FAIL mu/rho at a NIST point that was left out, within 3 %  worst +13.48 % at 0.02 MeV, plastic
+FAIL mu_en/rho at a NIST point that was left out, within 3 %  worst +15.36 % at 0.2 MeV, iron; 610 points
+FAIL water: mu_en/rho within 1 % of the published values at the I-125 and Pd-103 energies  worst +1.63 % at 0.035491999999999996 MeV
+FAIL a table that ends at 0.5 MeV is read like the full one  this engine has no tableMaterial
+ok   the shares of the interactions are sound on the whole grid  0 bad
+2060 comparisons with XCOM, 883 with the mu_en reference
+54 FAILED
