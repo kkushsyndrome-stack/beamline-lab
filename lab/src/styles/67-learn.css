@@ -27,6 +27,7 @@
    phones. The book sits on the eyebrow line, as in the learn-top layout. */
 @media (max-width: 420px) {
   #view[data-tier="compact"] .wb-title-row:has(#nm-learn) { position: relative; }
+  #view[data-tier="compact"] .wb-title-row:has(#nm-learn) > .ui-chips.setup { margin-right: 44px; }
   #view[data-tier="compact"] .wb-title-row:has(#nm-learn) > .wb-learn { position: absolute; right: 0; bottom: calc(100% - 15px); }
   #view[data-tier="compact"] .wb-title-row:has(#nm-learn) .wb-learn-btn { min-height: 36px; min-width: 36px; align-items: center; padding-block: 0; border-color: transparent; background: none; }
 }

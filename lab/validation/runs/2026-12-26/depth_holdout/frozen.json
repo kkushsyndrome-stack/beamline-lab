@@ -1,0 +1,383 @@
+{
+  "frozenAt": "2026-12-26T12:58:41.758Z",
+  "widths": [
+    2,
+    2.25,
+    2.5,
+    2.75,
+    3,
+    3.5,
+    4,
+    4.5,
+    5,
+    6,
+    7,
+    8.5,
+    10,
+    12.5,
+    15,
+    17.5,
+    20
+  ],
+  "depths": [
+    5,
+    7.5,
+    10,
+    12.5,
+    15,
+    17.5,
+    20
+  ],
+  "histories": 1000000,
+  "seeds": {
+    "co60": 6261301,
+    "mrl7": 6261302
+  },
+  "interpolation": "log(side) linear in log(width) within each depth row; log(side) linear in depth between frozen 5/10/20 cm rows; no extrapolation",
+  "gates": "central absolute residual <=0.5% at 10 cm and <=2.5% elsewhere; do not substitute confidence limits for central-value gates",
+  "bands": "mean dose over depth +/-1 cm; 0.1 cm scoring rows; same bands at 5/10/20 as strip_square",
+  "mapping": {
+    "a_co60": {
+      "5": [
+        {
+          "widthCm": 2,
+          "sideCm": 3.5638426028922643,
+          "roundingLoCm": 3.559222414875642,
+          "roundingHiCm": 3.5684687883248443
+        },
+        {
+          "widthCm": 3,
+          "sideCm": 5.12385254271809,
+          "roundingLoCm": 5.117258159470609,
+          "roundingHiCm": 5.130455423854295
+        },
+        {
+          "widthCm": 4,
+          "sideCm": 6.7579354676360595,
+          "roundingLoCm": 6.749159883280788,
+          "roundingHiCm": 6.766722462430868
+        },
+        {
+          "widthCm": 5,
+          "sideCm": 8.302003562467206,
+          "roundingLoCm": 8.291023917174842,
+          "roundingHiCm": 8.312997747895015
+        },
+        {
+          "widthCm": 7,
+          "sideCm": 11.381443278067835,
+          "roundingLoCm": 11.366211386143515,
+          "roundingHiCm": 11.396695582293464
+        },
+        {
+          "widthCm": 10,
+          "sideCm": 15.713282065765245,
+          "roundingLoCm": 15.69144083811819,
+          "roundingHiCm": 15.735153694650158
+        },
+        {
+          "widthCm": 15,
+          "sideCm": 22.26851404285443,
+          "roundingLoCm": 22.235763326397606,
+          "roundingHiCm": 22.301312997341707
+        },
+        {
+          "widthCm": 20,
+          "sideCm": 28.41529025738762,
+          "roundingLoCm": 28.36884438055933,
+          "roundingHiCm": 28.4618121760682
+        }
+      ],
+      "10": [
+        {
+          "widthCm": 2,
+          "sideCm": 3.926718219555023,
+          "roundingLoCm": 3.923419316714275,
+          "roundingHiCm": 3.9300198961905344
+        },
+        {
+          "widthCm": 3,
+          "sideCm": 5.41619605054194,
+          "roundingLoCm": 5.4124316514876,
+          "roundingHiCm": 5.4199630677725725
+        },
+        {
+          "widthCm": 4,
+          "sideCm": 6.894478216483106,
+          "roundingLoCm": 6.889770102260882,
+          "roundingHiCm": 6.899189547988229
+        },
+        {
+          "widthCm": 5,
+          "sideCm": 8.339573073667658,
+          "roundingLoCm": 8.334321999034096,
+          "roundingHiCm": 8.344827456762882
+        },
+        {
+          "widthCm": 7,
+          "sideCm": 11.229322281163569,
+          "roundingLoCm": 11.221984521757413,
+          "roundingHiCm": 11.236664838536875
+        },
+        {
+          "widthCm": 10,
+          "sideCm": 15.436187904855881,
+          "roundingLoCm": 15.425936506098699,
+          "roundingHiCm": 15.446446116241681
+        },
+        {
+          "widthCm": 15,
+          "sideCm": 21.907732309864873,
+          "roundingLoCm": 21.89151103392155,
+          "roundingHiCm": 21.923965605526387
+        },
+        {
+          "widthCm": 20,
+          "sideCm": 28.249065503347552,
+          "roundingLoCm": 28.2240595797739,
+          "roundingHiCm": 28.274093581643903
+        }
+      ],
+      "20": [
+        {
+          "widthCm": 2,
+          "sideCm": 4.437277782945325,
+          "roundingLoCm": 4.434570650282327,
+          "roundingHiCm": 4.4399865682073765
+        },
+        {
+          "widthCm": 3,
+          "sideCm": 6.115094052676642,
+          "roundingLoCm": 6.1122921487082875,
+          "roundingHiCm": 6.117897241051184
+        },
+        {
+          "widthCm": 4,
+          "sideCm": 7.651688575751235,
+          "roundingLoCm": 7.648752791112855,
+          "roundingHiCm": 7.654625487217962
+        },
+        {
+          "widthCm": 5,
+          "sideCm": 9.12629087497172,
+          "roundingLoCm": 9.123189625524123,
+          "roundingHiCm": 9.129393178628263
+        },
+        {
+          "widthCm": 7,
+          "sideCm": 11.884756715014205,
+          "roundingLoCm": 11.881121830964446,
+          "roundingHiCm": 11.88839271111232
+        },
+        {
+          "widthCm": 10,
+          "sideCm": 15.893530706229907,
+          "roundingLoCm": 15.888708062399298,
+          "roundingHiCm": 15.898354813860688
+        },
+        {
+          "widthCm": 15,
+          "sideCm": 22.260570048357124,
+          "roundingLoCm": 22.253621377901375,
+          "roundingHiCm": 22.26752088852811
+        },
+        {
+          "widthCm": 20,
+          "sideCm": 28.20565221705086,
+          "roundingLoCm": 28.195825091095763,
+          "roundingHiCm": 28.21548276806638
+        }
+      ]
+    },
+    "a_mrl7": {
+      "5": [
+        {
+          "widthCm": 2,
+          "sideCm": 2.8252056824477565,
+          "roundingLoCm": 2.8215910261041466,
+          "roundingHiCm": 2.8288249694201006
+        },
+        {
+          "widthCm": 3,
+          "sideCm": 4.976812641942575,
+          "roundingLoCm": 4.969107442977898,
+          "roundingHiCm": 4.984529788745323
+        },
+        {
+          "widthCm": 4,
+          "sideCm": 6.760187454852218,
+          "roundingLoCm": 6.749834523464154,
+          "roundingHiCm": 6.770556265620431
+        },
+        {
+          "widthCm": 5,
+          "sideCm": 8.32033529220761,
+          "roundingLoCm": 8.307278955678735,
+          "roundingHiCm": 8.333412149044575
+        },
+        {
+          "widthCm": 7,
+          "sideCm": 11.339444195206202,
+          "roundingLoCm": 11.32191916643858,
+          "roundingHiCm": 11.356996350702854
+        },
+        {
+          "widthCm": 10,
+          "sideCm": 15.6436542388169,
+          "roundingLoCm": 15.61850677498412,
+          "roundingHiCm": 15.66884219275199
+        },
+        {
+          "widthCm": 15,
+          "sideCm": 22.28828410435083,
+          "roundingLoCm": 22.251169423877833,
+          "roundingHiCm": 22.32546069166029
+        },
+        {
+          "widthCm": 20,
+          "sideCm": 28.4751181371221,
+          "roundingLoCm": 28.421931587245417,
+          "roundingHiCm": 28.528404216092326
+        }
+      ],
+      "10": [
+        {
+          "widthCm": 2,
+          "sideCm": 3.294877459381552,
+          "roundingLoCm": 3.291265801540236,
+          "roundingHiCm": 3.2984930804616783
+        },
+        {
+          "widthCm": 3,
+          "sideCm": 5.43493643395353,
+          "roundingLoCm": 5.430011193368765,
+          "roundingHiCm": 5.439866141931448
+        },
+        {
+          "widthCm": 4,
+          "sideCm": 6.952130105337377,
+          "roundingLoCm": 6.9462797975644754,
+          "roundingHiCm": 6.957985340366601
+        },
+        {
+          "widthCm": 5,
+          "sideCm": 8.423896272455481,
+          "roundingLoCm": 8.41710317680123,
+          "roundingHiCm": 8.43069485053612
+        },
+        {
+          "widthCm": 7,
+          "sideCm": 11.237618041375516,
+          "roundingLoCm": 11.228201702289919,
+          "roundingHiCm": 11.247042277312644
+        },
+        {
+          "widthCm": 10,
+          "sideCm": 15.415951188211107,
+          "roundingLoCm": 15.40292812609393,
+          "roundingHiCm": 15.42898526123125
+        },
+        {
+          "widthCm": 15,
+          "sideCm": 22.153699475565347,
+          "roundingLoCm": 22.133297090435384,
+          "roundingHiCm": 22.174120667532677
+        },
+        {
+          "widthCm": 20,
+          "sideCm": 28.124726978044542,
+          "roundingLoCm": 28.09349324240544,
+          "roundingHiCm": 28.155995438672562
+        }
+      ],
+      "20": [
+        {
+          "widthCm": 2,
+          "sideCm": 3.9295279812309323,
+          "roundingLoCm": 3.9262033145535957,
+          "roundingHiCm": 3.9328554632002004
+        },
+        {
+          "widthCm": 3,
+          "sideCm": 6.014473105852407,
+          "roundingLoCm": 6.010803744277128,
+          "roundingHiCm": 6.018144707430011
+        },
+        {
+          "widthCm": 4,
+          "sideCm": 7.5042338815690774,
+          "roundingLoCm": 7.500200704598719,
+          "roundingHiCm": 7.508269227350263
+        },
+        {
+          "widthCm": 5,
+          "sideCm": 8.968479448525962,
+          "roundingLoCm": 8.963985533380953,
+          "roundingHiCm": 8.972975616605591
+        },
+        {
+          "widthCm": 7,
+          "sideCm": 11.8459904841745,
+          "roundingLoCm": 11.84045617796373,
+          "roundingHiCm": 11.85152737715598
+        },
+        {
+          "widthCm": 10,
+          "sideCm": 15.931668691015341,
+          "roundingLoCm": 15.92485163098674,
+          "roundingHiCm": 15.9384886692694
+        },
+        {
+          "widthCm": 15,
+          "sideCm": 22.217967169804492,
+          "roundingLoCm": 22.207897720253673,
+          "roundingHiCm": 22.22804118501999
+        },
+        {
+          "widthCm": 20,
+          "sideCm": 28.38645283860478,
+          "roundingLoCm": 28.372045105752175,
+          "roundingHiCm": 28.40086788791149
+        }
+      ]
+    }
+  },
+  "trainingProvenance": {
+    "a_co60": {
+      "path": "lab/validation/runs/2026-12-23/strip3/a_co60.txt",
+      "sha256": "932a062029db3336dc8e5af90b0bab86b0a9482aa9f7bd4ffadaccad6a237833",
+      "header": "co60: 1000000 histories, seed 53001, 42 s of CPU; engine sha256 (LF) 8c2a977fafd08768",
+      "seed": 53001
+    },
+    "a_mrl7": {
+      "path": "lab/validation/runs/2026-12-23/strip3/a_mrl7.txt",
+      "sha256": "90de9011809d105c6d1d051b4ecb6ad5ac0ad662846eee2e5f9301ca821cf3bb",
+      "header": "mrl7: 1000000 histories, seed 54001, 40 s of CPU; engine sha256 (LF) 8c2a977fafd08768",
+      "seed": 54001
+    },
+    "c_co60": {
+      "path": "lab/validation/runs/2026-12-23/strip3/c_co60.txt",
+      "sha256": "a04211f54fcff06a6cfd8c917beab6399af42b76f1dc70ab545e712257c43cb6",
+      "header": "co60: 2000000 histories, seed 53111, 82 s of CPU; engine sha256 (LF) 8c2a977fafd08768",
+      "seed": 53111
+    },
+    "d_mrl7": {
+      "path": "lab/validation/runs/2026-12-23/strip3/d_mrl7.txt",
+      "sha256": "af3e4ca26ba78a7e91b495ad792b9086d6424f0971a3bbd03e5f2feeebc29fe7",
+      "header": "mrl7: 2000000 histories, seed 54004, 88 s of CPU; engine sha256 (LF) 8c2a977fafd08768",
+      "seed": 54004
+    },
+    "e_mrl7": {
+      "path": "lab/validation/runs/2026-12-23/strip3/e_mrl7.txt",
+      "sha256": "70f0931055b9f68262eacd99fb760153bbf91ad3753e4bdf964dcd2cc489e5f4",
+      "header": "mrl7: 2000000 histories, seed 54005, 87 s of CPU; engine sha256 (LF) 8c2a977fafd08768",
+      "seed": 54005
+    }
+  },
+  "trainingResultsSha256": "9125274ed070a77118d00f9044c28d04d03b682919b4374211d32ea62f161053",
+  "inputs": {
+    "engine.js": "e3d8b5d64d18f35fb01a2c115464629fcd70f15e59c1f29478f6576ca3e15c58",
+    "spectra.js": "2debaec96c2dc9157a6c93de0c6ed9e746754d244334a8234b2ae9cb2356909d",
+    "strip_square": "01d06e64e1e408740d659a36e8f7b1f136af76eccaed9795a4d3760da6c86826"
+  }
+}

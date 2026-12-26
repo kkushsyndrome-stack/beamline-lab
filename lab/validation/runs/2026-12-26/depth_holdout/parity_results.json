@@ -1,0 +1,14 @@
+[
+  {
+    "beam": "co60",
+    "count": 51,
+    "maxResidualDifferencePercent": 2.1094237467877974e-13,
+    "maxSEDifferencePercent": 1.9530904671327676e-13
+  },
+  {
+    "beam": "mrl7",
+    "count": 51,
+    "maxResidualDifferencePercent": 1.2212453270876722e-13,
+    "maxSEDifferencePercent": 1.845051889048932e-13
+  }
+]

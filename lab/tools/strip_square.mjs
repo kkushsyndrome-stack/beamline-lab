@@ -77,7 +77,10 @@ function load(text, tag) {
 }
 
 // ---------- the scene and the tables ----------
-const H = 0.25, NX = 160, NY = 400, YC = 50, MRL = { mrl7: 1.5, mrl0: 0 }[process.argv[2]], SSD = MRL === undefined ? 100 : 133.5;    // MRL: tesla
+// The whole-cell check must put both edges of every tested strip on cell edges.
+// In particular 0.7 cm means ±0.35 cm, which a 0.25 cm lattice rounds to ±0.25.
+// Keep the original 40 × 100 cm world and 0.25 cm production scoring grid.
+const H = process.argv[2] === 'check' ? 0.05 : 0.25, NX = Math.round(40 / H), NY = Math.round(100 / H), YC = 50, MRL = { mrl7: 1.5, mrl0: 0 }[process.argv[2]], SSD = MRL === undefined ? 100 : 133.5;    // MRL: tesla
 const WS = [0.5, 0.7, 1, 2, 3, 5, 10, 20];       // strip widths, cm (the runs of 23 December 2026: from 1 cm)
 const NW = 600;                                  // full widths in steps of 0.1 cm, to 60 cm
 // depth rows: 80 of 0.1 cm (0 to 8 cm), then the bands 9 to 11, 14 to 16 and 19 to 21 cm
@@ -205,6 +208,7 @@ if (process.argv[2] === 'patch') {
 // ---------- check: the patched engine is the same engine ----------
 if (process.argv[2] === 'check') {
   const seed = +process.argv[3] || 1, n = 40000;
+  for (const w of WS) if (Math.abs(w / (2 * H) - Math.round(w / (2 * H))) > 1e-9) throw new Error('Unaligned check width: ' + w);
   console.log('engine sha256 (LF) ' + createHash('sha256').update(original).digest('hex').slice(0, 16) + ', seed ' + seed + ', ' + n + ' histories per beam');
   let bad = 0;
   for (const name of ['co60', 'mv6', 'mv18', 'e12']) {

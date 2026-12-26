@@ -1,9 +1,12 @@
 // Survey display regressions through a built offline page and the real canvas renderer.
 // node tools/t_hpfield_display.mjs <built-page> <screenshot-folder>
-import { launch } from './browser.mjs';
+import { launch, findBrowser } from './browser.mjs';
+import { lab } from './files.mjs';
 import { mkdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
-const page = resolve(process.argv[2] || 'beamline-lab.html'), out = process.argv[3];
+const page = resolve(process.argv[2] || join(lab, 'beamline-lab.html')), out = process.argv[3];
+// The Windows browser group requires a browser before it launches this suite.
+if (!findBrowser()) { console.log('skip: no Edge or Chrome for the canvas display checks'); process.exit(0); }
 if (out) mkdirSync(out, { recursive: true });
 let checks = 0;
 const check = (value, label) => { checks++; if (!value) throw new Error(label); console.log('ok ' + label); };

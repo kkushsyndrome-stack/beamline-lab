@@ -1,0 +1,143 @@
+{
+  "seed": 6261321,
+  "histories": 5000000,
+  "engineSha256": "d1555465edcd8ca4f682613afc82f08cbeb527d220dae82919cdb21f76ee0084",
+  "resultSha256": "f00e1f74adcee91c674185e16e6deab23cafc86cd8f534acc191e0b419763731",
+  "priorSeed": 6261311,
+  "priorOutside": [
+    {
+      "widthCm": 15,
+      "errorPercent": 0.1592946552294583,
+      "sePercent": 0.04499134494146745,
+      "outside": true
+    },
+    {
+      "widthCm": 17.5,
+      "errorPercent": 0.16015653737486701,
+      "sePercent": 0.03666433061599724,
+      "outside": true
+    },
+    {
+      "widthCm": 20,
+      "errorPercent": 0.10789287869654718,
+      "sePercent": 0.027569669179461777,
+      "outside": true
+    }
+  ],
+  "outside": [
+    {
+      "widthCm": 20,
+      "errorPercent": 0.07270440460049876,
+      "sePercent": 0.01724150949061016,
+      "outside": true
+    }
+  ],
+  "maxAbsSymmetryPercent": 0.07270440460049876,
+  "maxAbsoluteZ": 4.216823627890242,
+  "all17Within3SE": false,
+  "incidentalDoseOutside": [],
+  "symmetry": [
+    {
+      "widthCm": 2,
+      "errorPercent": 0.01490233043532907,
+      "sePercent": 0.03118204068945447,
+      "outside": false
+    },
+    {
+      "widthCm": 2.25,
+      "errorPercent": 0.037051734635884515,
+      "sePercent": 0.026175969317674203,
+      "outside": false
+    },
+    {
+      "widthCm": 2.5,
+      "errorPercent": -0.0008507680102742832,
+      "sePercent": 0.02953808062967986,
+      "outside": false
+    },
+    {
+      "widthCm": 2.75,
+      "errorPercent": -0.013264711562011033,
+      "sePercent": 0.031502486730598064,
+      "outside": false
+    },
+    {
+      "widthCm": 3,
+      "errorPercent": -0.018173528805132122,
+      "sePercent": 0.03726840165221191,
+      "outside": false
+    },
+    {
+      "widthCm": 3.5,
+      "errorPercent": -0.005567773023384959,
+      "sePercent": 0.04023225801203893,
+      "outside": false
+    },
+    {
+      "widthCm": 4,
+      "errorPercent": -0.012959651968924568,
+      "sePercent": 0.04503869284899975,
+      "outside": false
+    },
+    {
+      "widthCm": 4.5,
+      "errorPercent": 0.003085139674130488,
+      "sePercent": 0.04552532530786663,
+      "outside": false
+    },
+    {
+      "widthCm": 5,
+      "errorPercent": 0.01602341073863034,
+      "sePercent": 0.04277810531553994,
+      "outside": false
+    },
+    {
+      "widthCm": 6,
+      "errorPercent": 0.0034382300226454277,
+      "sePercent": 0.038148649315335674,
+      "outside": false
+    },
+    {
+      "widthCm": 7,
+      "errorPercent": 0.02427739944870222,
+      "sePercent": 0.03390272520384788,
+      "outside": false
+    },
+    {
+      "widthCm": 8.5,
+      "errorPercent": 0.02788258044570391,
+      "sePercent": 0.029558116152148393,
+      "outside": false
+    },
+    {
+      "widthCm": 10,
+      "errorPercent": 0.025235626337871686,
+      "sePercent": 0.027623481466603185,
+      "outside": false
+    },
+    {
+      "widthCm": 12.5,
+      "errorPercent": 0.03954930648242261,
+      "sePercent": 0.024418291338939645,
+      "outside": false
+    },
+    {
+      "widthCm": 15,
+      "errorPercent": 0.05600727554080365,
+      "sePercent": 0.023183053464227645,
+      "outside": false
+    },
+    {
+      "widthCm": 17.5,
+      "errorPercent": 0.048607837952863164,
+      "sePercent": 0.020366316298871392,
+      "outside": false
+    },
+    {
+      "widthCm": 20,
+      "errorPercent": 0.07270440460049876,
+      "sePercent": 0.01724150949061016,
+      "outside": true
+    }
+  ]
+}

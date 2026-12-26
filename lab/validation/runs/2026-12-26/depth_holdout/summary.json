@@ -1,0 +1,163 @@
+{
+  "hashes": {
+    "co60": "6d280c5c634846e173df023a26a069438536eef79a96ce5e7aac3a7bcad2bbde",
+    "mrl7": "8096c3583c550204ee7bb78dd7f6e05a835fae568b77f724798118ed9b2e5eeb"
+  },
+  "summaries": [
+    {
+      "beam": "co60",
+      "depthCm": 5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2,
+      "errorPercent": -0.07963365282540602,
+      "sePercent": 0.053344784895542,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.18418943122066833
+    },
+    {
+      "beam": "co60",
+      "depthCm": 7.5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 4,
+      "errorPercent": 0.214426503464904,
+      "sePercent": 0.04516351751205317,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.3029469977885282
+    },
+    {
+      "beam": "co60",
+      "depthCm": 10,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 4.5,
+      "errorPercent": -0.20479206517515225,
+      "sePercent": 0.046452169756508815,
+      "limitPercent": 0.5,
+      "maxAbsPlus196SE": 0.29583831789790954
+    },
+    {
+      "beam": "co60",
+      "depthCm": 12.5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 8.5,
+      "errorPercent": 0.15442983696176693,
+      "sePercent": 0.05176592952402232,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.31976246255629603
+    },
+    {
+      "beam": "co60",
+      "depthCm": 15,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2.75,
+      "errorPercent": -0.3537965321426695,
+      "sePercent": 0.09400448900604194,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.5380453305945117
+    },
+    {
+      "beam": "co60",
+      "depthCm": 17.5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2.5,
+      "errorPercent": -0.4503995914186265,
+      "sePercent": 0.10110488050120792,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.6485651572009941
+    },
+    {
+      "beam": "co60",
+      "depthCm": 20,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 4,
+      "errorPercent": -0.27231008561477976,
+      "sePercent": 0.07574931985130397,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.4207787525233355
+    },
+    {
+      "beam": "mrl7",
+      "depthCm": 5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2.5,
+      "errorPercent": -0.2708854702118346,
+      "sePercent": 0.053912751720234506,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.37655446358349426
+    },
+    {
+      "beam": "mrl7",
+      "depthCm": 7.5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2.5,
+      "errorPercent": -0.15505922387510918,
+      "sePercent": 0.06620151451859915,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.28972066114065154
+    },
+    {
+      "beam": "mrl7",
+      "depthCm": 10,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2,
+      "errorPercent": 0.33621711384013153,
+      "sePercent": 0.09735218194673205,
+      "limitPercent": 0.5,
+      "maxAbsPlus196SE": 0.5270273904557263
+    },
+    {
+      "beam": "mrl7",
+      "depthCm": 12.5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2.5,
+      "errorPercent": -0.5781812477801185,
+      "sePercent": 0.12960062977406597,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.8321984821372878
+    },
+    {
+      "beam": "mrl7",
+      "depthCm": 15,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 7,
+      "errorPercent": 0.2529677706426092,
+      "sePercent": 0.08113908909518328,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.5105186682913473
+    },
+    {
+      "beam": "mrl7",
+      "depthCm": 17.5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 3,
+      "errorPercent": 0.29156487960932953,
+      "sePercent": 0.13782107928906642,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.5616941950158998
+    },
+    {
+      "beam": "mrl7",
+      "depthCm": 20,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 3,
+      "errorPercent": 0.37912081914317497,
+      "sePercent": 0.12646874824690243,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.6269995657071037
+    }
+  ],
+  "allCentralGatesPass": true
+}

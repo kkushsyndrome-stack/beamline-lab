@@ -1,0 +1,30 @@
+{
+  "frozenAt": "2026-12-26T13:05:45.630Z",
+  "seed": 6261321,
+  "histories": 5000000,
+  "batches": 20,
+  "scorerSha256": "35fefcc64743b20fb12820589147714c8358ce41c1d5766ab78c44b12445a9c0",
+  "widths": [
+    2,
+    2.25,
+    2.5,
+    2.75,
+    3,
+    3.5,
+    4,
+    4.5,
+    5,
+    6,
+    7,
+    8.5,
+    10,
+    12.5,
+    15,
+    17.5,
+    20
+  ],
+  "depthCm": 10,
+  "gate": "all17 parallel-strip y/z residuals individually within3 paired jackknife SE; no floor, no altered tolerance, report every failure",
+  "normalizedRule": "unchanged saved normalized scorer; incidental dose results not used to alter prior outcomes",
+  "prior": "normalized/co60.json seed6261311 contains3/17 symmetry failures and remains unchanged"
+}

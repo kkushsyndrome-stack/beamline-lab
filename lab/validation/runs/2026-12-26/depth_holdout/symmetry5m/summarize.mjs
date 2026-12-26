@@ -1,0 +1,10 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {dirname,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const here=dirname(fileURLToPath(import.meta.url)),read=n=>JSON.parse(readFileSync(resolve(here,n),'utf8').replace(/^\uFEFF/,''));
+const rule=read('frozen.json'),r=read('co60.json');assert.equal(r.seed,rule.seed);assert.equal(r.histories,rule.histories);assert.equal(r.symmetry.length,17);
+const prior=read('../normalized/co60.json');
+const summary={seed:r.seed,histories:r.histories,engineSha256:r.engineSha256,resultSha256:createHash('sha256').update(readFileSync(resolve(here,'co60.json'))).digest('hex'),priorSeed:prior.seed,priorOutside:prior.symmetry.filter(s=>s.outside),outside:r.symmetry.filter(s=>s.outside),maxAbsSymmetryPercent:Math.max(...r.symmetry.map(s=>Math.abs(s.errorPercent))),maxAbsoluteZ:Math.max(...r.symmetry.map(s=>Math.abs(s.errorPercent)/s.sePercent)),all17Within3SE:r.symmetry.every(s=>!s.outside),incidentalDoseOutside:r.rows.filter(s=>s.outside),symmetry:r.symmetry};
+writeFileSync(resolve(here,'summary.json'),JSON.stringify(summary,null,2)+'\n');console.log(JSON.stringify(summary,null,2));

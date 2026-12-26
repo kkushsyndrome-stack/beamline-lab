@@ -3,7 +3,8 @@
  * Everything is a 2D slice, uniform out of the plane, the same world as the Monte Carlo engine: x across, y down the
  * page, cell = iy * nx + ix. A field is therefore a long strip. Its dose is read from BL.beams at the square field that
  * has the same dose at 10 cm depth (BL.beams.strip, measured in three dimensions: BM-GEOM-001). Head scatter is read
- * apart from that, at the square that stands for the collimator opening (headSquare).
+ * apart from that, at the square that stands for the collimator opening (headSquare). Axial scatter in water
+ * also uses the relative depth correction for cobalt-60 and the 1.5 T beam (scatterSquare).
  *
  *   BL.tpscalc.ALGOS                      [{ id, name, note }]: 'epl', 'pbc', 'ccc', 'mc'
  *   BL.tpscalc.SETTINGS                   [{ key, group, label, unit, min, max, step, def, help, algos, options? }]
@@ -160,13 +161,42 @@
     m = beamOf(m); const g = mag10(m, ssd);
     return clamp(strips().side(w * g, m.quality.tpr2010, m.B) / g, 0.4, SMAX);
   }
+  // Axial water scatter only. On these two beams a single 10 cm conversion misses
+  // the deeper strip by more than 2.5%. The entries are ln(side at 5 or 20 / side at 10)
+  // from a_co60 and a_mrl7. Fresh comparison, seeds, uncertainties and limitations:
+  // validation/runs/2026-12-26/depth_holdout/normalized. The jaw opening, profiles,
+  // 10 cm equivalent square and its inverse retain their original definitions.
+  const SURFACE_WIDTHS = [2, 3, 4, 5, 7, 10, 15, 20];
+  const DEPTH_MAP = {
+    co60: [
+      [-0.09696467280405, -0.05548712750356, -0.02000339353109, -0.00451514611241, 0.01345582852934, 0.01779172939664, 0.01633410641298, 0.00586701211446],
+      [0.12223705807681, 0.12136641631494, 0.10420551959303, 0.09014733036087, 0.05672821271589, 0.02919753584999, 0.0159773061444, -0.00153798642902]],
+    x7mrl: [
+      [-0.15378780749974, -0.08805817042968, -0.02799748291672, -0.01236990785432, 0.00902038034937, 0.0146625900091, 0.00605666216311, 0.01238150509596],
+      [0.1761503347169, 0.10132092407026, 0.07641927620988, 0.06264368506726, 0.05272255057939, 0.03290610511203, 0.00289679176102, 0.00926286560505]],
+  };
+  function scatterSquare(w, m, ssd, d) {
+    m = beamOf(m);
+    const base = eqSquare(w, m, ssd), rows = DEPTH_MAP[m.id];
+    if (!rows || d === 10 || !(d > 0 && d < 30)) return base;
+    // Project to the surface width in the nominal experiment by matching width at 10 cm.
+    const width = w * mag10(m, ssd) * m.ssd0 / (m.ssd0 + 10);
+    if (!(width > 1 && width < 30)) return base;
+    const x = clamp(width, 2, 20), row = rows[d < 10 ? 0 : 1];
+    let i = 0; while (i < SURFACE_WIDTHS.length - 2 && x > SURFACE_WIDTHS[i + 1]) i++;
+    const t = Math.log(x / SURFACE_WIDTHS[i]) / Math.log(SURFACE_WIDTHS[i + 1] / SURFACE_WIDTHS[i]);
+    // Linear in depth and log width for log side. Beyond the measured rectangle blend
+    // back to the old 10 cm approximation, with no accuracy claim in the transition.
+    const mix = Math.min(1, width - 1, (30 - width) / 10) * Math.min(d / 5, (30 - d) / 10, d < 10 ? (10 - d) / 5 : (d - 10) / 10);
+    return clamp(base * Math.exp(mix * (row[i] + t * (row[i + 1] - row[i]))), 0.4, SMAX);
+  }
   function stripWidth(s, m, ssd) { m = beamOf(m); const g = mag10(m, ssd); return strips().width(Math.min(SMAX, s) * g, m.quality.tpr2010, m.B) / g; }
   /* Head scatter comes from the filter and the primary collimator, seen through the opening of the jaws, and not from the
    * water, so the factor above does not apply. What counts is the opening. No collimator opens further than about 40 cm, so
    * the strip is taken as an opening of w x 40 cm, by the usual rule for openings, 4 x area / perimeter. */
   const headSquare = w => 2 * w * SMAX / (w + SMAX);
   function refAxis(m, d, w, ssd) {
-    const s = eqSquare(w, m, ssd), o = m.oar(0, d, s, ssd) || 1;
+    const s = scatterSquare(w, m, ssd, d), o = m.oar(0, d, s, ssd) || 1;
     return m.dose(0, 0, d, { fx: s, fy: s, ssd: ssd }) / (o * o) * m.sc(headSquare(w)) / m.sc(s);
   }
   function refDose(m, x, d, w, ssd) { return refAxis(m, d, w, ssd) * m.oar(x, d, w, ssd); }
@@ -606,7 +636,7 @@
    * the default settings, against depth (0.25 cm steps) and strip width. N is the value at the calibration point of
    * the reference strip (the absolute calibration); f = ratio / N is the fine-tune table. */
   const WN = [0.5, 0.55, 0.6, 0.65, 0.7, 0.775, 0.85, 0.925, 1, 1.125, 1.25, 1.375, 1.5, 1.625, 1.75, 1.875, 2, 2.25, 2.5, 3, 3.5, 4, 5, 7.5, 10, 15, 20], NCD = 160, CD = 0.25, XC = 0.125;   // XC: the centre of a cell next to the axis on the 0.25 cm commissioning grid
-  const corrCache = {};
+  const corrCache = {}, logWidths = WN.map(w => Math.log(w));
   function corrTable(ph, algo) {
     const key = ph.id + algo;
     if (corrCache[key] && corrCache[key].fp === ph.fp) return corrCache[key];
@@ -624,8 +654,8 @@
   }
   function corrLook(C, d, w) {
     const lw = Math.log(clamp(w, WN[0], WN[WN.length - 1]));
-    let i = 0; while (i < WN.length - 2 && lw > Math.log(WN[i + 1])) i++;
-    const a = (lw - Math.log(WN[i])) / (Math.log(WN[i + 1]) - Math.log(WN[i]));
+    let i = 0; while (i < WN.length - 2 && lw > logWidths[i + 1]) i++;
+    const a = (lw - logWidths[i]) / (logWidths[i + 1] - logWidths[i]);
     let x = d / CD - 0.5; if (x < 0) x = 0; else if (x > NCD - 1.001) x = NCD - 1.001;
     const k = x | 0, c = x - k, f = C.f;
     return (f[i * NCD + k] * (1 - c) + f[i * NCD + k + 1] * c) * (1 - a) + (f[(i + 1) * NCD + k] * (1 - c) + f[(i + 1) * NCD + k + 1] * c) * a;
@@ -654,8 +684,8 @@
   }
   function profLook(P, l, w) {
     const e = Math.abs(l) - w / 2, lw = Math.log(clamp(w, WN[0], WN[WN.length - 1]));
-    let i = 0; while (i < WN.length - 2 && lw > Math.log(WN[i + 1])) i++;
-    const a = (lw - Math.log(WN[i])) / (Math.log(WN[i + 1]) - Math.log(WN[i]));
+    let i = 0; while (i < WN.length - 2 && lw > logWidths[i + 1]) i++;
+    const a = (lw - logWidths[i]) / (logWidths[i + 1] - logWidths[i]);
     let x = (e - PE0) / PDE; if (x < 0) x = 0; else if (x > PNE - 1.001) x = PNE - 1.001;
     const k = x | 0, c = x - k, f = P.f;
     return (f[i * PNE + k] * (1 - c) + f[i * PNE + k + 1] * c) * (1 - a) + (f[(i + 1) * PNE + k] * (1 - c) + f[(i + 1) * PNE + k + 1] * c) * a;
@@ -701,7 +731,13 @@
     const C = S.tune ? corrTable(ph, algo) : null, P = S.tune ? profTable(ph, algo) : null;
     if (algo === 'pbc') {
       const pk = pencilKernel(ph, S), nl = F.nl, nz = F.nz, D = new Float32Array(nl * nz), Fl = new Float64Array(nl), Fc = new Float64Array(nl), dep = S.hetero === 0 ? F.dgeo : F.deff;
-      const NEAR = 2.5;
+      // Every depth on one fan ray uses the same profile and depth scaling.
+      const NEAR = 2.5, scale = new Float64Array(nl), profile = P ? new Float64Array(nl) : null;
+      for (let j = 0; j < nl; j++) {
+        const l = F.lmin + j * F.dl;
+        scale[j] = depthScale(o, l);
+        if (P) profile[j] = profLook(P, l - o.off, o.w);
+      }
       for (let k = 0; k < nz; k++) {
         const za = F.zmin + k * F.dz, mag = za / G.sad, sg = sigmaL(o, za), sp = F.dl * mag, isq = isl(o, za);
         let any = false;
@@ -710,8 +746,8 @@
         for (let j = 0; j < nl; j++) { let s = 0, c = 0; for (let q = -2; q <= 1; q++) { const jj = j + q; if (jj >= 0 && jj < nl) { s += Fl[jj]; c++; } } Fc[j] = s / c; }
         const nNear = Math.ceil(NEAR / sp), stepF = 4, nFar = Math.floor(15.8 / (sp * stepF)), rs = sp / HK;
         for (let j = 0; j < nl; j++) {
-          const oo = j * nz + k, l = F.lmin + j * F.dl, de = dep[oo];
-          const ds = de * depthScale(o, l), id = clamp(Math.round(ds / HK - 0.5), 0, NKD - 1), row = id * NKL;
+          const oo = j * nz + k, de = dep[oo];
+          const ds = de * scale[j], id = clamp(Math.round(ds / HK - 0.5), 0, NKD - 1), row = id * NKL;
           let s = 0;
           for (let q = -nNear; q <= nNear; q++) { const jj = j + q; if (jj < 0 || jj >= nl) continue; const u = Math.abs(q) * rs, iu = u | 0; if (iu >= NKL - 1) continue; s += Fl[jj] * (pk.p[row + iu] + (u - iu) * (pk.p[row + iu + 1] - pk.p[row + iu])); }
           let s2 = 0;
@@ -725,7 +761,7 @@
           if (ecA) v += ecA * Math.exp(-de / ecD) * Fl[j];
           v *= isq;
           if (C) v *= corrLook(C, S.hetero === 0 ? de : F.dwater[oo], o.w);
-          if (P) v *= profLook(P, l - o.off, o.w);
+          if (P) v *= profile[j];
           D[oo] = v;
         }
       }
@@ -1209,7 +1245,7 @@
     sprTable(ph);
     return now() - t0;
   }
-  BL.tpscalc = { warm, ALGOS, SETTINGS, GROUPS, defaults, fitted, compute, mcStart, commission, gamma, dvh, eqSquare, stripWidth, headSquare, waterJob, TOLERANCES,
+  BL.tpscalc = { warm, ALGOS, SETTINGS, GROUPS, defaults, fitted, compute, mcStart, commission, gamma, dvh, eqSquare, scatterSquare, stripWidth, headSquare, waterJob, TOLERANCES,
     get MEDIA() { return media(); },
     reference(beamId, x, depth, width, ssd) { const m = model(beamId); return refDose(m, x || 0, depth, width, ssd || m.ssd0); },
     stoppingRatios(beamId) { const t = sprTable(phys(beamId)), out = {}; for (const md of media()) out[md.key] = t[md.id]; return out; },

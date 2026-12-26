@@ -1,0 +1,190 @@
+{
+  "hashes": {
+    "co60": "79c2f393f17006a29209dc949142efa08e99f3d5c52862835e220a86576dbedf",
+    "mrl7": "3aa69016b851ed388810717c627bcd24be3c7fe18a11d5239e2e0545cdb490fd"
+  },
+  "summaries": [
+    {
+      "beam": "co60",
+      "depthCm": 5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2.75,
+      "errorPercent": -0.07117737482703612,
+      "sePercent": 0.0400402325374024,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.14965623060034483
+    },
+    {
+      "beam": "co60",
+      "depthCm": 7.5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2,
+      "errorPercent": -0.13459029294285996,
+      "sePercent": 0.04864217832937961,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.229928962468444
+    },
+    {
+      "beam": "co60",
+      "depthCm": 10,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 6,
+      "errorPercent": 0.14755042539480456,
+      "sePercent": 0.06003672450765588,
+      "limitPercent": 0.5,
+      "maxAbsPlus196SE": 0.26977882627554756
+    },
+    {
+      "beam": "co60",
+      "depthCm": 12.5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2.25,
+      "errorPercent": -0.38925058672093504,
+      "sePercent": 0.09642928942721031,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.5782519939982672
+    },
+    {
+      "beam": "co60",
+      "depthCm": 15,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2.5,
+      "errorPercent": -0.527905971255993,
+      "sePercent": 0.10360849881180367,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.7309786289271283
+    },
+    {
+      "beam": "co60",
+      "depthCm": 17.5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 3.5,
+      "errorPercent": -0.4064874516241934,
+      "sePercent": 0.1491151877890475,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.6987532196907265
+    },
+    {
+      "beam": "co60",
+      "depthCm": 20,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2,
+      "errorPercent": -0.46599101179006786,
+      "sePercent": 0.108494515429596,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.678640262032076
+    },
+    {
+      "beam": "mrl7",
+      "depthCm": 5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 3,
+      "errorPercent": -0.20335801505062534,
+      "sePercent": 0.03282217446807404,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.26768947700805046
+    },
+    {
+      "beam": "mrl7",
+      "depthCm": 7.5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2,
+      "errorPercent": -0.17064793345307194,
+      "sePercent": 0.0760641988676613,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.3197337632336881
+    },
+    {
+      "beam": "mrl7",
+      "depthCm": 10,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2.5,
+      "errorPercent": -0.17049259356600732,
+      "sePercent": 0.07056735392687716,
+      "limitPercent": 0.5,
+      "maxAbsPlus196SE": 0.30880460726268655
+    },
+    {
+      "beam": "mrl7",
+      "depthCm": 12.5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 3,
+      "errorPercent": -0.19384060153886384,
+      "sePercent": 0.10172201042601987,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.3932157419738628
+    },
+    {
+      "beam": "mrl7",
+      "depthCm": 15,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2,
+      "errorPercent": -0.4244143768626918,
+      "sePercent": 0.1328978152442281,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.6848940947413789
+    },
+    {
+      "beam": "mrl7",
+      "depthCm": 17.5,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 2,
+      "errorPercent": -0.6984886353545883,
+      "sePercent": 0.15356563608923288,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.9994772820894847
+    },
+    {
+      "beam": "mrl7",
+      "depthCm": 20,
+      "count": 17,
+      "outsideCount": 0,
+      "widthCm": 15,
+      "errorPercent": -0.2286297944101623,
+      "sePercent": 0.08826720192969648,
+      "limitPercent": 2.5,
+      "maxAbsPlus196SE": 0.5674723165412117
+    }
+  ],
+  "symmetry": {
+    "co60": {
+      "count": 17,
+      "outside": [
+        {
+          "widthCm": 15,
+          "errorPercent": 0.1592946552294583,
+          "sePercent": 0.04499134494146745,
+          "outside": true
+        },
+        {
+          "widthCm": 17.5,
+          "errorPercent": 0.16015653737486701,
+          "sePercent": 0.03666433061599724,
+          "outside": true
+        },
+        {
+          "widthCm": 20,
+          "errorPercent": 0.10789287869654718,
+          "sePercent": 0.027569669179461777,
+          "outside": true
+        }
+      ]
+    },
+    "mrl7": null
+  },
+  "allCentralGatesPass": true,
+  "allSymmetryGatesPass": false
+}

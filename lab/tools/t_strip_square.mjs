@@ -34,18 +34,32 @@ const worst = (id, d, side, from) => {
 const say = w => (w[0] >= 0 ? '+' : '') + w[0].toFixed(2) + ' % at ' + w[1] + ' cm';
 for (const id of Object.keys(RUN)) {
   // the widths of the runs are on the surface, those of the program at the isocentre: the same for all but x7mrl (133.5 and 143.5 cm)
-  const bm = BL.beams.get(id), G = bm.sad / bm.ssd0, side = x => E.eqSquare(x * G, id, bm.ssd0) / G, w10 = worst(id, 10, side, 0.5), old = worst(id, 10, x => 2 * x, 0.5), w5 = worst(id, 5, side, 2), w20 = worst(id, 20, side, 2);
+  const bm = BL.beams.get(id), G = bm.sad / bm.ssd0, side = x => E.eqSquare(x * G, id, bm.ssd0) / G, w10 = worst(id, 10, side, 0.5), old = worst(id, 10, x => 2 * x, 0.5), w5 = worst(id, 5, w => E.scatterSquare(w * G, id, bm.ssd0, 5) / G, 2), w20 = worst(id, 20, w => E.scatterSquare(w * G, id, bm.ssd0, 20) / G, 2);
   check(id + ': the reference square has the dose of the strip at 10 cm depth within 0.5 %, 0.5 to 20 cm wide', Math.abs(w10[0]) <= 0.5, say(w10));
   check(id + ': a square of twice the width does not', Math.abs(old[0]) > 0.5, say(old));
   check(id + ': within 2.5 % at 5 cm depth, 2 to 20 cm wide', Math.abs(w5[0]) <= 2.5, say(w5));
+  check(id + ': within 2.5 % at 20 cm depth, 2 to 20 cm wide', Math.abs(w20[0]) <= 2.5, say(w20));
   if (id === 'co60' || id === 'x7mrl') {
-    // D-21 records a historical failure, not a required minimum error. Keep the
-    // existing regression ceiling while allowing a future improvement to pass.
-    const outside = Math.abs(w20[0]) > 2.5;
-    console.log((outside ? 'OUTSIDE TARGET ' : 'WITHIN TARGET  ') + id + ': 20 cm depth, target 2.5 % (D-21)  ' + say(w20));
-    check(id + ': at 20 cm depth, D-21 regression ceiling remains 3.5 %', Math.abs(w20[0]) <= 3.5, say(w20));
+    const file = id === 'co60' ? 'co60.json' : 'mrl7.json';
+    const comparison = JSON.parse(readFileSync(join(lab, 'validation/runs/2026-12-26/depth_holdout/normalized', file), 'utf8'));
+    let largest = 0, worstDose = 0, bad = 0;
+    for (const row of comparison.rows) {
+      const w = row.widthCm * G, d = row.depthCm, s = E.scatterSquare(w, id, bm.ssd0, d);
+      largest = Math.max(largest, Math.abs(s / G - row.sideCm));
+      const ref = E.reference(id, 0, d, w, bm.ssd0), o = bm.oar(0, d, s, bm.ssd0) || 1;
+      const expected = bm.dose(0, 0, d, { fx: s, fy: s, ssd: bm.ssd0 }) / o * bm.sc(E.headSquare(w)) / bm.sc(s) * bm.oar(0, d, w, bm.ssd0);
+      worstDose = Math.max(worstDose, Math.abs(ref / expected - 1));
+      if (Math.abs(row.errorPercent) > (d === 10 ? 0.5 : 2.5)) bad++;
+    }
+    check(id + ': the axial depth rule reproduces the 119 independent holdout settings and preserves the aperture',
+      comparison.rows.length === 119 && !bad && largest < 1e-10 && worstDose < 1e-10, [largest, worstDose].join(', '));
+    let delta = 0;
+    for (const w of [1, 2, 20, 30]) for (const d of [0, 5, 10, 20, 30]) {
+      const f = (x, y) => E.scatterSquare(x * G, id, bm.ssd0, y);
+      delta = Math.max(delta, Math.abs(f(w + 1e-8, d) - f(w - 1e-8, d)), Math.abs(f(w, d + 1e-8) - f(w, d - 1e-8)));
+    }
+    check(id + ': continuous across the measured region and transition edges', delta < 1e-6, delta.toExponential(2));
   }
-  else check(id + ': within 2.5 % at 20 cm depth, 2 to 20 cm wide', Math.abs(w20[0]) <= 2.5, say(w20));
 }
 let inv = 0, up = true; for (const B of [0, 1.5]) for (let q = 0.5; q < 0.85; q += 0.01) { let p = 0; for (let w = 0.2; w < 50; w *= 1.03) { const s = S.side(w, q, B); if (!(s > p)) up = false; p = s; inv = Math.max(inv, Math.abs(S.width(s, q, B) / w - 1)); } }
 check('the side grows with the width and the inverse gives the width back', up && inv < 1e-9, inv.toExponential(1));

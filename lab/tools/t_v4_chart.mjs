@@ -23,6 +23,8 @@ const page = join(lab, 'beamline-lab.html');
 if (!realBrowser || !existsSync(page)) console.log('note: no Edge or Chrome (or no built page), so the checks in a real browser are skipped');
 else {
   let s = await realBrowser.launch({ width: 1440, height: 900, dpr: 1 });
+  // Observe the scan between Run and Stop. A reduced-motion scan completes synchronously.
+  await s.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   const press = async (k, mods = 0) => {
     const named = { Tab: [9, 'Tab'], Enter: [13, 'Enter'], Escape: [27, 'Escape'], ArrowDown: [40, 'ArrowDown'], ArrowUp: [38, 'ArrowUp'], ArrowRight: [39, 'ArrowRight'], ArrowLeft: [37, 'ArrowLeft'], Home: [36, 'Home'], End: [35, 'End'] };
     const nm = named[k], vk = nm ? nm[0] : k.toUpperCase().charCodeAt(0), code = nm ? nm[1] : 'Key' + k.toUpperCase();
