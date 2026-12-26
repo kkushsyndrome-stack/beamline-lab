@@ -497,17 +497,23 @@
     if (!(lmax > lmin)) { lmin = -50; lmax = 50; }
     lmin = Math.max(lmin, -150); lmax = Math.min(lmax, 150);
     const nl = Math.ceil((lmax - lmin) / dl) + 2, nz = Math.ceil((zmax - zmin) / dz) + 2;
-    const F = { nl, nz, lmin, zmin, dl, dz, deff: new Float32Array(nl * nz), dgeo: new Float32Array(nl * nz), batho: tmrLn ? new Float32Array(nl * nz) : null };
+    const F = { nl, nz, lmin, zmin, dl, dz, deff: new Float32Array(nl * nz), dgeo: new Float32Array(nl * nz), dwater: new Float32Array(nl * nz), batho: tmrLn ? new Float32Array(nl * nz) : null };
     const bz = new Float64Array(64), br = new Float64Array(64);
     for (let j = 0; j < nl; j++) {
       const l = lmin + j * dl, vx = G.dx + l / G.sad * G.tx, vy = G.dy + l / G.sad * G.ty, ds = dz * Math.sqrt(vx * vx + vy * vy);
-      let de = 0, dg = 0, inside = false, nb = 0, cur = 1;
+      let de = 0, dg = 0, dw = 0, inside = false, nb = 0, cur = 1;
       for (let k = 0; k < nz; k++) {
         const za = zmin + k * dz, px = G.sx + za * vx, py = G.sy + za * vy, ix = Math.floor(px / h), iy = Math.floor(py / h);
         const r = ix >= 0 && ix < nx && iy >= 0 && iy < ny ? rho[iy * nx + ix] : 0;
         if (!inside && r >= BODY) inside = true;
         const o = j * nz + k;
         F.deff[o] = de + 0.5 * r * ds; F.dgeo[o] = inside ? dg + 0.5 * ds : 0;
+        // Water commissioning is a correction to the reference geometry. Evaluate it at the
+        // SAME point in a water-equivalent phantom with the original surface and incident air
+        // path. Using de here also perturbs the heterogeneous/water transport ratio (cf. the
+        // definition of an inhomogeneity correction factor, AAPM Report 85, equation 11).
+        const rw = r >= BODY ? 1 : r;  // preserve entrance air, gaps, exit and re-entry
+        F.dwater[o] = dw + 0.5 * rw * ds; dw += rw * ds;
         if (tmrLn) {
           if (inside && Math.abs(r - cur) > 0.03 && nb < 64) { bz[nb] = dg; br[nb] = r - cur; cur = r; nb++; }
           let s = 0; for (let q = 0; q < nb; q++) s += br[q] * tmrLn(dg + 0.5 * ds - bz[q]);
@@ -718,7 +724,7 @@
           let v = (s + s2 * stepF) * rs;
           if (ecA) v += ecA * Math.exp(-de / ecD) * Fl[j];
           v *= isq;
-          if (C) v *= corrLook(C, de, o.w);
+          if (C) v *= corrLook(C, S.hetero === 0 ? de : F.dwater[oo], o.w);
           if (P) v *= profLook(P, l - o.off, o.w);
           D[oo] = v;
         }
@@ -731,7 +737,7 @@
       return out;
     }
     // collapsed cone
-    const T = new Float32Array(n), rb = new Uint16Array(n), ai = new Uint8Array(n), dE = new Float32Array(n), LL = new Float32Array(n), EC = ecA ? new Float32Array(n) : null;
+    const T = new Float32Array(n), rb = new Uint16Array(n), ai = new Uint8Array(n), refDepth = new Float32Array(n), LL = new Float32Array(n), EC = ecA ? new Float32Array(n) : null;
     const full = S.hetero === 2;
     for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
       const c = iy * nx + ix, rx = (ix + 0.5) * h - G.sx, ry = (iy + 0.5) * h - G.sy, za = rx * G.dx + ry * G.dy;
@@ -741,14 +747,14 @@
       if (za < 6) continue;
       const lat = rx * G.tx + ry * G.ty, l = lat * G.sad / za, sg = sigmaL(o, za), de = fanAt(F, S.hetero === 0 ? F.dgeo : F.deff, l, za);
       const fl = fluence(o, l, sg) * isl(o, za);
-      dE[c] = de; LL[c] = l;
+      refDepth[c] = S.hetero === 0 ? de : fanAt(F, F.dwater, l, za); LL[c] = l;
       T[c] = fl * tabAt(tt, de * depthScale(o, l));
       if (EC) EC[c] = ecA * Math.exp(-de / ecD) * fl;
       if (S.tilt) ai[c] = clamp(Math.round((Math.atan2(lat, za) + AMAX) / (2 * AMAX) * (NA - 1)), 0, NA - 1);
     }
     const acc = new Float64Array(n);
     cccSweep(nx, ny, h, T, rb, ai, G.axis, makeKernel(ph, S, Math.max(4, Math.round(S.cones))), acc);
-    for (let c = 0; c < n; c++) { let v = acc[c] + (EC ? EC[c] : 0); if (C) { v *= corrLook(C, dE[c], o.w); if (P) v *= profLook(P, LL[c] - o.off, o.w); } out[c] = v; }
+    for (let c = 0; c < n; c++) { let v = acc[c] + (EC ? EC[c] : 0); if (C) { v *= corrLook(C, refDepth[c], o.w); if (P) v *= profLook(P, LL[c] - o.off, o.w); } out[c] = v; }
     return out;
   }
 

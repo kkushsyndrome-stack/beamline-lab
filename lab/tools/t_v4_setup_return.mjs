@@ -47,11 +47,13 @@ try {
   ok(!(await changed()), 'fresh-visit Reset restores the opening value and clears Changed');
 
   await input('#accel-prf', editedPrf);
-  const entry = await J('JSON.stringify(history.state)');
+  // Only bl identifies the entry. Focus and scroll coordinates update as the page is left.
+  const entry = await J('history.state.bl');
   await go('about', '#view');
   await J('history.back(); true');
   await s.waitFor("location.hash === '#accel-pulses' && !!document.getElementById('accel-prf')"); await settled();
-  ok(await J('JSON.stringify(history.state)') === entry && await J("BL.navKind() === 'back'"), 'browser Back returns to the same history entry');
+  const returned = await J('({ bl: history.state.bl, kind: BL.navKind() })');
+  ok(Number.isFinite(entry) && returned.bl === entry && returned.kind === 'back', 'browser Back returns to the same history entry', { entry, returned });
   ok(+(await value('#accel-prf')) === editedPrf && await changed(), 'Back retains the edit and Changed status');
   await click('#accel-setup-reset');
   await s.waitFor(`document.getElementById('accel-prf')?.value === ${JSON.stringify(prf)}`);

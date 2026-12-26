@@ -302,7 +302,7 @@ pick('br-mc-kind', 'shield'); app.pump(2);
 app.click('#br-mc-run');
 const t1 = Date.now(); await app.until(() => /Done/.test(text('#br-mc-prog')), 90000);
 ok('page: the Monte Carlo demonstration runs to the end', /Done/.test(text('#br-mc-prog')), ((Date.now() - t1) / 1000).toFixed(0) + ' s');
-app.click('#brachy-tab-safety'); app.pump(2); app.click('#br-sf-0-0'); app.pump(2); app.click('#br-sf-1-0'); app.pump(2); app.click('#br-sf-2-1'); app.pump(2); app.click('#br-sf-3-0'); app.pump(2);
+app.click('#brachy-tab-safety'); app.pump(2); app.click('#br-sf-0-0'); app.pump(2); app.click('#br-sf-1-0'); app.pump(2); app.click('#br-sf-2-1'); app.pump(2); app.click('#br-sf-recover'); app.pump(2); app.click('#br-sf-3-0'); app.pump(2);
 ok('page: the stuck-source exercise records elapsed time', /\d/.test(text('#br-s-el')), text('#br-s-el') + ' | patient ' + text('#br-s-pat') + ' | staff ' + text('#br-s-staff'));
 ok('page: the barrier thickness is shown', /\d/.test(text('#br-s-x')), text('#br-s-x'));
 // ---- the page on the common frame: every tab has its picture, its place in the head and its address, and a set-up puts back what it shows

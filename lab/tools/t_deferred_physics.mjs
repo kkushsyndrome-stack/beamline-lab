@@ -43,7 +43,7 @@ for (const id of ['x6','tb6x','vhd6x']) for (const z of [2.5,3,3.5]) {
 }
 const e = B.get('e12'); let z = e.dmax(3); while (e.pdd(z, 3, 100) > 90 && z < 8) z += 0.001;
 check('12 MeV 3 cm R90 recorded as a typical estimate', z > 3 && z < 3.7, z);
-// A4 has no matching 3 cm data. This checks the actual definition, not an assumed trend across energies.
+// A4 has a 3 cm total-output holdout, but no separate measured Sp. This identity is not physical validation.
 for (const s of [1, 3, 6, 10, 20]) { const m = B.get('x10'); check('10 MV Scp = Sc Sp, ' + s + ' cm', Math.abs(m.scp(s) - m.sc(s)*m.sp(s)) < 1e-9, m.sp(s)); }
 console.log(bad ? bad + ' failures' : 'all deferred mechanism checks passed');
 process.exitCode = bad ? 1 : 0;

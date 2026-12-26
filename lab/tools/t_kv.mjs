@@ -185,7 +185,14 @@ for (const [E, key] of [[30, 'aluminium'], [60, 'aluminium'], [100, 'aluminium']
   app.click('#kv-sel-k150'); ok(/changed: run again/.test(app.text('#kv-progtxt')), 'dose: a change of the qualities says so too');
   // published values only for the applicators of the table
   for (const [d, inside] of [['10', false], ['1', false], ['5', true]]) { fresh('kv-depthdose'); app.click('#kv-sel-k50'); app.click('#kv-sel-k70'); app.input('#kv-mdiam', d); app.click('#kv-mn-200000'); app.click('#kv-run'); await app.until(() => /^Done/.test(app.text('#kv-progtxt')), 120000);
-    const t = app.text('#kv-pddtable'), note = app.document.getElementById('kv-pddrange'); ok(inside ? !/not read/.test(t) && !note : (t.match(/not read–/g) || []).length === 5 && /1\.5 to 5 cm/.test(note ? note.textContent : ''), 'dose: applicator ' + d + ' cm, ' + (inside ? 'published values stand beside the run' : 'no published value and no difference, and the page says what the table covers')); }
+    const table = app.document.getElementById('kv-pddtable'), note = app.document.getElementById('kv-pddrange');
+    const rows = Array.from(table.querySelectorAll('tbody tr')).map(r => Array.from(r.querySelectorAll('td')).map(c => c.textContent));
+    const valid = rows.length === 5 && rows.every(c => inside ? isFinite(parseFloat(c[c.length - 2])) && isFinite(parseFloat(c[c.length - 1])) : c[c.length - 2] === 'no reference value' && c[c.length - 1] === '–');
+    ok(valid && (inside ? !note : /1\.5 to 5 cm/.test(note ? note.textContent : '') && /not extrapolated/.test(note ? note.textContent : '')), 'dose: applicator ' + d + ' cm, ' + (inside ? 'published values stand beside the run' : 'no published value and no difference, and the page says what the table covers')); }
+  fresh('kv-spectrum');
+  ok(/no established error bound/.test(app.text('#kv-specnote')) && !/lower estimate/.test(app.text('#kv-specnote')), 'spectrum: approximate line intensities are not presented as a lower bound');
+  fresh('kv-depthdose');
+  ok(/recorded checks/.test(app.text('#kv-p-engine')) && /not an error bound/.test(app.text('#kv-p-engine')), 'dose geometry: the recorded internal difference is not a general accuracy bound');
   BL.Chart.prototype.set = set1;
   // a decimal comma
   { const sc = K.scenario('air', 'k70', 5), key = K.worksheetKey(sc), e = {}; for (const k of Object.keys(key)) e[k] = String(+key[k].toPrecision(5)).replace('.', ','); const c = K.checkEntries(sc, e); ok(Object.values(c).every(x => x.ok), 'worksheet: entries with a decimal comma are read'); ok(K.checkEntries(sc, key).D0.ok && !K.checkEntries(sc, {}).D0.ok, 'worksheet: numbers are taken as they are, an empty box is missing'); }

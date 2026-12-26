@@ -74,7 +74,7 @@ function near(a, b, t) { return Math.abs(a - b) <= t; }
   ok('the mammography limits text compares at equal entrance air kerma and says about a quarter low', !!lim && /equal entrance (surface )?air kerma/.test(lim) && /about a quarter low/.test(lim));
   ok('the mammography limits text does not give a mAs as the unit\'s', !!lim && !/about 100 mAs/.test(lim) && !/ at 100 mAs/.test(lim));
   app.visit('xray-tube-80'); const lt = (app.document.body.textContent || '').replace(/\s+/g, ' ');
-  ok('the tube limits text names the assumed filtration (2.5 mm Al), the mid-range of eight systems whose filtration was not read, and the 3.5 mm effect', !!lt && /2\.5 mm (of )?Al/.test(lt) && /mid-?range/.test(lt) && /not (stated|read)/.test(lt) && /3\.5 mm/.test(lt));
+  ok('the tube limits text names the assumed filtration (2.5 mm Al), the mid-range of eight systems with unspecified filtration, and the 3.5 mm effect', !!lt && /2\.5 mm (of )?Al/.test(lt) && /mid-?range/.test(lt) && /filtration unspecified here/.test(lt) && /3\.5 mm/.test(lt));
 }
 
 // ---- 3. the adipose insert (R4 D3)

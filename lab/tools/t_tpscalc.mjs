@@ -48,9 +48,43 @@ console.log('--- lung slab, 3 cm strip, 6 MV');
 const gL = phantom(0.25, [{ y0: 5, y1: 15, rho: 0.26 }], [], {}), gW = phantom(0.25, [], [], {});
 const L = {}, Wt = {};
 for (const a of ['epl', 'pbc', 'ccc']) { L[a] = run(gL, a, { width: 3, isoDepth: 10 }); Wt[a] = run(gW, a, { width: 3, isoDepth: 10 }); }
+// Trace every ray through a heterogeneous phantom with an air gap and a second body.
+{
+  const gap = { y0: 10, y1: 12, rho: 0.001 };
+  const fan = (slabs, angle) => {
+    const g = phantom(0.25, slabs, [], {}), j = job(g, 'ccc', { width: 3, isoDepth: 10 });
+    j.beams[0].gantry = angle;
+    const geometry = T._.geom(j.grid, j.beams[0], 100);
+    return T._.fanTrace(j.grid, j.grid.rho, geometry, 0.125, 0.125);
+  };
+  for (const angle of [0, 35]) {
+    const material = fan([{ y0: 5, y1: 9, rho: 0.26 }, gap, { y0: 13, y1: 18, rho: 1.7 }], angle);
+    const reference = fan([gap], angle);
+    ok('commissioning depth preserves air before, between and after bodies on all rays at gantry ' + angle,
+      material.dwater.every((v, i) => v === reference.deff[i]) && material.deff.some((v, i) => Math.abs(v - reference.deff[i]) > 1));
+  }
+}
+// The fitted residuals in water must not create their own inhomogeneity correction.
+for (const algo of ['pbc', 'ccc']) {
+  const raw = g => run(g, algo, { width: 3, isoDepth: 10, settings: { tune: 0 } });
+  const waterRaw = raw(gW);
+  for (const rho of [0.26, 1.7]) {
+    const g = rho === 0.26 ? gL : phantom(0.25, [{ y0: 5, y1: 15, rho }], [], {});
+    const fitted = g === gL ? L[algo] : run(g, algo, { width: 3, isoDepth: 10 });
+    const rawDose = raw(g);
+    let max = 0;
+    for (const z of [7, 10, 14, 18]) for (const dx of [0, 2, 4]) {
+      const i = (z + g.ys) / g.h * g.nx + g.nx / 2 + dx;
+      max = Math.max(max, Math.abs((fitted[i] / Wt[algo][i]) / (rawDose[i] / waterRaw[i]) - 1));
+    }
+    // PBC interpolates from fan to job grid after application of the correction.
+    ok(algo + ' commissioned and raw heterogeneous/water ratios agree at the same points, density ' + rho,
+      max < 1e-5, 'maximum relative difference ' + max.toExponential(3));
+  }
+}
 const mcL = stored('lung'), mcW = stored('lungwater');
 if (mcL && mcW) {
-  console.log('     Monte Carlo reference: ' + mcL.hist + ' histories, mean uncertainty per 0.25 cm cell ' + f1(100 * mcL.meanUnc) + '% (lung), ' + f1(100 * mcW.meanUnc) + '% (water); blocks of 1 x 1 cm average about 16 cells');
+  console.log('     Monte Carlo reference: ' + mcL.hist + ' histories, mean uncertainty on the 0.5 cm scoring grid ' + f1(100 * mcL.meanUnc) + '% (lung), ' + f1(100 * mcW.meanUnc) + '% (water); the 0.25 cm output grid is interpolated, so neighbouring samples are correlated');
   const regs = [['in lung, 7 to 9 cm', 7, 9], ['in lung, 10 to 12 cm', 10, 12], ['in lung, 13 to 14.5 cm', 13, 14.5], ['behind lung, 17 to 19 cm', 17, 19]];
   const rel = {};
   for (const [nm, z0, z1] of regs) {
@@ -64,9 +98,11 @@ if (mcL && mcW) {
   ok('ccc is closer to Monte Carlo than epl and pbc in lung', Math.abs(r7.ccc) < Math.abs(r7.epl) / 2 && Math.abs(r10.ccc) < Math.abs(r10.pbc) / 2, 'ccc ' + (100 * r7.ccc).toFixed(1) + '% and ' + (100 * r10.ccc).toFixed(1) + '% from MC');
   ok('ccc within 6% of MC (lung/water ratio) in lung and behind it', regs.every(r => Math.abs(rel[r[0]].ccc) < 0.06), regs.map(r => (100 * rel[r[0]].ccc).toFixed(1) + '%').join(', '));
   const pw = n => pen28(prof(gL, n, 9, 11));
+  const penWater = a => pen28(prof(gW, Wt[a], 9, 11));
+  const pew = penWater('epl'), ppw = penWater('pbc');
   const pe = pw(L.epl), pcc = pw(L.ccc), pm = pw(mcL.dose), pww = pen28(prof(gW, Wt.ccc, 9, 11)), pmw = pen28(prof(gW, mcW.dose, 9, 11));
   console.log('     20-80% penumbra at 9-11 cm depth (mm): epl ' + f1(10 * pe) + ', pbc ' + f1(10 * pw(L.pbc)) + ', ccc ' + f1(10 * pcc) + ', MC ' + f1(10 * pm) + '; water: ccc ' + f1(10 * pww) + ', MC ' + f1(10 * pmw));
-  ok('penumbra in lung: epl and pbc do not widen, ccc and MC do', pe < pww * 1.1 && pw(L.pbc) < pww * 1.1 && pcc > pww * 1.2 && pm > pmw * 1.3, 'widening factors epl ' + f2(pe / pww) + ', ccc ' + f2(pcc / pww) + ', MC ' + f2(pm / pmw));
+  ok('penumbra in lung: epl and pbc do not widen, ccc and MC do', pe < pew * 1.1 && pw(L.pbc) < ppw * 1.1 && pcc > pww * 1.2 && pm > pmw * 1.3, 'widening factors epl ' + f2(pe / pew) + ', pbc ' + f2(pw(L.pbc) / ppw) + ', ccc ' + f2(pcc / pww) + ', MC ' + f2(pm / pmw));
   const mcT = stored('tumour');
   if (mcT) {
     const gT = phantom(0.25, [{ y0: 5, y1: 15, rho: 0.26 }], [{ y: 10, r: 1, rho: 1 }], {}), T2 = {};
@@ -157,12 +193,21 @@ console.log('--- Monte Carlo');
   const t0 = performance.now(), h = T.mcStart(j); let r, n = 0, slow = 0, last = performance.now();
   do { r = h.step(30); n++; const t = performance.now(); if (t - last > 400) slow++; last = t; } while (!r.done && n < 5000);
   ok('mcStart runs in slices and finishes', r.done && r.histories > 0 && r.dose instanceof Float32Array && r.unc instanceof Float32Array, n + ' calls, ' + r.histories + ' histories, mean uncertainty ' + f1(100 * r.meanUnc) + '%, ' + ((performance.now() - t0) / 1000).toFixed(0) + ' s, ' + slow + ' slices over 400 ms');
-  const dm = r.dose, dw = T.compute(job(g, 'mc', { width: 5, isoDepth: 10, settings: { mcHist: 120000, mcUnc: 3, doseTo: 1 } })).dose;
+  // The first run above includes water calibration. After calibration, use common histories
+  // for the two reporting conventions so the ratio measures conversion, not sampling noise.
+  const dm = r.dose, paired = doseTo => {
+    BL.B.seed(261226);
+    return T.compute(job(g, 'mc', { width: 5, isoDepth: 10, settings: { mcHist: 120000, mcUnc: 3, doseTo } }));
+  };
+  const medium = paired(0), water = paired(1);
   const ref = T.compute(job(g, 'ccc', { width: 5, isoDepth: 10, settings: { doseTo: 0 } })).dose;
   const m = blk(g, dm, 9, 11, 1), c = blk(g, ref, 9, 11, 1);
   ok('MC dose at 9 to 11 cm behind bone is within 8% of ccc (calibrated in water)', Math.abs(m / c - 1) < 0.08, 'MC ' + f1(m) + ', ccc ' + f1(c) + ' cGy');
-  const rb = blk(g, dw, 5.5, 7.5, 1) / blk(g, dm, 5.5, 7.5, 1);
-  ok('MC dose to water in bone is above dose to medium by about the stopping-power ratio', rb > 1.02 && rb < 1.2, 'ratio ' + rb.toFixed(3) + ' (stopping-power ratio ' + T.stoppingRatios('x6').bone.toFixed(3) + '; noisy run)');
+  const rb = blk(g, water.dose, 5.5, 7.5, 1) / blk(g, medium.dose, 5.5, 7.5, 1);
+  ok('paired local bone scores use equal histories and agree with the engine stopping-power conversion',
+    medium.histories > 0 && medium.histories === water.histories && Math.abs(rb / T.stoppingRatios('x6').bone - 1) < 1e-5,
+    medium.histories + ' and ' + water.histories + ', ratio ' + rb.toFixed(7));
+  ok('MC dose to water in bone is above dose to medium by about the stopping-power ratio', rb > 1.02 && rb < 1.2, 'ratio ' + rb.toFixed(3) + ' (stopping-power ratio ' + T.stoppingRatios('x6').bone.toFixed(3) + '; paired histories)');
   if (mcW) { const m1 = blk(gW, mcW.dose, 9, 11, 0.5) / 100, rf = T.reference('x6', 0, 10, 3, 90); ok('stored MC water run: dose at 10 cm (3 cm strip, SSD 90) agrees with the beam model within 3%', Math.abs(m1 / rf - 1) < 0.03, 'MC ' + m1.toFixed(4) + ' cGy/MU, beam model ' + rf.toFixed(4)); }
 }
 

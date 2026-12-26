@@ -419,7 +419,13 @@
   function ownRemember() { if (BL.importer && BL.importer.remember) BL.importer.remember('small-own', { kind: 'table', name: 'small-field readings', columns: [], rows: [], own: { rows: OWN.rows, classOf: OWN.classOf, chamber: OWN.chamber, int: OWN.int, ref: OWN.ref } }, OWN.keep); }
   // a copy that is only in memory comes back too: the tick is set only for one that is stored on the device
   function ownRecall() { const r = BL.importer && BL.importer.recall ? BL.importer.recall('small-own') : null; if (r && r.own && r.own.rows && r.own.rows.length) { Object.assign(OWN, r.own, { keep: OWN.keep || (BL.importer.kept ? BL.importer.kept().some(x => x.key === 'small-own') : false) }); return true; } return false; }
-  function ownClear() { OWN.rows = []; OWN.classOf = {}; OWN.chamber = ''; OWN.keep = false; if (BL.importer && BL.importer.forget) BL.importer.forget('small-own'); }
+  function ownReset() { Object.assign(OWN, { rows: [], classOf: {}, chamber: '', int: 4, ref: 10, name: '', keep: false, info: null }); delete st.ownR; }
+  function ownClear() { ownReset(); if (BL.importer && BL.importer.forget) BL.importer.forget('small-own'); }
+  function ownLeave() {
+    const kept = BL.importer && BL.importer.kept && BL.importer.kept().some(x => x.key === 'small-own');
+    // Reset the working copy even for kept data: the next visit recalls the stored copy and its consent.
+    if (kept) ownReset(); else ownClear();
+  }
 
 
   // the profile of the field on the stage, with the detector drawn at its true width
@@ -969,7 +975,7 @@
           T('small-own-dets', 'Detectors', '', String(n), OWN.rows.length + ' readings'), tl.fwhm], { lead: own });
       }
       TOPIC.own = {
-        dock: () => [U.group('Your data', [synced(U.toggle({ id: 'small-ownkeep', label: 'Keep my data on this device', value: OWN.keep, check: true, hint: 'Off: forgotten when you leave the page.', onChange: v => { OWN.keep = v; ownRemember(); if (!v && BL.importer && BL.importer.forget) BL.importer.forget('small-own'); } }), () => OWN.keep), BL.importer && BL.importer.privacyNote ? BL.importer.privacyNote() : null], { id: 'small-g-data' })],
+        dock: () => [U.group('Your data', [synced(U.toggle({ id: 'small-ownkeep', label: 'Keep my data on this device', value: OWN.keep, check: true, hint: 'Off: forgotten when you leave the page.', onChange: v => { OWN.keep = v; ownRemember(); } }), () => OWN.keep), BL.importer && BL.importer.privacyNote ? BL.importer.privacyNote() : null], { id: 'small-g-data' })],
         tools: () => [U.button({ id: 'small-ownload', label: 'Load my readings', icon: 'table', kind: 'primary', onClick: () => BL.importer.open({ accept: ['table'], title: 'Your detector readings', columns: OWN_ROLES, sample: () => ownSample(st.beam),
           help: 'A table with one row per reading: the detector name, the side of the square field (cm) and the reading (any consistent unit; repeated readings are averaged). Include the reference field (10 × 10 cm) and the small fields for each detector, and the intermediate field (4 to 5 cm) if you want to daisy-chain.',
           onData: res => { if (ownIngest(res, res.keep)) changed(); else BL.toast('No usable rows were found.'); } }) }),
@@ -1046,7 +1052,7 @@
       const offTier = U.onTier ? U.onTier(() => { if (alive && st.tab === 'output' && st.ex && !taken(st.ex)) update(); }) : null;
       this._off = () => { alive = false; if (offTier) offTier(); if (off) { const g = off; off = null; g(); } dropCharts(); dropStage(); REFRESH = null; };
     },
-    leave() { if (this._off) { this._off(); this._off = null; } },
+    leave() { if (this._off) { this._off(); this._off = null; } ownLeave(); },
   };
   BL.addSection('beamlab', 'small', 'Small fields', 40, ['romp']);
   BL.addPresets('small', [{ id: 'own', title: 'Your own readings: output factors with volume averaging and daisy-chaining' }, { id: 'lcpe', title: 'Loss of lateral equilibrium: strip fields in water' }, { id: 'occlusion', title: 'Source occlusion: 2 mm source, 0.5 cm field' }, { id: 'averaging', title: 'Volume averaging: 0.125 cm³ chamber in a 1 cm field' },

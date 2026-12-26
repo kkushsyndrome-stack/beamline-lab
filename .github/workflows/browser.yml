@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [settle-1, settle-2, settle-3, kit, kit-3, frame, fold, shell, stage, reading, access, figures, instruments, pages-1, pages-2, pages-3, pages-4, memory]
+        group: [settle-1, settle-2, settle-3, kit, kit-3, frame, fold-1, fold-2, fold-3, fold-4, fold-5, fold-6, stage, shell, charts, reading, access, figures, instruments, pages-1, pages-2, pages-3, pages-4, memory]
     defaults:
       run:
         working-directory: lab

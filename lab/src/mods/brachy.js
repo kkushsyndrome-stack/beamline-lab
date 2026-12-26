@@ -453,7 +453,7 @@
     cal: { day: null, log: [], z: 0 },
     own: { nuc: 'ir192', T: 20, P: 101.325, N: 400, cert: 40000, days: 30, tol: 3, ko: 1, rep: '' },
     mc: { kind: 'shield', nuc: 'ir192', thick: 3, air: 1.5, depth: 1.0, n: 400000 },
-    sf: { path: 15, speed: 30, away: 100, sk: 40000, wk: 20, occ: 1, limit: 20, d: 300, mat: 'concrete', t: 120, step: 0, log: [] } };
+    sf: { path: 15, speed: 30, away: 100, sk: 40000, wk: 20, occ: 1, limit: 20, d: 300, mat: 'concrete', t: 120, step: 0, log: [], recovered: false } };
   function loadState() {
     const s = BL.store.get(SKEY, {}), o = JSON.parse(JSON.stringify(DEF));
     // a saved value that is null where the page needs one is left out
@@ -1346,7 +1346,7 @@
     { q: 'The hand retract does not bring the source home: the meter still reads high at the applicator. What do you do?', o: [
       ['Under the written emergency plan, the trained clinician removes the applicator containing the source and places it in the emergency shielded container in the room, using long-handled tools.', 40, 0.8, 'good', 'Keep the source in the shielded room: remove the applicator into the nearby container before moving the patient out. Confirm its location by survey. Follow the rehearsed, applicator-specific plan (IAEA SSG-46, 5.135–5.136).'],
       ['Leave the patient in place and wait for the vendor engineer to arrive.', 900, 1.0, 'poor', 'The patient has a source in her; the staff stay near; the delay costs both.'],
-      ['Remove the applicator by hand and carry it out.', 30, 0.2, 'poor', 'The source is within centimetres of your hands and body.']]},
+      ['Remove the applicator by hand and carry it out.', 30, 0.2, 'poor', 'The source would be within centimetres of your hands and body. In this teaching scenario the unsafe attempt is stopped before applicator removal; the source remains in the patient during these 30 seconds.']]},
     { q: 'The source is in the container. What are the last steps?', o: [
       ['Survey the patient and container to confirm the source is removed and shielded, then move the patient out with a repeat survey. Survey and secure the room, restrict access, notify the responsible staff and regulator as required, and record the event.', 120, 3, 'good', 'The incident is not over until the source is confirmed shielded and the reports are made.'],
       ['Carry on with the next patient and write it up at the end of the week.', 30, 3, 'poor', 'A source incident must be reported promptly, and the afterloader must not be used until it is checked.'],
@@ -1377,16 +1377,24 @@
       cB.chart.set({ x: { label: 'distance to the occupied point, cm', name: 'distance', unit: 'cm', min: 0 }, y: { label: 'thickness of ' + st.mat + ', cm', unit: 'cm', min: 0 }, legendAlways: true, label: 'Barrier thickness against distance', empty: 'No barrier is needed at these settings.', marks: [{ x: st.d, label: 'this room' }],
         series: [{ name: st.mat, color: '--s1', pts: wl }, markOf('this room', st.d, x)] });
     }
+    // Old saved completions after an unsafe third choice did not establish recovery.
+    if (st.log.length > 3 && st.log[2] !== 0 && st.recovered !== true) { st.log = st.log.slice(0, 3); save(); }
+    const needsRecovery = () => st.log.length >= 3 && st.log[2] !== 0 && st.recovered !== true;
     // the stuck source: each answer stays with what it cost, and the next question comes under it
     function drawExercise() {
       const SK = st.sk; let tsec = 0, pat = 0, staff = 0;
       st.log.forEach((c, i) => { const o = STUCK[i].o[c]; tsec += o[1]; if (i < 3) { pat += srcm.rate(SK, 1, 90) * o[1] / 3600; staff += SK / (o[2] * 100) ** 2 * o[1] / 3600; } });
+      if (st.log[2] !== 0 && st.recovered === true) {
+        const o = STUCK[2].o[0]; tsec += o[1];
+        pat += srcm.rate(SK, 1, 90) * o[1] / 3600;
+        staff += SK / (o[2] * 100) ** 2 * o[1] / 3600;
+      }
       // The last question starts after source recovery. Dose totals cover the unshielded phase only;
       // residual container leakage and dose during patient removal are not modelled.
       // S_K in cGy cm2/h: air kerma rate at d cm is S_K / d^2 cGy/h; the line above is cGy
       const stage = st.log.length;
       put(ex, h('div', { class: 'ui-tiles' }, [['br-s-el', 'Elapsed since the alarm', fix(tsec / 60, 1), 'min', 'the time your choices took'], ['br-s-pat', 'Dose to tissue 1 cm from the source', fix(pat, 1), 'cGy', 'before source shielding'], ['br-s-staff', 'Dose to staff so far', fix(staff * 10, 2), 'mGy', 'before source shielding; no shield credit']].map(q => U().tile({ id: q[0], label: q[1], value: q[2], unit: q[3], sub: q[4] }))));
-      for (let i = 0; i < Math.min(stage + 1, STUCK.length); i++) {
+      for (let i = 0; i < Math.min(stage + 1, needsRecovery() ? 3 : STUCK.length); i++) {
         const S = STUCK[i], done = i < stage, chosen = st.log[i], q = h('div', { class: 'br-q', role: 'group', 'aria-labelledby': 'br-sf-q' + i }, h('p', { class: 'prose', id: 'br-sf-q' + i, text: (i + 1) + '. ' + S.q }));
         S.o.forEach((o, j) => {
           const mine = done && chosen === j;
@@ -1395,18 +1403,24 @@
         });
         ex.appendChild(q);
       }
+      if (needsRecovery()) {
+        ex.appendChild(h('div', { class: 'callout warn' },
+          h('p', { text: 'Recovery is still required: the source remains in the patient. Waiting has not recovered it; this exercise stops the unsafe carry-out attempt before removal. Complete the rehearsed recovery before survey. The next action adds 40 s at 0.8 m to elapsed time and unshielded exposure.' }),
+          U().button({ id: 'br-sf-recover', label: STUCK[2].o[0][0], onClick: () => { if (!needsRecovery()) return; st.recovered = true; save(); drawExercise(); told(2); } })));
+      }
+      if (st.log.length >= 3 && st.log[2] !== 0 && st.recovered === true) ex.appendChild(h('p', { class: 'small', id: 'br-sf-recovered', text: 'Corrective recovery completed: applicator placed in the shielded container in the room. Added 40 s at 0.8 m; exposure totals include this recovery.' }));
       if (stage >= STUCK.length) {
         const good = st.log.filter((c, i) => STUCK[i].o[c][3] === 'good').length;
         W3.done('brachy-stuck-source', { stars: good >= STUCK.length ? 3 : good >= STUCK.length - 1 ? 2 : 1, value: good, unit: 'of ' + STUCK.length });
         ex.appendChild(h('div', { class: 'callout' }, h('p', { id: 'br-sf-end', text: 'Finished: ' + good + ' of ' + STUCK.length + ' decisions were the better ones. Total time ' + fix(tsec / 60, 1) + ' min; staff dose ' + fix(staff * 10, 2) + ' mGy; tissue near the source ' + fix(pat, 1) + ' cGy. Doing it the best way at every step would have taken about ' + fix(STUCK.reduce((s, q) => s + q.o[0][1], 0) / 60, 1) + ' min.' })));
       }
-      if (stage) ex.appendChild(U().button({ id: 'br-sf-reset', label: 'Start again', onClick: () => { st.log = []; save(); drawExercise(); const b = BL.$('br-sf-0-0'); if (b) b.focus(); } }));
+      if (stage) ex.appendChild(U().button({ id: 'br-sf-reset', label: 'Start again', onClick: () => { st.log = []; st.recovered = false; save(); drawExercise(); const b = BL.$('br-sf-0-0'); if (b) b.focus(); } }));
     }
     // after an answer: its reason is said once, and the keyboard goes on to the next question (or to Start again)
     function told(i) {
-      const why = BL.$('br-sf-why' + i), last = i + 1 >= STUCK.length, fin = BL.$('br-sf-end');
-      if (why && U().announce) U().announce(why.textContent + (last && fin ? '. ' + fin.textContent : '. Next question.'));
-      const b = BL.$(last ? 'br-sf-reset' : 'br-sf-' + (i + 1) + '-0'); if (!b) return;
+      const why = BL.$(i === 2 && st.log[2] !== 0 && st.recovered === true ? 'br-sf-recovered' : 'br-sf-why' + i), last = i + 1 >= STUCK.length, fin = BL.$('br-sf-end');
+      if (why && U().announce) U().announce(why.textContent + (last && fin ? '. ' + fin.textContent : needsRecovery() ? '. Source still in the patient. Corrective recovery is required before survey.' : '. Next question.'));
+      const b = BL.$(last ? 'br-sf-reset' : needsRecovery() ? 'br-sf-recover' : 'br-sf-' + (i + 1) + '-0'); if (!b) return;
       b.focus({ preventScroll: true });
       // the reason and the answer with the focus both stay in the window; when they do not fit, the answer does
       for (const e of [why, b]) if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' });
@@ -1427,7 +1441,7 @@
       () => wall(st.d), v => { W3.step('brachy-bunker', 0); if (U().predictMark) U().predictMark(cB.chart, { x: st.d, y: v }); });
     if (pcSh) wb.predictSlot(pcSh);
     at.panel('Source stuck: a decision exercise', [
-      para('A 10-curie-class iridium-192 source does not return after treatment. Each choice has a cost in seconds and a distance from the source; the exercise adds up the dose to the patient (at 1 cm from the source, which stays where it is) and to you (air kerma at your distance, S_K ÷ d², no shielding). Your department\'s written emergency procedure is what applies in real life: this exercise is about the reasoning (time, distance, shielding), not a procedure.'),
+      para('A 10-curie-class iridium-192 source does not return after treatment. Each choice has a cost in seconds and a distance from the source; the exercise adds up the dose to the patient (at 1 cm from the source until recovery into the shielded container) and to you (air kerma at your distance, S_K ÷ d², no shielding). Your department\'s written emergency procedure is what applies in real life: this exercise is about the reasoning (time, distance, shielding), not a procedure.'),
       ex]);
     at.panel('How the room shielding is estimated', [
       para('Air kerma at the occupied point without a barrier = S_K × time ÷ distance², times occupancy. The barrier must reduce it to the weekly limit. Thickness comes from a published broad-beam transmission curve for iridium-192 in the barrier material (Papagiannis et al. 2008, Monte Carlo): it counts the photons scattered in the barrier as well as those that pass untouched. The first tenth-value layer is ' + fix(shieldThickness(lines, 'concrete', 0.1), 1) + ' cm of concrete or ' + fix(shieldThickness(lines, 'lead', 0.1), 1) + ' cm of lead. A narrow-beam calculation would give ' + fix(narrowThickness(lines, 'concrete', 0.1), 1) + ' and ' + fix(narrowThickness(lines, 'lead', 0.1), 1) + ' cm: a wall built to it would be too thin.'),

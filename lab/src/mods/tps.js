@@ -1453,6 +1453,21 @@
   const OWNST = { kind: 'dd', fs: 10, ssd: 100, depth: 10, ref: 10, dd: 2, dta: 2, local: false, keep: false, beam: null, out: null, err: '' };
   const ownKey = k => 'tps-own-' + k;
   const ownRecall = k => { try { return BL.importer.recall(ownKey(k)); } catch (e) { return null; } };
+  const ownKept = () => BL.importer && BL.importer.kept ? BL.importer.kept().map(r => r.key) : [];
+  function ownKeep(v) {
+    OWNST.keep = !!v;
+    // One control covers all three measurement tables, including tables loaded earlier.
+    for (const k of OWN_KINDS) {
+      const r = ownRecall(k[0]);
+      if (r) BL.importer.remember(ownKey(k[0]), r, OWNST.keep);
+    }
+  }
+  function ownLeave() {
+    const kept = ownKept();
+    for (const k of OWN_KINDS) if (!kept.includes(ownKey(k[0]))) BL.importer.forget(ownKey(k[0]));
+    OWNST.out = null; OWNST.err = '';
+    OWNST.keep = OWN_KINDS.some(k => kept.includes(ownKey(k[0])));
+  }
   function ownRun(kind, res, o) {
     const beam = (o && o.beam) || OWNST.beam || selBeam().beam, setup = Object.assign({ fs: OWNST.fs, ssd: OWNST.ssd, depth: OWNST.depth, ref: OWNST.ref, algo: st.algo, dd: OWNST.dd, dta: OWNST.dta, local: OWNST.local }, o || {});
     const meas = ownTable(res); setup.xs = meas.map(p => p[0]); setup.beam = beam;
@@ -1475,7 +1490,8 @@
       f('tps-own-dd', 'Gamma dose criterion', '%', 'dd', { min: 0.5, max: 10, step: 0.5 }),
       f('tps-own-dta', 'Gamma distance criterion', 'mm', 'dta', { min: 0.5, max: 10, step: 0.5 })));
     box.appendChild(ui.toggle({ id: 'tps-own-local', label: 'Local gamma (default is global, to the normalisation value)', check: true, value: OWNST.local, onChange: v => { OWNST.local = v; } }));
-    box.appendChild(ui.toggle({ id: 'tps-own-keep', label: 'Keep my data on this device', check: true, value: OWNST.keep, help: 'Off: the table stays in this browser tab until you leave or reload. On: a copy is kept in this browser only. Nothing is uploaded.', onChange: v => { OWNST.keep = v; } }));
+    const keepControl = ui.toggle({ id: 'tps-own-keep', label: 'Keep my data on this device', check: true, value: OWNST.keep, help: 'Off: the tables stay in this browser tab until you leave or reload. On: copies of all three kinds of table are kept in this browser only. Nothing is uploaded.', onChange: ownKeep });
+    box.appendChild(keepControl);
     const have = () => !!ownRecall(OWNST.kind);
     const runBtn = ui.button({ id: 'tps-own-run', label: 'Compare with the calculation', icon: 'play', size: 'small', onClick: () => compareOwn() });
     const compareOwn = () => {
@@ -1490,7 +1506,7 @@
     };
     const open = () => BL.importer.open({ accept: ['table'], title: 'Load my measurements', columns: OWN_COLS, help: 'A depth dose (depth and reading), a profile (position from the central axis and reading) or output factors (field side and ratio), as a table. Say whether lengths are in mm or cm.',
       sample: () => ownSample(OWNST.kind, OWNST.beam, OWNST),
-      onData: r => { try { ownTable(r); } catch (e) { BL.toast(e); return; } try { BL.importer.remember(ownKey(OWNST.kind), r, OWNST.keep); } catch (e) { /* the page works without storage */ } compareOwn(); } });
+      onData: r => { try { ownTable(r); } catch (e) { BL.toast(e); return; } try { if (r.keep) { ownKeep(true); keepControl.input.checked = true; } BL.importer.remember(ownKey(OWNST.kind), r, OWNST.keep); } catch (e) { /* the page works without storage */ } compareOwn(); } });
     box.appendChild(h('div', { class: 'row' }, ui.button({ id: 'tps-own-load', label: 'Load my measurements', icon: 'download', size: 'small', onClick: open }), runBtn,
       BL.importer.clearButton(ownKey('all'), () => { for (const k of OWN_KINDS) BL.importer.forget(ownKey(k[0])); OWNST.out = null; OWNST.err = ''; V.ownRender(); })));
     box.appendChild(BL.importer.privacyNote());
@@ -1994,12 +2010,14 @@
   BL.views.tps = {
     enter(root, arg) {
       BL.addStyle('tps', CSS);
+      OWNST.keep = OWN_KINDS.some(k => ownKept().includes(ownKey(k[0])));
       loadState();
       buildFrame(root, arg);
       renderStatus(); renderLegend();
       requestAnimationFrame(() => { if (V.root === root && !V.ready) fillPage(); });
     },
     leave() {
+      ownLeave();
       if (V.raf) { cancelAnimationFrame(V.raf); V.raf = 0; }
       stopMC(); pending = false; fitting = null;
       for (const f of V.off) { try { if (typeof f === 'function') f(); } catch (e) { /* gone */ } }

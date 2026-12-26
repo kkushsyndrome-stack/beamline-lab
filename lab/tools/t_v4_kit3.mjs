@@ -493,6 +493,7 @@ if (want('leave')) {
   const OPEN = "(() => { const v = document.getElementById('view'), b = document.getElementById('k3-op') || v.insertBefore(BL.h('button', { id: 'k3-op', type: 'button', text: 'Open' }), v.firstChild); b.focus(); window.SHUT = 0; window.MD = window.MD || BL.ui.modal({ id: 'k3-md', title: 'A dialog', body: BL.h('p', { text: 'Words' }), onClose: () => { SHUT++; } }); MD.open(); return true; })()";
   const D = "(() => { const d = document.getElementById('k3-md'); return { in: !!d, st: d && d.getAttribute('data-state'), inert: !!d && d.hasAttribute('inert'), op: d ? +getComputedStyle(d).opacity : null, open: MD.isOpen, focus: document.activeElement.id, shut: SHUT, n: document.querySelectorAll('#k3-md').length }; })()";
   await at('1440x900', 0, async s => {
+    await s.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await go(s, 'about'); await s.eval(OPEN); await s.wait(400);
     const a = await J(s, "(() => { MD.close(); return " + D + "; })()");
     if (a.in) note('dialogs have an exit of their own'); else ok(!a.open && a.focus === 'k3-op' && a.shut === 1, 'leave: with no exit in the style sheet a dialog goes at once', a);
@@ -514,6 +515,7 @@ if (want('leave')) {
     ok(sh.some(v => v > 0.05 && v < 0.98) && sh[sh.length - 1] === -1, 'leave: a sheet fades out, then it is hidden', sh);
   });
   await at('375x812', 0, async s => {
+    await s.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     const C = "(() => { const r = document.getElementById('linac-rail'), d = document.documentElement; return { sheet: r.classList.contains('is-sheet'), st: r.getAttribute('data-state'), open: BL.ui.controlsSheet.isOpen(), html: d.getAttribute('data-sheet'), focus: document.activeElement.id, inert: r.hasAttribute('inert') }; })()";
     const KEY = "document.getElementById('tab-controls').click()", SHUT = "document.getElementById('linac-sheet-close').click()";
     await go(s, 'linac'); await s.eval(KEY); await s.wait(700); const o = await J(s, C); ok(o.sheet && o.open && o.html === 'controls', 'leave: the controls sheet is open', o);

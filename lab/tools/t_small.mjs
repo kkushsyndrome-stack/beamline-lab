@@ -133,8 +133,8 @@ ok(Math.abs(wk.ic125.full / tr - 1) < 0.1, 'corrected chamber value within 10% o
     ok(new Set(s.map(looks)).size === 5 && !app.document.getElementById('small-own-more'), 'own readings: no two detectors look alike');
     const many = []; for (let i = 1; i <= 7; i++) many.push(['Diode ' + i, 10, 100], ['Diode ' + i, 1, 70]); give(many); app.click('#small-tab-lcpe'); app.click('#small-tab-own');
     ok(specs[OF].series.length === 7 && /first 6 of 7 detectors/.test(app.text('#small-own-more')), 'own readings: with seven detectors the page says that six are drawn');
-    // a copy in memory is not a stored one
-    S.own.rows = []; S.own.keep = false; app.visit('home'); app.visit('small-own'); ok(S.own.rows.length === 14 && S.own.keep === false, 'own readings: data kept in memory alone come back without the tick'); S.ownClear(); }
+    // Session-only data are usable across topics, then forgotten on leaving the page.
+    app.visit('home'); app.visit('small-own'); ok(S.own.rows.length === 0 && S.own.keep === false && !BL.importer.recall('small-own'), 'own readings: session-only data do not return after leaving the page'); S.ownClear(); }
   // the exercise answers a second guess too
   { fresh('small-output'); app.click('#small-fire-all'); const go = v => { app.input('#small-predict-of-input', v); app.click('#small-predict-of-lock'); app.click('#small-check'); return app.text('#small-predict-of-result'); };
     const one = go('0.7'); app.click('#small-predict-of-lock'); const two = go('0.8'); ok(/You said 0\.700/.test(one) && /You said 0\.800/.test(two), 'output factor: a guess made after Change gets its answer');
@@ -181,6 +181,34 @@ ok(Math.abs(wk.ic125.full / tr - 1) < 0.1, 'corrected chamber value within 10% o
     app.input('#small-dsize', '1.5'); ok(app.text('#small-rtable') !== t0 && app.text('#small-tile-eq') === top && S.state.dsize === 1.5, 'the outer size d changes the table and nothing in the strip'); app.input('#small-dsize', '9'); ok(/^Detector outer size d takes a value from 0 to 3 cm/.test(app.text('#small-dsize-msg')), 'a size out of range is said by its name'); app.input('#small-dsize', '0.6');
     app.visit('small-own'); }
   app.click('#small-ownclear'); ok(S.own.rows.length === 0 && !!app.document.getElementById('small-ownempty'), 'Clear my data empties the page');
+}
+
+// Retention uses synthetic readings; no imported measurement files are involved.
+{
+  const rows = [['Synthetic chamber', 10, 100], ['Synthetic chamber', 4, 98], ['Synthetic diode', 10, 100], ['Synthetic diode', 4, 98], ['Synthetic diode', 1, 70]];
+  const give = keep => S.ownIngest({ name: 'synthetic retention', rows, map: { det: { values: rows.map(r => r[0]) }, field: { values: rows.map(r => r[1]) }, val: { values: rows.map(r => r[2]) } } }, keep);
+  const kept = () => BL.importer.kept().some(r => r.key === 'small-own');
+  app.visit('small-own'); give(false); app.click('#small-tab-lcpe'); app.click('#small-tab-own');
+  ok(S.own.rows.length === rows.length && !!S.state.ownR && !kept(), 'session-only readings and their comparison remain available across topics');
+  app.visit('home');
+  ok(!S.own.rows.length && !S.state.ownR && !S.own.name && !BL.importer.recall('small-own'), 'leaving clears session-only rows, name, cached comparison and importer memory');
+  app.visit('small-own'); give(true); app.click('#small-tab-lcpe'); app.click('#small-tab-own');
+  ok(app.$('#small-ownkeep').checked && kept(), 'explicit retention is shown by the small-field control');
+  S.own.keep = false; app.visit('home');
+  ok(kept(), 'leaving does not revoke stored readings because a working-state flag defaulted to false');
+  BL.importer.mem = {}; app.visit('small-own');
+  ok(S.own.rows.length === rows.length && S.own.keep && app.$('#small-ownkeep').checked, 'kept readings and consent are recalled from storage without an importer memory copy');
+  app.click('#small-ownkeep');
+  ok(!kept() && S.own.rows.length === rows.length && !!BL.importer.recall('small-own'), 'turning keep off removes the stored copy and leaves readings usable for this visit');
+  app.click('#small-tab-lcpe'); app.click('#small-tab-own');
+  ok(!!S.state.ownR && !!app.$('#small-owntable'), 'revoked readings still produce a comparison during the visit');
+  app.visit('home'); app.visit('small-own');
+  ok(!S.own.rows.length && !BL.importer.recall('small-own') && !S.own.keep, 'revoked readings are forgotten after leaving');
+  give(false); app.click('#small-tab-lcpe'); app.click('#small-tab-own'); app.click('#small-ownkeep');
+  ok(kept(), 'turning keep on persists readings already loaded during this visit');
+  app.click('#small-ownclear');
+  ok(!S.own.rows.length && !S.state.ownR && !kept() && !BL.importer.recall('small-own'), 'explicit Clear removes kept readings and the cached comparison');
+  app.visit('home');
 }
 
 // every plotted value is the one the page plotted before its curves moved onto the stage (count and digest of each array, recorded on

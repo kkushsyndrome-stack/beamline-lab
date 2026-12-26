@@ -1287,9 +1287,22 @@
   // open with them, and they are not the set-up's. The records of this window's last 30 set-ups stand in sessionStorage by history
   // entry, section and set-up; a page opened by a reload takes its record from there.
   const SNAPKEY = 'bl-setup-records';
-  const snapBook = () => { try { const v = JSON.parse(sessionStorage.getItem(SNAPKEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  // Device retention is a user decision, never a setting to replay on Reset or Back.
+  // This covers both current kit fields and records written by earlier builds.
+  const retentionControl = id => /(?:-|own|mine)keep(?:-field)?$/i.test(id);
+  const snapBook = () => {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(SNAPKEY) || '[]');
+      if (!Array.isArray(v)) return [];
+      return v.filter(r => r && Array.isArray(r.v)).map(r => {
+        delete r.t; // legacy dock text could include an imported label
+        r.v = r.v.filter(pair => Array.isArray(pair) && !retentionControl(pair[0]));
+        return r;
+      });
+    } catch (e) { return []; }
+  };
   function snapKeep(k, r, noReset) {
-    try { const b = snapBook().filter(x => x && x.k !== k); b.push({ k: k, v: Array.from(r.set), t: r.text, o: r.own, edited: r.edited, n: noReset ? 1 : 0, a: r.sure ? 1 : 0 }); sessionStorage.setItem(SNAPKEY, JSON.stringify(b.slice(-30))); } catch (e) { /* the record then lasts until the reload */ }
+    try { const b = snapBook().filter(x => x && x.k !== k); b.push({ k: k, v: Array.from(r.set).filter(pair => !retentionControl(pair[0])), o: r.own, edited: r.edited, n: noReset ? 1 : 0, a: r.sure ? 1 : 0 }); sessionStorage.setItem(SNAPKEY, JSON.stringify(b.slice(-30))); } catch (e) { /* the record then lasts until the reload */ }
   }
   // Reset set-up opens the page afresh, and a page that opens takes the focus to its title. Once the values are back the focus goes
   // to where Reset was pressed (the Reset of the controls sheet, else the set-up switcher), unless the trainee has moved on
@@ -1659,7 +1672,7 @@
     // after a reload and Back.
     const ek = () => entryNo() + '|' + sec;
     const snapKey = () => ek() + '|' + (current() || '');
-    const kitCtls = () => Array.from(W.railEl.querySelectorAll('[id]')).filter(e => VALUED.has(e));
+    const kitCtls = () => Array.from(W.railEl.querySelectorAll('[id]')).filter(e => VALUED.has(e) && !retentionControl(e.id));
     const valOf = e => { try { return JSON.stringify(e.value === undefined ? null : e.value); } catch (er) { return String(e.value); } };
     // two values are the same if they read the same; in a choice of several, whatever the order they were taken in
     const flat = s => { if (s && s[0] === '[') { try { return JSON.stringify(JSON.parse(s).sort()); } catch (er) { /* as it reads */ } } return s; };
@@ -1708,7 +1721,7 @@
       // Compare these with the last recorded starting point, never with a different set-up on the same page.
       const kept = book.find(x => x.k === k) || book.reverse().find(x => x.a && !x.n && what(x.k) === what(k) && (!isSure() || x.o === null || (x.edited && x.edited === ownState()))) || null;
       if (kept) {
-        const r = { set: new Map(kept.v), last: new Map(), text: String(kept.t || ''), own: typeof kept.o === 'string' ? kept.o : null, sure: !!kept.a }, st = r.own === null ? null : ownState();
+        const r = { set: new Map(kept.v), last: new Map(), text: dockText(), own: typeof kept.o === 'string' ? kept.o : null, sure: !!kept.a }, st = r.own === null ? null : ownState();
         WBK.snaps.set(k, r); if (kept.n && kept.k === k) WBK.noReset.add(k);
         if (kept.k !== k) keepSnap();
         if (st !== null ? st !== r.own : differs(r.set)) WBK.changed.set(ek(), true);
@@ -1812,6 +1825,7 @@
     const markChanged = ev => {
       if (WBK.applying || (ev.target && ev.target.closest && ev.target.closest('.ui-predict'))) return;
       const el = kitOwner(ev.target), r = WBK.snaps.get(snapKey());
+      if (el && retentionControl(el.id)) return;
       if (r && r.own !== null) { frame(settle); return; }
       if (el && ev.type !== 'bl:control') return;
       if (ev.type === 'bl:control') { if (!(userAt && Date.now() - userAt <= 1500) && !(within && el && r && r.set.get(el.id) !== valOf(el))) return; }

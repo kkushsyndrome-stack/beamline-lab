@@ -16,6 +16,19 @@ if (arg >= 0) {
     const invalid = await browser.eval(`(() => {const card=document.querySelector('#br-pred-wall-card'),b=card.querySelector('input'); b.value='abc'; document.querySelector('#br-pred-wall-check').click(); return card.querySelector('.ui-predict').getAttribute('data-state') + '|' + document.querySelector('#br-pred-wall-result').textContent;})()`);
     ok('real browser blocks nonnumeric prediction', invalid === 'open|', invalid);
     ok('real browser has no load or console errors', browser.errors().length === 0, JSON.stringify(browser.errors()));
+    for (const choice of [1, 2]) {
+      const result = await browser.eval(`(() => {
+        const q = s => document.querySelector(s), click = s => q(s).click(), value = id => parseFloat(q('#' + id + '-value').textContent);
+        if(q('#br-sf-reset')) click('#br-sf-reset');
+        click('#br-sf-0-0'); click('#br-sf-1-0'); click('#br-sf-2-${choice}');
+        const gated = !q('#br-sf-3-0') && !!q('#br-sf-recover') && document.activeElement.id === 'br-sf-recover';
+        const before = value('br-s-pat'); click('#br-sf-recover');
+        const recovered = !!q('#br-sf-3-0') && value('br-s-pat') > before && !!q('#br-sf-recovered');
+        const after = value('br-s-pat'); click('#br-sf-3-0');
+        return gated && recovered && !!q('#br-sf-end') && value('br-s-pat') === after;
+      })()`);
+      ok(`real browser unsafe third choice ${choice} requires recovery before survey`, result);
+    }
     for (const theme of ['dark', 'light']) {
       await browser.setTheme(theme);
       await browser.eval('document.documentElement.style.setProperty("--ts", "1.5")');
@@ -73,6 +86,34 @@ const beforeSurvey = $('#br-s-pat').textContent, staffBefore = $('#br-s-staff').
 app.click('#br-sf-3-0');
 ok('final survey adds no unshielded-phase patient or staff dose', $('#br-s-pat').textContent === beforeSurvey && $('#br-s-staff').textContent === staffBefore);
 ok('best path accumulates 95 seconds of patient exposure before shielding', /1170.6/.test($('#br-s-pat').textContent) && /0.92/.test($('#br-s-staff').textContent));
+// Both unsuccessful recovery choices must establish shielding before a survey can begin.
+const reading = id => parseFloat($('#' + id + '-value').textContent);
+const patientRate = X.model('ir192', { gsrc: 'pub', useF: false }).rate(40000, 1, 90);
+for (const [choice, seconds, distance] of [[1, 900, 1], [2, 30, .2]]) {
+  app.click('#br-sf-reset'); app.click('#br-sf-0-0'); app.click('#br-sf-1-0'); app.click('#br-sf-2-' + choice);
+  const exposureSeconds = 55 + seconds;
+  const staffDose = 10 * 40000 / 3600 / 10000 * (10 / 36 + 45 / 2.25 + seconds / distance ** 2);
+  ok(`unsafe third choice ${choice} leaves source unrecovered and blocks survey`, !$('#br-sf-3-0') && !$('#br-sf-end') && !!$('#br-sf-recover') && /source remains in the patient/i.test($('#br-sf-recover').parentNode.textContent));
+  ok(`unsafe third choice ${choice} keeps exposure and elapsed time`, Math.abs(reading('br-s-el') - exposureSeconds / 60) <= .051 && Math.abs(reading('br-s-pat') - patientRate * exposureSeconds / 3600) <= .051 && Math.abs(reading('br-s-staff') - staffDose) <= .0051);
+  ok(`unsafe third choice ${choice} focuses required recovery without repeating unsafe options`, document.activeElement.id === 'br-sf-recover' && $('#br-sf-2-' + choice).getAttribute('aria-disabled') === 'true');
+  if (choice === 2) ok('carry-out branch explicitly stops before removal in this simplified scenario', /stopped before applicator removal/.test($('#br-sf-why2').textContent));
+  app.click('#br-sf-recover');
+  const recoveredSeconds = exposureSeconds + 40, patient = reading('br-s-pat'), staff = reading('br-s-staff');
+  ok(`unsafe third choice ${choice} adds 40 s and both doses for corrective recovery`, Math.abs(reading('br-s-el') - recoveredSeconds / 60) <= .051 && Math.abs(patient - patientRate * recoveredSeconds / 3600) <= .051 && Math.abs(staff - (staffDose + 10 * 40000 / 3600 / 10000 * 40 / .8 ** 2)) <= .0051);
+  ok(`unsafe third choice ${choice} enables survey only after confirmed recovery`, !!$('#br-sf-3-0') && !$('#br-sf-recover') && !!$('#br-sf-recovered') && document.activeElement.id === 'br-sf-3-0');
+  app.click('#br-sf-2-' + choice);
+  ok(`unsafe third choice ${choice} cannot replay the unsafe action`, reading('br-s-pat') === patient && reading('br-s-staff') === staff);
+  app.click('#br-sf-3-0');
+  ok(`unsafe third choice ${choice} survey adds 120 s with no extra unshielded dose`, !!$('#br-sf-end') && Math.abs(reading('br-s-el') - (recoveredSeconds + 120) / 60) <= .051 && reading('br-s-pat') === patient && reading('br-s-staff') === staff);
+}
+for (const choice of [1, 2]) {
+  app.visit('labs'); app.pump(2);
+  const saved = app.BL.store.get('brachy', {});
+  saved.sf.log = [0, 0, choice, 0]; delete saved.sf.recovered;
+  app.BL.store.set('brachy', saved);
+  app.visit('brachy-safety'); app.pump(2);
+  ok(`legacy unsafe completion ${choice} returns to required recovery`, !!$('#br-sf-recover') && !$('#br-sf-3-0') && !$('#br-sf-end') && app.BL.store.get('brachy', {}).sf.log.length === 3);
+}
 app.visit('brachy-own'); app.pump(3);
 const importOpen = app.BL.importer.open;
 app.BL.importer.open = o => o.onData(X.ownSampleScan());

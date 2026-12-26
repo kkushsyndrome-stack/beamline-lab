@@ -91,6 +91,38 @@ const photons = BL.beams.list().filter(m => m.kind === 'photon').map(m => m.id);
   ok(/14 of 14/.test(app.text('#tps-own-pass')) && !!$('#tps-own-table'), 'running the comparison shows the pass tile and the table: ' + app.text('#tps-own-pass') + ', gamma ' + app.text('#tps-own-gamma') + '%');
   app.click('#imp-clear-tps-own-all'); ok(!BL.importer.recall('tps-own-dd') && !$('#tps-own-pass'), 'Clear my data removes the table and the result');
 }
+// ---- own-data retention, using synthetic tables only ----
+{
+  const keys = ['dd', 'prof', 'of'].map(k => 'tps-own-' + k), kept = () => BL.importer.kept().map(r => r.key);
+  const give = keep => ['dd', 'prof', 'of'].forEach(k => BL.importer.remember('tps-own-' + k, O.sample(k, 'x6', {}), keep));
+  app.visit('home'); give(true); O.state.keep = false;
+  app.visit('tps-lung'); app.click('#tps-tab-comm');
+  ok($('#tps-own-keep').checked, 'previously kept tables restore the checked retention control');
+  app.visit('home');
+  ok(keys.every(k => kept().includes(k)), 'leaving preserves previously kept tables even when the initial state defaulted to false');
+  app.visit('tps-lung'); app.click('#tps-tab-comm'); app.click('#tps-own-keep');
+  ok(!O.state.keep && keys.every(k => !kept().includes(k) && BL.importer.recall(k)), 'turning keep off removes all three stored copies and retains all tables for this visit');
+  app.click('#tps-own-run'); await app.until(() => !!$('#tps-own-pass'), 60000);
+  ok(!!O.state.out, 'a table remains usable for comparison after revoking retention');
+  app.visit('home');
+  ok(keys.every(k => !BL.importer.recall(k)) && !O.state.out && !O.state.err, 'leaving forgets all session-only tables and the derived comparison');
+  app.visit('tps-lung'); app.click('#tps-tab-comm');
+  ok(!$('#tps-own-keep').checked && !$('#tps-own-pass'), 'returning after session-only use starts empty with retention off');
+  give(false); app.click('#tps-own-keep');
+  ok(keys.every(k => kept().includes(k)), 'turning keep on persists tables already loaded during this visit');
+  app.visit('home'); BL.importer.mem = {}; app.visit('tps-lung'); app.click('#tps-tab-comm');
+  ok(keys.every(k => BL.importer.recall(k)) && $('#tps-own-keep').checked, 'kept tables can be recalled from storage without an importer memory copy');
+  app.click('#imp-clear-tps-own-all');
+  ok(keys.every(k => !BL.importer.recall(k) && !kept().includes(k)), 'explicit Clear removes every kept measurement kind');
+  app.visit('home'); app.visit('tps-lung'); app.click('#tps-tab-comm');
+  const open = BL.importer.open; let load;
+  BL.importer.open = opts => { load = opts.onData; }; app.click('#tps-own-load'); BL.importer.open = open;
+  load(Object.assign(O.sample('dd', 'x6', {}), { keep: true }));
+  await app.until(() => !!$('#tps-own-pass'), 60000);
+  ok($('#tps-own-keep').checked && kept().includes('tps-own-dd'), 'the import dialog keep choice is honored and reflected by the panel');
+  app.click('#imp-clear-tps-own-all'); app.visit('home');
+}
+
 // ---- the tutorial: answers reproduced ----
 {
   const tu = BL.TUTORIALS.find(x => x.id === 'upgtpsown'); ok(!!tu, 'tutorial upgtpsown is registered');

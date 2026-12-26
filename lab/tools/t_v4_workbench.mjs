@@ -21,6 +21,8 @@ else {
   for (const [w, hh, want] of [[1440, 900, 564], [1920, 1080, 744], [1024, 768, 432]]) {
     const S = await B.launch({ width: w, height: hh, dpr: 1 });
     try {
+      // These assertions require a running scan or loop even on a reduced-motion host.
+      await S.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
       await S.open(page, 'tank'); await S.wait(1800);
       near(await S.eval(budgetOf), want, 2, '--stage-h on tank at ' + w + ' x ' + hh);
       if (w === 1920) {
@@ -109,6 +111,8 @@ else {
   // the kit loops, the panes and the switcher in a real page (tank at 1440 x 900)
   const Q = await B.launch({ width: 1440, height: 900, dpr: 1 });
   try {
+    // These assertions require a running scan or loop even on a reduced-motion host.
+    await Q.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await Q.open(page, 'tank'); await Q.wait(2000);
     const lp = JSON.parse(await Q.eval(`(async () => { const fr = () => new Promise(r => requestAnimationFrame(() => r())); const many = async n => { for (let i = 0; i < n; i++) await fr(); };
       const host = document.createElement('div'); host.style.cssText = 'width:100px;height:100px'; document.getElementById('tank-stage-body').appendChild(host);

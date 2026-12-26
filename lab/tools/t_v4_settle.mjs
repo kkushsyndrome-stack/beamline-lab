@@ -390,6 +390,7 @@ if ((want('reset') && !some) || want('first')) {
         const k2 = off(k0, await J(s, VALS)), k3 = await J(s, SEEN);
         ok(!k2.length && !k3.mark, 'linac-x6: Reset set-up by Enter puts every control back', JSON.stringify([k2.slice(0, 3), k3]));
         // an arc the page plays
+        await s.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
         await ready('machines-room');
         const m0 = await J(s, VALS); await tap(s, '.wb-rail-title');
         const held = async sel => {      // a press as long as a hand's

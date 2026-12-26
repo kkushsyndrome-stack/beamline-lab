@@ -38,7 +38,13 @@ for (const id of Object.keys(RUN)) {
   check(id + ': the reference square has the dose of the strip at 10 cm depth within 0.5 %, 0.5 to 20 cm wide', Math.abs(w10[0]) <= 0.5, say(w10));
   check(id + ': a square of twice the width does not', Math.abs(old[0]) > 0.5, say(old));
   check(id + ': within 2.5 % at 5 cm depth, 2 to 20 cm wide', Math.abs(w5[0]) <= 2.5, say(w5));
-  if (id === 'co60' || id === 'x7mrl') check(id + ': at 20 cm depth the limit of 2.5 % is known to fail (D-21); it is not worse than 3.5 %', Math.abs(w20[0]) > 2.5 && Math.abs(w20[0]) <= 3.5, say(w20));
+  if (id === 'co60' || id === 'x7mrl') {
+    // D-21 records a historical failure, not a required minimum error. Keep the
+    // existing regression ceiling while allowing a future improvement to pass.
+    const outside = Math.abs(w20[0]) > 2.5;
+    console.log((outside ? 'OUTSIDE TARGET ' : 'WITHIN TARGET  ') + id + ': 20 cm depth, target 2.5 % (D-21)  ' + say(w20));
+    check(id + ': at 20 cm depth, D-21 regression ceiling remains 3.5 %', Math.abs(w20[0]) <= 3.5, say(w20));
+  }
   else check(id + ': within 2.5 % at 20 cm depth, 2 to 20 cm wide', Math.abs(w20[0]) <= 2.5, say(w20));
 }
 let inv = 0, up = true; for (const B of [0, 1.5]) for (let q = 0.5; q < 0.85; q += 0.01) { let p = 0; for (let w = 0.2; w < 50; w *= 1.03) { const s = S.side(w, q, B); if (!(s > p)) up = false; p = s; inv = Math.max(inv, Math.abs(S.width(s, q, B) / w - 1)); } }

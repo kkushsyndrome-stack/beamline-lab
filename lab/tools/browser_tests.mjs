@@ -7,6 +7,15 @@ import { existsSync, mkdirSync, writeFileSync, readdirSync, readFileSync } from 
 import { join } from 'node:path';
 import { lab } from './files.mjs';
 import { findBrowser } from './browser.mjs';
+import { LABS } from './t_v4_fold.mjs';
+
+// Every setup at two sizes takes over 40 minutes in a single browser. Partition the
+// canonical section list rather than maintaining a second, incomplete route list.
+const folds = Object.fromEntries(Array.from({ length: 6 }, (_, i) => {
+  const own = LABS.filter((s, k) => k % 6 === i);
+  if (!own.length || own.some(s => !/^[a-z0-9]+$/.test(s))) throw new Error('Invalid fold group');
+  return ['fold-' + (i + 1), ['t_v4_fold.mjs --setups --only ^(' + own.join('|') + ')$']];
+}));
 
 export const GROUPS = {
   'settle-1': ['t_v4_settle.mjs --only reach', 't_v4_settle.mjs --only keys'],
@@ -15,7 +24,8 @@ export const GROUPS = {
   kit: ['t_v4_kit.mjs', 't_v4_kit2.mjs'],
   'kit-3': ['t_v4_kit3.mjs', 't_v4_first.mjs', 't_v4_motion.mjs', 't_v4_cascade.mjs'],
   frame: ['t_v4_workbench.mjs', 't_v4_labs.mjs'],
-  fold: ['t_v4_fold.mjs --setups', 't_v4_chart.mjs', 't_v4_type.mjs'],
+  ...folds,
+  charts: ['t_v4_chart.mjs', 't_v4_type.mjs'],
   shell: ['t_v4_nav.mjs', 't_v4_palette.mjs', 't_v4_phone.mjs', 't_v4_display.mjs', 't_v4_home.mjs', 't_v4_meta.mjs', 't_v4_settle_shell.mjs', 't_v4_settle_search.mjs'],
   stage: ['t_v4_stage.mjs', 't_gl.mjs', 't_visual_bench_frame.mjs', 't_visual_colour.mjs', 't_visual_rest_page.mjs', 't_motion_setting.mjs', 't_linac_drawing.mjs'],
   reading: ['t_calm2_a11y.mjs', 't_v4_learn.mjs', 't_v4_quiz.mjs', 't_v4_quiz_narrow.mjs', 't_v4_reading.mjs'],
