@@ -25,7 +25,7 @@ const go = async (S, route) => { await S.open(page, route); await S.waitFor('!!(
 
 // Observe the real run-start event and act in its microtask, before another simulation frame can finish
 // a short run. Polling running over CDP can miss that state entirely on a fast machine.
-const duringTest = (S, action, predicate = 'true', timeout = 30000) => J(S, `(async () => {
+const duringTest = (S, action, predicate = 'true', timeout = 30000) => S.eval(`(async () => {
   const b = BL.bench;
   return new Promise((resolve, reject) => {
     let off = () => {};
