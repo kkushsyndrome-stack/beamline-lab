@@ -980,7 +980,9 @@
       if (word0) word0.remove();
       if (v && v.nodeType) { if (td.firstChild !== v || td.childNodes.length !== 1) { BL.clear(td); td.appendChild(v); } }
       else if (c.html && typeof v === 'string') td.innerHTML = v;
-      else td.textContent = v === undefined || v === null || (typeof v === 'number' && !isFinite(v)) ? '–' : c.format && typeof v === 'number' ? c.format(v) : String(v);
+      // Round only the displayed number. Sorting, calculations and exports keep the original value.
+      else if (typeof v === 'number') td.textContent = !isFinite(v) ? '–' : c.format ? c.format(v) : Number.isInteger(v) ? String(v) : fmt.sig(v, 6);
+      else td.textContent = v === undefined || v === null ? '–' : String(v);
       if (state && state !== 'ok' || (box && v0.word)) td.appendChild(h('small', { class: 'cell-word', text: (box && v0.word) || CELL_WORD[state] || '' }));
     }
     function rowEl(r, ri) {
@@ -1156,6 +1158,11 @@
     };
     if (mode === 'tabs') requestAnimationFrame(settle);
     paint();
+    if (o.scroll !== false) {
+      const updateEdges = () => edges(list), ro = sizeWatch(list, updateEdges);
+      if (ro) for (const [, b] of btns) ro.observe(b);
+      list.addEventListener('scroll', updateEdges, { passive: true });
+    }
     if (o.onChange) list.onChange(o.onChange);
     return list;
   };
@@ -1282,7 +1289,7 @@
   const SNAPKEY = 'bl-setup-records';
   const snapBook = () => { try { const v = JSON.parse(sessionStorage.getItem(SNAPKEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
   function snapKeep(k, r, noReset) {
-    try { const b = snapBook().filter(x => x && x.k !== k); b.push({ k: k, v: Array.from(r.set), t: r.text, o: r.own, n: noReset ? 1 : 0, a: r.sure ? 1 : 0 }); sessionStorage.setItem(SNAPKEY, JSON.stringify(b.slice(-30))); } catch (e) { /* the record then lasts until the reload */ }
+    try { const b = snapBook().filter(x => x && x.k !== k); b.push({ k: k, v: Array.from(r.set), t: r.text, o: r.own, edited: r.edited, n: noReset ? 1 : 0, a: r.sure ? 1 : 0 }); sessionStorage.setItem(SNAPKEY, JSON.stringify(b.slice(-30))); } catch (e) { /* the record then lasts until the reload */ }
   }
   // Reset set-up opens the page afresh, and a page that opens takes the focus to its title. Once the values are back the focus goes
   // to where Reset was pressed (the Reset of the controls sheet, else the set-up switcher), unless the trainee has moved on
@@ -1607,7 +1614,16 @@
         WBK.changed.delete(one); if (!go && WBK.kept.has(key)) WBK.changed.set(one, WBK.kept.get(key));
       }
       WBK.open.set(one, { key: key, seq: BL.navSeq });
-      if (go) { WBK.applied.add(key); WBK.applying = true; try { if (typeof apply === 'function') apply(arg); } finally { WBK.applying = false; } WBK.changed.delete(entryNo() + '|' + sec); }
+      if (go) {
+        WBK.applied.add(key); WBK.applying = true;
+        try {
+          if (typeof apply === 'function') apply(arg);
+          if (forced && WBK.restore && WBK.restore.sec === sec && o.presets && o.presets.restoreState) {
+            o.presets.restoreState(WBK.restore.rec.own);
+          }
+        } finally { WBK.applying = false; }
+        WBK.changed.delete(one);
+      }
       I.lastApply = { arg: arg, apply: apply };
       if (forced && here && WBK.restore && WBK.restore.sec === sec) { const r = WBK.restore; WBK.restore = null; if (I.restoreTo) I.restoreTo(snapKey(), r.rec.set, r.rec.sure ? null : r.at); }
       paintChanged();
@@ -1615,7 +1631,7 @@
     });
     def('setups', () => I.setups.slice());
     // "Reset set-up" puts the set-up back.
-    // The record: when a set-up opens (once the page has mounted, not on Back), the value of every kit control in the dock is
+    // The record: when a set-up opens (once the page has mounted, reusing its earlier record on Back), the value of every kit control in the dock is
     // kept by its id (VALUED). The page itself may still set a value after that, so the record is taken once more at the
     // trainee's first key or pointer press in the workbench, before that press does anything. From then on it only grows: a
     // control that comes into the dock later (another view, another choice) joins it with the first value it shows.
@@ -1628,7 +1644,9 @@
     // A page whose dock shows only a part of its set-up (one beam of a plan, the boxes of one tab) gives the kit its whole state
     // instead: presets.state() returns all that a set-up fixes as one string, without what is only looked at or calculated. The
     // mark then follows that string alone, and a change on the picture counts too. state() is asked at every key and press, so it
-    // has to be quick; the same set-up has to give the same string (a number typed is a number, an option that is off is as good
+    // has to be quick. A page with controls on several tabs can supply presets.restoreState(signature)
+    // to put back all of them before its dock mounts. Otherwise only the kit controls in the dock are replayed.
+    // The same set-up has to give the same string (a number typed is a number, an option that is off is as good
     // as not there), and nothing that another page can change belongs in it. What such a page changes later than the next frame
     // is seen when its dock is built again, or at the next press. Elsewhere a change that the dock does not show, or one made on
     // the picture with the pointer, is not seen.
@@ -1682,18 +1700,20 @@
     // the record is kept over a reload (SNAPKEY); a page that puts everything back by itself needs none
     const keepSnap = () => { const k = snapKey(), r = WBK.snaps.get(k); if (r && !restores) snapKeep(k, r, WBK.noReset.has(k)); };
     I.snapNow = () => {
-      const k = snapKey(), nav = typeof BL.navKind === 'function' ? BL.navKind() : '';
+      const k = snapKey();
       // after a reload: the record made when the set-up opened; by a plain address (from the sidebar, say): the one made when the set-up
       // was last opened by name. Values the page kept that differ from it are the trainee's change
       const what = s => s.slice(s.indexOf('|')), book = !restores && current() && entryNo() !== '' && !WBK.snaps.has(k) ? snapBook().filter(x => x && typeof x.k === 'string' && Array.isArray(x.v)) : [];
-      const kept = (nav === 'load' && book.find(x => x.k === k)) || (book.length && !isSure() && book.reverse().find(x => x.a && what(x.k) === what(k))) || null;
+      // A named visit may reopen with edited values (a retained topic or a beam shared with another lab).
+      // Compare these with the last recorded starting point, never with a different set-up on the same page.
+      const kept = book.find(x => x.k === k) || book.reverse().find(x => x.a && !x.n && what(x.k) === what(k) && (!isSure() || x.o === null || (x.edited && x.edited === ownState()))) || null;
       if (kept) {
         const r = { set: new Map(kept.v), last: new Map(), text: String(kept.t || ''), own: typeof kept.o === 'string' ? kept.o : null, sure: !!kept.a }, st = r.own === null ? null : ownState();
         WBK.snaps.set(k, r); if (kept.n && kept.k === k) WBK.noReset.add(k);
         if (kept.k !== k) keepSnap();
         if (st !== null ? st !== r.own : differs(r.set)) WBK.changed.set(ek(), true);
       }
-      if (current() && (restores || nav !== 'back') && !WBK.snaps.has(k) && !isChanged()) { WBK.snaps.set(k, newRec()); keepSnap(); }
+      if (current() && !WBK.snaps.has(k) && !isChanged()) { WBK.snaps.set(k, newRec()); keepSnap(); }
       if (restores) WBK.changed.delete(ek());
       settle(); paintChanged();
     };
@@ -1706,7 +1726,13 @@
       if (r.own === null && !isChanged()) { const t = dockText(); if (t !== r.text) { r.text = t; more = true; } }
       if (more) keepSnap();
       if (r.own !== null) {
-        if ((ownState() !== r.own) === isChanged()) return;
+        const liveState = ownState();
+        if (o.presets.restoreState && !restores && r.edited !== liveState) {
+          // Recognise an edit retained by the page on the next visit. A different beam loaded
+          // elsewhere is a new starting point, not a change to the previous visit.
+          r.edited = liveState; keepSnap();
+        }
+        if ((liveState !== r.own) === isChanged()) return;
         if (isChanged()) { WBK.changed.delete(ek()); paintChanged(); } else mark();
         return;
       }
@@ -1726,6 +1752,12 @@
     // and its page has no answer to it: that other group is the one to set
     const takes = (x, v) => v !== 'null' || !!x.querySelector('input:not([type=radio]):not([type=checkbox]), textarea') || /^(input|textarea)$/i.test(x.tagName);
     I.restoreTo = (k, snap, at) => {
+      // The page can restore the complete model itself. Do not overwrite it with a partial dock
+      // captured on reload, for example the slice position of a plan that was already edited.
+      if (o.presets && o.presets.restoreState) {
+        WBK.snaps.set(k, newRec()); WBK.changed.delete(ek()); keepSnap(); paintChanged(); resetDone(I, true);
+        return;
+      }
       // at: the values just before Reset, given with a record that is not sure. Only a control that the set-up left as it stood goes back to
       // the value the page opened with; then the record is made anew, as the address names the set-up now
       if (at) { const now = takeSnap(); snap = new Map(Array.from(snap).filter(x => now.has(x[0]) && at.has(x[0]) && same2(now.get(x[0]), at.get(x[0])))); }
@@ -2103,6 +2135,13 @@
       let s = stops.indexOf(t) >= 0 ? t : null;
       if (!s) { const g = t.closest && t.closest('[role="radiogroup"], [role="tablist"]'); if (g) s = stops.find(x => g.contains(x)) || null; if (!s && g) s = t; }
       if (s && s !== roveAt) { roveAt = s; roveSync(); }
+      frame(() => {
+        if (document.activeElement !== t || !toolbar.classList.contains('is-scroll') || end.contains(t)) return;
+        const r = t.getBoundingClientRect(), br = toolbar.getBoundingClientRect(), er = end.getBoundingClientRect(), p = primary(), pr = p && p !== t ? p.getBoundingClientRect() : null;
+        const left = Math.max(br.left, pr ? pr.right : br.left) + 4, right = Math.min(br.right, er.width ? er.left : br.right) - 4;
+        if (r.right > right) toolbar.scrollLeft += r.right - right;
+        else if (r.left < left) toolbar.scrollLeft -= left - r.left;
+      });
     });
     // the arrow keys move between the tools (a radio group counts as one stop; arrows inside a box, a list or a radio group stay
     // there); the children are read afresh at each key press
@@ -2433,7 +2472,7 @@
       const want = S.layout === 'single' ? 1 : S.layout === 'two' ? Math.min(2, n) : Math.min(4, n);
       if (w && want >= 3 && w >= 2 * m) { cols = 2; show = [0, 1, 2, 3].slice(0, n); }
       else if (w && want >= 2 && w >= 2 * m) { cols = 2; const a = n === 2 ? 0 : Math.min(S.shown, n - 2); show = [a, a + 1]; }
-      const key = [w, budgetPx(), cols, show.join(',')].join('|');
+      const key = [w, budgetPx(), cols, show.join(','), ...els.map(e => e.querySelector('.wb-pane-box').getBoundingClientRect().height)].join('|');
       if (key === lastKey && force !== true) return;
       lastKey = key;
       const many = show.length, lay = many >= 3 ? 'four' : many === 2 ? 'two' : 'single';
@@ -2464,6 +2503,7 @@
     // only while this list is the current one and its panes stand in this stage: they may be in the stage of a workbench built since
     const mine = () => I.panes === S && body.isConnected && els.every(e => e.parentNode === body), onBudget = () => frame(() => { if (mine()) apply(); });
     const ro = sizeWatch(body, onBudget);
+    if (ro) for (const e of els) ro.observe(e.querySelector('.wb-pane-box'));
     document.addEventListener('bl:stagebudget', onBudget);
     S.off = () => { offLeave(); for (const p of named) p.onTitle = null; if (ro) ro.disconnect(); if (measureT) { try { cancelAnimationFrame(measureT); } catch (e) { /* gone */ } measureT = 0; } document.removeEventListener('bl:stagebudget', onBudget); };
     const offLeave = ui.onLeave(() => S.off());
@@ -3567,11 +3607,11 @@
     input.addEventListener('input', readySync); input.addEventListener('change', readySync);
     readySync();
     const note = (cls, kids, so) => { BL.clear(out); out.appendChild(h('p', { class: cls || null }, kids)); ui.announce(out.textContent, so); };
-    function lock(v) {
+    function lock(v, quiet) {
       const x = v !== undefined ? +v : num(input.value);
       if (!isFinite(x)) { note('ui-predict-hint', 'Type a number first, then lock it in.'); try { input.focus(); } catch (e) { /* ignore */ } return false; }
       pred = x; counted = false; input.value = show(x); input.disabled = true; lockBtn.setLabel('Change'); setState('locked');
-      note('ui-predict-hint', ['Locked in: ', h('b', { text: withUnit(x) }), '. Now run it and see.']);
+      if (!quiet) note('ui-predict-hint', ['Locked in: ', h('b', { text: withUnit(x) }), '. Now run it and see.']);
       try { if (BL.activity) BL.activity.mark('predict'); } catch (e) { /* the streak is a convenience */ }
       return true;
     }
@@ -3587,20 +3627,21 @@
     function reveal(actual) {
       const a = +actual;
       if (!isFinite(a)) return null;
-      if (pred === null && state === 'open') { const typed = num(input.value); if (isFinite(typed)) lock(typed); }
+      if (pred === null && state === 'open') { const typed = num(input.value); if (isFinite(typed)) lock(typed, true); }
       if (pred === null) {
         note(null, [h('b', { text: 'Measured: ' + withUnit(a) + '. ' }), 'Lock in a prediction before the next run and see how close you get.'], { keep: true, tag: 'predict-' + id });
         return (last = { predicted: null, actual: a, error: null, rel: null, ok: null, level: null });
       }
       const T = tolOf(a), err = pred - a, ae = Math.abs(err), relE = a !== 0 ? ae / Math.abs(a) : (ae === 0 ? 0 : Infinity);
       const level = ae <= T * (1 + 1e-9) ? 'good' : ae <= 2 * T ? 'close' : 'off';
+      const alreadySaid = state === 'revealed' && last && last.predicted === pred && last.actual === a;
       setState('revealed'); lockBtn.setLabel('Change'); input.disabled = true;
       const verdict = { good: ['check', 'Well judged', 'good'], close: ['info', 'Close', 'accent'], off: ['warning', 'Some way off', 'warn'] }[level];
       BL.clear(out);
-      out.appendChild(h('div', { class: 'ui-predict-verdict is-' + level }, ui.badge(verdict[1], verdict[2] === 'accent' ? 'accent' : verdict[2]),
+      out.appendChild(h('div', { class: 'ui-predict-verdict is-' + level }, ui.badge(verdict[1], verdict[2] === 'accent' ? 'accent' : verdict[2]), ' ',
         h('span', { class: 'ui-predict-nums' }, 'You said ', h('b', { text: withUnit(pred) }), '; measured ', h('b', { text: withUnit(a) }),
           ae === 0 ? '.' : ': ' + withUnit(ae) + (err > 0 ? ' high' : ' low') + (isFinite(relE) && a !== 0 ? ' (' + fmt.sig(100 * relE, 2) + ' %)' : '') + '.')));
-      ui.announce(out.textContent, { keep: true, tag: 'predict-' + id });
+      if (!alreadySaid) ui.announce(out.textContent, { keep: true, tag: 'predict-' + id });
       out.appendChild(scale(pred, a, T));
       out.appendChild(h('div', { class: 'ui-predict-foot' }, h('span', { class: 'ui-predict-hint', text: 'Counted as close within ± ' + withUnit(T) + '.' }),
         ui.button({ id: id + '-again', label: 'Predict again', kind: 'quiet', size: 'small', icon: 'repeat', onClick: () => { api.reset(); try { input.focus(); } catch (e) { /* the card is open again */ } } })));
@@ -4499,6 +4540,23 @@
   const W_rail = fn => { if (CS.W && CS.W.railEl) fn(CS.W.railEl); };
   function csKey(on) { const k = document.getElementById('tab-controls'); if (k) { k.setAttribute('aria-expanded', String(!!on)); if (CS.W) { const b = CS.W.railEl.querySelector('.wb-rail-body'); k.setAttribute('aria-controls', b && b.id ? b.id : CS.W.railEl.id); } } }
   // the focus left the sheet, the stage and the bars: the sheet folds and what took the focus is brought into view
+  // Keep a transient message clear of the control reached by the keyboard.
+  function toastFocus(ev) {
+    const box = document.getElementById('toasts'), t = ev.target;
+    if (!box || !t || !t.getBoundingClientRect || box.contains(t)) return;
+    frame(() => {
+      if (document.activeElement !== t) return;
+      box.classList.remove('is-above-focus'); box.style.removeProperty('max-height'); box.style.removeProperty('overflow-y');
+      const r = t.getBoundingClientRect(), b = box.getBoundingClientRect();
+      if (r.width && r.height && b.width && b.height && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top) {
+        const top = document.querySelector('.top'), safeTop = (top ? top.getBoundingClientRect().bottom : 0) + 16;
+        const above = Math.max(0, r.top - safeTop - 8), below = Math.max(0, b.bottom - r.bottom - 8);
+        if (Math.max(above, below) < 36) return;     // a page-sized focus region leaves no clear place for a message
+        box.classList.toggle('is-above-focus', above >= below);
+        box.style.maxHeight = Math.max(above, below) + 'px'; box.style.overflowY = 'auto';
+      }
+    });
+  }
   function csFocus(ev) {
     if (!CS.open || CS.folded || CS.side !== 'bottom' || !CS.W) return;
     const t = ev.target; if (!t || !t.closest) return;
@@ -4918,6 +4976,7 @@
     // the fold when the focus leaves, and the room for the pinned stage when the window changes
     csWire(); requestAnimationFrame(csWire); setTimeout(csWire, 0);
     document.addEventListener('focusin', csFocus, true);
+    document.addEventListener('focusin', toastFocus, true);
     document.addEventListener('focusin', placeSeen, true); document.addEventListener('pointerdown', placeLeft, true);
     try { new MutationObserver(() => { if (PLACE.el && !PLACE.el.isConnected) placeKeep(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { /* no observer: the focus stays where the browser puts it */ }
     window.addEventListener('resize', () => { if (CS.open) csSize(); });

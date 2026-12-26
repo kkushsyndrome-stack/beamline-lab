@@ -17,6 +17,8 @@ const SKIN = ['tools/skin_paired.mjs', '12000000', '231226', 'validation/runs/20
 export function testList(args) {
   const full = args.includes('--full'), loose = args.includes('--loose'), filt = args.find(a => !a.startsWith('--'));
   const tests = readdirSync(join(lab, 'tools')).filter(f => /^t_.*\.mjs$/.test(f) && (!filt || f.includes(filt))).map(f => ['node', ['tools/' + f], f]);
+  // The complete settle sweep alone exceeds 20 minutes on Windows. Allow for two suites sharing a browser host.
+  for (const t of tests) if (/^t_v4_(settle|pages|kit[23]?|access|workbench|labs)\.mjs$/.test(t[2])) t[3] = 60;
   tests.push(['node', ['tools/check_bank.mjs'], 'check_bank'], ['node', ['tools/smoke.mjs'].concat(loose ? ['--loose'] : []), 'smoke']);
   if (full) for (const f of PHYSICS) if (!filt || f.includes(filt)) tests.push(['node', [f], f]);
   if (full && (!filt || 'skin_paired.mjs'.includes(filt))) tests.push(['node', SKIN, 'skin_paired.mjs', 40]);

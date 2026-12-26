@@ -386,7 +386,7 @@ ok('page: the barrier thickness is shown', /\d/.test(text('#br-s-x')), text('#br
   const off = id => !!$(id) && !!$(id).closest('[hidden]'), flagged = changedNow(), kept = $('br-p-kind') === kindBox && off('br-p-rc') && !!$('br-p-tandem') && !off('br-p-tandem');
   press('br-p-mode-hand'); app.click('#brachy-setup-reset'); app.pump(12);
   ok('reset: another applicator marks the set-up as changed, and the dock is not built again', clean && flagged && kept, clean + ' ' + flagged + ' ' + kept);
-  ok('reset: applicator, By hand, Reset set-up gives the cylinder plan again', pressed('br-p-kind-cylinder') && pressed('br-p-mode-geo') && store().plan.kind === 'cylinder' && Math.abs(num('br-p-cov') - 53.4) < 0.06, store().plan.kind + ' ' + text('#br-p-cov'));
+  ok('reset: applicator, By hand, Reset set-up gives the cylinder plan again', pressed('br-p-kind-cylinder') && pressed('br-p-mode-geo') && store().plan.kind === 'cylinder' && Math.abs(num('br-p-cov') - 53.1) < 0.06, store().plan.kind + ' ' + text('#br-p-cov'));
   history.state = null;
 
   // ---- Back: history as a browser gives it
@@ -448,7 +448,7 @@ ok('page: the barrier thickness is shown', /\d/.test(text('#br-s-x')), text('#br
   ok('beyond TG-43: a change during a run ends it and leaves no result', lab() === 'Run' && isNaN(v0()) && /Press Run/.test(text('#br-mc-prog')), text('#br-mc-prog'));
   app.click('#br-mc-thick-2'); app.click('#br-mc-run'); app.pump(8); $('br-mc-thick-8').click(); $('br-mc-run').click(); await end(); app.pump(3); const eight = v0();
   ok('beyond TG-43: a run started in the same frame as the change shows the new shield', eight < 0.2 && store().mc.thick === 8, '8 mm: ' + eight);
-  ok('beyond TG-43: the page says what the colours mean and where they end', /half or less, double or more/.test(text('#br-mc-prog')));
+  ok('beyond TG-43: the page says what the colours mean and where they end', /half or less, double or more/.test(text('#view')) && text('#br-mc-prog').length < 90);
   to('dose'); to('mc'); const again = v0(); app.click('#br-mc-thick-5'); app.pump(2); const other = v0(); app.click('#br-mc-thick-8'); app.pump(2);
   ok('beyond TG-43: a finished run is there again after another tab, and only with its own settings', again === eight && isNaN(other) && v0() === eight, [again, other, v0()].join(' '));
   { const jb = X.beyondJob({ kind: 'shield', nuc: 'ir192', thick: 5 }, 40000, 4); while (jb.step(2000) < 1); const c = X.mapCells(jb), avg = f => { const q = c.filter(f); return q.reduce((a, b) => a + b.f, 0) / q.length; };

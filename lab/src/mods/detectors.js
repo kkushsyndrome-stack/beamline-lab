@@ -1618,7 +1618,7 @@
     S.tab = x.tab; S[x.tab].exp = x.id; save();
     const about = h('div', { class: 'stack' });
     const wb = KIT.workbench({ id: 'det-wb', section: 'detectors', eyebrow: 'Physics lab', title: 'Detector lab', purpose: 'Every dosimeter used in radiotherapy as a small experiment: take the readings, find the corrections, and see where each detector stops being ideal.',
-      stageTitle: x.stage, stage: x.surface ? 'surface' : undefined, limits: ' ', about: about, presets: { view: 'detectors', current: x.arg } });
+      stageTitle: x.stage + ' experiment', stage: x.surface ? 'surface' : undefined, limits: ' ', about: about, presets: { view: 'detectors', current: x.arg } });
     root.appendChild(wb.root);
     const P = page = { x: x, wb: wb, about: about, limits: '', plots: [], tiles: new Map(), round: new Set(), syncs: [], key: '', els: [], chip: null, note: null, traced: false };
     P.sheet = el => { wb.stage.classList.add('det-sheet'); wb.stage.appendChild(el); return el; };

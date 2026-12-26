@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
-const file = process.argv[2] || join(here, '..', '..', 'research_notes', 'Radiotherapy physics trainer curricula', 'coverage_hp.md');
+const file = process.argv.slice(2).find(x => x !== '--check') || join(here, '..', '..', 'research_notes', 'Radiotherapy physics trainer curricula', 'coverage_hp.md');
 const text = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const fail = msg => { console.log('make_curricula_hp: ' + msg); process.exit(1); };
 
@@ -92,9 +92,9 @@ const abhp = { title: 'American Board of Health Physics: examination domains of 
 }
 
 // ---- C: ANZ
-const anz = { title: 'Australia and New Zealand: radiation safety officer and radiation protection advisor documents (ARPANSA RPS C-1, NSW EPA Radiation Guideline 5, Radiological Council of WA, ARPAB accreditation)', version: 'RPS C-1 Rev. 1 (2020); Guideline 5 (2022); WA fact sheet Rev. 2.2 (2019); ARPAB Candidate\'s Kit v9 (2009, current status NOT VERIFIED)', short: 'ANZ', roles: ['hp'], sources: src(['N1', 'N2', 'N3', 'N4', 'N5', 'N6']), areas: [], notes: [] };
+const anz = { title: 'Australia and New Zealand: radiation safety officer and radiation safety advisor documents (ARPANSA RPS C-1, NSW EPA Radiation Guideline 5, Radiological Council of WA, ARPAB accreditation)', version: 'RPS C-1 Rev. 1 (2020); Guideline 5 (February 2022, updated November 2023); WA fact sheet Rev. 2.2 (2019); ARPAB Candidate\'s Kit v9 (2009, superseded by Version 4.2 of June 2025)', short: 'ANZ', roles: ['hp'], sources: src(['N1', 'N2', 'N3', 'N4', 'N5', 'N6']), areas: [], notes: [] };
 {
-  anz.note = 'Items are cited as the prefix, a colon and the id (RPSC1:2.1, NSW:3.1.5, WA:c, ARPAB:5.8). Prefixes: RPSC1 ARPANSA RPS C-1; RPSF1 the ten principles of RPS F-1 as printed in C-1 Appendix 2; NSW NSW EPA Radiation Guideline 5; WA Radiological Council of WA; ARPAB the accreditation kit; RHSAC and NZ the other documents of section C5. Text is condensed, not quoted. Several documents were only partly read: see the notes.';
+  anz.note = 'Items are cited as the prefix, a colon and the id (RPSC1:2.1, NSW:3.1.5, WA:c, ARPAB:5.8). Prefixes: RPSC1 ARPANSA RPS C-1; RPSF1 the ten principles of RPS F-1 as printed in C-1 Appendix 2; NSW NSW EPA Radiation Guideline 5; WA Radiological Council of WA; ARPAB the accreditation kit of 2009, whose item numbers are used here (the current kit, Version 4.2 of June 2025, does not number its topics); RHSAC and NZ the other documents of section C5. Text is condensed, not quoted. Several documents were only partly read: see the notes.';
   let area = null, para = [];
   const flush = () => { if (area && para.length) { area.note = para.join(' '); para = []; } };
   const newArea = (id, title) => { flush(); area = { id, title, exam: false, topics: [] }; anz.areas.push(area); };
@@ -134,7 +134,7 @@ const anz = { title: 'Australia and New Zealand: radiation safety officer and ra
       addTopic('WA duties', 'Duties of a radiation safety officer, regulation 19(3)', splitTop(line.slice(2).replace(/\.\s*$/, '')).map(s => { const r = s.match(/^WA:([a-j]) (.*)$/); if (!r) fail('cannot read WA duty: ' + s); return item('hp_anz', 'WA:' + r[1], r[2]); }));
     } else if ((m = line.match(/^\*\*C4\. (.*?) \[N4\]\*\* \((.*)\)\s*$/))) { newArea('C4', m[1]); area.note = m[2].trim(); }
     else if (area && area.id === 'C4' && /^- ARPAB:3 /.test(line)) {
-      addTopic('ARPAB duties', 'Objectives and duties of a Radiation Protection Advisor', splitTop(line.slice(2).replace(/\.\s*$/, '')).map(s => { const r = s.match(/^(ARPAB:[34]) (.*)$/); if (!r) fail('cannot read ARPAB item: ' + s); return item('hp_anz', r[1], r[2]); }), 'ARPAB:4.1 to 4.17 are listed inside ARPAB:4 and are not separate items.');
+      addTopic('ARPAB duties', 'Objectives and duties of a Radiation Protection Advisor (2009 kit)', splitTop(line.slice(2).replace(/\.\s*$/, '')).map(s => { const r = s.match(/^(ARPAB:[34]) (.*)$/); if (!r) fail('cannot read ARPAB item: ' + s); return item('hp_anz', r[1], r[2]); }), 'ARPAB:4.1 to 4.17 are listed inside ARPAB:4 and are not separate items.');
     } else if (area && area.id === 'C4' && /^- Theory syllabus: /.test(line)) {
       addTopic('ARPAB theory', 'Theory syllabus', splitTop(line.slice(2).replace(/^Theory syllabus: /, '').replace(/\.\s*$/, '')).map(s => { const r = s.match(/^(?:ARPAB:)?(5\.\d+) (.*)$/); if (!r) fail('cannot read ARPAB theory item: ' + s); return item('hp_anz', 'ARPAB:' + r[1], r[2]); }));
     } else if (area && area.id === 'C4' && /^- ARPAB:6 /.test(line)) {
@@ -210,8 +210,10 @@ const body = '/* Beamline Lab curricula for the health physics and radiation saf
   '  BL.CURRICULA_PLAN = BL.CURRICULA_PLAN || {};\n  const HP_PLAN = {\n' + Object.keys(plan).map(id => '    ' + id + ': ' + J(plan[id])).join(',\n') + ' };\n' +
   '  for (const id of Object.keys(HP_PLAN)) BL.CURRICULA_PLAN[id] = Object.assign(BL.CURRICULA_PLAN[id] || {}, HP_PLAN[id]);\n})();\n';
 const dest = join(here, '..', 'src', 'content', '00_curricula_hp.js');
-writeFileSync(dest, body);
+if (process.argv.includes('--check')) {
+  if (readFileSync(dest, 'utf8').replace(/\r\n/g, '\n') !== body) fail('regeneration would change the checked-in curriculum');
+} else writeFileSync(dest, body);
 const count = k => out[k].areas.reduce((s, a) => s + a.topics.reduce((x, t) => x + t.los.length, 0), 0);
-console.log('wrote ' + dest + ' (' + (body.length / 1024).toFixed(1) + ' KB)');
+console.log((process.argv.includes('--check') ? 'checked ' : 'wrote ') + dest + ' (' + (body.length / 1024).toFixed(1) + ' KB)');
 console.log('hp_iaea: ' + count('hp_iaea') + ' items in ' + iaea.areas.length + ' areas. hp_abhp: ' + count('hp_abhp') + ' items in ' + abhp.areas.length + ' areas. hp_anz: ' + count('hp_anz') + ' items in ' + anz.areas.length + ' areas. Total ' + seen.size + ' ids.');
 console.log('Plan: ' + Object.keys(plan).length + ' modules in ' + areasD.size + ' areas; every id in A to C is cited by at least one module.');

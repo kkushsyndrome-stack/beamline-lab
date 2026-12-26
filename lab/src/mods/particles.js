@@ -815,7 +815,13 @@
       const pre = PRESETS.find(p => p.id === arg), known = !!pre || TABS.some(t => t[0] === arg);
       BL.addStyle('pt', CSS);
       // the set-up shown: it follows the topic, so that a stored run, "changed" and Reset belong to the topic on the stage
-      const presets = { view: 'particles', current: pre ? pre.id : null, state: () => (live.S ? live.S.tab + JSON.stringify(VALUES[live.S.tab].map(k => live.S[k])) : '') };
+      const presets = { view: 'particles', current: pre ? pre.id : null, state: () => {
+        const s = live.S;
+        if (!s) return '';
+        // Remember manual weights for the next edit, but they have no effect on a fitted curve.
+        const keys = s.tab === 'sobp' && s.sMode !== 'manual' ? VALUES.sobp.filter(k => k !== 'sW' && k !== 'sPeaks') : VALUES[s.tab];
+        return s.tab + JSON.stringify(keys.map(k => s[k]));
+      } };
       const wb = ux.workbench({ id: 'pt', section: 'particles', eyebrow: 'Physics lab', title: 'Proton and ion lab', stage: 'screen', stageTitle: 'Picture',
         purpose: 'Range, Bragg peaks, spread-out peaks, delivery, range uncertainty, LET, CT calibration and heavier ions, built on this program’s own proton tables and Monte Carlo.',
         presets: presets,

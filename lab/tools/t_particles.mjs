@@ -219,6 +219,11 @@ entry = mine; globalThis.location.hash = 'particles-bragg'; app.pump(6); const b
   fresh('home'); fresh('particles-range'); app.pump(6); press('#pt-tab-sobp'); app.click('#pt-tab-sobp'); app.pump(6); const was = mark(); press('#pt-sobp-range'); app.input('#pt-sobp-range', '20'); app.pump(6);
   ok('a change on a topic opened from the row is marked, and Reset is there', !was && mark() && reset(), was + ', ' + mark() + ', ' + reset());
   app.click('#pt-sobp-mode-manual'); app.pump(4); press('#pt-sobp-w3'); app.input('#pt-sobp-w3', '0.1'); app.pump(6); ok('...weights set by hand count too', mark() && reset());
+  app.input('#pt-sobp-range', '12'); app.pump(6);
+  app.click('#pt-sobp-mode-fit'); app.pump(6);
+  ok('inactive hand weights no longer mark a fitted curve', !mark() && !$('#pt-sobp-w3'));
+  app.click('#pt-sobp-mode-manual'); app.pump(6);
+  ok('switching back recovers the edited weights', mark() && $('#pt-sobp-w3').value === '0.1');
   app.click('#pt-setup-reset'); app.pump(12); ok('...and Reset puts the set-up back', $('#pt-sobp-range').value === '12' && !$('#pt-sobp-w3') && !mark(), $('#pt-sobp-range').value); }
 
 // ---- a run belongs to its topic, its settings and its set-up

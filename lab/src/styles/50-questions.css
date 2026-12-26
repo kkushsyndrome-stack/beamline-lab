@@ -64,6 +64,10 @@
 :is(.quiz .btn, #btn-test)[aria-disabled="true"] { background: var(--surface-2); border-color: var(--line-2); color: var(--ink-3); }
 .quizbar.is-sticky:not(.is-fixed) { position: sticky; bottom: 0; z-index: var(--z-sticky); justify-content: space-between; padding-block: var(--sp-3); background: var(--bg); border-top: 1px solid var(--line-2); }
 .quizbar.is-fixed { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar); flex-wrap: nowrap; min-height: 56px; padding: var(--sp-1) var(--gutter) calc(var(--sp-1) + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line-2); }
+/* The question scrolls in the space above its action bar, so an answer can never sit behind Check. The two 20 px gutters
+   are the runner's top padding and clear space above the bar; the header and the bar heights follow the display settings. */
+.quiz-scroll { display: grid; grid-template-columns: minmax(0, 1fr); gap: inherit; min-width: 0; min-height: 0; }
+.quiz:has(> .quizbar.is-fixed) > .quiz-scroll { max-height: calc(100dvh - var(--top-h) - var(--tab-h) - 40px); overflow-y: auto; overscroll-behavior-y: contain; scroll-padding-block: var(--sp-3); padding: 2px; }
 .quizbar.is-fixed .btn { flex: 1 1 0; min-width: 0; min-height: 44px; white-space: normal; }
 .quizbar.is-fixed .btn.small { flex: 0 0 auto; }
 /* worked problems and written answers: the fixed bar holds the step that is wanted now, and its twin in the page steps back; in a wide

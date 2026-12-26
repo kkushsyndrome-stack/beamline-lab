@@ -45,6 +45,13 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: var(--t-s); }
 /* at the compact tier a table of five or more columns becomes records: the row header leads, each value under its column's name */
 #view[data-tier="compact"] .tbl.stackable, #view[data-tier="compact"] .tbl.stackable > tbody { display: block; width: 100%; }
 #view[data-tier="compact"] .tbl.stackable > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Sort keys remain visible and operable when the rows become cards. */
+#view[data-tier="compact"] .tbl.stackable:has(.ui-sort) > thead {
+  display: block; position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal;
+}
+#view[data-tier="compact"] .tbl.stackable:has(.ui-sort) > thead > tr { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
+#view[data-tier="compact"] .tbl.stackable:has(.ui-sort) > thead th { position: static; padding: var(--sp-1); max-width: 100%; }
+#view[data-tier="compact"] .tbl.stackable:has(.ui-sort) .ui-sort { white-space: normal; overflow-wrap: anywhere; }
 #view[data-tier="compact"] .tbl.stackable > tbody > tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); }
 #view[data-tier="compact"] .tbl.stackable > tbody > tr:first-child { border-top: 0; }
 #view[data-tier="compact"] .tbl.stackable > tbody > tr > :is(td, th) { display: grid; align-content: start; gap: var(--sp-1); min-width: 0; height: auto; padding: 0; border: 0; background: none; box-shadow: none; position: static; text-align: left; white-space: normal; overflow-wrap: anywhere; }

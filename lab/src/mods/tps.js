@@ -1884,7 +1884,11 @@
     shownNow = null; pending = false;
     const wb = V.wb = ui.workbench({ id: 'tpsw', section: 'tps', eyebrow: 'Planning', title: 'Planning system', railTitle: 'Plan and patient', stageTitle: 'Dose on one slice', mark: false,
       purpose: 'A pseudo treatment planning system in which the physics settings that are normally locked behind administrator rights can be changed, so you can see how fundamental settings change a dose distribution.',
-      presets: { view: 'tps', current: known || st.preset || null, restores: true, state: planSig }, limits: LIMITS, about: [h('p', { text: ABOUT })] });
+      presets: { view: 'tps', current: known || st.preset || null, restores: true, state: planSig,
+        restoreState: () => {
+          // Preserve display preferences, including the chosen plane, but centre the slice even after a reload.
+          BL.store.set('tps3d', Object.assign({}, BL.store.get('tps3d', null), { pos: 0 }));
+        } }, limits: LIMITS, about: [h('p', { text: ABOUT })] });
     root.appendChild(wb.root);
     // going back keeps what the trainee changed; but only the last plan is kept, so where another set-up was opened since, this one is put in its place
     const put = id => { applyPreset(id); BL.store.set('tps', st); };

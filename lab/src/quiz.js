@@ -610,6 +610,17 @@
       const on = !!(mq && mq.matches) && el.isConnected !== false;
       if (on && !A && BL.ui.actionbar) A = BL.ui.actionbar(el); else if (!on && A) { A.off(); A = null; }
       el.classList.toggle('is-fixed', !!A);
+      const focus = document.activeElement;
+      let content = col.querySelector(':scope > .quiz-scroll');
+      if (A && !content) {
+        content = h('div', { class: 'quiz-scroll' });
+        for (const child of Array.from(col.children)) if (child !== el) content.appendChild(child);
+        col.insertBefore(content, el);
+      } else if (!A && content) {
+        for (const child of Array.from(content.children)) col.insertBefore(child, content);
+        content.remove();
+      }
+      if (focus && focus.isConnected && document.activeElement !== focus && focus.focus) focus.focus({ preventScroll: true });
     };
     try { mq = window.matchMedia ? window.matchMedia(BAR_AT) : null; if (mq && mq.addEventListener) mq.addEventListener('change', sync); } catch (e) { mq = null; }
     sync();

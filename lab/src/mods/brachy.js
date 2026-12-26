@@ -2,7 +2,7 @@
  * implants, well-chamber calibration, what water-based TG-43 misses (Monte Carlo) and brachytherapy safety.
  *
  * Where the numbers come from (details are also printed on the page):
- *   READ     Dose-rate constants, mean photon energies, the mHDR-v2 core size and the two published fits of its radial
+ *   READ     Ir-192 anisotropy (CLRP 2008 microSelectron-v2), dose-rate constants, mean photon energies, the mHDR-v2 core size and the two published fits of its radial
  *            dose function (Taylor and Rogers, CLRP database page, 2008; Safigholi et al. 2020 and 2023, arXiv:2005.02842
  *            and arXiv:2212.03948).
  *   DERIVED  The TG-43 geometry functions (pure geometry), decay, the LQ formulae for permanent implants.
@@ -74,6 +74,71 @@
     const ft = (t - F125[k][0]) / (F125[k + 1][0] - F125[k][0]), val = i => F125[i][1][j] + fr * (F125[i][1][j + 1] - F125[i][1][j]);
     return val(k) + ft * (val(k + 1) - val(k));
   }
+  // Taylor and Rogers, CLRP 2008 microSelectron-v2 F(r,theta), complete 1–20 cm columns.
+  // https://physics.carleton.ca/sites/default/files/clrp/databases/seed/Ir192_HDR/data_files/microSelectron_v2_fofrt.htm
+  // 0 degrees is the source tip (+dwell axis), 180 degrees the cable. Never fold about 90 degrees.
+  // The 0.25/0.5 cm columns have missing axial entries; they are deliberately not filled in.
+  const F192R = [1, 2, 3, 4, 5, 7.5, 10, 12.5, 15, 20];
+  const F192 = [
+    [0, [0.63, 0.635, 0.658, 0.677, 0.694, 0.741, 0.775, 0.8, 0.819, 0.848]],
+    [1, [0.628, 0.638, 0.659, 0.681, 0.699, 0.744, 0.78, 0.803, 0.822, 0.85]],
+    [2, [0.632, 0.645, 0.669, 0.691, 0.709, 0.751, 0.783, 0.807, 0.826, 0.851]],
+    [3, [0.639, 0.654, 0.677, 0.699, 0.717, 0.757, 0.786, 0.811, 0.83, 0.854]],
+    [5, [0.66, 0.677, 0.698, 0.716, 0.734, 0.773, 0.801, 0.823, 0.837, 0.863]],
+    [7, [0.687, 0.703, 0.721, 0.738, 0.751, 0.787, 0.812, 0.833, 0.846, 0.869]],
+    [10, [0.727, 0.742, 0.759, 0.773, 0.785, 0.815, 0.837, 0.852, 0.863, 0.879]],
+    [12, [0.754, 0.766, 0.78, 0.794, 0.804, 0.831, 0.851, 0.865, 0.874, 0.89]],
+    [15, [0.788, 0.799, 0.811, 0.822, 0.829, 0.853, 0.868, 0.88, 0.887, 0.9]],
+    [20, [0.839, 0.845, 0.854, 0.86, 0.865, 0.882, 0.896, 0.902, 0.907, 0.917]],
+    [25, [0.875, 0.881, 0.887, 0.893, 0.894, 0.907, 0.915, 0.921, 0.925, 0.934]],
+    [30, [0.904, 0.908, 0.913, 0.918, 0.919, 0.927, 0.932, 0.938, 0.939, 0.945]],
+    [35, [0.929, 0.928, 0.932, 0.936, 0.935, 0.944, 0.948, 0.95, 0.952, 0.955]],
+    [40, [0.948, 0.945, 0.947, 0.948, 0.948, 0.954, 0.957, 0.961, 0.961, 0.965]],
+    [45, [0.958, 0.959, 0.961, 0.962, 0.96, 0.966, 0.968, 0.971, 0.969, 0.974]],
+    [50, [0.969, 0.969, 0.97, 0.97, 0.969, 0.973, 0.977, 0.977, 0.977, 0.98]],
+    [55, [0.977, 0.978, 0.98, 0.98, 0.977, 0.98, 0.985, 0.983, 0.982, 0.988]],
+    [60, [0.983, 0.985, 0.984, 0.982, 0.984, 0.986, 0.989, 0.988, 0.988, 0.992]],
+    [65, [0.991, 0.99, 0.99, 0.99, 0.99, 0.991, 0.992, 0.994, 0.992, 0.996]],
+    [70, [0.995, 0.994, 0.995, 0.996, 0.995, 0.995, 0.995, 0.995, 0.996, 0.994]],
+    [75, [0.994, 0.996, 0.996, 0.996, 0.995, 0.997, 0.995, 0.998, 0.997, 0.996]],
+    [80, [0.999, 0.999, 0.998, 0.996, 0.994, 0.997, 0.998, 0.999, 0.996, 0.999]],
+    [85, [1.002, 1.0, 1.001, 1.0, 0.997, 1.0, 1.0, 1.001, 0.999, 1.001]],
+    [90, [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]],
+    [95, [1.001, 0.999, 1.0, 1.0, 0.999, 1.001, 1.003, 1.0, 0.999, 0.998]],
+    [100, [1.0, 0.999, 0.999, 0.998, 0.995, 0.998, 0.998, 0.999, 0.999, 1.002]],
+    [105, [1.002, 0.997, 0.997, 0.996, 0.995, 0.997, 0.996, 0.997, 0.997, 0.998]],
+    [110, [0.993, 0.993, 0.994, 0.993, 0.991, 0.992, 0.994, 0.995, 0.995, 0.997]],
+    [115, [0.991, 0.989, 0.989, 0.988, 0.986, 0.99, 0.991, 0.991, 0.991, 0.994]],
+    [120, [0.987, 0.983, 0.984, 0.984, 0.98, 0.986, 0.987, 0.987, 0.986, 0.989]],
+    [125, [0.978, 0.977, 0.979, 0.979, 0.978, 0.979, 0.98, 0.982, 0.979, 0.986]],
+    [130, [0.971, 0.969, 0.97, 0.969, 0.969, 0.973, 0.975, 0.975, 0.975, 0.978]],
+    [135, [0.961, 0.958, 0.96, 0.96, 0.959, 0.964, 0.968, 0.969, 0.968, 0.973]],
+    [140, [0.948, 0.944, 0.947, 0.948, 0.948, 0.953, 0.957, 0.96, 0.96, 0.964]],
+    [145, [0.927, 0.926, 0.931, 0.934, 0.934, 0.942, 0.947, 0.95, 0.949, 0.956]],
+    [150, [0.903, 0.906, 0.911, 0.914, 0.915, 0.925, 0.93, 0.934, 0.939, 0.944]],
+    [155, [0.874, 0.878, 0.884, 0.888, 0.893, 0.904, 0.912, 0.92, 0.924, 0.931]],
+    [160, [0.834, 0.84, 0.849, 0.857, 0.861, 0.879, 0.89, 0.899, 0.904, 0.914]],
+    [165, [0.779, 0.791, 0.803, 0.815, 0.824, 0.845, 0.862, 0.874, 0.883, 0.896]],
+    [168, [0.74, 0.754, 0.769, 0.782, 0.791, 0.821, 0.841, 0.857, 0.868, 0.884]],
+    [170, [0.711, 0.725, 0.743, 0.759, 0.772, 0.803, 0.825, 0.842, 0.857, 0.876]],
+    [173, [0.657, 0.678, 0.699, 0.717, 0.734, 0.772, 0.8, 0.821, 0.836, 0.86]],
+    [175, [0.621, 0.646, 0.671, 0.692, 0.711, 0.753, 0.782, 0.808, 0.824, 0.85]],
+    [177, [0.588, 0.616, 0.642, 0.668, 0.688, 0.733, 0.767, 0.793, 0.813, 0.842]],
+    [178, [0.579, 0.603, 0.63, 0.654, 0.676, 0.725, 0.761, 0.788, 0.808, 0.838]],
+    [179, [0.579, 0.595, 0.621, 0.645, 0.669, 0.718, 0.755, 0.785, 0.804, 0.836]],
+    [180, [0.579, 0.592, 0.618, 0.64, 0.661, 0.711, 0.746, 0.779, 0.797, 0.83]]];
+  function f192(r, thDeg) {
+    if (!Number.isFinite(r) || !Number.isFinite(thDeg) || r <= 0 || thDeg < 0 || thDeg > 180) return NaN;
+    // Boundary holding is an explicit teaching approximation outside 1–20 cm, not published data there.
+    const rr = Math.max(1, Math.min(20, r));
+    let j = 0; while (j < F192R.length - 2 && F192R[j + 1] < rr) j++;
+    let k = 0; while (k < F192.length - 2 && F192[k + 1][0] < thDeg) k++;
+    const fr = (rr - F192R[j]) / (F192R[j + 1] - F192R[j]);
+    const ft = (thDeg - F192[k][0]) / (F192[k + 1][0] - F192[k][0]);
+    const v = i => F192[i][1][j] + fr * (F192[i][1][j + 1] - F192[i][1][j]);
+    return v(k) + ft * (v(k + 1) - v(k));
+  }
+
   // mHDR-v2 radial dose function, two published fits (CLRP database page, valid 0.20 to 20 cm). Coefficients read on 1 Dec 2026.
   const FIT1 = { a: [-8.2166e-4, 6.3598e-3, 9.8048e-1, 1.3689e-1, 6.4290e-3, 1.9392e-4], k: 1.2180e-1 };
   const FIT2 = [9.9261e-1, 7.8168e-3, -2.1387e-4, -2.2267e-4, 1.4463e-5, -2.8518e-7];
@@ -369,7 +434,7 @@
   }
 
   BL.brachy = { LINES: LINES, SRC: SRC, SRC_ORDER: SRC_ORDER, meanE: meanE, decayFactor: decayFactor, decay: decay, timeScale: timeScale, activityToSK: activityToSK, skToActivity: skToActivity,
-    GP: GP, GL: GL, beta: beta, gFit1: gFit1, gFit2: gFit2, interp: interp, interpLog: interpLog, fModel: fModel, makeSource: makeSource, dwellGeom: dwellGeom,
+    GP: GP, GL: GL, beta: beta, gFit1: gFit1, gFit2: gFit2, interp: interp, interpLog: interpLog, f192: f192, fModel: fModel, makeSource: makeSource, dwellGeom: dwellGeom,
     superpose: superpose, doseMatrix: doseMatrix, nnls: nnls, solve: solve, optimise: optimise, SMOOTH: SMOOTH, geometricWeights: geometricWeights, contour: contour,
     permanentDose: permanentDose, permanentDoseAt: permanentDoseAt, bedPermanent: bedPermanent, bedAcute: bedAcute, kTP: kTP, sweetResponse: sweetResponse,
     invertLine: invertLine, lineForward: lineForward, abelRow: abelRow, R_NODES: R_NODES, lineJob: lineJob, gFromChunks: gFromChunks, mcRadial: mcRadial, G_RADII: G_RADII, hvlLead: hvlLead };
@@ -416,8 +481,8 @@
     else if (mc) { const t = mc.r.map((r, i) => [r, Math.max(mc.g[i], 1e-4)]); g = r => interpLog(t, r); gForm = 'P'; note = 'computed by this program (' + fmt.count(mc.n) + ' histories, line-source run inverted to a point source, so a point-source function g_P; the line form is derived from it by the geometry ratio); not a published table'; }
     else { const mu = BL.B.MATS[BL.ID.water].muRho(Math.max(s.eMean, 0.012)); g = r => Math.exp(-mu * (r - 1)); gForm = 'P'; note = 'primary photons only (the computed table is not loaded)'; }
     const kind = (id === 'i125' || id === 'pd103') ? 'seed' : 'hdr';
-    const F = o.useF === false ? null : (cons ? f125 : fModel(kind));
-    const src = makeSource({ id: id, name: s.name, L: L, lambda: s.lambda, g: g, gForm: gForm, gP: gP, phi: phi, F: F, gNote: note, fNote: F ? (cons ? 'F from TG-43U1 Table V' : 'F is an illustrative shape, not a published table' + (cons103 ? '; the point form uses phi_an from TG-43U1 Table X' : '')) : 'F = 1' });
+    const F = o.useF === false ? null : (cons ? f125 : id === 'ir192' ? f192 : fModel(kind));
+    const src = makeSource({ id: id, name: s.name, L: L, lambda: s.lambda, g: g, gForm: gForm, gP: gP, phi: phi, F: F, gNote: note, fNote: F ? (cons ? 'F from TG-43U1 Table V' : id === 'ir192' ? 'F from CLRP 2008 microSelectron-v2, 1–20 cm; nearest boundary held outside this range (unvalidated)' : 'F is an illustrative shape, not a published table' + (cons103 ? '; the point form uses phi_an from TG-43U1 Table X' : '')) : 'F = 1' });
     srcCache[key] = src; return src;
   }
 
@@ -522,8 +587,8 @@
       para('Strength falls as 2 raised to minus (time ÷ half-life). A plan made for one strength is rescaled to another by the ratio of the strengths: the dose is rate times time, so the new time is the planned time × planned strength ÷ strength today.'),
       h('p', { class: 'small muted', text: 'Worked example: an iridium-192 source of 40 000 U that is 74 days old has lost about half its strength, so every dwell time must roughly double (300 s becomes about 600 s). This is why an afterloader needs a new source about every three months.' })]);
     at.panel('The five sources', [
-      tableU('br-sources', 'Half-life, energy, strength and shielding of the five sources', ['Source', 'Half-life (read)', 'Mean photon energy (read)', ['Air-kerma rate constant (I-125, Pd-103 read; others typical)', 'µGy m² MBq⁻¹ h⁻¹'], 'Typical strength S_K', 'Lead half-value layer (computed)', ['Dose-rate constant Λ (read)', 'cGy h⁻¹ U⁻¹']], rows, { text: [2, 4] }),
-      h('p', { class: 'small muted', html: '<b>read</b>: taken from a document read in this project: mean photon energies of the spectrum leaving an encapsulated source, and consensus dose-rate constants, from Safigholi et al. (2020, low-energy sources, arXiv:2005.02842; 2023, high-energy sources, arXiv:2212.03948). A Λ value belongs to one source model (the iridium-192 value to a microSelectron-v2 type, the iodine-125 and palladium-103 values to one seed each). Half-lives of Ir-192 (73.827 d), Co-60 (5.2711 a) and Cs-137 (30.018 a) are from the LNHB/CEA recommended-data tables; those of I-125 (59.40 d) and Pd-103 (16.991 d), and the air-kerma rate constants of the two seeds (0.0355 and 0.0361 µGy m² MBq⁻¹ h⁻¹, 5 keV cutoff, Table XIII), are from TG-43U1. Table XIII prints the unit of the two constants as per Bq; per MBq is the unit that fits, by arithmetic: Appendix E of the same report gives S<sub>K</sub> per unit apparent activity as 1.270 (iodine-125) and 1.293 (palladium-103) µGy m² h⁻¹ per mCi, which is 0.0343 and 0.0349 per MBq, within 4% of the two constants, whereas per Bq would be a million times larger; the typical iridium-192 pair on this page, 4 × 10⁴ U from 370 GBq, is likewise 0.108 per MBq. <b>typical</b>: the air-kerma rate constants of Co-60 and Cs-137 and all typical strengths are textbook-level values that were not read in a document; check them before real use. The constant of Ir-192, 0.109 µGy m² MBq⁻¹ h⁻¹, is that of a bare point source: 109.1 per GBq in Ninkovic and Adrovic 2012 (Gamma Radiation, InTech, table 1, photons above 20 keV); the platinum or steel round a real source takes some of it away. <b>computed</b>: narrow-beam half-value layer in lead from the NIST attenuation data inside this program, weighting the photon lines of the nuclide (approximate line lists); broad-beam values are larger.' }),
+      tableU('br-sources', 'Half-life, energy, strength and shielding of the five sources', ['Source', 'Half-life', 'Mean photon energy', ['Air-kerma rate constant (seed values from TG-43U1; others approximate)', 'µGy m² MBq⁻¹ h⁻¹'], 'Typical strength S_K', 'Lead half-value layer (computed)', ['Dose-rate constant Λ', 'cGy h⁻¹ U⁻¹']], rows, { text: [2, 4] }),
+      h('p', { class: 'small muted', html: '<b>Sources</b>: mean photon energies of the spectrum leaving an encapsulated source, and consensus dose-rate constants, from Safigholi et al. (2020, low-energy sources, arXiv:2005.02842; 2023, high-energy sources, arXiv:2212.03948). A Λ value belongs to one source model (the iridium-192 value to a microSelectron-v2 type, the iodine-125 and palladium-103 values to one seed each). Half-lives of Ir-192 (73.827 d), Co-60 (5.2711 a) and Cs-137 (30.018 a) are from the LNHB/CEA recommended-data tables; those of I-125 (59.40 d) and Pd-103 (16.991 d), and the air-kerma rate constants of the two seeds (0.0355 and 0.0361 µGy m² MBq⁻¹ h⁻¹, 5 keV cutoff, Table XIII), are from TG-43U1. Table XIII prints the unit of the two constants as per Bq; per MBq is the unit that fits, by arithmetic: Appendix E of the same report gives S<sub>K</sub> per unit apparent activity as 1.270 (iodine-125) and 1.293 (palladium-103) µGy m² h⁻¹ per mCi, which is 0.0343 and 0.0349 per MBq, within 4% of the two constants, whereas per Bq would be a million times larger; the typical iridium-192 pair on this page, 4 × 10⁴ U from 370 GBq, is likewise 0.108 per MBq. <b>typical</b>: the air-kerma rate constants of Co-60 and Cs-137 and all typical strengths are approximate teaching values; use the source certificate for a real source. The constant of Ir-192, 0.109 µGy m² MBq⁻¹ h⁻¹, is that of a bare point source: 109.1 per GBq in Ninkovic and Adrovic 2012 (Gamma Radiation, InTech, table 1, photons above 20 keV); the platinum or steel round a real source takes some of it away. <b>computed</b>: narrow-beam half-value layer in lead from the NIST attenuation data inside this program, weighting the photon lines of the nuclide (approximate line lists); broad-beam values are larger.' }),
       h('p', { class: 'small muted', text: 'S_K is the air-kerma strength, in U = µGy m² h⁻¹ = cGy cm² h⁻¹. For low-energy seeds the ratio of S_K to apparent activity depends on the seed model, so the constant above is only a rough guide.' })]);
     at.limits('Half-lives are from the LNHB and TG-43U1 tables; the air-kerma rate constants of the iridium, cobalt and caesium sources are typical values. The calculator is exact for the numbers you enter and is only as good as they are. Real source certificates give S_K with a reference date and time: always use the certificate.');
     draw();
@@ -574,7 +639,7 @@
         { id: 'br-gp', label: '1/r², point source', value: sig(GP(r), 5), unit: 'cm⁻²', sub: 'for comparison' },
         { id: 'br-glr', label: 'G_L ÷ G_L(r₀, θ₀)', value: sig(glr, 5), sub: 'relative to r₀, θ₀' },
         { id: 'br-g', label: 'g_L(r)', value: sig(gg, 4), sub: 'attenuation and scatter' },
-        { id: 'br-f', label: 'F(r, θ)', value: sig(F, 4), sub: !st.useF ? 'set to 1' : st.nuc === 'i125' ? 'TG-43U1 table' : 'illustrative shape' },
+        { id: 'br-f', label: 'F(r, θ)', value: sig(F, 4), sub: !st.useF ? 'set to 1' : st.nuc === 'i125' ? 'TG-43U1 table' : 'CLRP 2008 table' },
         { id: 'br-ref', label: 'Reference-point rate S_K Λ', value: sig(SK * s.lambda, 5), unit: 'cGy/h', sub: 'at 1 cm and 90°' }]);
       gs.L = L; gs.r = r; gs.th = th; gs.ex = Math.max(r, L) * 1.35; geo.setWorld({ x0: -gs.ex * 0.3, x1: gs.ex * 1.45, y0: -gs.ex, y1: gs.ex }); geo.say();
       at.wb.status('β = ' + fix(beta(r, th, L) / D2R, 2) + '°, the angle L subtends at P; r = ' + fix(r, 2) + ' cm, θ = ' + fix(th, 1) + '°. Length to scale, width schematic.');
@@ -588,13 +653,13 @@
       sers.push(markOf('point P', r, gg));
       cg.chart.set({ x: { label: 'distance r, cm', name: 'r', unit: 'cm', min: 0 }, y: { label: 'radial dose function g_L(r)', min: 0 }, series: sers, legendAlways: true, label: 'Radial dose function' });
       const ths = []; for (let a = 0; a <= 180; a += 3) ths.push(a);
-      cF.chart.set({ x: { label: 'angle θ from the long axis, degrees', name: 'θ', unit: '°', min: 0, max: 180 }, y: { label: 'anisotropy function F(r, θ)', min: 0, max: 1.1 }, label: st.nuc === 'i125' ? 'Anisotropy function (TG-43U1 consensus data)' : 'Anisotropy function (illustrative)', legendAlways: true,
+      cF.chart.set({ x: { label: 'angle θ from the long axis, degrees', name: 'θ', unit: '°', min: 0, max: 180 }, y: { label: 'anisotropy function F(r, θ)', min: 0, max: 1.1 }, label: st.nuc === 'i125' ? 'Anisotropy function (TG-43U1 consensus data)' : 'Anisotropy function (CLRP 2008 microSelectron-v2)', legendAlways: true,
         series: [1, 2, 5].map((x, i) => Object.assign({ name: 'r = ' + x + ' cm', pts: ths.map(a => [a, m.F(x, a)]) }, look(i))) });
       cD.chart.set({ x: { label: 'distance r, cm', name: 'r', unit: 'cm', min: 0 }, y: { label: 'dose rate, cGy/h (log scale)', log: true, decades: 4 }, label: 'Dose rate against distance', legendAlways: true,
         series: [[90, 'transverse axis, θ = 90°', '--s1', null], [0, 'long axis, θ = 0°', '--s2', [5, 3]]].map(a => ({ name: a[1], color: a[2], dash: a[3], pts: rs.filter(x => x > L / 2 + 0.05 && x >= 0.3).map(x => [x, Math.max(m.rate(SK, x, a[0]), 1e-3)]) })) });
     }
     const g1 = at.dock('Source and point', []), g2 = at.dock('Which data', [], { collapsible: true });
-    const nameF = () => (st.nuc === 'i125' ? 'Anisotropy F (TG-43U1 table)' : 'Illustrative anisotropy F');
+    const nameF = () => (st.nuc === 'i125' ? 'Anisotropy F (TG-43U1 table)' : 'Anisotropy F (CLRP table)');
     const len = num('br-L', 'Active length L (0 = source default)', st.L, 'cm', 0.05, v => { st.L = v; save(); draw(); }, { min: 0, max: 10 });
     const useF = U().toggle({ id: 'br-usef', label: nameF(), value: st.useF, onChange: v => { st.useF = v; save(); draw(); } });
     put(g1.body,
@@ -608,10 +673,10 @@
     at.panel('Dose rate against distance', [cD.el]);
     at.panel('Where each factor comes from here', [
       h('ul', { class: 'prose small' },
-        h('li', { html: '<b>Iridium-192, the generic HDR source.</b> Active core 0.36 cm (the published core of one source type); Λ = 1.109 cGy h⁻¹ U⁻¹ (read); g<sub>L</sub> is the published fit by Taylor and Rogers (CLRP database page, 2008), valid from 0.2 to 20 cm. This program\'s own Monte Carlo curve is drawn beside it; they agree within about 2% to 8 cm and within about 6% at 10 to 15 cm (finite bench and statistics).' }),
+        h('li', { html: '<b>Iridium-192, matched to published microSelectron-v2 data.</b> Active core 0.36 cm (the published core of one source type); Λ = 1.109 cGy h⁻¹ U⁻¹ (Taylor and Rogers, CLRP 2008); g<sub>L</sub> is the published fit by Taylor and Rogers (CLRP database page, 2008), valid from 0.2 to 20 cm. The program is not affiliated with or endorsed by the source manufacturer; these are published research data. This program\'s own Monte Carlo curve is drawn beside it; they agree within about 2% to 8 cm and within about 6% at 10 to 15 cm (finite bench and statistics).' }),
         h('li', { html: '<b>Iodine-125 seed.</b> Consensus data for the model in TG-43U1 (Rivard et al. 2004): Λ = 0.965 cGy h⁻¹ U⁻¹ (Table I), active length 3.0 mm, g<sub>L</sub>(r) from Table II (0.1 to 10 cm) and F(r, θ) from Table V (r = 0.5 to 5 cm, outside which the nearest radius is used). The own Monte Carlo curve of this program is drawn beside the consensus table. It agrees to 2% at 2 cm and 4% at 3 cm but falls below the consensus data further out (about 10% low at 4 to 5 cm, 14% at 6 cm, 22% at 8 cm and 26% at 10 cm, comparing point-source forms), because the curves were computed with the engine before 14 December 2026 (coherent scattering booked as absorption) and the engine has no electron binding, which removes scatter build-up from 28 keV photons. The iodine-125 and palladium-103 curves are the tables computed before 14 December 2026: with the current engine these sources read above the consensus (iodine-125 1.111 times at 3 cm and 1.290 times at 10 cm), so the earlier tables are kept until the cause is found (D-19). Use the consensus table for the dose; the computed curve shows what the engine can and cannot do.' }),
         h('li', { html: '<b>Palladium-103 seed</b> (dose calculator and permanent implants). Consensus data for one seed model (Theragenics 200) in TG-43U1: Λ = 0.686 cGy h⁻¹ U⁻¹ (Table I), active length 4.23 mm, g<sub>L</sub> and g<sub>P</sub> from Table III (0.1 to 10 cm) and the 1D anisotropy factor φ<sub>an</sub> from Table X. This program\'s own Monte Carlo curve for palladium-103 is not used for dose: against the consensus g<sub>P</sub> it is 14% high at 0.5 cm, 5% low at 2 cm, 11% low at 3 cm and 24% low at 5 cm, for the same reasons as for iodine-125.' }),
-        h('li', { html: '<b>Anisotropy.</b> For the iodine-125 seed F is the consensus table (bilinear interpolation, symmetric about 90°). For the iridium-192 source (and palladium-103) F is an illustrative shape: 1 on the transverse axis, with a dip towards the long axis; it is not a published table. For palladium-103 the point-source form uses the published φ<sub>an</sub>. The engine cannot compute F, because its 2D slice cannot hold a source axis in the plane.' }))]);
+        h('li', { html: '<b>Anisotropy.</b> For the iodine-125 seed F is the consensus table (bilinear interpolation, symmetric about 90°). For iridium-192 F is the CLRP 2008 microSelectron-v2 table with bilinear interpolation over 1–20 cm and 0–180°. The positive dwell axis points towards the tip (0°), with the cable at 180°; the two ends differ. The complete-angle columns start at 1 cm. Below 1 cm and beyond 20 cm the nearest boundary is held as an unvalidated teaching approximation. Palladium-103 F remains illustrative. For palladium-103 the point-source form uses the published φ<sub>an</sub>. The engine cannot compute F, because its 2D slice cannot hold a source axis in the plane.' }))]);
     at.limits('The radial dose functions are for a source in unbounded water. TG-43 does not model the applicator, shields, air or the edge of the patient: see the Beyond TG-43 tab.');
     draw();
     const P = at.wb.panes([{ id: 'geom', title: 'Geometry', el: cv, min: 340 }, { id: 'g', title: 'Radial function', el: cg.el, min: 340 }, { id: 'gl', title: 'Geometry function', el: cG.el, min: 340 }, { id: 'f', title: 'Anisotropy', el: cF.el, min: 340 }], { layout: 'two' });
@@ -653,8 +718,8 @@
     at.panel('Dose at any point from one source', [
       para('Position is given along and away from the source axis, with the source centre at the origin. The dose rate uses the TG-43 equation of the previous tab, with the published radial dose function for iridium-192, the TG-43U1 consensus data of one seed model each for iodine-125 and palladium-103, and this program\'s computed functions for cobalt-60 and caesium-137. The point-source form (TG-43U1 Eq. 10) uses 1/r² with the point-source radial dose function g_P and the solid-angle-averaged anisotropy φan: the published g_P and φan for the two seeds; for the other sources g_P follows from g_L by the ratio of the two geometry functions, because both describe the same dose on the transverse axis. Pairing 1/r² with the line-source g_L instead mixes the two forms, which TG-43U1 recommends against.'),
       t1, t2, t3]);
-    at.wb.panels.appendChild(h('div', { class: 'callout' }, h('p', { class: 'small', html: '<b>What to see.</b> From 1 cm to 10 cm the dose rate falls by a factor of about a hundred because of 1/r² alone; the radial dose function changes it by only about 10% to 20% for iridium-192 (attenuation and build-up nearly cancel at these energies) but by a factor of several for iodine-125 and palladium-103. The point-source form gives the solid-angle-averaged dose: on the transverse axis it differs from the line source by the factor φan alone (here up to about 2% for iridium-192 with the illustrative F, 3% to 6% for the iodine-125 seed and 8% to 15% for the palladium-103 seed beyond 0.5 cm), towards the long axis it misses the dip of the anisotropy function and over-estimates by tens of percent, and within about one active length the angular change of the geometry function alone is tens of percent. That is why the line-source form is used for dose points close to a source, for instance at the surface of a cylinder, and why the point-source form with φan is kept for many seeds of random orientation, as in a permanent implant. Pairing 1/r² with the line-source g_L instead of g_P adds an error of its own: 2% to 4% at 0.5 cm and 10% to 19% at 0.25 cm for these sources.' })));
-    at.limits('F is the TG-43U1 consensus table for the iodine-125 seed and an illustrative shape for the other sources, so their angular dependence is indicative only. For palladium-103 the point form uses the published φan of TG-43U1 Table X while the line form uses the illustrative F, so the off-axis columns for that seed compare a published average with an illustrative shape. The point-source table compares two ways of writing the same TG-43 model; it does not show the error of TG-43 itself.');
+    at.wb.panels.appendChild(h('div', { class: 'callout' }, h('p', { class: 'small', html: '<b>What to see.</b> From 1 cm to 10 cm the dose rate falls by a factor of about a hundred because of 1/r² alone; the radial dose function changes it by only about 10% to 20% for iridium-192 (attenuation and build-up nearly cancel at these energies) but by a factor of several for iodine-125 and palladium-103. The point-source form gives the solid-angle-averaged dose: on the transverse axis it differs from the line source by the factor φan alone (here about 3% to 4% for iridium-192 over 1 to 10 cm with the CLRP table, 3% to 6% for the iodine-125 seed and 8% to 15% for the palladium-103 seed beyond 0.5 cm), towards the long axis it misses the dip of the anisotropy function and over-estimates by tens of percent, and within about one active length the angular change of the geometry function alone is tens of percent. That is why the line-source form is used for dose points close to a source, for instance at the surface of a cylinder, and why the point-source form with φan is kept for many seeds of random orientation, as in a permanent implant. Pairing 1/r² with the line-source g_L instead of g_P adds an error of its own: 2% to 4% at 0.5 cm and 10% to 19% at 0.25 cm for these sources.' })));
+    at.limits('F is the CLRP 2008 table for iridium-192 over 1–20 cm (nearest boundary held outside, an unvalidated approximation), the TG-43U1 consensus table for iodine-125, and an illustrative shape for the other sources. For palladium-103 the point form uses the published φan of TG-43U1 Table X while the line form uses the illustrative F, so the off-axis columns for that seed compare a published average with an illustrative shape. The point-source table compares two ways of writing the same TG-43 model; it does not show the error of TG-43 itself.');
     draw();
     at.wb.trace({ chart: cv.chart });
   }
@@ -923,11 +988,11 @@
       h('ul', { class: 'prose small' },
         h('li', { html: '<b>Equal</b>: every dwell has the same time; the times are scaled so that the mean dose at the prescription points is the prescription. Ends of a line of dwells are underdosed because they have neighbours on one side only.' }),
         h('li', { html: '<b>Geometric</b>: the weight of a dwell is 1 ÷ (1 + sum of 1/r² to the other dwells), so dwells that already get dose from close neighbours are given less time. This is a simple form of the idea behind commercial geometric optimisation; real algorithms differ.' }),
-        h('li', { html: '<b>Least-squares fit</b>: non-negative least squares (Lawson and Hanson) finds the times that make the dose at the listed dose points closest to their goals, in a relative sense. A second term keeps neighbouring times of one catheter together: the sum of the squared differences between neighbours, in units of the equal time that gives the same mean dose, counts with a weight of ' + SMOOTH + '. Without it the fit puts nearly all the time in a few dwells and leaves the others at zero. The term has a price: the target coverage is up to about 11 percentage points lower than without it, and with a short active length the dose at the Rx points rises above the prescription (by 9% for 3 cm diameter and 3 cm length), because the dome pulls all the times up. Up to four dwells of a cylinder still get no time or almost none. The term does not link one catheter with another, so whole catheters of the surface mould can stay almost empty. Planning systems have such a restriction too; its form and weight differ. The dose points are written by this program for each applicator (the diamonds and the periphery of the target); they are not a clinical constraint set.' }),
+        h('li', { html: '<b>Least-squares fit</b>: non-negative least squares (Lawson and Hanson) finds the times that make the dose at the listed dose points closest to their goals, in a relative sense. A second term keeps neighbouring times of one catheter together: the sum of the squared differences between neighbours, in units of the equal time that gives the same mean dose, counts with a weight of ' + SMOOTH + '. Without it the fit puts nearly all the time in a few dwells and leaves the others at zero. The term has a price: the target coverage is up to about 9 percentage points lower than without it, and with a short active length the dose at the Rx points rises above the prescription (by about 10% for 3 cm diameter and 3 cm length), because the dome pulls all the times up. Up to four dwells of a cylinder still get no time or almost none. The term does not link one catheter with another, so whole catheters of the surface mould can stay almost empty. Planning systems have such a restriction too; its form and weight differ. The dose points are written by this program for each applicator (the diamonds and the periphery of the target); they are not a clinical constraint set.' }),
         h('li', { html: '<b>By hand</b>: edit the weights; the plan is rescaled so that the mean dose at the Rx points equals the prescription.' }))]);
-    at.limits('This is a teaching plane, not a planning system: no patient anatomy, no organs at risk, no applicator attenuation, TG-43 in unbounded water, and the anisotropy of the source is the illustrative F. Area on one plane is not volume: a real dose-volume histogram is three-dimensional. The prescription values are examples, not recommendations.');
+    at.limits('This is a teaching plane, not a planning system: no patient anatomy, no organs at risk, no applicator attenuation, TG-43 in unbounded water, with CLRP 2008 anisotropy for iridium-192 over 1–20 cm (nearest boundary held outside, an unvalidated approximation). Other nuclides keep their stated anisotropy models. Area on one plane is not volume: a real dose-volume histogram is three-dimensional. The prescription values are examples, not recommendations.');
     draw();
-    wb.status('Dot area: dwell time. Square: Rx point. Diamond: check point. Dashed outline: target. Ring: selected dwell.');
+    wb.status('Dots: dwell times. Squares: Rx. Diamonds: checks. Ring: selected dwell.');
     const P = wb.panes([{ id: 'plan', title: 'Planning plane', el: cv, min: 340 }, { id: 'dvh', title: 'Dose in the target', el: dvh.el, min: 340 }]);
     paneTools(P, 0, stg.tools('br-plan'));
     wb.trace({ chart: dvh.chart });
@@ -1048,7 +1113,7 @@
           h('li', { html: 'k<sub>TP</sub> = [(273.15 + T) ÷ 293.15] × [101.325 ÷ P] (for chamber coefficients stated at 20 °C and 101.325 kPa).' }), h('li', { html: 'S<sub>K</sub> = M<sub>max</sub> k<sub>TP</sub> N, with M<sub>max</sub> the reading at the sweet spot.' }),
         h('li', { html: 'Certificate decayed to today = S<sub>cert</sub> × 2<sup>−days ÷ 73.827</sup> (LNHB half-life).' })),
       h('p', { class: 'small dim', text: 'The simulated source is within ±3% of its certificate decayed to today (this is hidden from you), plus 0.1% noise per reading. Ion recombination, electrometer calibration and the stem effect are not simulated.' })]);
-    at.limits('An invented chamber and source; the sweet-spot curve is a model and a real one must be measured. The 3% and 5% levels are typical values, not read from a protocol: use the criteria of your department and your national protocol.');
+    at.limits('An invented chamber and source; the sweet-spot curve is a model and a real one must be measured. The 3% and 5% levels are typical teaching values: use the criteria of your department and your national protocol.');
     draw();
     wb.trace({ chart: cv.chart });
   }
@@ -1184,7 +1249,7 @@
         series: (list || []).map((p, i) => ({ name: p.name, color: ['--s1', '--s4', '--s3'][i], dash: [null, [5, 3], [2, 3]][i], pts: p.pts.map(q => [q[0], q[1]]) })), legendAlways: !!list && list.length > 1, label: 'Dose relative to plain water', marks: [], empty: 'Press Run to draw the dose against plain water.' });
       wb.words(null);
       if (!list) { put(outs, para('Press Run in the toolbar: the table of the run comes here.', 'small muted')); return; }
-      put(outs, tableU('br-mc-table', 'Dose relative to plain water (± one standard error of ' + K + ' independent chunks)', ['Where', 'At 2 cm', 'At 4 cm'], list.map(p => [p.name, pm(find(p, 2)), pm(find(p, 4))])));
+      put(outs, para(KEY, 'small'), tableU('br-mc-table', 'Dose relative to plain water (± one standard error of ' + K + ' independent chunks)', ['Where', 'At 2 cm', 'At 4 cm'], list.map(p => [p.name, pm(find(p, 2)), pm(find(p, 4))])));
       const q = find(list[0], 2); if (q) wb.words(h('span', { id: 'br-mc-first', text: 'First curve at 2 cm: ' + fix(q[1], 3) + ' of the dose in water.' }));
     }
     const runB = U().button({ id: 'br-mc-run', label: 'Run', icon: 'play', kind: 'primary', onClick: () => { if (!live) run(); else { stop(); say('Stopped.'); prog.textContent = 'Stopped. ' + (cur.cells ? 'The numbers are those of the run before.' : WAIT); } } });
@@ -1206,7 +1271,7 @@
     function shown() {
       const r = lastMC && lastMC.key === keyOf() ? lastMC : null;
       cur.sc = scenario(); cur.cells = r && r.cells; show(r && r.list, r && r.K); stg.redraw(); stg.say();
-      prog.textContent = r ? 'Done: ' + fmt.count(r.n) + ' histories in the test bench and the same number in the reference bench, in ' + r.K + ' chunks. ' + KEY : WAIT;
+      prog.textContent = r ? 'Done: ' + fmt.count(r.n) + ' histories per bench, ' + r.K + ' chunks.' : WAIT;
     }
     // another question or size: a result that belongs to other settings goes
     function changed() { if (live) { stop(); say('Run stopped: the bench has changed.'); } save(); info.textContent = explain(); shown(); }
@@ -1279,11 +1344,11 @@
       ['Pull the transfer tube off the applicator at once.', 20, 0.3, 'poor', 'This puts your hands next to the source before the safe options are tried.'],
       ['Send in the nearest member of staff with no meter to tell you what they see.', 60, 1.5, 'poor', 'Without a meter the person cannot tell whether the source is in, and a longer stay costs dose.']]},
     { q: 'The hand retract does not bring the source home: the meter still reads high at the applicator. What do you do?', o: [
-      ['Move the patient with the applicator out of the room, the source with her, and put the applicator into the emergency shielded container with long-handled tongs.', 40, 0.8, 'good', 'The source is in the applicator: shielding it quickly is the priority. Long tongs and a short, rehearsed action keep the dose low.'],
+      ['Under the written emergency plan, the trained clinician removes the applicator containing the source and places it in the emergency shielded container in the room, using long-handled tools.', 40, 0.8, 'good', 'Keep the source in the shielded room: remove the applicator into the nearby container before moving the patient out. Confirm its location by survey. Follow the rehearsed, applicator-specific plan (IAEA SSG-46, 5.135–5.136).'],
       ['Leave the patient in place and wait for the vendor engineer to arrive.', 900, 1.0, 'poor', 'The patient has a source in her; the staff stay near; the delay costs both.'],
       ['Remove the applicator by hand and carry it out.', 30, 0.2, 'poor', 'The source is within centimetres of your hands and body.']]},
     { q: 'The source is in the container. What are the last steps?', o: [
-      ['Survey the room and the patient, secure the container, restrict access, tell the radiation safety officer, the vendor and the regulator as required, and record everything.', 120, 3, 'good', 'The incident is not over until the source is confirmed shielded and the reports are made.'],
+      ['Survey the patient and container to confirm the source is removed and shielded, then move the patient out with a repeat survey. Survey and secure the room, restrict access, notify the responsible staff and regulator as required, and record the event.', 120, 3, 'good', 'The incident is not over until the source is confirmed shielded and the reports are made.'],
       ['Carry on with the next patient and write it up at the end of the week.', 30, 3, 'poor', 'A source incident must be reported promptly, and the afterloader must not be used until it is checked.'],
       ['Reset the afterloader and try one more treatment to make up the dose.', 60, 1.5, 'poor', 'Never reuse a unit that has had a failure until it has been repaired and tested.']]}];
   function safetyTab(at) {
@@ -1315,10 +1380,12 @@
     // the stuck source: each answer stays with what it cost, and the next question comes under it
     function drawExercise() {
       const SK = st.sk; let tsec = 0, pat = 0, staff = 0;
-      st.log.forEach((c, i) => { const o = STUCK[i].o[c]; tsec += o[1]; pat += srcm.rate(SK, 1, 90) * o[1] / 3600; staff += SK / (o[2] * 100) ** 2 * o[1] / 3600; });
+      st.log.forEach((c, i) => { const o = STUCK[i].o[c]; tsec += o[1]; if (i < 3) { pat += srcm.rate(SK, 1, 90) * o[1] / 3600; staff += SK / (o[2] * 100) ** 2 * o[1] / 3600; } });
+      // The last question starts after source recovery. Dose totals cover the unshielded phase only;
+      // residual container leakage and dose during patient removal are not modelled.
       // S_K in cGy cm2/h: air kerma rate at d cm is S_K / d^2 cGy/h; the line above is cGy
       const stage = st.log.length;
-      put(ex, h('div', { class: 'ui-tiles' }, [['br-s-el', 'Elapsed since the alarm', fix(tsec / 60, 1), 'min', 'the time your choices took'], ['br-s-pat', 'Dose to tissue 1 cm from the source', fix(pat, 1), 'cGy', 'the source stays where it is'], ['br-s-staff', 'Dose to staff so far', fix(staff * 10, 2), 'mGy', 'no shielding']].map(q => U().tile({ id: q[0], label: q[1], value: q[2], unit: q[3], sub: q[4] }))));
+      put(ex, h('div', { class: 'ui-tiles' }, [['br-s-el', 'Elapsed since the alarm', fix(tsec / 60, 1), 'min', 'the time your choices took'], ['br-s-pat', 'Dose to tissue 1 cm from the source', fix(pat, 1), 'cGy', 'before source shielding'], ['br-s-staff', 'Dose to staff so far', fix(staff * 10, 2), 'mGy', 'before source shielding; no shield credit']].map(q => U().tile({ id: q[0], label: q[1], value: q[2], unit: q[3], sub: q[4] }))));
       for (let i = 0; i < Math.min(stage + 1, STUCK.length); i++) {
         const S = STUCK[i], done = i < stage, chosen = st.log[i], q = h('div', { class: 'br-q', role: 'group', 'aria-labelledby': 'br-sf-q' + i }, h('p', { class: 'prose', id: 'br-sf-q' + i, text: (i + 1) + '. ' + S.q }));
         S.o.forEach((o, j) => {
@@ -1364,7 +1431,7 @@
       ex]);
     at.panel('How the room shielding is estimated', [
       para('Air kerma at the occupied point without a barrier = S_K × time ÷ distance², times occupancy. The barrier must reduce it to the weekly limit. Thickness comes from a published broad-beam transmission curve for iridium-192 in the barrier material (Papagiannis et al. 2008, Monte Carlo): it counts the photons scattered in the barrier as well as those that pass untouched. The first tenth-value layer is ' + fix(shieldThickness(lines, 'concrete', 0.1), 1) + ' cm of concrete or ' + fix(shieldThickness(lines, 'lead', 0.1), 1) + ' cm of lead. A narrow-beam calculation would give ' + fix(narrowThickness(lines, 'concrete', 0.1), 1) + ' and ' + fix(narrowThickness(lines, 'lead', 0.1), 1) + ' cm: a wall built to it would be too thin.'),
-      h('p', { class: 'small muted', text: 'The default limit of 20 µGy per week is a typical figure for the public (about 1 mSv per year over 50 weeks); the limit and the occupancy come from your regulator and your design. In concrete the first tenth-value layer is thicker than the later ones, because scatter builds up; in lead it is thinner, because the softer lines go first. Tables with a single layer (about 15 cm of concrete) give the one for large attenuation, which is close to the later layers here (' + fix(lateLayer('ir192', 'concrete'), 1) + ' cm). Used for the first layer as well, it makes walls of up to about three layers too thin. The curve was calculated for transmissions down to about 0.0001; the density of the concrete is in the paper, which was not opened here. Use the data your design document names.' })]);
+      h('p', { class: 'small muted', text: 'The default limit of 20 µGy per week is a typical figure for the public (about 1 mSv per year over 50 weeks); the limit and the occupancy come from your regulator and your design. In concrete the first tenth-value layer is thicker than the later ones, because scatter builds up; in lead it is thinner, because the softer lines go first. Tables with a single layer (about 15 cm of concrete) give the one for large attenuation, which is close to the later layers here (' + fix(lateLayer('ir192', 'concrete'), 1) + ' cm). Used for the first layer as well, it makes walls of up to about three layers too thin. The curve was calculated for transmissions down to about 0.0001; the material composition and density must match those in the shielding data used for a real design.' })]);
     at.panel('How the transit dose is found', [
       para('While the source travels along the catheter to and from its dwell position it irradiates the tissue it passes. For one dwell the transit dose is small; for a plan with many dwells and short times, or a point near the path far from the dwells, it adds up. The calculation integrates the TG-43 dose rate along a straight path, out and back, for a point at the dwell position\'s perpendicular distance from the catheter.'),
       h('p', { class: 'small muted', text: 'Iridium-192 with the published radial dose function and no anisotropy. The real transit dose also depends on the dwell sequence, where the source parks between dwells and the speed profile of the drive.' })]);
@@ -1514,7 +1581,7 @@
         h('li', { html: 'The position column is in centimetres along the well (millimetres are converted) and the readings are charge-meter readings in one unit, nA here. N is the chamber coefficient for iridium-192 or cobalt-60 at 20 °C and 101.325 kPa, in U per nA; check that its unit matches yours.' }),
         h('li', { html: 'The sweet spot is the vertex of a parabola fitted to the readings within 3% of the largest one (at least three points). If you give repeat readings, their mean replaces the fitted peak value, and their scatter gives a repeat-reading (type A) uncertainty. Nothing else is in the uncertainty: ion recombination, the electrometer, the stem effect, source position and N itself are not.' }),
         h('li', { html: 'S<sub>K</sub> = M k<sub>TP</sub> N (and the other corrections you enter). The certificate is decayed with the half-life of the chosen nuclide (' + fix(SRC.ir192.T, 3) + ' d for Ir-192, the LNHB value used on the Sources tab) to the measurement date. A negative number of days means you measured before the certificate date.' }),
-        h('li', { html: 'The tolerance is yours: many centres use about 3% for the check of a new source, but this is typical, not read from a protocol. Use the one in your department and national protocol.' }))]);
+        h('li', { html: 'The tolerance is yours: many centres use about 3% for the check of a new source, a typical teaching value. Use the one in your department and national protocol.' }))]);
     at.limits('Your numbers are analysed here exactly as the simulated well-chamber day is. They stay in this browser tab, and are kept on this device only if you tick the box in the loading window. A passing check here is not a calibration: use your own procedure and the source certificate.');
     ctls(); draw();
     wb.trace({ chart: cv.chart });
@@ -1546,7 +1613,7 @@
       try { p = BL.ui.predict(o); } catch (e) { return null; }
       if (!p || !p.el) return null;
       const box = p.el.querySelector('input'), check = () => {
-        if (p.state && p.state() === 'open' && box && !box.value.trim()) { BL.toast('Type your prediction first.'); box.focus(); return; }
+        if (box && (!box.value.trim() || !Number.isFinite(Number(box.value)))) { BL.toast('Type your prediction first.'); box.focus(); return; }
         const a = actual();
         if (!isFinite(a)) return;
         let r = null;
@@ -1648,9 +1715,9 @@
     return key + JSON.stringify(o);
   }
   // A set-up puts back every control it shows. Readings, the answers of the exercise and the trainee's own data are results: they stay.
-  const KEPT = { cal: ['day', 'log'], safety: ['log'] };
+  const KEPT = { cal: ['day', 'log'], safety: ['log'], own: ['rep'] };
   function applySetup(pre) {
-    const key = tabOf(pre.tab)[3]; if (key === 'own') return;
+    const key = tabOf(pre.tab)[3];
     const o = JSON.parse(JSON.stringify(DEF[key])); for (const k of KEPT[pre.tab] || []) o[k] = STATE[key][k];
     STATE[key] = Object.assign(o, pre.patch ? pre.patch[key] : null, key === 'plan' ? { setup: pre.id } : null); save();
   }
@@ -1667,7 +1734,7 @@
         purpose: 'Sources, TG-43 dose calculation, planning and safety. Radioactive sources placed in or next to the target: how their strength decays, how the dose is calculated from a few tabulated functions, how dwell times are planned and checked, and what the formalism does not know.',
         presets: presets,
         limits: 'A teaching bench: TG-43 in unbounded water, invented chambers and templates, no patient anatomy. Prescriptions and tolerances are examples; use your own protocol and the source certificate for any real work.',
-        about: [h('p', { text: 'Dose is the sum over dwell positions of the TG-43 dose rate times the dwell time. The radial dose function of iridium-192 and the iodine-125 seed are published values; the other radial functions are computed by this program with its own Monte Carlo, and the anisotropy of the iridium source is an illustrative shape. Measured numbers that you type in are analysed by the same functions as the simulated ones, and are shown beside the tolerance. The page makes no network calls.' })] });
+        about: [h('p', { text: 'Dose is the sum over dwell positions of the TG-43 dose rate times the dwell time. The radial dose function of iridium-192 and the iodine-125 seed are published values; the other radial functions are computed by this program with its own Monte Carlo, and the iridium anisotropy is the CLRP 2008 microSelectron-v2 table (1–20 cm, with unvalidated boundary holding outside). Measured numbers that you type in are analysed by the same functions as the simulated ones, and are shown beside the tolerance. The page makes no network calls.' })] });
       BL.calmL2.setup(wb);
       root.appendChild(wb.root);
       if (arg && !named && BL.unknownArg) BL.unknownArg('brachy', arg);

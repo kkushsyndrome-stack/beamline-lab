@@ -232,9 +232,11 @@ Object.defineProperty(Object.getPrototypeOf(app.document.createElement('canvas')
   { const B2 = $('geom-setup') || $('geom-presets'); ok(!!B2 && !$('geom-prev') && !$('geom-next'), 'one way to step through the objects'); }
   // a render that takes long is said through the frame; a quick one is not (a slow clock stands in for a slow computer)
   { const lamp = () => app.text('#geom-runlamp'), now = performance.now; let add = 0, quick = true;
-    app.click('#geom-view-layers'); for (let i = 0; i < 400 && G.state.busy; i++) { app.pump(1); quick = quick && lamp() !== 'Drawing'; }
     try {
-      performance.now = () => now.call(performance) + (add += 6);
+      const start = now.call(performance);
+      performance.now = () => start;
+      app.click('#geom-view-layers'); for (let i = 0; i < 400 && G.state.busy; i++) { app.pump(1); quick = quick && lamp() !== 'Drawing'; }
+      performance.now = () => start + (add += 6);
       app.click('#geom-view-solid'); let said = false; for (let i = 0; i < 400 && G.state.busy; i++) { app.pump(1); said = said || lamp() === 'Drawing'; }
       ok(quick && said, 'only a slow picture says Drawing (quick ' + quick + ', slow ' + said + ')'); G.view.finish(); ok(!G.state.busy && lamp() !== 'Drawing', 'and it ends: ' + lamp());
     } finally { performance.now = now; } }

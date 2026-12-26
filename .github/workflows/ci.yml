@@ -35,6 +35,8 @@ jobs:
         run: node tools/t_release.mjs
       - name: Benchmark registry
         run: node tools/t_benchmarks.mjs
+      - name: Check generated health physics curricula
+        run: node tools/make_curricula_hp.mjs --check
       - name: Question bank
         run: node tools/check_bank.mjs
       - name: Every section test, bank check and smoke test (strict cross-links)

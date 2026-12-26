@@ -1705,7 +1705,7 @@
       // the redraw waits for the next frame: drawing inside the observer changes the chart's height, which the browser
       // reports as a "ResizeObserver loop" error
       this.soon = () => { if (this.roFrame || this.dead) return; this.roFrame = requestAnimationFrame(() => { this.roFrame = 0; if (!this.dead) { this.dirty = true; this.draw(); } }); };
-      if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { const w = this.el.clientWidth || 0; if (Math.abs(w - (this.lastW || 0)) > 0.5) this.soon(); }); this.ro.observe(el); }
+      if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { const w = this.el.clientWidth || 0, topH = this.top.offsetHeight; if (Math.abs(w - (this.lastW || 0)) > 0.5 || topH !== this.lastTopH) { this.lastTopH = topH; this.soon(); } }); this.ro.observe(el); this.ro.observe(this.top); }
       this.offLeave = BL.ui && BL.ui.onLeave ? BL.ui.onLeave(() => this.destroy()) : null;      // a chart its page forgets goes with the page
       // the stage budget: a chart on the stage measures again whenever what --stage-h is made of changes (one event, at most once a frame)
       this.onBudget = () => { if (this.el.closest && this.el.closest('.wb-stage-body')) this.soon(); };
@@ -2085,7 +2085,8 @@
       let fit = st.room;
       if (D) { const a = st.room / (1 + share); fit = a * share >= 110 ? a : st.room - 110; }
       let m = st.fill ? fit : Math.min(nat, fit);
-      m = Math.max(m, st.free ? 60 : this.minH, st.floor || 0);
+      // Text spacing can leave less than the preferred minimum; keep the plot and its labels inside the stage budget.
+      m = Math.max(m, st.free ? 60 : Math.min(this.minH, Math.max(110, fit)), st.floor || 0);
       return Math.round(m);
     }
     draw() {

@@ -4,6 +4,7 @@
    .toast.ms-toast: its stars and a link. #toasts is not a live region (one #announcer speaks for the page). The entrance and
    the exit are in 94-motion.css (data-state="enter" and "exit"). */
 #toasts { position: fixed; right: var(--gutter); bottom: calc(var(--tab-h) + var(--sheet-h) + var(--gutter)); z-index: var(--z-toast); display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); max-width: calc(100vw - 2 * var(--gutter)); pointer-events: none; }
+#toasts.is-above-focus { top: calc(var(--top-h) + var(--gutter)); bottom: auto; }
 .toast { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--hit); max-width: min(420px, calc(100vw - 2 * var(--gutter))); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-2); border-radius: var(--r); background: var(--raised); color: var(--ink); box-shadow: var(--e2); font-size: var(--t-m); line-height: var(--lh); pointer-events: auto; }
 .toast-ic { flex: none; color: var(--ink-2); }
 .toast[data-kind="done"] .toast-ic { color: var(--good); }

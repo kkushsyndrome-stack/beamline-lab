@@ -355,6 +355,7 @@ ok(!!app.$('#beams-iso-probe') && app.$('#beams-iso-probe').getAttribute('role')
   const trial = (route, acts, seen, want, msg) => { go('home'); BL.store.set('beams', {}); go(route); const n = ents.length; for (const x of acts) typeof x === 'string' ? press(x) : (app.fire(x[0], 'pointerdown'), app.input(x[0], x[1]), app.pump(3)); const did = reset(); ok(did && seen() === want && ents.length === n, msg + ': ' + seen() + ', new entries ' + (ents.length - n)); };
   const kindShown = () => V.state.id + ' ' + app.$('#beams-kind').value + ' ' + has('#beams-m-x6', '[hidden]');
   trial('beams-import', ['#beams-m-x10', '#beams-tab-prof'], () => V.state.id + ' ' + V.state.tab, 'x6 pdd', 'Reset after another beam and another tab');
+  trial('beams-x6pdd', ['#beams-tab-prof', '#beams-fs-20', '#beams-tab-pdd'], () => V.state.pfs.join(), '10', 'Reset puts back field sizes on a hidden tab');
   trial('beams-x6pdd', ['#beams-fs-5', '#beams-fs-40'], () => V.state.fs.join(), '5,10,20,30', 'Reset puts the field sizes back');
   trial('beams-import', ['#beams-fs-40', '#beams-fs-5'], () => V.state.fs.join(), '5,10,20', 'and the field sizes that the set-up itself does not name');
   trial('beams-x6pdd', [['#beams-kind', 'electron'], '#beams-fs-20'], kindShown, 'x6 photon false', 'Reset after another kind of beam');

@@ -11,7 +11,7 @@
   const AX = a => o => Object.assign({ axis: a }, o);
   const X = AX('x'), Y = AX('y'), Z = AX('z');
   const SCH = 'Schematic: typical proportions, not to scale. ';
-  const TYPICAL = 'The dimensions are typical values for this kind of device, in round numbers; they were not read from a table for this build and no manufacturer’s drawing was used. ';
+  const TYPICAL = 'The drawing uses typical, rounded device dimensions. ';
 
   // ---------- thimble chambers (axis x, tip at x = 0, cavity from x = 0 to x = L) ----------
   function thimble(S, P, c) {
@@ -164,7 +164,7 @@
   reg('hdr', 'HDR iridium-192 source on its cable', 'Brachytherapy', (S, P) => ({
     axis: 'x', source: 'schematic', view: { yaw: -28, pitch: 20, zoom: 2.2 }, off: [],
     blurb: 'A high-dose-rate source: a core of iridium about a third of a centimetre long, welded into a steel capsule on the end of a steel drive cable and sent through a catheter.',
-    dims: SCH + 'Active core about 3.6 mm long and 0.65 mm in diameter, steel capsule about 0.9 mm in diameter and 4.5 mm long, cable of the same diameter, catheter about 2 mm in diameter. These are typical published proportions for this class of source; the exact numbers were not read from a source table for this build, and the published generic geometry in the IAEA and AAPM source reports should be used for dose calculations. ' + TYPICAL,
+    dims: SCH + 'Active core about 3.6 mm long and 0.65 mm in diameter, steel capsule about 0.9 mm in diameter and 4.5 mm long, cable of the same diameter, catheter about 2 mm in diameter. For the source geometry used in dose calculations, see the IAEA and AAPM source reports. ' + TYPICAL,
     refs: [],
     parts: [
       P('catheter', 'Guide catheter', S.diff(S.union([S.cyl(0.135, 0.1, 5, X()), S.sph(0.135, { at: [-0.0, 0, 0] })]), S.union([S.cyl(0.105, 0.1, 5.1, X()), S.sph(0.105, { at: [0, 0, 0] })])), 'ptfe', 'sleeve', 0, 'A closed plastic tube placed in the tumour or in an applicator. The source never touches tissue: it travels in the catheter, which is left in place between treatments and has a closed end so that the source can be positioned exactly.'),
@@ -176,7 +176,7 @@
   reg('i125', 'Iodine-125 seed', 'Brachytherapy', (S, P) => ({
     axis: 'x', source: 'schematic', view: { yaw: -28, pitch: 20, zoom: 1.4 }, off: [],
     blurb: 'A permanent implant seed: a titanium capsule about 4.5 mm long with a marker rod that carries the radioactive iodine.',
-    dims: SCH + 'Capsule about 4.5 mm long and 0.8 mm in diameter with a wall of about 0.05 mm, silver rod about 3 mm long and 0.5 mm in diameter. These are the typical proportions of a widely used seed model; the exact numbers were not read from a source table for this build. ' + TYPICAL,
+    dims: SCH + 'Capsule about 4.5 mm long and 0.8 mm in diameter with a wall of about 0.05 mm, silver rod about 3 mm long and 0.5 mm in diameter. ' + TYPICAL,
     refs: [],
     parts: [
       P('capsule', 'Titanium capsule', S.cyl(0.04, 0, 0.45, X()), 'titanium', 'metal', 0, 'A welded titanium tube that keeps the radioactive material in and is not corroded in tissue. Its thin wall absorbs part of the low-energy photons (about 28 keV mean) and so sets the dose rate; the welded ends reduce the dose along the axis.'),

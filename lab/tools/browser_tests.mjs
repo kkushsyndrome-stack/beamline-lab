@@ -15,10 +15,10 @@ export const GROUPS = {
   frame: ['t_v4_workbench.mjs', 't_v4_labs.mjs', 't_v4_fold.mjs --setups', 't_v4_chart.mjs', 't_v4_type.mjs'],
   shell: ['t_v4_nav.mjs', 't_v4_palette.mjs', 't_v4_phone.mjs', 't_v4_display.mjs', 't_v4_home.mjs', 't_v4_meta.mjs', 't_v4_settle_shell.mjs', 't_v4_settle_search.mjs'],
   stage: ['t_v4_stage.mjs', 't_gl.mjs', 't_visual_bench_frame.mjs', 't_visual_colour.mjs', 't_visual_rest_page.mjs', 't_motion_setting.mjs', 't_linac_drawing.mjs'],
-  reading: ['t_calm2_a11y.mjs', 't_v4_learn.mjs', 't_v4_quiz.mjs', 't_v4_reading.mjs'],
+  reading: ['t_calm2_a11y.mjs', 't_v4_learn.mjs', 't_v4_quiz.mjs', 't_v4_quiz_narrow.mjs', 't_v4_reading.mjs'],
   figures: ['t_v4_figures.mjs'],
-  access: ['t_v4_access.mjs'],
-  instruments: ['t_accel.mjs --page', 't_bench_stage.mjs', 't_hpdose.mjs', 't_v4_tank.mjs'],
+  access: ['t_v4_access.mjs', 't_v4_access_repairs.mjs'],
+  instruments: ['t_brachy_a19.mjs', 't_hpfield_display.mjs', 't_accel.mjs --page', 't_bench_stage.mjs', 't_hpdose.mjs', 't_v4_tank.mjs'],
   'pages-1': ['pages 0 4'], 'pages-2': ['pages 1 4'], 'pages-3': ['pages 2 4'], 'pages-4': ['pages 3 4'],
   memory: ['t_v4_memory.mjs --all', 't_v4_state.mjs'],
 };

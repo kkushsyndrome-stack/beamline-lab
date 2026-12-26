@@ -225,7 +225,7 @@
     ctx.toolbar(h('span', { class: 'wb-status' }, lamp));
     ctx.toolbar(h('span', { class: 'sep' }));
     ctx.stage(holder);
-    view = G && G.view(holder, { id: 'pt-tr-view', aspect: 0.56, minH: 260, maxH: 560, radius: 30, dprMax: 2, camera: { target: [0, 1.5, 0], dist: 30, yaw: 16, pitch: 31, fov: 36, minDist: 6, maxDist: 200 }, fog: [24, 90, 0.55], label: 'Particle tracks in water, in 3D', vignette: 0.32 });
+    view = G && G.view(holder, { id: 'pt-tr-view', hint: 'Drag to turn · Double-click to reset', aspect: 0.56, minH: 260, maxH: 560, radius: 30, dprMax: 2, camera: { target: [0, 1.5, 0], dist: 30, yaw: 16, pitch: 31, fov: 36, minDist: 6, maxDist: 200 }, fog: [24, 90, 0.55], label: 'Particle tracks in water, in 3D', vignette: 0.32 });
     // scene access: what the view lists, its viewpoints and the clip of the replay
     function access() {
       const d = () => W3(), kinds = { p: ['tracks-p', 'proton', 2], e: ['tracks-e', 'electron', -1], pos: ['tracks-pos', 'positron', 1], g: ['tracks-g', 'photon', 0] };

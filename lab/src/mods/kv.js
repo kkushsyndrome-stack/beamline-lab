@@ -1074,7 +1074,7 @@
             for (const z of PUB.depths) {
               const p = pddAt(r.res, z); if (!isFinite(p.v)) continue;
               const pub = q && q.pub && comparable && inTable ? pubPDD(q.pub, z, diam) : NaN;
-              rows.push([r.short, fmt.fix(z, 1), num(p.v) + ' ± ' + fmt.sig(p.u, 2), isFinite(pub) ? num(pub) : 'not read', isFinite(pub) ? (p.v - pub >= 0 ? '+' : '') + fmt.fix(p.v - pub, 1) : '–']);
+              rows.push([r.short, fmt.fix(z, 1), num(p.v) + ' ± ' + fmt.sig(p.u, 2), isFinite(pub) ? num(pub) : 'no reference value', isFinite(pub) ? (p.v - pub >= 0 ? '+' : '') + fmt.fix(p.v - pub, 1) : '–']);
             }
           }
           out.appendChild(U.panel('Depth dose against published values', [table('kv-pddtable', 'Depth dose, Monte Carlo and published', ['Quality', 'Depth, cm', 'Monte Carlo, %', 'Published, %', 'Difference, points'], rows),
@@ -1084,7 +1084,7 @@
             const q = r.id === 'cur' ? null : QUALS.find(x => x.id === r.id), pb = q && q.pub ? PUB.bw[q.pub] : null, hcu = r.hcu;
             const t1 = tg61Bw(hcu, diam, 10), t2 = tg61Bw(hcu, diam, 100);
             return [r.short, fmt.fix(r.res.bsf, 3) + ' ± ' + fmt.fix(r.res.bsfErr, 3),
-              pb && comparable && Math.abs(diam - 5) < 0.01 ? fmt.fix(pb[0], 3) + ' to ' + fmt.fix(pb[1], 3) : (pb ? 'for 5 cm only' : 'not read'),
+              pb && comparable && Math.abs(diam - 5) < 0.01 ? fmt.fix(pb[0], 3) + ' to ' + fmt.fix(pb[1], 3) : (pb ? 'for 5 cm only' : 'no reference value'),
               isFinite(t1) ? fmt.fix(Math.min(t1, t2), 3) + ' to ' + fmt.fix(Math.max(t1, t2), 3) : 'outside', num(hcu)];
           });
           out.appendChild(U.panel('Backscatter factor', [table('kv-bwtable', 'Backscatter factor, Monte Carlo and published', ['Quality', 'Monte Carlo', 'Sheu 2015', 'Table IVb', 'HVL, mm Cu'], brow),
@@ -1212,7 +1212,7 @@
         update() {
           const mode = st.wmode, ipemb = mode === 'ipemb', chain = mode === 'phantom' || mode === 'trsm' ? 'phantom' : 'air';
           qualityStage(st.wq, ipemb ? 'The IPEMB code, briefly: the text is below.' : 'The beam of this worksheet. The measurement and the worksheet are below.');
-          if (ipemb) { body.appendChild(U.panel('The IPEMB code of practice, briefly', [h('p', { class: 'prose', text: 'The UK code (IPEMB 1996) covers x-rays up to 300 kV generating potential and divides the calibration by beam quality: a parallel-plate chamber at the surface for beams of half-value layer 0.035 to 1.0 mm Al; a chamber in air for 1.0 to 8.0 mm Al; and a chamber at 2 cm depth in a water phantom for 0.5 to 4 mm Cu. The addendum (Aukett 2005) changes the chamber factor for the very-low-energy range from 1 to tabulated values of 1.01 to 1.07, and allows the dose to be determined either at 2 cm depth or at the surface in the medium-energy range. Those ranges and the addendum change come from the abstracts; the equations and tables of the code were not read, so no factor table is printed here.' }), note('Sources: ' + BL.REFS.ipemb1996.cite + ' ' + BL.REFS.aukett2005.cite)], { id: 'kv-p-ipemb', span: 'all' })); return; }
+          if (ipemb) { body.appendChild(U.panel('The IPEMB code of practice, briefly', [h('p', { class: 'prose', text: 'The UK code (IPEMB 1996) covers x-rays up to 300 kV generating potential and divides the calibration by beam quality: a parallel-plate chamber at the surface for beams of half-value layer 0.035 to 1.0 mm Al; a chamber in air for 1.0 to 8.0 mm Al; and a chamber at 2 cm depth in a water phantom for 0.5 to 4 mm Cu. The addendum (Aukett 2005) changes the chamber factor for the very-low-energy range from 1 to tabulated values of 1.01 to 1.07, and allows the dose to be determined either at 2 cm depth or at the surface in the medium-energy range. Those ranges and the addendum change come from the abstracts; consult the original code for the equations and factor tables.' }), note('Sources: ' + BL.REFS.ipemb1996.cite + ' ' + BL.REFS.aukett2005.cite)], { id: 'kv-p-ipemb', span: 'all' })); return; }
           const sc = scenario(chain, st.wq, st.wseed);
           const banner = {
             air: 'The in-air (backscatter) method, as printed on slide 25 of the TG-61 overview slides by the protocol\'s chair (the slides were read, the protocol text was not): D_w = M N_K (μ_en/ρ)_w,air P_stem,air B_w, with M the corrected reading. The protocol recommends it for a point on the surface, 40 to 300 kV. P_stem,air is a given entry of 1.000 here. B_w and the energy-absorption ratio are the values Sheu et al. used for this quality (their Table 4, taken from TG-61 by HVL).',

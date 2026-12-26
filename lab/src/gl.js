@@ -1094,11 +1094,12 @@ void main() {
       lo = lo || {};
       const el = h('div', { class: 'gl-label' + (lo.class ? ' ' + lo.class : '') }, text);
       labelsEl.appendChild(el);
+      if (ro) ro.observe(el);
       const L = { el: el, p: p.slice(), o: lo, vis: true, x: -1e9, y: -1e9, w: 0, hgt: 0,
         set(t, cls) { if (el.textContent !== t) { el.textContent = t; L.w = 0; } if (cls !== undefined) el.className = 'gl-label' + (cls ? ' ' + cls : ''); schedule(); return L; },
         move(q) { L.p = q.slice(); V.dirty = true; schedule(); return L; },
         show(on) { L.vis = !!on; V.dirty = true; schedule(); return L; },
-        remove() { el.remove(); const i = V.labels.indexOf(L); if (i >= 0) V.labels.splice(i, 1); } };
+        remove() { if (ro) ro.unobserve(el); el.remove(); const i = V.labels.indexOf(L); if (i >= 0) V.labels.splice(i, 1); } };
       V.labels.push(L); V.dirty = true; schedule();
       return L;
     };
@@ -1231,7 +1232,7 @@ void main() {
     try { io = new IntersectionObserver(es => { for (const e of es) visible = e.isIntersecting; if (visible && pendingVis) { pendingVis = false; schedule(); } }, { rootMargin: '80px' }); io.observe(wrap); } catch (e) { io = null; }
     const onVis = () => { if (!document.hidden && pendingVis) { pendingVis = false; schedule(); } };
     document.addEventListener('visibilitychange', onVis);
-    try { ro = new ResizeObserver(() => { measure(); V.dirty = true; schedule(); }); ro.observe(wrap); } catch (e) { ro = null; }
+    try { ro = new ResizeObserver(entries => { let changed = entries.some(e => e.target === wrap); for (const L of V.labels) if (!L.el.hidden && (L.w !== L.el.offsetWidth || L.hgt !== L.el.offsetHeight)) { L.w = 0; changed = true; } if (changed) { measure(); V.dirty = true; schedule(); } }); ro.observe(wrap); } catch (e) { ro = null; }
     const onBudget = () => { if (!wrap.isConnected) return; const was = V.h; measure(); if (V.h !== was) { V.dirty = true; schedule(); } };      // the stage budget has changed
     document.addEventListener('bl:stagebudget', onBudget);
     const offTheme = BL.onTheme ? BL.onTheme(() => { readTheme(); schedule(); }) : () => {};
@@ -1577,7 +1578,7 @@ void main() {
         let show = L.vis, x = 0, y = 0;
         if (show) { const q = V.project(L.p); show = q[2] > 0; x = q[0] + (L.o.dx || 0); y = q[1] + (L.o.dy === undefined ? -8 : L.o.dy); }
         if (show) {
-          if (!L.w) { L.w = L.el.offsetWidth || 60; L.hgt = L.el.offsetHeight || 18; }
+          if (!L.w) { L.el.hidden = false; L.w = L.el.offsetWidth || 60; L.hgt = L.el.offsetHeight || 18; }
           const al = L.o.align || 'center', left = al === 'left' ? x : al === 'right' ? x - L.w : x - L.w / 2;
           const cl = clamp(left, 4, Math.max(4, V.w - L.w - 4));
           let top = clamp(y - L.hgt, 4, Math.max(4, V.h - L.hgt - 4));

@@ -19,6 +19,9 @@ try { const b = await import('./browser.mjs'); if (b.findBrowser()) B = b; } cat
 if (!B || (!/^https?:/i.test(page) && !existsSync(page))) { console.log('note: no Edge or Chrome (or no built page), so the tank checks were not run'); process.exit(0); }
 
 const s = await B.launch({ width: 1440, height: 900, dpr: 1 });
+// This part observes a scan in progress. Desktop systems with reduced motion finish it synchronously.
+// Set the browser preference explicitly. The reduced-motion case is exercised in t_v4_tank.
+await s.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
 const J = async expr => JSON.parse(await s.eval('Promise.resolve(' + expr + ').then(v => JSON.stringify(v === undefined ? null : v))'));
 const size = async (w, h) => { await s.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 768 }); await s.wait(150); };
 const KEYS = { Tab: [9, 'Tab'], Enter: [13, 'Enter'], Escape: [27, 'Escape'], Home: [36, 'Home'], ArrowLeft: [37, 'ArrowLeft'], ArrowRight: [39, 'ArrowRight'] };

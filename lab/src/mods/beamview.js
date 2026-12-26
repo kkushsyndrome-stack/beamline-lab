@@ -593,9 +593,20 @@
     BL.addStyle('beams', CSS);
     const ux = UI(), st0 = loadState(), entry = entryNo(), mem = entry ? KEPT.get(entry) : null;
     const known = PRESETS.find(p => p.id === arg), tabArg = TABS.find(t => t[0] === arg), preset = known || null;
+    // Save settings across tabs, never the imported readings or the option to keep them on this device.
+    const fields = ['id', 'cmp', 'tab', 'fs', 'pfs', 'pd', 'axis', 'ssd', 'q', 'iso', 'gam', 'imp'];
+    const state = () => JSON.stringify(fields.map(k => st0[k]));
+    const restoreState = value => {
+      if (!value) return;
+      let saved; try { saved = JSON.parse(value); } catch (e) { return; }
+      if (!Array.isArray(saved) || saved.length !== fields.length || !BL.beams.get(saved[0])) return;
+      const defaults = DEF();
+      if (!fields.every((k, i) => Array.isArray(defaults[k]) ? Array.isArray(saved[i]) : k === 'ssd' ? saved[i] === null || Number.isFinite(saved[i]) : saved[i] !== null && typeof saved[i] === typeof defaults[k])) return;
+      fields.forEach((k, i) => { st0[k] = saved[i]; });
+    };
     const wb = ux.workbench({ id: 'beams', eyebrow: 'Beam lab', title: 'Beam models', stageTitle: 'In water',
       purpose: 'Every beam the program uses, in one place: what each model delivers in water, which published data it is matched to, and how your own measured curve sits against it.',
-      presets: { view: 'beams', current: preset ? preset.id : null, idPrefix: 'beams-preset-' },
+      presets: { view: 'beams', current: preset ? preset.id : null, idPrefix: 'beams-preset-', state, restoreState },
       limits: 'Open square or rectangular fields in a flat water phantom only: no wedges, shaped fields, inhomogeneities or oblique incidence. Fields smaller than about 3 cm are extrapolations, and horns, penumbra shape and the dose outside the field are schematic unless the validation table has a row for them. The models are generic, not the beam of any one machine. Not for clinical use.',
       about: [h('p', { text: 'Each model is a small set of smooth functions of depth, field size and off-axis position: a depth dose, an off-axis ratio and output factors, combined into a dose per monitor unit. The parameters are adjusted until the curves agree with published, citable data for that class of beam. The sentence under “Matched to” says which data, the validation table shows how closely each quoted number is reproduced, and a model with no validation rows is a stand-in with typical values.' }),
         h('p', { text: 'They are generic. No model here is the beam of any one machine or of any manufacturer’s product, none has been commissioned against measurements, and no hospital or vendor data was used. Two real machines of the same nominal energy differ from each other, and from these curves, by more than the tolerances used in commissioning.' }),

@@ -6,12 +6,12 @@
   'use strict';
   const BL = window.BL, h = BL.h, fmt = BL.fmt, S2 = BL.s2;
   // missions
-  S2.mission({ id: 'geom-rays', section: 'geom', title: 'Hunt the deepest shadow', level: 2, preset: 'farmer',
+  S2.mission({ id: 'geom-rays', section: 'geom', title: 'Find the most attenuating path', level: 2, preset: 'farmer',
     goal: 'In the X-ray view, click rays until you have found one that passes less than 5% of the photons, and one that goes through the object but passes more than 90%.',
-    steps: ['Switch to the X-ray view', 'Click a ray to read what it crosses', 'Find the darkest and the lightest path through the object'],
+    steps: ['Switch to the X-ray view', 'Click a ray to read what it crosses', 'Find a path below 5% transmission and one above 90%'],
     hint: 'A lower photon energy absorbs more. The table lists the path length, μ and μt in every part the ray crosses.',
     learn: 'Transmission along a ray is exp(−Σμt): a thin dense part (a wire, a wall) can absorb as much as a thick light one, and the picture is a map of the sum of μt along each path.',
-    stars: ['A ray under 50% transmission', 'A ray under 5%', 'Both a dark ray and a light path through the object'] });
+    stars: ['A ray under 50% transmission', 'A ray under 5%', 'Both a low and a high transmission path through the object'] });
   S2.mission({ id: 'geom-peel', section: 'geom', title: 'Peel it to the core', level: 1, preset: 'farmer',
     goal: 'In the Layers view, peel the object layer by layer until only the innermost layer is left, then select the part at the core.',
     steps: ['Switch to the Layers view', 'Peel until only the core is left', 'Click the core part to read about it'],
@@ -1186,7 +1186,7 @@
         if (chosen && rayPred.locked()) rayPred.reveal(100 * r.T);
         if (r.segments.length) {
           seen.lo = Math.min(seen.lo, r.T); if (r.T > 0.9) seen.hi = true;
-          if (seen.lo < 0.5) S2.done('geom-rays', { stars: S2.stars([true, seen.lo < 0.05, seen.lo < 0.05 && seen.hi]), value: 100 * seen.lo, unit: '% transmission', note: 'darkest ray so far' });
+          if (seen.lo < 0.5) S2.done('geom-rays', { stars: S2.stars([true, seen.lo < 0.05, seen.lo < 0.05 && seen.hi]), value: 100 * seen.lo, unit: '% transmission', note: 'lowest transmission so far' });
         }
         el.appendChild(h('p', { class: 'small', text: 'Sum of μt = ' + fmt.sig(r.tau, 3) + ', so the transmission is exp(−' + fmt.sig(r.tau, 3) + ') = ' + fmt.sig(r.T, 3) + ' at ' + fmt.energy(st.E) + '.' }));
         tell('');

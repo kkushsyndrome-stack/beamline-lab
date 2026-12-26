@@ -44,7 +44,7 @@
     forBeam(b) { const id = typeof b === 'string' ? b : b && b.id; return REG.find(m => m.beams.indexOf(id) >= 0) || null; },
   };
   BL.machines = machines;
-  machines.notice = 'Names such as Varian, TrueBeam, Halcyon, Clinac, Elekta, Versa HD, Agility and Unity are trademarks of their owners. They are used here only to identify the machines whose published data the models are matched to. This program is not affiliated with or endorsed by Varian, Elekta or any other manufacturer, and the numbers are not the manufacturers’ data: each named beam is a teaching model matched to values printed in peer-reviewed papers (cited), and every number that was not read from a paper is marked typical. No manufacturer manual, brochure, logo or software was used.';
+  machines.notice = 'Names such as Varian, TrueBeam, Halcyon, Clinac, Elekta, Versa HD, Agility and Unity are trademarks of their owners. They are used here only to identify the machines whose published data the models are matched to. This program is not affiliated with or endorsed by Varian, Elekta or any other manufacturer, and the numbers are not the manufacturers’ data: each named beam is a teaching model matched to values printed in peer-reviewed papers (cited), and other values are marked typical. No manufacturer manual, brochure, logo or software was used.';
 
   // ---- references (full citations; all details checked against the paper or a Crossref record) ---------------------------------------
   if (BL.addRefs) BL.addRefs({
@@ -279,7 +279,7 @@
     vhd10x: 'Depth of maximum, depth doses at 5, 10 and 20 cm (Narayanasamy 2016), the dose at 0.5 mm (Meshram 2016) and the output factors at 10 cm depth (Saenz 2016) are fitted to Versa HD commissioning values. The penumbra and the horn are typical (the papers’ penumbra widths and flatness have no stated definition and are shown for information).',
     vhd10fff: 'Depth of maximum, depth doses at 5, 10 and 20 cm (Narayanasamy 2016, with the manufacturer value of an AAPM report), the dose at 0.5 mm (Meshram 2016), output factors at 10 cm depth (Saenz 2016) and the off-axis ratio 10 cm from the axis (manufacturer value, AAPM report) are fitted. The penumbra and the fall of the profile with depth are typical.',
     vhd18x: 'Depth of maximum and depth doses at 5, 10 and 20 cm (Narayanasamy 2016) and output factors at 10 cm depth (Saenz 2016) are fitted to Versa HD commissioning values; no TPR20,10, penumbra or profile table was read, so the penumbra, the horn and the out-of-field dose are typical.',
-    uni7fff: 'TPR20,10 (0.705), depth of maximum (1.3 cm), the 10 cm dose (70.1%), the entrance dose, and the crossline shift and penumbra difference in the 1.5 T field are matched to published MR-linac papers (Woodings 2018 and 2021, Snyder 2020, Powers 2022, Roberts 2021); the depth doses at 5 and 20 cm, output factors, penumbra and profile shape were not readable as tables and are typical.',
+    uni7fff: 'TPR20,10 (0.705), depth of maximum (1.3 cm), the 10 cm dose (70.1%), the entrance dose, and the crossline shift and penumbra difference in the 1.5 T field are matched to published MR-linac papers (Woodings 2018 and 2021, Snyder 2020, Powers 2022, Roberts 2021); the depth doses at 5 and 20 cm, output factors, penumbra and profile shape are typical estimates.',
   };
   const EDGE = { tb6fff: 'Varian Edge (Wen 2015)', tb10fff: 'TrueBeams (Beyer 2013, Kerns 2016, Feng 2016) and a Varian Edge (Wen 2015)' };
   function finishPhoton(id) {
@@ -360,7 +360,7 @@
   const MA = 'Ma 2025 is a teaching handout; its statement is made about the manufacturer’s linacs in general, not about this model.';
   function registerMachines() {
     machines.add({
-      id: 'truebeam', vendor: 'Varian', model: 'TrueBeam', platform: 'C-arm', sad: 100, sadNote: 'the measurements in the papers read were taken at 100 cm; no paper read states it as a specification',
+      id: 'truebeam', vendor: 'Varian', model: 'TrueBeam', platform: 'C-arm', sad: 100, sadNote: 'the cited studies used 100 cm as their measurement distance, which does not establish a machine specification',
       beams: ['tb6x', 'tb6fff', 'tb10x', 'tb10fff', 'tb15x'],
       design: [
         F('Head geometry', 'The manufacturer does not release the head geometry; it distributes phase-space files of the FFF beams scored just upstream of the jaws.', 'rodriguez2015', 'read'),
@@ -447,7 +447,7 @@
       notes: 'The electron beams are matched to the mean depth doses of four Clinac 21EX machines (Hu 2008) at R90, R80, R50 and R10; the depth of maximum and the surface and bremsstrahlung levels of most energies are typical, and the machine facts partly come from a retired Clinac 2100C.',
     });
     machines.add({
-      id: 'versahd', vendor: 'Elekta', model: 'Versa HD', platform: 'C-arm', sad: 100, sadNote: 'measurements in the papers read are at 100 cm; not read as a specification',
+      id: 'versahd', vendor: 'Elekta', model: 'Versa HD', platform: 'C-arm', sad: 100, sadNote: 'the cited studies used 100 cm as their measurement distance, which does not establish a machine specification',
       beams: ['vhd6x', 'vhd6fff', 'vhd10x', 'vhd10fff', 'vhd18x', 'vhd6e', 'vhd9e', 'vhd12e', 'vhd15e'],
       design: [
         F('RF source', 'Magnetron (stated for Elekta linacs in general).', 'ma2025', 'handout', { applies: 'vendor level', note: MA }),

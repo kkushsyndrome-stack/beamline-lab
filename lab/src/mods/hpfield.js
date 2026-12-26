@@ -904,7 +904,7 @@
     'calibration': { tab: 'survey', mode: 'cal', title: 'Calibrate a meter with Cs-137', set: {} },
     'walkaround': { tab: 'survey', mode: 'walk', title: 'Walk-around survey', set: {} },
     'mysurvey': { tab: 'survey', mode: 'own', title: 'Map my own survey readings', set: {} },
-    'alpha-probe': { tab: 'contam', mode: 'probe', title: 'Alpha probe, 100 cm2', set: { kind: 'alpha', nucl: 'am241', rp: 5.64, tw: 0.8, bkg: 0.03, d: 3 } },
+    'alpha-probe': { tab: 'contam', mode: 'probe', title: 'Alpha probe, 100 cm²', set: { kind: 'alpha', nucl: 'am241', rp: 5.64, tw: 0.8, bkg: 0.03, d: 3 } },
     'beta-probe': { tab: 'contam', mode: 'probe', title: 'Beta pancake probe', set: { kind: 'beta', nucl: 'p32', rp: 2.2, tw: 2, bkg: 0.6, d: 10 } },
     'wipe': { tab: 'contam', mode: 'wipe', title: 'Wipe test', set: {} },
     'currie': { tab: 'counting', mode: 'limits', title: 'Decision threshold and detection limit', set: {} },
@@ -1005,7 +1005,9 @@
   }
   const sig = (x, n) => (x === null || x === undefined || !isFinite(x) ? '–' : fmt.sig(x, n || 3));
   const esc3 = x => (x === 0 ? '0' : Math.abs(x) >= 1e4 || Math.abs(x) < 1e-2 ? x.toExponential(2) : fmt.sig(x, 3));
-  const P = (txt) => h('p', { text: txt });
+  // Authored symbols become real subscripts; plain text stays text, never interpreted as HTML.
+  const symbols = txt => txt.split(/([A-Za-zα-ω]+_[A-Za-z]+)/).map((x, i) => i % 2 ? h('span', { class: 'hpf-sym' }, x.slice(0, x.indexOf('_')), h('sub', { text: x.slice(x.indexOf('_') + 1) })) : x);
+  const P = (txt) => h('p', null, symbols(txt));
   const PH = (html) => h('p', { html: html });
   const logSpace = (a, b, n) => { const o = []; for (let i = 0; i < n; i++) o.push(a * Math.pow(b / a, i / (n - 1))); return o; };
   const linSpace = (a, b, n) => { const o = []; for (let i = 0; i < n; i++) o.push(a + (b - a) * i / (n - 1)); return o; };
@@ -1068,7 +1070,7 @@
     return BL.ui.toggle(Object.assign({ id: 'hpf-' + id, label: label, value: !!pg.st[key], onChange: v => { pg.st[key] = v; if (o.after) o.after(v); pg.upd(); } }, o.opts || {}));
   }
   // a read-out; a symbol in its label (σ, ε_i, L_C, t_sample) keeps its case where labels are set in capitals
-  const symLabel = t => { const p = t.split(/([^\s()]*[α-ω][^\s()]*|\b[A-Za-z]_[A-Za-z]+|\b[kM]eV\b)/); return p.length < 2 ? t : h('span', null, p.map((x, i) => (i % 2 ? h('span', { class: 'hpf-sym', text: x }) : x))); };
+  const symLabel = t => { const p = t.split(/([^\s()]*[α-ω][^\s()]*|\b[A-Za-z]_[A-Za-z]+|\b[kM]eV\b)/); return p.length < 2 ? t : h('span', null, p.map((x, i) => (i % 2 ? h('span', { class: 'hpf-sym' }, symbols(x)) : x))); };
   // The first row of the strip stays low so that the picture keeps its room: short words, and the badge beside the value.
   const tile = (id, label, unit, o) => {
     const t = BL.ui.tile(Object.assign({ id: 'hpf-t-' + id, label: symLabel(label), unit: unit }, o || {})), v = t.querySelector('.ui-tile-value'), s = t.querySelector('.ui-tile-state');
@@ -1507,7 +1509,7 @@
       const base = Object.assign({}, st, { es: st.es > 0 ? st.es : null });
       mdl = probeModel(base);
       const ds = linSpace(0, 40, 81), spotS = Object.assign({}, base, { spot: true });
-      cE.set(chartSpec({ label: 'Probe to surface', unit: 'mm', min: 0, max: 40 }, { label: 'Efficiency ε_i', min: 0, max: 1 },
+      cE.set(chartSpec({ label: 'Probe to surface', unit: 'mm', min: 0, max: 40 }, { label: 'Instrument efficiency', min: 0, max: 1 },
         [{ name: 'Large contaminated area', color: '--s1', pts: ds.map(x => [x, probeModel(Object.assign({}, base, { spot: false, d: x })).epsI]) },
           { name: 'Spot, radius ' + sig(st.rs, 2) + ' cm (share of the spot\'s emission)', color: '--s4', dash: [5, 4], pts: ds.map(x => { const m = probeModel(Object.assign({}, spotS, { d: x })); return [x, m.g * m.tr * st.pdet]; }) }],
         { marks: [{ x: st.d, label: 'This distance' }], label: 'Efficiency against distance', legendAlways: true }));
@@ -1517,7 +1519,7 @@
         { marks: [{ x: st.t, label: 'This time' }], label: 'Detection limit against counting time', legendAlways: true }));
       const m0 = mdaOf(st.t), dp = dPrime(st.tp, st.fp), iv = 2 * st.rp / st.speed, mdcr = scanMDCR(rb, iv, dp), scan = mdcr / (Math.sqrt(st.p) * mdl.epsTot * mdl.Ap / 100);
       tiles.ei.update({ value: mdl.epsI, sub: st.kind === 'gamma' ? 'per photon emitted' : (st.spot ? 'geometry ' + sig(mdl.g, 2) + ', ' : '') + 'transmission ' + sig(mdl.tr, 3) });
-      tiles.tot.update({ value: mdl.epsTot, sub: st.kind === 'gamma' ? 'the same as ε_i here' : 'source efficiency ' + sig(mdl.epsS, 2) });
+      tiles.tot.update({ value: mdl.epsTot, sub: st.kind === 'gamma' ? 'the same as instrument efficiency here' : 'source efficiency ' + sig(mdl.epsS, 2) });
       tiles.rate.update({ value: mdl.rate * st.a, sub: 'background ' + sig(rb, 2) + ' cps', state: mdl.rate * st.a > 3 * Math.sqrt(rb) ? 'good' : 'warn', stateLabel: mdl.rate * st.a > 3 * Math.sqrt(rb) ? 'Clear' : 'Marginal' });
       tiles.mda.update({ value: isFinite(m0.mda) ? m0.mda : null, sub: 'in ' + sig(st.t, 3) + ' s; ' + sig(m0.mda / 100, 3) + ' Bq/cm²' });
       tiles.scan.update({ value: isFinite(scan) ? scan : null, sub: "d' " + sig(dp, 3) + '; interval ' + sig(iv, 2) + ' s; ' + sig(scan / 100, 3) + ' Bq/cm²' });
@@ -1547,7 +1549,7 @@
       sl(pg, 'wipe-tb', 'Background counting time', 10, 7200, 'tb', 's', { opts: { log: true } }), sl(pg, 'wipe-bkg', 'Background', 0.001, 5, 'bkg', 'cps', { opts: { log: true, decimals: 3 } }),
       sl(pg, 'wipe-lim', 'Limit to meet', 0.1, 1000, 'lim', 'Bq per 100 cm²', { opts: { log: true, help: 'Your own limit. No regulatory value is built in.' } })]));
     const ch = pg.k.plot(); picture(pg, 'counts', 'Net counts, with and without activity', ch.el); wb.trace({ chart: ch.chart });
-    const tiles = { net: tile('wipe-net', 'Expected net counts', ''), lc: tile('wipe-lc', 'Decision threshold L_C', 'counts'), ld: tile('wipe-ld', 'Detection limit L_D', 'counts', { help: 'z² + 2 L_C when α = β and the wipe and the background are counted for the same time.' }), mda: tile('wipe-mda', 'MDA of the method', 'Bq per 100 cm²'), est: tile('wipe-est', 'Reported removable activity', 'Bq per 100 cm²') };
+    const tiles = { net: tile('wipe-net', 'Expected net counts', ''), lc: tile('wipe-lc', 'Decision threshold L_C', 'counts'), ld: tile('wipe-ld', 'Detection limit L_D', 'counts', { help: 'z² + twice the decision threshold when α = β and the wipe and the background are counted for the same time.' }), mda: tile('wipe-mda', 'MDA of the method', 'Bq per 100 cm²'), est: tile('wipe-est', 'Reported removable activity', 'Bq per 100 cm²') };
     wb.strip.set([tiles.est, tiles.net, tiles.lc, tiles.ld, tiles.mda], { lead: 0 });
     const cF = pg.k.chart();
     wb.panels.appendChild(BL.ui.panel('Reported activity against the assumed removal fraction', cF.el, { id: 'hpf-p-fr' }));
@@ -1557,7 +1559,7 @@
       const npdf = (x, m, s) => BL.stats.normalPdf((x - m) / s) / s;
       ch.set(chartSpec({ label: 'Net counts (sample minus scaled background)', unit: 'counts', min: xs[0], max: hi }, { label: 'Probability density', min: 0 },
         [{ name: 'No activity present', color: '--s1', pts: xs.map(x => [x, npdf(x, 0, s0)]) }, { name: 'This wipe (expected)', color: '--s4', dash: [5, 4], pts: xs.map(x => [x, npdf(x, mu, s1)]) }],
-        { marks: [{ x: cur.Lc, label: 'L_C' }, { x: cur.Ld, label: 'L_D' }], label: 'Distributions of net counts', legendAlways: true }));
+        { marks: [{ x: cur.Lc, label: 'Threshold' }, { x: cur.Ld, label: 'Detection limit' }], label: 'Distributions of net counts', legendAlways: true }));
       const frs = logSpace(0.02, 1, 40), estAt = f => w.net / (st.eff * st.t) / (f * st.area / 100);
       cF.set(chartSpec({ label: 'Assumed removal fraction', log: true, min: 0.02, max: 1 }, { label: 'Reported activity', unit: 'Bq per 100 cm²', log: true },
         [{ name: 'Reported activity', color: '--s1', pts: frs.map(f => [f, floorLog(estAt(f))]) }, { name: 'Your limit', color: '--s2', dash: [5, 4], pts: [[0.02, st.lim], [1, st.lim]] }],
@@ -1567,8 +1569,8 @@
       tiles.net.update({ value: mu, sub: sig(w.Awipe, 3) + ' Bq on the wipe' });
       tiles.lc.update({ value: cur.Lc, sub: 'α = ' + st.al });
       tiles.ld.update({ value: cur.Ld, sub: 'β = ' + st.be });
-      tiles.mda.update({ value: mdaW, sub: 'Ld / (efficiency × time × f_r × area / 100)', state: mdaW <= st.lim * 0.5 ? 'good' : mdaW <= st.lim ? 'warn' : 'bad' });
-      tiles.est.update({ value: detected ? estV : null, sub: detected ? '± ' + sig(uV, 2) + ' (counting only; f_r not included)' : 'below the decision threshold: report less than ' + sig(mdaW, 2), state: detected ? (estV > st.lim ? 'bad' : 'good') : '' , stateLabel: detected ? (estV > st.lim ? 'Over limit' : 'Under limit') : '' });
+      tiles.mda.update({ value: mdaW, sub: 'Detection limit / (efficiency × time × removal fraction × area / 100)', state: mdaW <= st.lim * 0.5 ? 'good' : mdaW <= st.lim ? 'warn' : 'bad' });
+      tiles.est.update({ value: detected ? estV : null, sub: detected ? '± ' + sig(uV, 2) + ' (counting only; removal fraction not included)' : 'below the decision threshold: report less than ' + sig(mdaW, 2), state: detected ? (estV > st.lim ? 'bad' : 'good') : '' , stateLabel: detected ? (estV > st.lim ? 'Over limit' : 'Under limit') : '' });
       pg.result = { w: w, mda: mdaW, est: estV, detected: detected };
     };
     pg.upd();
@@ -1584,7 +1586,7 @@
       purpose: 'Count a sample against a background and decide, with stated error rates, whether activity is present and how little you could have seen.',
       limits: 'Counts are Poisson. The curves use the normal approximation, which is poor below about 10 background counts (the limits are still the usual Currie expressions). The decision depends on the error rates α and β you choose; there is no single correct pair.',
       about: [P('Let N_s be the gross count in time t_s and N_b the background count in t_b, with r = t_s / t_b. The net count is N = N_s − r N_b. When no activity is present its mean is zero and its variance is σ₀² = B (1 + r), with B the expected background in t_s.'),
-        P('The critical level (decision threshold) is L_C = z₁₋α σ₀: a net count above it is called a detection, and exceeds it by chance with probability α. The detection limit L_D is the true net count for which the probability of exceeding L_C is 1 − β. Since the variance at a net L is σ₀² + L, L_D = L_C + z₁₋β sqrt(σ₀² + L_D). Solving the quadratic gives L_D = z₁₋β²/2 + z₁₋β sqrt(z₁₋β²/4 + L_C + σ₀²) ... squared form in the code; for α = β = 0.05 and r = 1 it reduces to L_D = 2.71 + 4.65 sqrt(B). The minimum detectable activity is L_D / (ε y t_s) for efficiency ε and emission probability y.'),
+        P('The critical level (decision threshold) is L_C = z₁₋α σ₀: a net count above it is called a detection, and exceeds it by chance with probability α. The detection limit L_D is the true net count for which the probability of exceeding L_C is 1 − β. Since the variance at a net L is σ₀² + L, L_D = L_C + z₁₋β sqrt(σ₀² + L_D). The quadratic is solved in the formula panel below; for α = β = 0.05 and r = 1 it reduces to L_D = 2.71 + 4.65 sqrt(B). The minimum detectable activity is L_D / (ε y t_s) for efficiency ε and emission probability y.'),
         P('Source: Currie L A (1968), Anal. Chem. 40, 586. The formulas are derived above, not copied from a table.')].concat(ABOUT_COMMON()),
       defaults: { bkg: 0.5, ts: 600, tb: 600, al: 0.05, be: 0.05, eps: 0.25, y: 0.85, vol: 1, sampleRate: null }
     });
@@ -1611,14 +1613,14 @@
       const B = st.bkg * st.ts, r = st.ts / st.tb, c = currie(B, st.al, st.be, r), mda = c.Ld / (st.eps * st.y * st.ts);
       const s0 = c.s0, s1 = Math.sqrt(s0 * s0 + c.Ld), hi = c.Ld + 4 * s1, xs = linSpace(-4 * s0 - 1, hi, 160), npdf = (x, m, s) => BL.stats.normalPdf((x - m) / s) / s;
       ch.set(chartSpec({ label: 'Net counts', unit: 'counts', min: xs[0], max: hi }, { label: 'Probability density', min: 0 },
-        [{ name: 'No activity present', color: '--s1', pts: xs.map(x => [x, npdf(x, 0, s0)]) }, { name: 'Net equal to L_D', color: '--s4', dash: [5, 4], pts: xs.map(x => [x, npdf(x, c.Ld, s1)]) }],
-        { marks: [{ x: c.Lc, label: 'L_C' }, { x: c.Ld, label: 'L_D' }], label: 'Net-count distributions with the decision threshold and detection limit', legendAlways: true }));
+        [{ name: 'No activity present', color: '--s1', pts: xs.map(x => [x, npdf(x, 0, s0)]) }, { name: 'Net equal to the detection limit', color: '--s4', dash: [5, 4], pts: xs.map(x => [x, npdf(x, c.Ld, s1)]) }],
+        { marks: [{ x: c.Lc, label: 'Threshold' }, { x: c.Ld, label: 'Detection limit' }], label: 'Net-count distributions with the decision threshold and detection limit', legendAlways: true }));
       const Bs = logSpace(0.1, 1e4, 40);
-      cL.set(chartSpec({ label: 'Background counts B in the sample time', log: true, min: 0.1, max: 1e4 }, { label: 'Detection limit L_D', unit: 'counts', log: true },
+      cL.set(chartSpec({ label: 'Background counts B in the sample time', log: true, min: 0.1, max: 1e4 }, { label: 'Detection limit', unit: 'counts', log: true },
         [{ name: 'Background counted as long (r = 1)', color: '--s1', pts: Bs.map(b => [b, currie(b, st.al, st.be, 1).Ld]) }, { name: 'Background counted 10 times longer', color: '--s2', pts: Bs.map(b => [b, currie(b, st.al, st.be, 0.1).Ld]) },
           { name: 'Perfectly known background', color: '--s3', dash: [5, 4], pts: Bs.map(b => [b, currie(b, st.al, st.be, 0).Ld]) }],
         { marks: [{ x: Math.max(0.1, Math.min(1e4, B)), label: 'This case' }], label: 'Detection limit against background counts', legendAlways: true }));
-      tiles.B.update({ value: B, sub: 'r = t_s / t_b = ' + sig(r, 3) });
+      tiles.B.update({ value: B, sub: 'Sample / background time = ' + sig(r, 3) });
       tiles.lc.update({ value: c.Lc, sub: 'z = ' + sig(c.za, 4) + '; σ₀ = ' + sig(c.s0, 3) });
       tiles.ld.update({ value: c.Ld, sub: 'z(β) = ' + sig(c.zb, 4) });
       tiles.mda.update({ value: mda, sub: sig(mda / st.ts, 3) + ' Bq per second of counting' });
@@ -1653,14 +1655,14 @@
     wb.rail.appendChild(BL.ui.group('Time', [sl(pg, 'tim-T', 'Total counting time', 10, 86400, 'T', 's', { opts: { log: true } }), sl(pg, 'tim-f', 'Share of the time on the sample', 0.02, 0.98, 'f', '', { opts: { step: 0.01, decimals: 2 } }),
       sl(pg, 'tim-tg', 'Target relative uncertainty of the net rate', 0.005, 0.5, 'target', '', { opts: { log: true, decimals: 3 } })]));
     const ch = pg.k.plot(); picture(pg, 'split', 'Uncertainty of the net rate', ch.el); wb.trace({ chart: ch.chart });
-    const tiles = { opt: tile('tim-opt', 'Best t_sample / t_background', ''), u: tile('tim-u', 'Net rate at this split', 'cps'), u0: tile('tim-u0', 'Uncertainty, this split', 'cps'), ub: tile('tim-ub', 'Uncertainty, best split', 'cps'), tn: tile('tim-tn', 'Time for the target uncertainty', 's') };
+    const tiles = { opt: tile('tim-opt', 'Best sample / background time', ''), u: tile('tim-u', 'Net rate at this split', 'cps'), u0: tile('tim-u0', 'Uncertainty, this split', 'cps'), ub: tile('tim-ub', 'Uncertainty, best split', 'cps'), tn: tile('tim-tn', 'Time for the target uncertainty', 's') };
     wb.strip.set([tiles.opt, tiles.u, tiles.u0, tiles.ub, tiles.tn], { lead: 0 });
     pg.upd = () => {
       const net = st.Rg - st.Rb, fs = linSpace(0.02, 0.98, 97), fopt = Math.sqrt(st.Rg) / (Math.sqrt(st.Rg) + Math.sqrt(st.Rb));
       ch.set(chartSpec({ label: 'Share of the total time spent on the sample', min: 0, max: 1 }, { label: 'Standard uncertainty of the net rate', unit: 'cps', min: 0 },
         [{ name: 'Uncertainty of the net rate', color: '--s1', pts: fs.map(f => [f, netSD(st.Rg, st.Rb, st.T, f)]) }], { marks: [{ x: st.f, label: 'This split' }, { x: fopt, label: 'Best split' }], label: 'Uncertainty against time split' }));
       const u = netSD(st.Rg, st.Rb, st.T, st.f), ub = netSD(st.Rg, st.Rb, st.T, fopt), Tn = Math.pow((Math.sqrt(st.Rg) + Math.sqrt(st.Rb)) / (st.target * net), 2);
-      tiles.opt.update({ value: optimalSplit(st.Rg, st.Rb), sub: 'sqrt(R_g / R_b); share on sample ' + sig(fopt, 3) });
+      tiles.opt.update({ value: optimalSplit(st.Rg, st.Rb), sub: '√(gross / background rate); share on sample ' + sig(fopt, 3) });
       tiles.u.update({ value: net, sub: 'gross less background' });
       tiles.u0.update({ value: u, sub: sig(100 * u / net, 3) + '% of the net rate' });
       tiles.ub.update({ value: ub, sub: sig(100 * ub / net, 3) + '% of it, ' + sig(100 * (1 - ub / u), 2) + '% smaller' });
@@ -1688,7 +1690,8 @@
     for (let e = 0; e <= Emax + 1e-9; e += ex) { c.globalAlpha = 0.5; line(X(e), Y(lo), X(e), Y(hi)); c.globalAlpha = 1; s.text(sig(e * 1000, 4), X(e), s.h - px(24), { align: 'center', halo: false, color: dim, mono: true }); }
     s.text('Energy (keV)', s.w - B.r, s.h - px(6), { align: 'right', halo: false, color: dim });
     const ticks = []; if (o.log) { for (let v = 1; v <= hi; v *= 10) ticks.push(v); } else { const ys = BL.ui.nice(hi / clamp(Math.floor((s.h - B.t - B.b) / px(28)), 2, 5)); for (let v = 0; v <= hi; v += ys) ticks.push(v); }
-    for (const v of ticks) { c.globalAlpha = 0.5; line(X(0), Y(v), X(Emax), Y(v)); c.globalAlpha = 1; s.text(v >= 1e4 ? v.toExponential(0).replace('e+', 'e') : String(v), X(0) - 6, Y(v) + 4, { align: 'right', halo: false, color: dim, mono: true }); }
+    ticks.log = o.log; const tickLabel = BL.chartTicks.format(ticks);
+    for (const v of ticks) { c.globalAlpha = 0.5; line(X(0), Y(v), X(Emax), Y(v)); c.globalAlpha = 1; s.text(tickLabel(v), X(0) - 6, Y(v) + 4, { align: 'right', halo: false, color: dim, mono: true }); }
     s.text('Counts per channel', 12, px(16), { halo: false, color: dim });
     c.strokeStyle = BL.css('--ss1'); c.lineWidth = 1.4; c.beginPath();
     for (let i = 0; i < nch; i++) { const x0 = X(specE(o, i) / 1000), x1 = X(specE(o, i + 1) / 1000), y = Y(yv[i]); if (i === 0) c.moveTo(x0, y); else c.lineTo(x0, y); c.lineTo(x1, y); }
@@ -1754,7 +1757,7 @@
     const pg = shell(ctx, {
       title: 'Gamma spectrum: peaks and nuclide identification',
       purpose: 'Choose a detector and a mix of sources, acquire a simulated spectrum, find the peaks and identify the nuclides from their energies.',
-      limits: 'The spectrum is a model: photopeak, Klein-Nishina Compton continuum shaped by re-absorption (scatter after scatter), escape peaks, a backscatter peak and a natural background of typical lines, with Poisson noise. It is not a Monte Carlo of a real detector, and ignores the housing and the central hole of a germanium crystal, summing, X-ray and electron escape, dead time and the shape of the real peak tails. The table lists no peak below 20 keV. Lines closer than about one and a half times the resolution, or than four channels, come out as one peak with one area: at 3 and 4 keV per channel the 356 keV line of Ba-133 and the 364 keV line of I-131 merge even in germanium. Where broad peaks overlap, the areas in the table are typically 10% off, more for a weak line beside a strong one.',
+      limits: 'The spectrum is a model: photopeak, Klein-Nishina Compton continuum shaped by re-absorption (scatter after scatter), escape peaks, a backscatter peak and a natural background of typical lines, with Poisson noise. It is not a Monte Carlo of a real detector, and ignores the housing and the central hole of a germanium crystal, summing, X-ray and electron escape, dead time and the shape of the real peak tails. The table lists no peak below 20 keV. Lines closer than about one and a half times the resolution, or than four channels, come out as one peak with one area: at 3 and 4 keV per channel the 356 keV line of Ba-133 and the 364 keV line of I-131 merge even in germanium; at 4 keV per channel the 308 and 317 keV lines of Ir-192 also merge. Where broad peaks overlap, the areas in the table are typically 10% off, more for a weak line beside a strong one.',
       about: [P('A photon that interacts in a detector can leave all its energy (the full-energy peak), part of it (the Compton continuum, with an edge at the largest electron energy, E × 2E / (2E + 511 keV): 478 keV for a 662 keV photon), or after pair production give peaks 511 and 1022 keV below the line when annihilation photons escape. A germanium detector\'s resolution is limited by charge statistics and noise (FWHM about 2 keV at 1.33 MeV); a dense scintillator\'s is 7 to 10% at 662 keV, so nearby lines merge.'),
         P('Identification works in three steps: calibrate energy against channel, find peaks with a significance test (net area over its uncertainty), and compare the energies with a library of lines. A small bump at an energy that no line of the sample explains can be a Compton edge, an escape peak or backscatter: the table says so, also beside a library line at the same energy, because the energy alone cannot tell them apart. Check the yields: Co-60 shows two lines of nearly equal height; a lone peak at 511 keV could be F-18, Na-22 or annihilation from a source with pair production. Library energies and yields are rounded teaching values.')].concat(ABOUT_COMMON()),
       defaults: { det: 'hpge', ids: ['cs137', 'co60'], A: 40, t: 300, dist: 10, gain: 2, bg: true, log: true, seed: 3 }
@@ -1861,9 +1864,9 @@
     const stg = spectrumStage(pg, 'hpf-oc-canvas', 'Your spectrum', () => counts && { counts: counts, gain: st.gain, off: st.off, log: st.log, peaks: peaks }, 'Load a spectrum, or try the sample.');
     const tiles = { n: tile('oc-n', 'Count rows', ''), det: tile('oc-det', 'Detections', ''), pk: tile('oc-pk', 'Peaks found', '') };
     wb.strip.set([tiles.det, tiles.n, tiles.pk], { lead: 0 });
-    const tbl = table('oc-table', [{ key: 'label', label: 'Sample' }, { key: 'net', label: 'Net rate (cps)', num: true }, { key: 'u', label: 'Uncertainty (cps)', num: true }, { key: 'lc', label: 'L_C (counts)', num: true }, { key: 'ld', label: 'L_D (counts)', num: true }, { key: 'dec', label: 'Decision' }], []);
+    const tbl = table('oc-table', [{ key: 'label', label: 'Sample' }, { key: 'net', label: 'Net rate (cps)', num: true }, { key: 'u', label: 'Uncertainty (cps)', num: true }, { key: 'lc', label: 'Threshold (counts)', num: true }, { key: 'ld', label: 'Detection limit (counts)', num: true }, { key: 'dec', label: 'Decision' }], []);
     const tblP = table('oc-peaks', [{ key: 'E', label: 'Energy (keV)', num: true, format: dec(1) }, { key: 'net', label: 'Net area', num: true, format: dec(0) }, { key: 'unc', label: 'Uncertainty (1σ)', num: true, format: dec(0) }, { key: 'sig', label: 'Significance', num: true, format: dec(1) }, { key: 'id', label: 'Library match' }], []);
-    wb.panels.appendChild(BL.ui.panel('What the analysis assumes', [BL.ui.callout('note', 'Counts are Poisson with no dead-time correction; the background is the count you gave, scaled by the time ratio; the threshold L_C is at the false-positive rate α you set, and L_D at the false-negative rate β. Peaks are significant at the threshold above, against a straight background from both sides.', { title: 'Assumptions' }), BL.importer.privacyNote()], { id: 'hpf-p-assume', span: 'all' }));
+    wb.panels.appendChild(BL.ui.panel('What the analysis assumes', [BL.ui.callout('note', 'Counts are Poisson with no dead-time correction; the background is the count you gave, scaled by the time ratio; the decision threshold is at the false-positive rate α you set, and the detection limit at the false-negative rate β. Peaks are significant at the threshold above, against a straight background from both sides.', { title: 'Assumptions' }), BL.importer.privacyNote()], { id: 'hpf-p-assume', span: 'all' }));
     wb.panels.appendChild(BL.ui.panel('Net rates and decisions', tbl, { id: 'hpf-p-oc', span: 'all' }));
     wb.panels.appendChild(BL.ui.panel('Peaks', tblP, { id: 'hpf-p-ocp', span: 'all' }));
     pg.upd = () => {
@@ -2141,7 +2144,7 @@
         { name: 'Shield, twice the distance and half the time', rate: sh.rate / 4, dose: sh.rate / 4 * hrs / 2 }];
       for (const r of rows) { r.dose *= cf; r.rel = r.dose / (base.rate * hrs * cf); }
       tbl.setRows(rows.map(r => ({ name: r.name, rate: r.rate, dose: r.dose, rel: r.rel })));
-      ch.set(chartSpec({ label: 'Strategy: 1 baseline, 2 half time, 3 twice the distance, 4 your shield, 5 all three', min: 0.5, max: 5.5 }, { label: 'Dose for the task', unit: 'µGy', min: 0 },
+      ch.set(chartSpec({ label: 'Strategy: 1 baseline, 2 half time, 3 twice the distance, 4 your shield, 5 all three', whole: true, min: 0.5, max: 5.5 }, { label: 'Dose for the task', unit: 'µGy', min: 0 },
         [{ name: 'Dose', color: '--s1', type: 'bars', pts: rows.map((r, i) => [i + 1, r.dose]) }, { name: 'Your constraint', color: '--s4', dash: [5, 4], pts: [[0.5, st.cons], [5.5, st.cons]] }], { label: 'Dose for the task by strategy', legendAlways: true }));
       const dose = rows[0].dose, d4 = rows[3].dose;
       tiles.r0.update({ value: base.rate, sub: 'Γ = ' + sig(gammaK(st.nuc), 3) + ' µGy m²/(MBq h)' });
@@ -2210,8 +2213,8 @@
         const tEnd = ts + td + tc, ser = [], tt = linSpace(0, tEnd, 120), l = lam(nuc.T);
         for (const t of tt) { const tc2 = Math.min(t, ts); let A = st.C * Q * st.ef / l * (1 - Math.exp(-l * tc2)); if (t > ts) A *= Math.exp(-l * (t - ts)); ser.push([t / 60, A]); }
         ch.set(chartSpec({ label: 'Time since the pump started', unit: 'min', min: 0, max: tEnd / 60 }, { label: 'Activity on the filter', unit: 'Bq', min: 0 },
-          [{ name: nuc.short + ' on the filter', color: '--s1', pts: ser }, { name: 'Saturation (collected = decayed)', color: '--s4', dash: [5, 4], pts: [[0, r.sat], [tEnd / 60, r.sat]] }], { marks: [{ x: st.ts, label: 'Pump off' }, { x: st.ts + st.td, label: 'Count starts' }], label: 'Activity on the filter against time', legendAlways: true }));
-        T.a.update({ value: r.Aend }); T.n.update({ value: r.counts, sub: 'from ' + sig(r.decays, 3) + ' decays' });
+          [{ name: nuc.short + ' on the filter', color: '--s1', pts: ser }], { marks: [{ x: st.ts, label: 'Pump off' }, { x: st.ts + st.td, label: 'Count starts' }], label: 'Activity on the filter against time. Saturation ' + sig(r.sat, 3) + ' Bq.', legendAlways: true }));
+        T.a.update({ value: r.Aend, sub: 'Saturation ' + sig(r.sat, 3) + ' Bq (collection equals decay)' }); T.n.update({ value: r.counts, sub: 'from ' + sig(r.decays, 3) + ' decays' });
         const back = r.invert(r.counts); T.inv.update({ value: back, sub: 'true ' + st.C + ' Bq/m³ (check the decay corrections)' });
         const dac = st.ali / 2400, frac = st.C / dac; T.dac.update({ value: frac, sub: 'DAC = ' + sig(dac, 3) + ' Bq/m³' }); T.dach.update({ value: frac * st.occ, sub: '2000 DAC h = one ALI' });
         pg.result = { r: r, back: back, dac: dac };

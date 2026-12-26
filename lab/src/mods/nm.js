@@ -434,7 +434,7 @@
   function calConst(B, s) {
     const hlOf = k => NUC[k].hl;
     B.rail('Reference source', [
-      B.select(s, 'nuc', 'Reference nuclide', [['cs137', 'Cs-137 (half-life read)'], ['co60', 'Co-60 (half-life read)'], ['ba133', 'Ba-133 (half-life typical)'], ['co57', 'Co-57 (half-life typical)']]),
+      B.select(s, 'nuc', 'Reference nuclide', [['cs137', 'Cs-137'], ['co60', 'Co-60'], ['ba133', 'Ba-133 (half-life typical)'], ['co57', 'Co-57 (half-life typical)']]),
       B.slider(s, 'A0', 'Activity on day 0', 0.5, 40, 0.1, 'MBq', { help: 'The true activity of the reference source on the first day. Constancy does not need it to be known: only that the same source is read every day.' }),
       B.slider(s, 'n', 'Days of readings', 10, 60, 1, 'd')]);
     B.rail('What the instrument does', [
@@ -575,7 +575,7 @@
     const ch = B.chart('Deviation of the reading from the decay-corrected certificate activity', 'chart', { aspect: 0.45 });
     const tbl = B.table('tbl', 'Check sources: certificate, expected and read activity', [{ key: 'n', label: 'Source' }, { key: 'c', label: 'Certificate (MBq)', num: true }, { key: 'e', label: 'Expected today (MBq)', num: true }, { key: 'm', label: 'Reading (MBq)', num: true }, { key: 'd', label: 'Deviation (%)', num: true }, { key: 's', label: 'Result' }]);
     B.panel('Check sources', tbl, { span: 'all' });
-    B.panel('About accuracy testing', B.note([tx('A calibrator is accurate when it reads a source of known activity correctly at the energies it will be used for, so the check set spans low, medium and high energy. A reading that is wrong by the same percentage for every source points to the electronics; a wrong reading for one nuclide only points to its setting. Co-57 and Ba-133 half-lives here are typical values, not read.'), tx('The certificate activities are made up for this page, a few MBq each. ' + READ_NOTE), given()]));
+    B.panel('About accuracy testing', B.note([tx('A calibrator is accurate when it reads a source of known activity correctly at the energies it will be used for, so the check set spans low, medium and high energy. A reading that is wrong by the same percentage for every source points to the electronics; a wrong reading for one nuclide only points to its setting. Co-57 and Ba-133 half-lives here are typical values.'), tx('The certificate activities are made up for this page, a few MBq each. ' + READ_NOTE), given()]));
     B.wb.trace({ chart: ch });
     let last = null; B.draw = (c, stg) => drawChamber(c, stg, last || { title: 'Reading' });
     B.upd = () => {
@@ -593,7 +593,7 @@
   function calDec(B, s) {
     const keys = Object.keys(NUC);
     B.rail('Nuclide and time', [B.select(s, 'nuc', 'Nuclide', keys.map(k => [k, NUC[k].n + (NUC[k].read ? '' : ' (typical)')])), B.slider(s, 'A0', 'Activity at time zero', 1, 20000, 1, 'MBq', { log: true }), B.slider(s, 't', 'Time since then', 0, 240, 0.5, '', { help: 'Set the unit below.' }), B.seg(s, 'unit', 'Unit of time', [['min', 'min'], ['h', 'h'], ['d', 'd']], { size: 'small' })]);
-    B.rail('Generator', [B.toggle(s, 'gen', 'Show a Mo-99 / Tc-99m generator'), B.slider(s, 'branch', 'Branching to Tc-99m (typical)', 0.5, 1, 0.005, '', { help: 'The share of Mo-99 decays that reach the metastable state of Tc-99m. 0.875 is a typical value, not read for this program.' })], { collapsible: true, open: false });
+    B.rail('Generator', [B.toggle(s, 'gen', 'Show a Mo-99 / Tc-99m generator'), B.slider(s, 'branch', 'Branching to Tc-99m (typical)', 0.5, 1, 0.005, '', { help: 'The share of Mo-99 decays that reach the metastable state of Tc-99m. The model uses a typical value of 0.875.' })], { collapsible: true, open: false });
     let guess = null;
     const pgD = predictGroup({ id: 'nm-pr-decay', title: 'Predict first', prompt: 'How much activity (MBq) is left after four half-lives of the nuclide chosen, starting from the activity set?', unit: 'MBq', tolerance: 0.15, format: v => sig(v, 3),
       actual: () => s.A0 * NM.decayFactor(4 * NUC[s.nuc].hl, NUC[s.nuc].hl),
@@ -1326,7 +1326,7 @@
   }
   const SCHEDS = { few: [24, 72], std: [4, 24, 48, 72, 168], many: [2, 4, 8, 24, 48, 72, 120, 168, 240] };
   function thMird(B, s) {
-    B.rail('Source region', [B.select(s, 'nuc', 'Nuclide', [['lu177', 'Lu-177 (typical)'], ['i131', 'I-131 (half-life read)'], ['y90', 'Y-90 (half-life read)']]), B.slider(s, 'A0', 'Administered activity', 500, 12000, 100, 'MBq'), B.slider(s, 'U', 'Uptake: share of the activity taken up', 0.1, 30, 0.1, '%'), B.slider(s, 'Te', 'Effective half-life of the washout', 5, 400, 1, 'h', { help: 'Physical decay and biological clearance together. It cannot be longer than the physical half-life.' }), B.slider(s, 'Tup', 'Half-time of the uptake', 0.5, 40, 0.5, 'h')]);
+    B.rail('Source region', [B.select(s, 'nuc', 'Nuclide', [['lu177', 'Lu-177 (typical)'], ['i131', 'I-131'], ['y90', 'Y-90']]), B.slider(s, 'A0', 'Administered activity', 500, 12000, 100, 'MBq'), B.slider(s, 'U', 'Uptake: share of the activity taken up', 0.1, 30, 0.1, '%'), B.slider(s, 'Te', 'Effective half-life of the washout', 5, 400, 1, 'h', { help: 'Physical decay and biological clearance together. It cannot be longer than the physical half-life.' }), B.slider(s, 'Tup', 'Half-time of the uptake', 0.5, 40, 0.5, 'h')]);
     B.rail('Imaging and analysis', [B.seg(s, 'sched', 'Imaging times', [['few', 'Two'], ['std', 'Five'], ['many', 'Nine']]), B.seg(s, 'tail', 'After the last point', [['fit', 'Fitted'], ['phys', 'Physical decay'], ['none', 'Nothing']]), B.slider(s, 'ct', 'Noise on each measurement (1 s.d.)', 0, 20, 0.5, '%'), B.slider(s, 'seed', 'Random seed', 1, 99, 1, '')]);
     B.canvas({ label: 'The MIRD schema: source region, target region and the S value' });
     const t = { est: B.tile('est', 'Time-integrated activity', 'MBq h'), err: B.tile('err', 'Error of the estimate', '%'), tru: B.tile('tru', 'Time-integrated activity, true', 'MBq h'), res: B.tile('res', 'Residence time', 'h', { help: 'The time-integrated activity divided by the administered activity.' }), pk: B.tile('pk', 'Peak activity in the region', 'MBq'), hp: B.tile('hp', 'Physical half-life', '') };
@@ -1370,14 +1370,14 @@
 
   const SPH_CACHE = {};
   function thSphere(B, s) {
-    B.rail('Source and sphere', [B.select(s, 'nuc', 'Nuclide', [['lu177', 'Lu-177 (typical)'], ['i131', 'I-131 (half-life read)'], ['y90', 'Y-90 (half-life read)']]), B.slider(s, 'vol', 'Volume of the sphere (water density)', 0.2, 3000, 0.1, 'mL', { log: true }), B.slider(s, 'hist', 'Photon histories per line', 1000, 40000, 1000, '', { live: false })]);
+    B.rail('Source and sphere', [B.select(s, 'nuc', 'Nuclide', [['lu177', 'Lu-177 (typical)'], ['i131', 'I-131'], ['y90', 'Y-90']]), B.slider(s, 'vol', 'Volume of the sphere (water density)', 0.2, 3000, 0.1, 'mL', { log: true }), B.slider(s, 'hist', 'Photon histories per line', 1000, 40000, 1000, '', { live: false })]);
     B.canvas({ label: 'A sphere of tissue with a uniform source' });
     const t = { S: B.tile('S', 'S value (self dose)', 'mGy per MBq h', { help: 'Absorbed dose to the sphere per unit time-integrated activity, summed over the beta and photon emissions.' }), m: B.tile('m', 'Mass', 'g'), E: B.tile('E', 'Energy absorbed per decay', 'keV'), ph: B.tile('ph', 'Photon share of the dose', '%') };
     const tbl = B.table('tbl', 'Emissions, absorbed fractions and energy absorbed', [{ key: 'w', label: 'Emission' }, { key: 'n', label: 'Per decay', num: true }, { key: 'E', label: 'Energy (keV)', num: true }, { key: 'p', label: 'Absorbed fraction', num: true }, { key: 'd', label: 'Energy absorbed per decay (keV)', num: true }]);
     B.panel('Emissions, absorbed fractions and their uncertainties', tbl, { span: 'all' });
     const ch = B.chart('Absorbed fraction against the volume of the sphere', 'chart', { aspect: 0.5 }), chk = B.table('chk', 'Escape without interaction: Monte Carlo against quadrature', [{ key: 'r', label: 'Radius (cm)', num: true }, { key: 'm', label: 'Monte Carlo: escape without interaction', num: true }, { key: 'q', label: 'Quadrature of exp(-μ ℓ)', num: true }], { empty: 'Working out the check' });
     B.panel('Check of the photon code, 208.4 keV', chk);
-    B.panel('How to read it', B.note([tx('The absorbed fraction of the electrons is close to one for a sphere much larger than their range, and falls for a small sphere as the electrons leave it. The absorbed fraction of the photons is small in anything but a very large volume, because photons travel far in water: a 30 mL lesion keeps only a few percent of the energy of a 208 keV photon. So for a small lesion the dose from Lu-177 or I-131 is mostly the beta dose, and the S value falls as 1 / m for the betas as long as the sphere is large against the track range, and more slowly, roughly as 1 / m^(2/3), for the photons.'), tx('Energies and intensities here are typical values (not read for this program), except the end points and shares of the beta groups, read from the LNHB tables; the beta curve is averaged over the spectrum they give. Conversion and Auger electrons are left out: they would add about 10 keV per decay for I-131 and about 13 keV for Lu-177.')]));
+    B.panel('How to read it', B.note([tx('The absorbed fraction of the electrons is close to one for a sphere much larger than their range, and falls for a small sphere as the electrons leave it. The absorbed fraction of the photons is small in anything but a very large volume, because photons travel far in water: a 30 mL lesion keeps only a few percent of the energy of a 208 keV photon. So for a small lesion the dose from Lu-177 or I-131 is mostly the beta dose, and the S value falls as 1 / m for the betas as long as the sphere is large against the track range, and more slowly, roughly as 1 / m^(2/3), for the photons.'), tx('Energies and intensities here are typical values, except the end points and shares of the beta groups, read from the LNHB tables; the beta curve is averaged over the spectrum they give. Conversion and Auger electrons are left out: they would add about 10 keV per decay for I-131 and about 13 keV for Lu-177.')]));
     B.wb.trace({ chart: ch });
     B.draw = (c, stg) => {
       const W = stg.w, H = stg.h, lh = LH(), ink = colour('--screen-ink'), lamp = colour('--lamp'), narrow = W < NARROW, R = Math.cbrt(3 * s.vol / (4 * Math.PI)), rg = NM.rng(5);
