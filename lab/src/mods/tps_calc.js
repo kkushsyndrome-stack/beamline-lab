@@ -164,7 +164,7 @@
   // Axial water scatter only. On these two beams a single 10 cm conversion misses
   // the deeper strip by more than 2.5%. The entries are ln(side at 5 or 20 / side at 10)
   // from a_co60 and a_mrl7. Fresh comparison, seeds, uncertainties and limitations:
-  // validation/runs/2026-12-26/depth_holdout/normalized. The jaw opening, profiles,
+  // validation/runs/2026-12-26/depth_holdout/{normalized,wide}. The jaw opening, profiles,
   // 10 cm equivalent square and its inverse retain their original definitions.
   const SURFACE_WIDTHS = [2, 3, 4, 5, 7, 10, 15, 20];
   const DEPTH_MAP = {

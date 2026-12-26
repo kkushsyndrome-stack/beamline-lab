@@ -303,7 +303,8 @@ export async function openView(S, file, name, o = {}) {
   await S.waitView(0);
   if (o.theme) await S.setTheme(o.theme);
   if (V.steps) await S.eval(V.steps);
-  await S.waitFor(V.ready, 60000);
+  // CT reconstructs the volume while drawing the scanner on the software renderer.
+  await S.waitFor(V.ready, V.route === 'ct-thorax' ? 180000 : 60000);
   await S.eval('new Promise(r => setTimeout(r, ' + (V.settle || 800) + '))');
   if (V.view) await S.eval("document.querySelector('" + V.view + "').scrollIntoView({ block: 'center' })"), await S.wait(300);
   await S.eval('BL.gl.views.forEach(v => v.renderNow())');

@@ -139,7 +139,8 @@ try {
   const on1 = await J(S, `({ busy: __wb.stageEl.getAttribute('aria-busy'), lamp: __lamp(), line: __line(), label: document.getElementById('bench-run').textContent.trim(), disabled: document.getElementById('bench-run').getAttribute('aria-disabled') })`);
   ok(on1.busy === 'true' && /^on:Beam on/.test(on1.lamp), 'a run: the stage is busy and the kit\'s lamp says Beam on', JSON.stringify(on1));
   ok(/Stop/.test(on1.label) && on1.disabled !== 'true', 'a run: the Run button reads Stop and stays pressable', JSON.stringify(on1));
-  await sleep(700);
+  // Observe progress while running. A stall or early finish must still fail.
+  await S.waitFor('BL.bench.running && __line() > ' + on1.line, 30000);
   const on2 = await J(S, `({ line: __line(), n: BL.bench.W.nPrim })`);
   ok(on2.line > on1.line && on1.line >= 0, 'the run line moves while it runs', on1.line + ' then ' + on2.line);
   const names = await J(S, `(() => { const c = document.getElementById('bench-canvas'), a = c.getAttribute('aria-label'), s1 = document.getElementById('bench-canvas-state').textContent; return { a: a, s1: s1, role: c.getAttribute('role') }; })()`);
@@ -255,8 +256,13 @@ try {
   const free = b => !b.busy && !b.off && b.label === 'Test the design' && b.result === null;
   const heard = async () => (await J(S, 'window.__said')).filter(t => !/started$/.test(t));
   await go(S, 'challenge'); const lv = (await btn()).levels;
-  const on = await duringTest(S, `BL.bench.clearTallies(); const b = document.getElementById('btn-test'); return { busy: BL.challenge.busy, running: BL.bench.running, off: b.disabled || b.getAttribute('aria-disabled') === 'true' };`); ok(on.busy && on.running && on.off, 'challenge: Reset counts during a test keeps the test going', JSON.stringify(on));
-  await S.eval(HEAR); await S.eval('BL.bench.stop()'); await sleep(900);
+  // Keep Reset, the snapshot and Stop in the same browser turn. A short test
+  // can finish between separate CDP calls before Stop has a chance to act.
+  const on = await duringTest(S, `BL.bench.clearTallies(); const b = document.getElementById('btn-test');
+    const snapshot = { busy: BL.challenge.busy, running: BL.bench.running, off: b.disabled || b.getAttribute('aria-disabled') === 'true' };
+    ${HEAR}; BL.bench.stop(); return snapshot;`);
+  ok(on.busy && on.running && on.off, 'challenge: Reset counts during a test keeps the test going', JSON.stringify(on));
+  await sleep(900);
   const half = await btn(), h1 = await heard(); ok(free(half), 'challenge: Stop during a test gives the test button back', JSON.stringify(half));
   ok(h1.length === 1 && h1[0] === OFF, 'challenge: a stopped test says so, once', JSON.stringify(h1));
   await S.eval(HEAR); await S.eval('BL.bench.run(20000)'); await S.waitFor('!BL.bench.running', 60000); await sleep(1800);

@@ -215,7 +215,12 @@
     const off=[b.on('scene',changed),b.on('edit',changed),b.on('source',changed),b.on('resetCounts',()=>{reset();add('Counts reset');refresh();}),
       b.on('state',()=>{
         if (b.running && BL.sim.cur) {const j=BL.sim.cur;job={start:j.n0,requested:j.target-j.n0,scored:0,at:performance.now()};phase='';add('Run started');}
-        else if (job && !phase) { job.scored=b.W.nPrim-job.start;phase='Run stopped';add(phase);sayStop(job); }
+        else if (job && !phase) {
+          job.scored=b.W.nPrim-job.start;phase='Run stopped';add(phase);
+          // A design test announces its own cancellation. Capture the owner now,
+          // before its deferred state handler clears busy and announces the result.
+          if (!BL.challenge?.busy) sayStop(job);
+        }
         refresh();
       }),b.on('done',()=>{if(job) job.scored=b.W.nPrim-job.start;phase='Run complete';add(phase);refresh();}),b.on('update',refresh)];
     if (ui.onMotion) off.push(ui.onMotion(refresh));      // the trickle rests while motion is paused, and the words follow

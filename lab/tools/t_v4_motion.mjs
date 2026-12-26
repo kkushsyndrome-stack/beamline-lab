@@ -46,6 +46,9 @@ if (!B || (!/^https?:/i.test(page) && !existsSync(page))) { console.log((bad ? '
 const s = await B.launch({ width: 1440, height: 900, dpr: 1 });
 const J = async expr => JSON.parse(await s.eval('Promise.resolve(' + expr + ').then(v => JSON.stringify(v === undefined ? null : v))'));
 const emulate = on => s.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: on ? 'reduce' : 'no-preference' }] });
+// Start the animation checks in the moving state even on reduced-motion hosts.
+// The system preference and in-page pause are exercised separately below.
+await emulate(false);
 const fresh = async (route, o = {}) => {
   await s.open(page, 'home');
   await s.eval("(() => { BL.store.reset(); BL.store.set('roleSkip', true); BL.store.set('tourDone', true); BL.setRole('romp', true); BL.store.set('theme', '" + (o.theme || 'dark') + "'); BL.store.flush(); return true; })()");

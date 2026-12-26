@@ -12,7 +12,7 @@
 //                                                              its factor of today; parallel beam, or from a point at that distance
 // The engine transports in a slice that is uniform in z, but its directions are three-dimensional. Here its source is
 // read and changed IN MEMORY (src/engine.js is not touched): each particle also carries z and each deposit is reported
-// with its place. A pencil beam enters water 40 cm deep and 100 cm wide (no limit in z). Water that is uniform sideways
+// with its place. A pencil beam enters water 40 cm deep and 100 cm wide (200 cm for cobalt, no limit in z). Water that is uniform sideways
 // makes the dose on the axis of a field equal to what the pencil leaves within the field's outline around it, so
 //   strip of width w:  every deposit with |dy| < w/2          square of side s:  |dy| < s/2 and |dz| < s/2
 // come from the same histories and the same physics. No random number is added: "check" shows that the patched engine
@@ -79,8 +79,10 @@ function load(text, tag) {
 // ---------- the scene and the tables ----------
 // The whole-cell check must put both edges of every tested strip on cell edges.
 // In particular 0.7 cm means ±0.35 cm, which a 0.25 cm lattice rounds to ±0.25.
-// Keep the original 40 × 100 cm world and 0.25 cm production scoring grid.
-const H = process.argv[2] === 'check' ? 0.05 : 0.25, NX = Math.round(40 / H), NY = Math.round(100 / H), YC = 50, MRL = { mrl7: 1.5, mrl0: 0 }[process.argv[2]], SSD = MRL === undefined ? 100 : 133.5;    // MRL: tesla
+// Keep the check world fixed. Widen the cobalt phantom to reduce lateral escape
+// bias in the strip symmetry test (validation/runs/2026-12-26/depth_holdout/wide).
+const extentY = process.argv[2] === 'co60' ? 200 : 100;
+const H = process.argv[2] === 'check' ? 0.05 : 0.25, NX = Math.round(40 / H), NY = Math.round(extentY / H), YC = extentY / 2, MRL = { mrl7: 1.5, mrl0: 0 }[process.argv[2]], SSD = MRL === undefined ? 100 : 133.5;    // MRL: tesla
 const WS = [0.5, 0.7, 1, 2, 3, 5, 10, 20];       // strip widths, cm (the runs of 23 December 2026: from 1 cm)
 const NW = 600;                                  // full widths in steps of 0.1 cm, to 60 cm
 // depth rows: 80 of 0.1 cm (0 to 8 cm), then the bands 9 to 11, 14 to 16 and 19 to 21 cm

@@ -1,0 +1,115 @@
+{
+  "specificationSha256": "7e72422d4cae3adfeeda95a02b4ff5b47dbf6401bb1a3108b0df012aa0960175",
+  "rawHashes": {
+    "independent": "414b95ec13658dd8d4dab561e65939816aac74eca93e96c540f68d84c2f068d3",
+    "prior_seed": "366ee991d29e2b6ce41b717fec0682b2086ba16549391866d9e5a4e8df36d76a",
+    "diagnostic": "4796e0d6042bcad958fe96e93301039cf20d312f06d147bfadf96060a0c153af"
+  },
+  "runs": {
+    "independent": {
+      "seed": 6261331,
+      "histories": 5000000,
+      "cpuSeconds": 205.032,
+      "engineSha256": "d1555465edcd8ca4f682613afc82f08cbeb527d220dae82919cdb21f76ee0084",
+      "symmetryPassCount": 17,
+      "symmetryCount": 17,
+      "symmetryFailures": [],
+      "dosePassCount": 119,
+      "doseCount": 119,
+      "doseFailures": [],
+      "largestAbsSymmetry": {
+        "widthCm": 8.5,
+        "errorPercent": 0.0970910271825165,
+        "sePercent": 0.04016135507323063,
+        "outside": false
+      },
+      "width20": {
+        "widthCm": 20,
+        "errorPercent": 0.03343584257695653,
+        "sePercent": 0.020955285158541507,
+        "outside": false
+      }
+    },
+    "prior_seed": {
+      "seed": 6261311,
+      "histories": 1000000,
+      "cpuSeconds": 41.281,
+      "engineSha256": "d1555465edcd8ca4f682613afc82f08cbeb527d220dae82919cdb21f76ee0084",
+      "symmetryPassCount": 17,
+      "symmetryCount": 17,
+      "symmetryFailures": [],
+      "dosePassCount": 119,
+      "doseCount": 119,
+      "doseFailures": [],
+      "largestAbsSymmetry": {
+        "widthCm": 12.5,
+        "errorPercent": 0.08469308967460343,
+        "sePercent": 0.06893073699506426,
+        "outside": false
+      },
+      "width20": {
+        "widthCm": 20,
+        "errorPercent": 0.05973189760997144,
+        "sePercent": 0.0439995327508405,
+        "outside": false
+      }
+    }
+  },
+  "original100cm5m": {
+    "seed": 6261321,
+    "histories": 5000000,
+    "cpuSeconds": 140.844,
+    "engineSha256": "d1555465edcd8ca4f682613afc82f08cbeb527d220dae82919cdb21f76ee0084",
+    "symmetryPassCount": 16,
+    "symmetryCount": 17,
+    "symmetryFailures": [
+      {
+        "widthCm": 20,
+        "errorPercent": 0.07270440460049876,
+        "sePercent": 0.01724150949061016,
+        "outside": true
+      }
+    ],
+    "dosePassCount": 119,
+    "doseCount": 119,
+    "doseFailures": [],
+    "largestAbsSymmetry": {
+      "widthCm": 20,
+      "errorPercent": 0.07270440460049876,
+      "sePercent": 0.01724150949061016,
+      "outside": true
+    },
+    "width20": {
+      "widthCm": 20,
+      "errorPercent": 0.07270440460049876,
+      "sePercent": 0.01724150949061016,
+      "outside": true
+    }
+  },
+  "diagnostic200cm5m": {
+    "seed": 6261321,
+    "histories": 5000000,
+    "cpuSeconds": 187.36,
+    "engineSha256": "d1555465edcd8ca4f682613afc82f08cbeb527d220dae82919cdb21f76ee0084",
+    "symmetryPassCount": 17,
+    "symmetryCount": 17,
+    "symmetryFailures": [],
+    "dosePassCount": 119,
+    "doseCount": 119,
+    "doseFailures": [],
+    "largestAbsSymmetry": {
+      "widthCm": 2,
+      "errorPercent": 0.04400947488569784,
+      "sePercent": 0.05546076671216893,
+      "outside": false
+    },
+    "width20": {
+      "widthCm": 20,
+      "errorPercent": -0.0014622986582168984,
+      "sePercent": 0.014326592141019886,
+      "outside": false
+    }
+  },
+  "allFrozenGatesPass": true,
+  "interpretation": "Enlarged geometry confirmation does not erase original finite-y/infinite-z failure. Extent200cm remains finite and no independent transport-code or apparatus validation is supplied."
+}

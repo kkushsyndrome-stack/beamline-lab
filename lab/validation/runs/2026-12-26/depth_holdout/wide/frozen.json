@@ -1,0 +1,59 @@
+{
+  "frozenAt": "2026-12-26T13:17:46.140Z",
+  "beam": "co60",
+  "geometry": {
+    "depthCm": 40,
+    "widthYCm": 200,
+    "sourceYCm": 100,
+    "cellCm": 0.25,
+    "z": "unbounded"
+  },
+  "intervention": "only NY400 to800 and YC50 to100 relative to saved normalized scorer; tracked engine and spectrum bytes unchanged",
+  "batches": 20,
+  "widths": [
+    2,
+    2.25,
+    2.5,
+    2.75,
+    3,
+    3.5,
+    4,
+    4.5,
+    5,
+    6,
+    7,
+    8.5,
+    10,
+    12.5,
+    15,
+    17.5,
+    20
+  ],
+  "depths": [
+    5,
+    7.5,
+    10,
+    12.5,
+    15,
+    17.5,
+    20
+  ],
+  "gates": {
+    "symmetry": "all17 absolute parallel stripY/stripZ minus1 percent <=3 paired delete-one-batch jackknife SE; no floor",
+    "dose": "all119 absolute central residuals <=0.5% at10cm and <=2.5% elsewhere; same normalized mapping and anchors"
+  },
+  "runs": {
+    "independent": {
+      "seed": 6261331,
+      "histories": 5000000
+    },
+    "prior_seed": {
+      "seed": 6261311,
+      "histories": 1000000
+    }
+  },
+  "sourceSha256": "46e62d77840ac617141e410d84454763cc1e618252b295a944530bd108e740d5",
+  "reconstructedNormalizedSourceSha256": "35fefcc64743b20fb12820589147714c8358ce41c1d5766ab78c44b12445a9c0",
+  "priorEvidence": "symmetry5m/co60.json remains failed; same-seed6261321 widened diagnostic is not independent confirmation",
+  "freshSeedPrecheck": "6261331 had no matches in lab/validation json/txt/md before this specification was created"
+}

@@ -79,7 +79,11 @@ try {
   ok(count(end.said, /^Scan finished: /) === 1 && end.said.length <= 3, '"Scan finished: ..." is said once', end.said);
   ok(end.foc !== 'BODY', 'after the run the focus is not on the body', end.foc);
   ok(Math.abs(end.h - h0) <= 8, 'the stage keeps its height through a run', [h0, end.h]);
-  ok(end.tiles.some(t => /true\s66\.1\s?%/.test(t)) && end.tiles.every(t => /true\s/.test(t)), 'every tile keeps its line with the true value', end.tiles);
+  // This scan estimates its maximum from the sampled curve. A noiseless 10 x 10 cm
+  // reference scan gives 66.3421% after the beam update (continuous peak 66.2113%).
+  const truth = await J('BL.tank.state.last.truthAnalysis.d10');
+  ok(Number.isFinite(truth) && truth.toFixed(1) === '66.3' && end.tiles.some(t => /^Dose at 10 cm.*true\s66\.3\s?%/.test(t)) &&
+    end.tiles.every(t => /true\s/.test(t)), 'every tile keeps its line with the true value', { truth, tiles: end.tiles });
   ok(end.run && end.run.id === 'tank' && end.run.series.length === 2 && end.run.lead.length === 3 && end.run.series.every(q => !q.dash), 'the run is kept for the home page: two curves in the kit\'s own forms and three figures', end.run && end.run.series.map(q => [q.name, q.dash]));
   ok(end.tiles.every(t => { const m = /([\d.]+)(?: cm| %)?true ([\d.]+)(?: cm| %)?, difference ([+−]?)([\d.]+)/.exec(t); return !m || Math.abs(Math.abs(m[1] - m[2]) - m[4]) < 1e-9; }) && end.tiles.some(t => /difference/.test(t)), 'the stated difference is that of the two numbers beside it', end.tiles);
   // a scan taken out of the log while another runs: the run goes on to its end, and the focus stays in the log or goes to the key

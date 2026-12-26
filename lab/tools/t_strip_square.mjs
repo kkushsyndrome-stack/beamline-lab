@@ -42,6 +42,29 @@ for (const id of Object.keys(RUN)) {
   if (id === 'co60' || id === 'x7mrl') {
     const file = id === 'co60' ? 'co60.json' : 'mrl7.json';
     const comparison = JSON.parse(readFileSync(join(lab, 'validation/runs/2026-12-26/depth_holdout/normalized', file), 'utf8'));
+    if (id === 'co60') {
+      const follow = JSON.parse(readFileSync(join(lab, 'validation/runs/2026-12-26/depth_holdout/symmetry5m/co60.json'), 'utf8'));
+      for (const run of [comparison, follow]) {
+        const misses = run.symmetry.filter(r => Math.abs(r.errorPercent) > 3 * r.sePercent);
+        console.log('HISTORICAL MISS co60 symmetry, seed ' + run.seed + ', >3 SE at widths ' + misses.map(r => r.widthCm).join(', ') + ' cm');
+        check('co60: retain the original 100 cm phantom comparisons for seed ' + run.seed,
+          run.symmetry.length === 17 && run.symmetry.every(r => r.sePercent > 0 && Number.isFinite(r.errorPercent) &&
+            r.outside === (Math.abs(r.errorPercent) > 3 * r.sePercent)) &&
+          misses.map(r => r.widthCm).join(',') === (run === comparison ? '15,17.5,20' : '20'));
+      }
+      // These runs were specified before the widened-phantom confirmation.
+      for (const [name, seed, histories] of [['independent', 6261331, 5000000], ['prior_seed', 6261311, 1000000], ['diagnostic', 6261321, 5000000]]) {
+        const run = JSON.parse(readFileSync(join(lab, 'validation/runs/2026-12-26/depth_holdout/wide', name + '.json'), 'utf8'));
+        check('co60 200 cm phantom, ' + name + ': provenance and 17 directional checks within 3 SE',
+          run.seed === seed && run.histories === histories && run.engineSha256 === comparison.engineSha256 &&
+          run.symmetry.length === 17 && run.symmetry.every((r, i) => r.widthCm === comparison.symmetry[i].widthCm &&
+            r.sePercent > 0 && !r.outside && Math.abs(r.errorPercent) <= 3 * r.sePercent));
+        check('co60 200 cm phantom, ' + name + ': all 119 dose comparisons match the planner and meet the original targets',
+          run.rows.length === 119 && run.rows.every((r, i) => r.widthCm === comparison.rows[i].widthCm &&
+            r.depthCm === comparison.rows[i].depthCm && Math.abs(E.scatterSquare(r.widthCm * G, id, bm.ssd0, r.depthCm) / G - r.sideCm) < 1e-10 &&
+            !r.outside && Math.abs(r.errorPercent) <= (r.depthCm === 10 ? 0.5 : 2.5)));
+      }
+    }
     let largest = 0, worstDose = 0, bad = 0;
     for (const row of comparison.rows) {
       const w = row.widthCm * G, d = row.depthCm, s = E.scatterSquare(w, id, bm.ssd0, d);

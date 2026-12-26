@@ -921,6 +921,7 @@
     });
     const chain = U.chain({ id: 'saf-chain', label: 'Relative SAR as a chain of factors', title: 'Relative SAR, as a proportionality',
       factors: [{ id: 'field', name: 'Field strength, squared' }, { id: 'flip', name: 'Flip angle, squared' }, { id: 'rate', name: 'Pulses per second' }], result: { id: 'sar', name: 'Relative SAR' } });
+    const curve = chart({ aspect: 0.55, minH: 240, maxH: 760, fill: true });
     function sar() {
       st.sar = cal; save();
       const kb = Math.pow(cal.b / 1.5, 2), kf = Math.pow(cal.fa / 90, 2), kr = cal.tr0 / cal.tr, rel = kb * kf * kr;
@@ -929,12 +930,21 @@
       chain.set('rate', { value: fmt.fix(kr, 2), source: cal.tr0 + NB + 'ms ÷ ' + cal.tr + NB + 'ms' });
       chain.set('sar', { value: fmt.fix(rel, 2), source: 'against 1.5' + NB + 'T, 90° pulses, TR ' + cal.tr0 + NB + 'ms' });
       tSar.put(fmt.fix(rel, 2), '×', 'against 1.5' + NB + 'T, 90° pulses, TR ' + cal.tr0 + NB + 'ms');
+      const points = field => Array.from({ length: 37 }, (_, i) => {
+        const flip = i * 5;
+        return [flip, Math.pow(field / 1.5, 2) * Math.pow(flip / 90, 2) * kr];
+      });
+      curve.set({ x: { label: 'Flip angle', unit: '°', min: 0, max: 180 }, y: { label: 'Relative SAR', unit: '×', min: 0 },
+        series: [{ name: '1.5 T', color: '--s1', pts: points(1.5) }, { name: '3 T', color: '--s2', dash: DASH[1], pts: points(3) }],
+        marks: [{ x: cal.fa, label: 'set: ' + fmt.fix(rel, 2) + '× at ' + cal.b + ' T' }], legendAlways: true,
+        label: 'Relative SAR against flip angle at 1.5 and 3 tesla, for the selected repetition time; a proportionality model, not scanner SAR' });
     }
     c.dock(U.group('Relative SAR', [
       seg('Field strength', 'saf-b', [['1.5', '1.5 T'], ['3', '3 T']], cal.b, v => { cal.b = +v; sar(); }),
       num('Flip angle of the pulses', 'saf-fa', cal.fa, 5, 10, 180, '°', v => { cal.fa = v; sar(); }),
       num('TR', 'saf-tr', cal.tr, 50, 50, 10000, 'ms', v => { cal.tr = v; sar(); })], { id: 'saf-g-sar' }));
-    c.stage(chain.el);
+    c.stage(curve.box);
+    c.trace(curve);
     c.strip([tAns, tSar], tAns);
     c.panel('Scenario exercise', [scoreEl, qBox], { span: 'all', id: 'saf-exercise', actions: [btn('saf-reset', 'Start again', () => { st.ans = {}; save(); for (const q of Q) q.reset(); score(); U.announce('The scenarios are cleared.'); }, 'quiet')] });
     c.panel('The zones', [
@@ -949,6 +959,7 @@
         h('li', { html: '<b>Quench.</b> Emergency loss of the superconducting state, venting helium: used only to save a life, with oxygen depletion and equipment loss as consequences.' }),
         h('li', { html: '<b>Contrast agents and pregnancy,</b> not covered here: they are the responsibility of the radiologist and the local policy.' }))]);
     c.panel('Relative SAR', [
+      chain.el,
       P('SAR is proportional to B0², to the square of the flip angle and to the pulses per second (about 1/TR). The same sequence at 3 T deposits about four times the power it does at 1.5 T, so scanners reduce flip angles or lengthen TR and apply limits to the SAR they report.', 'small muted'),
       limits('This is a qualitative exercise and a summary of principles, not a policy or a substitute for MR safety training, and it cites no single document. Numbers are given only as orders of magnitude or proportionalities. Your site’s rules and the manufacturer’s labelling for each device and scanner apply.')]);
     SCEN.forEach((s, i) => { if (st.ans[i] !== undefined) Q[i].tell(false); });

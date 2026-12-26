@@ -52,6 +52,22 @@ async function session(w, h) {
 const first = async s => { await s.open(page, 'home'); await s.waitFor("!!document.getElementById('role-pick-romp')", 15000).catch(() => { }); await s.wait(900); };
 // where the focus is: lost when it is on the body, or on a button that is held
 const FOCUS = `(() => { const a = document.activeElement; return { id: a && (a.id || a.tagName), lost: !a || a === document.body || a === document.documentElement || !!a.disabled || !a.getClientRects().length }; })()`;
+// Observe before input, rather than sampling a running state after a delay. Reduced-motion scans can start and finish in
+// one task: the removal record's old value still proves the real stage was busy even when the observer runs after finish.
+async function watchRun(s) {
+  await s.J(`(() => {
+    if (window.__runObserver) window.__runObserver.disconnect();
+    window.__runStarted = false;
+    const I = BL.ui.workbenchNow(), stage = I && I.wb && I.wb.stageEl;
+    if (!stage) throw new Error('No workbench stage to observe before Run');
+    window.__runObserver = new MutationObserver(records => {
+      if (records.some(r => r.oldValue === 'true' || r.target.getAttribute('aria-busy') === 'true')) window.__runStarted = true;
+    });
+    window.__runObserver.observe(stage, { attributes: true, attributeFilter: ['aria-busy'], attributeOldValue: true });
+    return true;
+  })()`);
+}
+const RAN = 'window.__runStarted === true';
 // what the card and its hole look like now
 const CARD = `(() => { const T = BL.ui.tour, i = T.step(), st = T.steps()[i], sel = st && st.target ? (typeof st.target === 'function' ? st.target() : st.target) : null;
   const el = sel ? document.querySelector(sel) : null, R = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
@@ -116,6 +132,7 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
     const before = await s.J('(() => { const I = BL.ui.workbenchNow(); const p = I && I.primary(); return { id: p && p.id, off: !!(p && (p.disabled || p.getAttribute("aria-disabled") === "true")) }; })()');
     const runId = await s.J('(() => { const a = document.activeElement; return a && a.id; })()');
     await s.eval("document.activeElement.setAttribute('data-tour-run', '1')");
+    await watchRun(s);
     await s.mouseOn('[data-tour-run]'); await s.wait(900);
     const runEl = await s.J("(() => { const e = document.querySelector('[data-tour-run]'); return e ? { id: e.id, desc: e.getAttribute('aria-describedby') } : null; })()");
     ok(!runEl || !runEl.desc, tag + ': the description of Run is taken off again when the tour ends', JSON.stringify(runEl));
@@ -123,7 +140,7 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
     ok(!f1.lost && !f2.lost, tag + ': after a real press on Run the focus is not on the page body (it stays on Run, or goes to the page heading)', JSON.stringify([f1, f2]));
     ok(!(await s.J('BL.ui.tour.isOpen()')) && !(await s.J("!!document.getElementById('tour')")), tag + ': pressing Run ends the tour (' + runId + ')');
     const after = await s.J('(() => { const I = BL.ui.workbenchNow(); const p = I && I.primary(); const st = I && I.wb && I.wb.stageEl; return { off: !!(p && (p.disabled || p.getAttribute("aria-disabled") === "true")), busy: !!(st && st.getAttribute("aria-busy") === "true"), status: (document.querySelector("#view [id$=-status]") || {}).textContent || "" }; })()');
-    ok(after.off || after.busy || /scan|run|busy/i.test(after.status), tag + ': and the run started (Run is held, or the stage is busy, or the status says so)', JSON.stringify({ before, after }));
+    ok(await s.J(RAN), tag + ': and the run started (the stage became busy after the press)', JSON.stringify({ before, after }));
     ok(await s.J('BL.store.get("tourDone", false) === true'), tag + ': the tour is not offered again');
     ok(!(await s.J("!!(document.getElementById('shell') && document.getElementById('shell').hasAttribute('inert'))")), tag + ': the page is not inert after it');
     // the first-view rule after that first run, at 375 x 812
@@ -188,9 +205,10 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
     for (let i = 0; i < 3; i++) { await s.press('Enter'); await s.wait(800); ok((await s.J('BL.ui.tour.step()')) === i + 1, tag + ': Enter on Next goes to card ' + (i + 2)); }
     const act = await s.J('document.activeElement && document.activeElement.id');
     ok(act === 'tab-run', tag + ': on the last card the focus is on the Run key', act);
+    await watchRun(s);
     await s.press('Enter'); await s.wait(1000);
     ok(!(await s.J('BL.ui.tour.isOpen()')), tag + ': Enter on Run ends the tour');
-    ok(await s.J('(() => { const I = BL.ui.workbenchNow(); const p = I && I.primary(); const st = I && I.wb && I.wb.stageEl; return !!((p && (p.disabled || p.getAttribute("aria-disabled") === "true")) || (st && st.getAttribute("aria-busy") === "true")); })()'), tag + ': and the run started');
+    ok(await s.J(RAN), tag + ': and the run started');
     ok(s.errors().length === 0, tag + ': no console errors', JSON.stringify(s.errors().slice(0, 3)));
   } finally { await s.close(); }
 }
@@ -211,7 +229,6 @@ async function toCard(s, k, role = 'romp') {
 const NOT_OVER = `(() => { const T = BL.ui.tour, st = T.steps()[T.step()], sel = st && st.target ? (typeof st.target === 'function' ? st.target() : st.target) : null, el = sel && document.querySelector(sel), c = document.getElementById('tour-card');
   if (!el || !c) return { none: true }; const a = el.getBoundingClientRect(), b = c.getBoundingClientRect();
   return { over: a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, t: [a.left, a.top, a.right, a.bottom].map(Math.round), c: [b.left, b.top, b.right, b.bottom].map(Math.round), tight: c.classList.contains('is-tight'), scroll: [c.scrollHeight, c.clientHeight] }; })()`;
-const RAN = `(() => { const I = BL.ui.workbenchNow(); const p = I && I.primary(); const st = I && I.wb && I.wb.stageEl; return !!((p && (p.disabled || p.getAttribute("aria-disabled") === "true")) || (st && st.getAttribute("aria-busy") === "true")); })()`;
 
 // ======================================================================== the last card: keys, Run three ways, the page changing, a window that turns
 for (const [w, h] of [[1440, 900], [375, 812]]) {
@@ -235,6 +252,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     for (const how of ['pointer', 'Enter', 'Ctrl+Enter']) {
       await toCard(s, 3);
       ok((await s.J('BL.ui.tour.step()')) === 3, tag + ' (' + how + '): on card 4');
+      await watchRun(s);
       if (how === 'pointer') { await s.eval("document.activeElement.setAttribute('data-tour-run', '1')"); await s.mouseOn('[data-tour-run]'); }
       else if (how === 'Enter') await s.press('Enter'); else await s.press('Enter', 2);
       await s.wait(900);
@@ -292,11 +310,9 @@ for (const [w, h, role] of [[1440, 900, 'dimp'], [1440, 900, 'hp'], [375, 812, '
       }
     }
     const lab4 = await s.J('BL.route().name'), btn4 = await s.J("(document.activeElement.textContent || '').trim()");
-    // a scan may be over in a moment: the page is watched from before the key press for a busy stage, a held main button or, on the
-    // CT simulator, which holds neither, its status line counting projections
-    await s.J("(() => { window.__ran = false; const f = () => { try { if (" + RAN + " || /^(Acquiring|Reconstructing): /.test((document.getElementById('ct-status') || {}).textContent || '')) window.__ran = true; } catch (e) { /* no workbench */ } }; const mo = new MutationObserver(f); mo.observe(document.getElementById('view'), { subtree: true, attributes: true, childList: true }); return true; })()");
+    await watchRun(s);
     await s.press('Enter'); await s.wait(1000);
-    const ran = await s.J('window.__ran') || (role === 'dimp' ? await s.J("/^(Acquiring|Reconstructing|\\d+ projections)/.test((document.getElementById('ct-status') || {}).textContent || '')") : await s.J(RAN));
+    const ran = await s.J(RAN);
     ok(!(await s.J('BL.ui.tour.isOpen()')) && (role !== 'dimp' || lab4 === 'ct') && ran, tag + ': Enter on Run (' + lab4 + ': "' + btn4 + '") ends the tour and the run starts', JSON.stringify({ open: await s.J('BL.ui.tour.isOpen()'), ran }));
     ok(!(await s.J(FOCUS)).lost, tag + ': and the focus is not lost', JSON.stringify(await s.J(FOCUS)));
     ok(s.errors().length === 0, tag + ': no console errors', JSON.stringify(s.errors().slice(0, 3)));
