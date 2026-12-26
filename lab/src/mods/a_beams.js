@@ -239,8 +239,10 @@
     const zcap = nu < 0 ? 0.9 * mu / (-2 * nu) : Infinity, ecap = mu * zcap + nu * zcap * zcap, scap = mu + 2 * nu * zcap;
     const att = z => Math.exp(-(z <= zcap ? mu * z + nu * z * z : ecap + scap * (z - zcap)));
     // Secondary electrons have a finite lateral range: their spread reaches equilibrium after build-up.
-    // A 3 cm saturation depth is a typical approximation, not a small-field commissioning fit.
-    const smz = (z, sz) => Math.pow(erf(sz / (2 * SQ2 * p.so * (1 + (p.kz || 0) * (p.mv === 6 && !p.fff ? Math.min(z, 3) : z)))), 2);
+    // Average min(z, R) over a uniform effective range R in [2.5, 3.5] cm. This idealised
+    // range mixture has mean 3 cm and a continuous slope; it is not a measured electron-range spectrum.
+    const rangeDepth = z => z <= 2.5 ? z : z >= 3.5 ? 3 : z - 0.5 * (z - 2.5) ** 2;
+    const smz = (z, sz) => Math.pow(erf(sz / (2 * SQ2 * p.so * (1 + (p.kz || 0) * (p.mv === 6 && !p.fff ? rangeDepth(z) : z)))), 2);
     const surface = p.surface || (p.mv === 6 && !p.fff ? 0.173 : p.mv === 10 && !p.fff ? 0.134 : null);
     // A short surface correction separates the entrance boundary from the fitted 1 mm and deeper build-up.
     const surfScale = surface === null ? 1 : surface / (bu(0, 10) / bu(1.5, 10) * att(0) / att(1.5) * Math.pow((f0 + 1.5) / f0, 2));
@@ -395,9 +397,10 @@
     const Dinf = pchip(xs, ys, 20, { 3: -G, 4: -G, 5: -G });
     const sg = z => 0.58 + 0.1 * z / Math.sqrt(p.mev / 6);
     // Integrate the same Gaussian used by the profile over the divergent field.
-    const lat1 = (z, s) => erf(s * (100 + z) / 100 / (2 * SQ2 * sg(z))), lat = (z, s) => lat1(z, s) / lat1(z, 10);
+    const lat1 = (z, s, f) => erf(s * (f + z) / 100 / (2 * SQ2 * sg(z))), lat = (z, s, f) => lat1(z, s, f) / lat1(z, 10, f);
+    const axial = (z, s, f) => Dinf(z) * lat(z, s, f) ** 2 * Math.pow((100 + z) / (f + z), 2);
     const cache = new Map();
-    function peak(s) { const key = s.toFixed(3); let r = cache.get(key); if (!r) { const z = argmax(t => Dinf(t) * lat(t, s) * lat(t, s), 0, Rp * 0.95, 60); r = { z: z, v: Dinf(z) * lat(z, s) * lat(z, s) }; if (cache.size > 300) cache.clear(); cache.set(key, r); } return r; }
+    function peak(s, f = 100) { const key = s.toFixed(3) + '|' + f; let r = cache.get(key); if (!r) { const z = argmax(t => axial(t, s, f), 0, Rp * 0.95, 60); r = { z: z, v: axial(z, s, f) }; if (cache.size > 300) cache.clear(); cache.set(key, r); } return r; }
     const head = s => 1 + 0.01 * Math.log(s / 10);
     const eside = s => clamp(isn(s) ? s : 10, 0.5, 60);
     const scp = fs => { const s = eside(fs); return peak(s).v * head(s) / peak(10).v; };
@@ -408,8 +411,8 @@
     const m = {
       id: p.id, name: p.name, kind: 'electron', fff: false, nominal: p.mev, machine: 'Generic C-arm linac', sad: 100, ssd0: 100, B: 0,
       matched: MATCHED_E[p.id] || '', refs: ['podgorsak', 'narayanasamy2016', 'hu2008'], spectrum: null, quality: { R50: R50, Rp: Rp, E0: E0 }, cal: {}, check: [],
-      dmax(fs) { return peak(eside(fs)).z; },
-      pdd(d, fs, ssd) { const s = eside(fs), f = isn(ssd) && ssd > 20 ? ssd : 100, z = clamp(isn(d) ? d : 0, 0, 60), pk = peak(s), dm = pk.z; return 100 * Dinf(z) * lat(z, s) * lat(z, s) / pk.v * Math.pow((f + dm) / (f + z), 2) / Math.pow((100 + dm) / (100 + z), 2); },
+      dmax(fs, ssd) { return peak(eside(fs), isn(ssd) && ssd > 20 ? ssd : 100).z; },
+      pdd(d, fs, ssd) { const s = eside(fs), f = isn(ssd) && ssd > 20 ? ssd : 100, z = clamp(isn(d) ? d : 0, 0, 60), pk = peak(s, f); return 100 * axial(z, s, f) / pk.v; },
       tpr() { return NaN; }, sc() { return 1; }, scp: scp, sp(fs) { return scp(fs); },
       cutout(applicator, cut) { return scp(cut) / scp(applicator); },
       penumbra(d) { return 10 * 1.6832 * sg(clamp(d, 0, 60)); },
@@ -417,7 +420,7 @@
       oar(x, d, fs, ssd, axis) { const f = isn(ssd) && ssd > 20 ? ssd : 100, z = clamp(isn(d) ? d : 0, 0, 60), s = eside(fs); return plane(x, 0, z, s, s, f) / plane(0, 0, z, s, s, f); },
       dose(x, y, d, o) {
         o = o || {}; const fx = eside(o.fx || 10), fy = eside(o.fy || fx), f = isn(o.ssd) && o.ssd > 20 ? o.ssd : 100, z = clamp(isn(d) ? d : 0, 0, 60), eq = 2 * fx * fy / (fx + fy);
-        const ax = Dinf(z) * lat(z, eq) * lat(z, eq) * head(eq) / peak(10).v * Math.pow((100 + z) / (f + z), 2);
+        const ax = axial(z, eq, f) * head(eq) / peak(10).v;
         return ax * plane(x || 0, y || 0, z, fx, fy, f) / plane(0, 0, z, fx, fy, f);
       },
     };

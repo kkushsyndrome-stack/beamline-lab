@@ -1,0 +1,309 @@
+ok    tutorial ids are unique within the file (16): tkorigin, tkpdd6, tkepom, tkdetsize, tkfff, tkelectron, tkartefacts, tkfault, btdose43, btdecay, btcylinder, btwell, btseeds, btstuck, mlere, mlchamber
+ok    every id is registered in BL.TUTORIALS
+ok    ids are unique across all loaded tutorials (172 from 25 content files and the built-in ones)
+ok    counts: tank 8 (at least 7), brachytherapy 6 (at least 5), MR-linac 2 (at least 2)
+ok    tkorigin: 6 steps (5 to 9)
+ok    tkorigin: 4 numeric and 1 open questions, model answers present
+ok    tkorigin: numeric asks carry ans, tol, q and why
+ok    tkorigin: every step has a heading and a body
+ok    tkorigin: level, minutes, summary, needs and wrap present
+ok    tkorigin: module ids are in coverage_matrix section D
+ok    tkorigin: refs exist (tg106, trs398, podgorsak)
+ok    tkorigin: IAEA chapter reference is a bare chapter number
+ok    tkorigin: go route tank-prof6 opens a real preset
+ok    route tank-prof6 renders without errors
+ok    tkorigin: go route tank-prof6 opens a real preset
+ok    route tank-prof6 renders without errors
+ok    tkorigin: go route tank-pdd6 opens a real preset
+ok    route tank-pdd6 renders without errors
+ok    tkpdd6: 5 steps (5 to 9)
+ok    tkpdd6: 4 numeric and 1 open questions, model answers present
+ok    tkpdd6: numeric asks carry ans, tol, q and why
+ok    tkpdd6: every step has a heading and a body
+ok    tkpdd6: level, minutes, summary, needs and wrap present
+ok    tkpdd6: module ids are in coverage_matrix section D
+ok    tkpdd6: refs exist (trs398, tg106, podgorsak)
+ok    tkpdd6: IAEA chapter reference is a bare chapter number
+ok    tkpdd6: go route tank-pdd6 opens a real preset
+ok    route tank-pdd6 renders without errors
+ok    tkepom: 5 steps (5 to 9)
+ok    tkepom: 3 numeric and 1 open questions, model answers present
+ok    tkepom: numeric asks carry ans, tol, q and why
+ok    tkepom: every step has a heading and a body
+ok    tkepom: level, minutes, summary, needs and wrap present
+ok    tkepom: module ids are in coverage_matrix section D
+ok    tkepom: refs exist (tg106, trs398, podgorsak)
+ok    tkepom: IAEA chapter reference is a bare chapter number
+ok    tkepom: go route tank-pdd6 opens a real preset
+ok    route tank-pdd6 renders without errors
+ok    tkdetsize: 6 steps (5 to 9)
+ok    tkdetsize: 5 numeric and 2 open questions, model answers present
+ok    tkdetsize: numeric asks carry ans, tol, q and why
+ok    tkdetsize: every step has a heading and a body
+ok    tkdetsize: level, minutes, summary, needs and wrap present
+ok    tkdetsize: module ids are in coverage_matrix section D
+ok    tkdetsize: refs exist (trs483, tg106, podgorsak)
+ok    tkdetsize: IAEA chapter reference is a bare chapter number
+ok    tkdetsize: go route tank-detectors opens a real preset
+ok    route tank-detectors renders without errors
+ok    tkdetsize: go route tank-small opens a real preset
+ok    route tank-small renders without errors
+ok    tkfff: 5 steps (5 to 9)
+ok    tkfff: 3 numeric and 1 open questions, model answers present
+ok    tkfff: numeric asks carry ans, tol, q and why
+ok    tkfff: every step has a heading and a body
+ok    tkfff: level, minutes, summary, needs and wrap present
+ok    tkfff: module ids are in coverage_matrix section D
+ok    tkfff: refs exist (georg2011, tg106, podgorsak)
+ok    tkfff: IAEA chapter reference is a bare chapter number
+ok    tkfff: go route tank-fff opens a real preset
+ok    route tank-fff renders without errors
+ok    tkelectron: 5 steps (5 to 9)
+ok    tkelectron: 4 numeric and 1 open questions, model answers present
+ok    tkelectron: numeric asks carry ans, tol, q and why
+ok    tkelectron: every step has a heading and a body
+ok    tkelectron: level, minutes, summary, needs and wrap present
+ok    tkelectron: module ids are in coverage_matrix section D
+ok    tkelectron: refs exist (tg51, trs398, podgorsak)
+ok    tkelectron: IAEA chapter reference is a bare chapter number
+ok    tkelectron: go route tank-electrons opens a real preset
+ok    route tank-electrons renders without errors
+ok    tkartefacts: 6 steps (5 to 9)
+ok    tkartefacts: 5 numeric and 2 open questions, model answers present
+ok    tkartefacts: numeric asks carry ans, tol, q and why
+ok    tkartefacts: every step has a heading and a body
+ok    tkartefacts: level, minutes, summary, needs and wrap present
+ok    tkartefacts: module ids are in coverage_matrix section D
+ok    tkartefacts: refs exist (tg106, podgorsak, trs398)
+ok    tkartefacts: IAEA chapter reference is a bare chapter number
+ok    tkartefacts: go route tank-prof6 opens a real preset
+ok    route tank-prof6 renders without errors
+ok    tkfault: 6 steps (5 to 9)
+ok    tkfault: 3 numeric and 1 open questions, model answers present
+ok    tkfault: numeric asks carry ans, tol, q and why
+ok    tkfault: every step has a heading and a body
+ok    tkfault: level, minutes, summary, needs and wrap present
+ok    tkfault: module ids are in coverage_matrix section D
+ok    tkfault: refs exist (tg106, trs398, podgorsak)
+ok    tkfault: IAEA chapter reference is a bare chapter number
+ok    tkfault: go route tank-fault opens a real preset
+ok    route tank-fault renders without errors
+ok    btdose43: 7 steps (5 to 9)
+ok    btdose43: 5 numeric and 1 open questions, model answers present
+ok    btdose43: numeric asks carry ans, tol, q and why
+ok    btdose43: every step has a heading and a body
+ok    btdose43: level, minutes, summary, needs and wrap present
+ok    btdose43: module ids are in coverage_matrix section D
+ok    btdose43: refs exist (tg43, baltas, podgorsak)
+ok    btdose43: IAEA chapter reference is a bare chapter number
+ok    btdose43: go route brachy-tg43 opens a real preset
+ok    route brachy-tg43 renders without errors
+ok    btdecay: 5 steps (5 to 9)
+ok    btdecay: 4 numeric and 1 open questions, model answers present
+ok    btdecay: numeric asks carry ans, tol, q and why
+ok    btdecay: every step has a heading and a body
+ok    btdecay: level, minutes, summary, needs and wrap present
+ok    btdecay: module ids are in coverage_matrix section D
+ok    btdecay: refs exist (baltas, bt_lnhb, podgorsak)
+ok    btdecay: IAEA chapter reference is a bare chapter number
+ok    btdecay: go route brachy-sources opens a real preset
+ok    route brachy-sources renders without errors
+ok    btcylinder: 6 steps (5 to 9)
+ok    btcylinder: 7 numeric and 1 open questions, model answers present
+ok    btcylinder: numeric asks carry ans, tol, q and why
+ok    btcylinder: every step has a heading and a body
+ok    btcylinder: level, minutes, summary, needs and wrap present
+ok    btcylinder: module ids are in coverage_matrix section D
+ok    btcylinder: refs exist (tg43, baltas, venselaar, podgorsak)
+ok    btcylinder: IAEA chapter reference is a bare chapter number
+ok    btcylinder: go route brachy-cylinder opens a real preset
+ok    route brachy-cylinder renders without errors
+ok    btwell: 5 steps (5 to 9)
+ok    btwell: 4 numeric and 1 open questions, model answers present
+ok    btwell: numeric asks carry ans, tol, q and why
+ok    btwell: every step has a heading and a body
+ok    btwell: level, minutes, summary, needs and wrap present
+ok    btwell: module ids are in coverage_matrix section D
+ok    btwell: refs exist (baltas, venselaar, bt_lnhb, podgorsak)
+ok    btwell: IAEA chapter reference is a bare chapter number
+ok    btwell: go route brachy-well opens a real preset
+ok    route brachy-well renders without errors
+ok    btseeds: 6 steps (5 to 9)
+ok    btseeds: 5 numeric and 1 open questions, model answers present
+ok    btseeds: numeric asks carry ans, tol, q and why
+ok    btseeds: every step has a heading and a body
+ok    btseeds: level, minutes, summary, needs and wrap present
+ok    btseeds: module ids are in coverage_matrix section D
+ok    btseeds: refs exist (dale1985, tg43, baltas, podgorsak)
+ok    btseeds: IAEA chapter reference is a bare chapter number
+ok    btseeds: go route brachy-seeds opens a real preset
+ok    route brachy-seeds renders without errors
+ok    btstuck: 5 steps (5 to 9)
+ok    btstuck: 4 numeric and 1 open questions, model answers present
+ok    btstuck: numeric asks carry ans, tol, q and why
+ok    btstuck: every step has a heading and a body
+ok    btstuck: level, minutes, summary, needs and wrap present
+ok    btstuck: module ids are in coverage_matrix section D
+ok    btstuck: refs exist (podgorsak, baltas, venselaar)
+ok    btstuck: IAEA chapter reference is a bare chapter number
+ok    btstuck: go route brachy-sources opens a real preset
+ok    route brachy-sources renders without errors
+ok    mlere: 7 steps (5 to 9)
+ok    mlere: 5 numeric and 1 open questions, model answers present
+ok    mlere: numeric asks carry ans, tol, q and why
+ok    mlere: every step has a heading and a body
+ok    mlere: level, minutes, summary, needs and wrap present
+ok    mlere: module ids are in coverage_matrix section D
+ok    mlere: refs exist (raaijmakers2005, raaijmakers2008, depooter2021, podgorsak)
+ok    mlere: IAEA chapter reference is a bare chapter number
+ok    mlere: go route mrl-gyro opens a real preset
+ok    route mrl-gyro renders without errors
+ok    mlere: go route mrl-ere opens a real preset
+ok    route mrl-ere renders without errors
+ok    mlere: go route mrl-opposed opens a real preset
+ok    route mrl-opposed renders without errors
+ok    mlchamber: 6 steps (5 to 9)
+ok    mlchamber: 4 numeric and 1 open questions, model answers present
+ok    mlchamber: numeric asks carry ans, tol, q and why
+ok    mlchamber: every step has a heading and a body
+ok    mlchamber: level, minutes, summary, needs and wrap present
+ok    mlchamber: module ids are in coverage_matrix section D
+ok    mlchamber: refs exist (depooter2021, snyder2020, trs398, podgorsak)
+ok    mlchamber: IAEA chapter reference is a bare chapter number
+ok    mlchamber: go route mrl-chamber opens a real preset
+ok    route mrl-chamber renders without errors
+ok    no mention of AI
+ok    no vendor or product names
+ok    no emoji
+ok    Australian spelling: no US forms found []
+ok    source has no closing script tag and no template substitutions
+ok    file is under 150 KB (139954 bytes)
+ok    reference georg2011 is registered
+ok    reference dale1985 is registered
+ok    reference bt_lnhb is registered
+ok    reference raaijmakers2005 is registered
+ok    reference raaijmakers2008 is registered
+ok    reference depooter2021 is registered
+ok    reference snyder2020 is registered
+ok    tank-pdd6: the page preset gives the same scan as the test configuration
+ok    tank-prof6: the page preset gives the same scan as the test configuration
+ok    tank-fff: the page preset gives the same scan as the test configuration
+ok    tank-electrons: the page preset gives the same scan as the test configuration
+ok    tkorigin#1 field width at 50%: computed 11.028 against ans 11.03 +- 0.1
+ok    tkorigin#2 centre change with a 2 mm origin error: computed -0.19993 against ans -0.2 +- 0.06
+ok    tkorigin#3 centre drift 5 to 20 cm, tilt 1 degree: computed -0.26148 against ans -0.261 +- 0.07
+ok    tkorigin#4 dmax change, water level 0.3 cm: computed -0.25960 against ans -0.26 +- 0.1
+ok    tkorigin: arithmetic quoted in the text (15 tan 1 deg = 0.262; D10 falls about 1.2 points)
+ok    tkpdd6#1 dmax: computed 1.6189 against ans 1.62 +- 0.12
+ok    tkpdd6#2 D10: computed 66.777 against ans 66.8 +- 0.6
+ok    tkpdd6#3 PDD 20,10: computed 0.57198, 0.57198 against ans 0.572 +- 0.006
+ok    tkpdd6#4 TPR 20,10 estimate: computed 0.66468, 0.66468 against ans 0.6647 +- 0.007
+ok    tkpdd6: measured maximum is the quoted 1.62 cm
+ok    tkpdd6: true D10 and dmax quoted in the text
+ok    tkepom#1 shift of the Farmer-type chamber (mm): computed 1.8000 against ans 1.8 +- 0.05
+ok    tkepom: the page states a shift of 1.8 mm (Typical: radius 3 mm, length 23 mm; shift 1.8 mm. Reference )
+ok    tkepom#2 dmax change without the shift: computed 0.16366 against ans 0.17 +- 0.09
+ok    tkepom#3 dose at 0.5 cm without the shift: computed 67.825 against ans 68.5 +- 1.5
+ok    tkepom: values quoted in the text (82.9% with the shift; D10 up 0.7 without)
+ok    tkepom: the diode has no shift and the two scans are identical
+ok    tkdetsize#1 Farmer-type penumbra, 4 x 4: computed 0.70657 against ans 0.707 +- 0.05
+ok    tkdetsize#2 diode penumbra, 4 x 4: computed 0.66027, 0.65898 against ans 0.66 +- 0.05
+ok    tkdetsize#3 width at 50%, Farmer-type, 1 x 1: computed 1.3369 against ans 1.337 +- 0.08
+ok    tkdetsize#4 output factor 1 x 1, Farmer-type: computed 0.32046 against ans 0.32 +- 0.03
+ok    tkdetsize#5 output factor 1 x 1, diode: computed 0.60185 against ans 0.602 +- 0.03
+ok    tkdetsize: true values quoted in the text (1.29 cm, 0.65 cm penumbra, 0.614)
+ok    tkfff#1 field width at the edge: computed 22.000 against ans 22 +- 0.12
+ok    tkfff#2 penumbra, not renormalised: computed 1.0233 against ans 1.023 +- 0.07
+ok    tkfff#3 penumbra, renormalised: computed 0.56388 against ans 0.564 +- 0.05
+ok    tkfff: quoted values (50% width 21.8 cm, edge level 40.2%, flattened flatness 0.65%, flattened penumbra 0.85 cm)
+ok    tkelectron#1 I50: computed 4.7396 against ans 4.74 +- 0.1
+ok    tkelectron#2 R50 from I50: computed 4.8171, 4.8171 against ans 4.82 +- 0.06
+ok    tkelectron#3 E0: computed 11.224 against ans 11.22 +- 0.2
+ok    tkelectron#4 dmax shift on converting to dose: computed 0.57749 against ans 0.58 +- 0.15
+ok    tkelectron: quoted values (R50 of the dose curve 4.83, ionisation dmax 1.49, true dmax 2.03)
+ok    tkartefacts#1 slow, two directions: computed 0.039325 against ans 0.04 +- 0.1
+ok    tkartefacts#2 distance per reading (mm): computed 3.0000 against ans 3 +- 0.1
+ok    tkartefacts#3 fast, two directions: computed 1.3928 against ans 1.39 +- 0.2
+ok    tkartefacts#4 fast penumbra: computed 1.4863, 1.4863 against ans 1.486 +- 0.12
+ok    tkartefacts#5 ln2 v tau: computed 0.62383 against ans 0.624 +- 0.03
+ok    tkartefacts: slow penumbra 0.76 and the page warns about the fast scan
+ok    tkfault#1 beam data D10: computed 66.342 against ans 66.3 +- 0.2
+ok    tkfault#2 beam data D20: computed 37.917 against ans 37.9 +- 0.2
+ok    tkfault#3 beam data PDD 20,10: computed 0.57154 against ans 0.572 +- 0.003
+ok    tkfault: the beam-data column does not depend on the hidden fault
+ok    tkfault: an SSD error of 1 cm changes D20 by about 0.15 points (0.16)
+ok    tkfault: missing shift moves D10 up by about 0.5 and dmax deeper by about 0.15 (0.56, 0.15)
+ok    tkfault: the page offers a diagnosis box
+ok    btdose43#1 S_K Lambda: computed 44360 against ans 44360 +- 5
+ok    btdose43#2 G_L(2, 90): computed 0.24933 against ans 0.2493 +- 0.0006
+ok    btdose43#3 dose rate at 2 cm: computed 11244, 11244 against ans 11244 +- 15
+ok    btdose43#4 dose in 90 s: computed 281.09 against ans 281.1 +- 0.5
+ok    btdose43#5 G ratio at 0.5 cm: computed 3.8806 against ans 3.881 +- 0.01
+ok    btdose43: the intermediate numbers in the text (beta 0.1795 rad, G(1) 0.9894, g(2) 1.0058, 1.5 cm ratio +0.6%)
+ok    btdose43: the TG-43 page shows the reference rate (Reference-point rate S_K Λ44360cGy/hat 1 cm and 90)
+ok    btdecay#1 strength at 45 d: computed 26216 against ans 26216 +- 40
+ok    btdecay#2 time at 45 d: computed 457.73 against ans 457.7 +- 1.5
+ok    btdecay#3 days to +20%: computed 19.419, 19.419 against ans 19.4 +- 0.3
+ok    btdecay: at that day the time is 20% longer
+ok    btdecay#4 cobalt-60 fraction at 45 d: computed 98.393 against ans 98.4 +- 0.15
+ok    btdecay: values in the text (110 d: 35.6%, 840 s; 45 d: +52.6%)
+ok    btdecay: the sources page shows the decay card
+ok    btcylinder#1 geometric total time: computed 382.07 against ans 382.1 +- 2
+ok    btcylinder#2 geometric apex: computed 39.949 against ans 39.9 +- 0.6
+ok    btcylinder#3 geometric cylinder surface: computed 145.52 against ans 145.5 +- 1
+ok    btcylinder#4 fit total time: computed 478.72 against ans 478.7 +- 2.5
+ok    btcylinder#5 fit apex: computed 71.616 against ans 71.6 +- 1
+ok    btcylinder#6 fit, 1 mm, largest change: computed 7.6031 against ans 7.6 +- 0.3
+ok    btcylinder#7 fit, 3 mm, largest change: computed 25.867 against ans 25.9 +- 0.6
+ok    btcylinder: values quoted in the text (geometric 1 mm: 6.5%; mean Rx 6.53 Gy; fit surface at mid-length 121%, lateral 123%; 25% more time)
+ok    btcylinder: highest surface dose near the top about 200% with the fit, at most 146% with geometric times, which give 120% near the top (202.2% at y = 2.7 cm; 145.5%; 121.1%)
+ok    btcylinder: two dwells in the middle get no time (59.6 52.4 41.9 31.8 23.3 15.5 7.1 0.0 0.0 4.3 32.1 80.9 129.8)
+ok    btcylinder: the page shows the geometric plan (382 s; at most 6.5%)
+ok    btcylinder: the page shows the least-squares plan (479 s; at most 7.6%)
+ok    btcylinder: with 3 mm the page states 25.9% (25.9%)
+ok    btwell#1 k_TP: computed 1.0158 against ans 1.0158 +- 0.0004
+ok    btwell#2 measured strength: computed 27404 against ans 27405 +- 30
+ok    btwell#3 decayed certificate: computed 26981 against ans 26987 +- 30
+ok    btwell#4 change if 48 days are used: computed -6.3609 against ans -6.36 +- 0.1
+ok    btwell: the deviation quoted in the text is +1.5% (1.57%)
+ok    btwell: the page's own chamber model returns S_K = M k_TP N at the sweet spot
+ok    btseeds#1 initial dose rate: computed 7.0501 against ans 7.05 +- 0.05
+ok    btseeds#2 dose in the first 30 d (Gy): computed 42.828 against ans 42.8 +- 0.3
+ok    btseeds#3 BED I-125: computed 152.40 against ans 152.4 +- 0.4
+ok    btseeds#4 EQD2 I-125: computed 91.440 against ans 91.4 +- 0.4
+ok    btseeds#5 BED Pd-103 minus I-125: computed 18.402 against ans 18.4 +- 0.6
+ok    btseeds: values quoted in the text (EBRT BED 241.7; alpha/beta 1.5 and 10: 159.8 and 147.2; mean life 2057 h)
+ok    btseeds: 19 seeds, centre dose 1.59 times the prescription (text: more than 1.5)
+ok    btseeds: the page readout equals the hand calculation (Initial dose rate7.05cGy/hfor 145 Gy in )
+ok    btstuck#1 dose per minute at 1 cm: computed 739.33 against ans 739.3 +- 1
+ok    btstuck#2 patient dose, best path: computed 2649.3 against ans 2649 +- 6
+ok    btstuck#3 staff dose, best path: computed 1.0700 against ans 1.07 +- 0.03
+ok    btstuck#4 extra dose from waiting: computed 1355.4 against ans 1355 +- 6
+ok    btstuck: elapsed 3.6 min for the best path, 4005 cGy when waiting (3.6 min, 4004.7 cGy)
+ok    mlere#1 radius of a 1 MeV electron at 0.35 T (mm): computed 13.552 against ans 13.55 +- 0.1
+ok    mlere: radius 3.16 mm at 1.5 T, ratio 4.3, water range 0.44 cm
+ok    mlere: turn in water 2.43 rad at 1.5 T, 0.57 rad at 0.35 T (about a quarter); range in air 4.1 m
+skip  mlere Monte Carlo (nomc)
+ok    mlere: the answers and tolerances cover the recorded seeds 1 to 3
+ok    mlchamber#1 D = M N kQ kB: computed 1.0585 against ans 1.0585 +- 0.0006
+ok    mlchamber#2 error without kB = 0.994: computed 0.60362 against ans 0.6 +- 0.03
+ok    mlchamber#3 error without kB = 0.963: computed 3.8422 against ans 3.84 +- 0.06
+ok    mlchamber#4 combined uncertainty: computed 1.1180 against ans 1.118 +- 0.01
+ok    mlchamber: the page calculator shows 1.0585 Gy and 0.60% (1.0585)
+ok    tkorigin: all 4 numeric answers reproduced (4 checked)
+ok    tkpdd6: all 4 numeric answers reproduced (4 checked)
+ok    tkepom: all 3 numeric answers reproduced (3 checked)
+ok    tkdetsize: all 5 numeric answers reproduced (5 checked)
+ok    tkfff: all 3 numeric answers reproduced (3 checked)
+ok    tkelectron: all 4 numeric answers reproduced (4 checked)
+ok    tkartefacts: all 5 numeric answers reproduced (5 checked)
+ok    tkfault: all 3 numeric answers reproduced (3 checked)
+ok    btdose43: all 5 numeric answers reproduced (5 checked)
+ok    btdecay: all 4 numeric answers reproduced (4 checked)
+ok    btcylinder: all 7 numeric answers reproduced (7 checked)
+ok    btwell: all 4 numeric answers reproduced (4 checked)
+ok    btseeds: all 5 numeric answers reproduced (5 checked)
+ok    btstuck: all 4 numeric answers reproduced (4 checked)
+ok    mlere: all 5 numeric answers reproduced (5 checked)
+ok    mlchamber: all 4 numeric answers reproduced (4 checked)
+all 307 checks passed
