@@ -126,7 +126,7 @@ for (const scene of ['shower','orbits','ere']) {
   app.visit('bench-'+scene);
   if (scene==='ere') b.load(app.BL.resolveScene(app.BL.sceneById(scene),'b15'));
   b.show.live=false;
-  b.clearTallies(); B.seed(9);
+  b.clearTallies(); B.seed(scene==='ere'?10:9);     // seed 10: electrons of two of the 96 histories come back into the water
   const w=b.W, recorded=b.historyRecorder;
   const n=scene==='ere'?96:12;
   w.trace=b.addSeg; B.run(w,b.beams,n); w.trace=null;
@@ -139,7 +139,10 @@ for (const scene of ['shower','orbits','ere']) {
   assert.equal(app.text('#ve-backend'),'Canvas 2D');
   assert.equal(s.index,s.data.length/5);
   assert.deepEqual(s.data,actual.find(r=>r.id===s.current.id).samples);
-  if(scene==='ere') assert.equal(s.current.id,8);
+  if(scene==='ere') {                               // it opens on an electron that leaves the water at x = 12 cm and comes back
+    const back=actual.filter(({samples:q})=>{ let out=false; for(let j=0;j<q.length;j+=5) if(q[j]===-1) { if(q[j+1]===12 && q[j+3]>12) out=true; if(out && q[j+1]>12 && q[j+3]===12) return true; } return false; }).map(r=>r.id);
+    assert(back.includes(s.current.id),`opened on history ${s.current.id}; these return: ${back}`);
+  }
   const last=s.index;
   click('prev'); assert.equal(s.index,last-1);
   app.$('#ve-stage').dispatchEvent(makeEvent('keydown',{key:'ArrowLeft',bubbles:true}));

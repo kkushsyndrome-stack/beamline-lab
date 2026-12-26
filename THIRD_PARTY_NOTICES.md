@@ -30,6 +30,11 @@ The coherent (Rayleigh) and incoherent cross-sections per element that the engin
 COH and INCOH) come from the NIST XCOM element tables (physics.nist.gov/cgi-bin/Xcom/xcom3_1), read on 14 December 2026
 (run file `lab/validation/runs/2026-12-14/xcom/xcom_elements.txt`; the result page printed no version).
 
+Read on 23 December 2026 from the same pages: one total for copper at 12.25 keV (`lab/src/engine.js`, `muMore`) and the
+coherent and incoherent cross-sections of tin and beryllium (`lab/src/mods/kv.js`). Two run files hold further XCOM values
+that only the tests and checks use: `lab/validation/runs/2026-12-23/mu_between/xcom_between.txt` (22 elements, read on
+23 December 2026) and `xcom_blind.txt` in the same folder (read on 24 December 2026).
+
 As for the X-ray attenuation data above, NIST asserts copyright in its Standard Reference Data and permission to
 redistribute these data has not been sought. The data are therefore not covered by this repository's licences, and
 anyone who reuses or redistributes them must check NIST's terms themselves.

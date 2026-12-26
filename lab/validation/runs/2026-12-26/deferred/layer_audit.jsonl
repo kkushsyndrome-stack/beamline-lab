@@ -1,0 +1,4 @@
+{"E_MeV":0.316,"lead_cm":0.5,"concrete_cm":20,"reference":0.01158,"calculated":0.013162562000046145,"ratio":1.1366633851507897,"error_percent":13.66633851507897,"fixed_gate":"1 < ratio < 1.25","pass":true}
+{"E_MeV":0.468,"lead_cm":2,"concrete_cm":20,"reference":0.00291,"calculated":0.003649491832403242,"ratio":1.2541209046059252,"error_percent":25.412090460592516,"fixed_gate":"1 < ratio < 1.25","pass":false}
+{"E_MeV":0.661655,"lead_cm":2,"concrete_cm":20,"reference":0.01694,"calculated":0.019648521143910944,"ratio":1.1598890875980485,"error_percent":15.988908759804854,"fixed_gate":"1 < ratio < 1.25","pass":true}
+{"E_MeV":1.25,"lead_cm":4,"concrete_cm":20,"reference":0.02542,"calculated":0.028337589575260932,"ratio":1.114775357012625,"error_percent":11.477535701262509,"fixed_gate":"1 < ratio < 1.25","pass":true}

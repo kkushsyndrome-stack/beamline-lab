@@ -1,0 +1,13 @@
+# photoelectric share of water, cm2/g (option boundIncoh off, on) and total; engine before, engine now, XCOM
+before 0.02272 pe off/on 0.3587 0.3843 mu 0.6359
+before 0.0272 pe off/on 0.1959 0.2160 mu 0.4522
+before 0.03 pe off/on 0.1289 0.1458 mu 0.3756
+before 0.03549 pe off/on 0.0771 0.0906 mu 0.3086
+now    0.02272 pe off/on 0.3338 0.3594 mu 0.6110
+now    0.0272 pe off/on 0.1803 0.2004 mu 0.4366
+now    0.03 pe off/on 0.1289 0.1458 mu 0.3756
+now    0.03549 pe off/on 0.0706 0.0841 mu 0.3021
+XCOM   0.02272 pe 0.3601 total 0.6130
+XCOM   0.0272 pe 0.2006 total 0.4378
+XCOM   0.03 pe 0.1457 total 0.3756
+XCOM   0.03549 pe 0.0841 total 0.3027

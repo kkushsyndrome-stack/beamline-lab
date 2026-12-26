@@ -60,7 +60,8 @@ export function fitStage(base, names, kinds, t, extraPen) {
 export const STAGES = {
   x6: [[['mu', 'nu', 'ka'], ['pdd', 'tpr'], 'att'], [['lam1', 'c10', 'kc'], ['dm', 'pdd'], 'bu'], [['k1', 'so', 'kz'], ['of', 'pdd'], 'of'], [['pen_a', 'pen_b', 'pen_kd0', 'pen_kd1'], ['pen'], 'pen']],
   x6fff: [[['mu', 'nu', 'ka'], ['pdd', 'tpr'], 'att'], [['lam1', 'c10', 'kc'], ['dm', 'pdd'], 'bu'], [['k1', 'so', 'kz'], ['of', 'pdd'], 'of'], [['pen_a', 'pen_b', 'pen_c'], ['pen'], 'pen'], [['kr'], ['oar'], 'oar']],
-  x10: [[['mu', 'nu', 'ka'], ['pdd', 'tpr'], 'att'], [['lam1', 'c10', 'kc'], ['dm', 'pdd'], 'bu'], [['k1', 'so', 'kz'], ['of', 'pdd'], 'of'], [['H', 'r0', 'p'], ['oar'], 'oar']],
+  // so and kz (source size) of x10 are held: no target of this beam is a field under 6 x 6 cm, so nothing here can find them
+  x10: [[['mu', 'nu', 'ka'], ['pdd', 'tpr'], 'att'], [['lam1', 'c10', 'kc'], ['dm', 'pdd'], 'bu'], [['k1'], ['of', 'pdd'], 'of'], [['H', 'r0', 'p'], ['oar'], 'oar']],
   x10fff: [[['mu', 'nu', 'ka'], ['pdd', 'tpr'], 'att'], [['lam1', 'c10', 'kc'], ['dm', 'pdd'], 'bu'], [['k1', 'so', 'kz'], ['of', 'pdd'], 'of'], [['pen_a', 'pen_b', 'pen_c'], ['pen'], 'pen'], [['c', 'p', 'q'], ['oar'], 'oar']],
   x15: [[['mu', 'nu', 'ka'], ['pdd', 'tpr'], 'att'], [['lam1', 'c10', 'kc'], ['dm', 'pdd'], 'bu'], [['k1', 'so', 'kz'], ['of', 'pdd'], 'of'], [['pen_a', 'pen_b', 'pen_kd0', 'pen_kd1'], ['pen'], 'pen']],
   x18: [[['mu', 'nu', 'ka'], ['pdd', 'tpr'], 'att'], [['lam1', 'c10', 'kc'], ['dm', 'pdd'], 'bu'], [['k1', 'so', 'kz'], ['of', 'pdd'], 'of']],

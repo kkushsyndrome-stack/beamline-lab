@@ -449,7 +449,7 @@
     hpge: { name: 'HPGe (germanium), 5 cm long, 3 cm radius', key: 'ge', rho: 5.323, L: 5, r: 3, dead: 0.07, shield: 0.1, fwhm: E => Math.sqrt(1 + 5.546 * 0.1 * 0.00296 * E * 1000) , res: 'FWHM from electronic noise (1.0 keV) and charge statistics with a Fano factor of 0.1, typical for coaxial germanium' },
     bgo: { name: 'BGO scintillator, 5 cm long, 2.5 cm radius', key: 'crystal', rho: 7.13, L: 5, r: 2.5, dead: 0, shield: 0.1, fwhm: E => 0.10 * 662 * Math.sqrt(E / 0.662), res: 'FWHM 10% at 662 keV and proportional to the square root of the energy, typical for BGO' }
   };
-  let geMu = null, geTab = null;
+  let geTab = null;
   // Germanium mass cross-sections of the single processes, cm2/g, NIST XCOM element Z = 32, as printed in
   // validation/runs/2026-12-14/xcom/xcom_elements.txt (columns E in MeV and coh, photo, pair_total); interpolated log-log.
   const GE_COH = '0.015 0.9878;0.02 0.6767;0.03 0.3804;0.04 0.2411;0.05 0.1664;0.06 0.1223;0.08 0.07468;0.1 0.05045;0.15 0.02408;0.2 0.014;0.3 0.006433;0.4 0.003675;0.5 0.002372;0.6 0.001655;0.8 0.0009364;1 0.0006006;1.25 0.0003851;1.5 0.0002676;2 0.0001507;3 0.00006701;4 0.0000377';
@@ -460,8 +460,7 @@
   let bgoPair = null;
   function detMu(d, E) {                 // linear attenuation coefficient, 1/cm
     if (d.key === 'ge') {
-      if (!geMu) geMu = BL.B.ELEMENT_MU[32].split(';').map(p => p.split(' ').map(Number));
-      return BL.B.muAt(geMu, E) * d.rho;
+      return BL.B.elementMu(32, E) * d.rho;
     }
     return mat(d.key).muRho(E) * d.rho;
   }
@@ -560,7 +559,7 @@
   // full-energy peak efficiency: counts in the photopeak per photon emitted by a point source on the axis at distance dist (cm)
   function peakEff(d, E, dist) {
     const G = 0.5 * (1 - dist / Math.sqrt(dist * dist + d.r * d.r)), lr = lineResponse(d, E, dist);
-    const dead = Math.exp(-(d.key === 'ge' ? BL.B.muAt(geMu || (detMu(d, 1), geMu), E) * d.rho * d.dead : 0)), shield = Math.exp(-mu1('aluminium', E) * (d.shield || 0));
+    const dead = Math.exp(-(d.key === 'ge' ? BL.B.elementMu(32, E) * d.rho * d.dead : 0)), shield = Math.exp(-mu1('aluminium', E) * (d.shield || 0));
     return G * lr.Pint * lr.full * dead * shield;
   }
   // Expected spectrum (counts per channel) in live time t (s). src: [{ id, A (kBq) }], gain keV per channel

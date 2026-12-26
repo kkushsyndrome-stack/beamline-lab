@@ -1,0 +1,18 @@
+ok   lab/VERSION holds a version  3.0.2
+ok   installer/Common.cs
+ok   installer/Launcher.cs assembly versions  3.0.2.0
+ok   installer/Setup.cs assembly versions  3.0.2.0
+ok   installer/app.manifest
+ok   make-installer.ps1 reads lab/VERSION
+ok   build.mjs reads lab/VERSION and stamps nothing else
+ok   CHANGELOG.md latest entry is this version  latest 3.0.2
+ok   docs/USER_GUIDE.md names this version's setup  no setup named
+ok   docs/EDUCATOR_GUIDE.md names this version's setup  no setup named
+ok   beamline-lab.html is stamped with this version  3.0.2
+ok   preview.html is stamped with this version  3.0.2
+ok   Beamline-Lab-desktop.html is stamped with this version  3.0.2
+ok   no source file calls the network
+ok   beamline-lab.html loads nothing from the network  16.89 MB, self-contained
+ok   Beamline-Lab-desktop.html loads nothing from the network  16.89 MB, self-contained
+note no lab/dist/SHA256SUMS: release checksums not checked (the release step writes it)
+all release checks passed

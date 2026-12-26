@@ -263,8 +263,8 @@ const mcb = (E, spr, hist, seed) => { const job = P.mcJob({ E, sigE: E * spr / 1
   const c70 = cal(150, 70), bone70 = pt('bone'), bone60 = pt('bone', 150, 60);
   expectAll('ptstopcal', [[bone70.hu], [bone70.rsp], [pt('lung').rsp], [c70(800), c70(800.4)], [0.02 * 20 * 10], [pt('bone', 150, 80).hu], [bone60.hu, pt('bone', 150, 60).hu + 1],
     [100 * (c70(bone60.hu) / bone70.rsp - 1), 100 * (c70(Math.round(bone60.hu)) / 1.6935 - 1)], [pt('bone', 100).rsp], [pt('bone', 200).rsp]]);
-  ok(Math.abs(P.ctPoint('graphite').hu - 470) < 1 && Math.abs(P.ctPoint('graphite').rsp - 1.5226) < 1e-3, 'graphite point 470 HU, 1.5226 (used in the text)');
-  app.visit('particles-hu'); const t = app.text('#pt-ct-tbl'); ok(/1594/.test(t) && /−741|-741/.test(t) && /1\.6935/.test(t), 'the page table shows bone 1594 HU, lung −741 HU, bone 1.6935');
+  ok(Math.abs(P.ctPoint('graphite').hu - 473.7) < 1 && Math.abs(P.ctPoint('graphite').rsp - 1.5226) < 1e-3, 'graphite point 474 HU, 1.5226 (used in the text)');
+  app.visit('particles-hu'); const t = app.text('#pt-ct-tbl'); ok(/1559/.test(t) && /−741|-741/.test(t) && /1\.6935/.test(t), 'the page table shows bone 1559 HU, lung −741 HU, bone 1.6935');
   app.input('#pt-ct-err', '2'); app.input('#pt-ct-path', '20'); ok(/4\.0/.test(app.text('#pt-ct-out')), 'the page reads 4.0 mm for 2% over 20 cm: ' + app.text('#pt-ct-out').slice(0, 100));
   app.visit('home');
 }

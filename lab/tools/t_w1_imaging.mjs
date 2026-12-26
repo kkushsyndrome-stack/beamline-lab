@@ -69,7 +69,7 @@ function near(a, b, t) { return Math.abs(a - b) <= t; }
   const ratio = m.mgd / 1.91;
   ok('RECORDED SHORTFALL: at equal entrance air kerma the model\'s mean glandular dose is 0.70 to 0.82 of the published 1.91 mGy (about a quarter low); fails if the ratio leaves the band either way', ratio >= 0.70 && ratio <= 0.82, m.mgd.toFixed(3) + ' mGy, ratio ' + ratio.toFixed(3));
   ok('... and below the European acceptable level of 3.0 mGy for 50 mm PMMA (as reproduced in a Volpara white paper)', m.mgd < 3.0);
-  ok('the page quotes 0.155 for the primary-only DgN at 60 mm and 29 kV', near(m.dgn, 0.155, 0.003), m.dgn.toFixed(3));
+  ok('the page quotes 0.157 for the primary-only DgN at 60 mm and 29 kV', near(m.dgn, 0.157, 0.003), m.dgn.toFixed(3));
   app.visit('xray-mm-std'); const lim = (app.document.body.textContent || '').replace(/\s+/g, ' ');
   ok('the mammography limits text compares at equal entrance air kerma and says about a quarter low', !!lim && /equal entrance (surface )?air kerma/.test(lim) && /about a quarter low/.test(lim));
   ok('the mammography limits text does not give a mAs as the unit\'s', !!lim && !/about 100 mAs/.test(lim) && !/ at 100 mAs/.test(lim));

@@ -1,0 +1,66 @@
+PASS CT dose anchor, head: both pages give the same CTDIvol at 120 kV, 100 mAs, pitch 1 (to 0.1 %)  [15.000 vs 15.000 mGy]
+PASS CT dose anchor, head: the anchor is the typical 15 / 7.5 mGy per 100 mAs
+PASS without the anchor the X-ray page model is more than 5 % off the CT simulator (so the first check would fail if the anchor were removed)  [10.51 mGy, factor 1.427]
+PASS cross-check head at 80 kV, 200 mAs: the two pages stay within 20 %  [8.14 vs 9.29 mGy (-12 %)]
+PASS cross-check head at 100 kV, 200 mAs: the two pages stay within 20 %  [17.34 vs 18.17 mGy (-5 %)]
+PASS cross-check head at 140 kV, 200 mAs: the two pages stay within 20 %  [45.98 vs 44.79 mGy (3 %)]
+PASS pitch 0.6 divides CTDIvol on both pages, head  [50.00 vs 50.00]
+PASS pitch 1.5 divides CTDIvol on both pages, head  [20.00 vs 20.00]
+PASS CT dose anchor, body: both pages give the same CTDIvol at 120 kV, 100 mAs, pitch 1 (to 0.1 %)  [7.500 vs 7.500 mGy]
+PASS CT dose anchor, body: the anchor is the typical 15 / 7.5 mGy per 100 mAs
+PASS without the anchor the X-ray page model is more than 5 % off the CT simulator (so the first check would fail if the anchor were removed)  [6.79 mGy, factor 1.105]
+PASS cross-check body at 80 kV, 200 mAs: the two pages stay within 20 %  [3.98 vs 4.65 mGy (-14 %)]
+PASS cross-check body at 100 kV, 200 mAs: the two pages stay within 20 %  [8.57 vs 9.09 mGy (-6 %)]
+PASS cross-check body at 140 kV, 200 mAs: the two pages stay within 20 %  [23.24 vs 22.39 mGy (4 %)]
+PASS pitch 0.6 divides CTDIvol on both pages, body  [25.00 vs 25.00]
+PASS pitch 1.5 divides CTDIvol on both pages, body  [10.00 vs 10.00]
+PASS the numbers the limits text quotes for the anchor factors (1.42 head, 1.10 body)  [1.427 / 1.105]
+PASS CT simulator dose tab: a pitch input exists
+PASS CT simulator: pitch 1.5 gives two thirds of the CTDIvol tile (200 mAs body: 15 -> 10 mGy)  [15 -> 10]
+PASS CT simulator dose tab states the anchor and calls it typical
+PASS X-ray page CT dosimetry states the anchor, its factors and that it is typical
+PASS tungsten output at 1 m is within 5 % of the published generic value at every potential from 40 to 133 kV (102 kV left out: the thesis flags it)  [worst 1.4 %]
+PASS the first-principles output (calibration removed) would fail that 5 % band  [25.3 uGy/mAs against 52.78]
+PASS the page says 22 % lower at 81 kV with 3.5 mm Al: the model gives 0.76 to 0.80 of the 2.5 mm Al output (20 to 24 % lower)  [21.7 % lower]
+PASS Mo/Mo output at 1 m is within 8 % of the published unit at 25 to 32 kV (the plot was read to about 5 %)  [worst 3.3 %]
+PASS the model entrance air kerma at its own mAs is 9.31 mGy (within 1 %)  [9.310 mGy at 83.9 mAs (this model's mAs, not the unit's)]
+PASS the mAs for 9.31 mGy at the model entrance plane is below the one the 650 mm assumption gives, by the inverse-square ratio of that plane (within 1 %)  [83.9 mAs against 101.9 at 650 mm; ratio 0.824, (59/65)^2 = 0.824]
+PASS RECORDED SHORTFALL: at equal entrance air kerma the model's mean glandular dose is 0.70 to 0.82 of the published 1.91 mGy (about a quarter low); fails if the ratio leaves the band either way  [1.466 mGy, ratio 0.768]
+PASS ... and below the European acceptable level of 3.0 mGy for 50 mm PMMA (as reproduced in a Volpara white paper)
+PASS the page quotes 0.157 for the primary-only DgN at 60 mm and 29 kV  [0.157]
+PASS the mammography limits text compares at equal entrance air kerma and says about a quarter low
+PASS the mammography limits text does not give a mAs as the unit's
+PASS the tube limits text names the assumed filtration (2.5 mm Al), the mid-range of eight systems whose filtration was not read, and the 3.5 mm effect
+PASS adipose-like insert reads about -100 HU at 80 kV  [-100.1]
+PASS adipose-like insert reads about -100 HU at 100 kV  [-100.1]
+PASS adipose-like insert reads about -100 HU at 120 kV  [-100.1]
+PASS adipose-like insert reads about -100 HU at 140 kV  [-100.1]
+PASS the insert is described as a substitute, not a fat composition
+PASS its relative electron density is 0.90  [0.900]
+PASS h*(10) at 0.662 MeV is within 0.01 of the second document (1.20)  [1.200]
+PASS h*(10) at 1.25 MeV is within 0.01 of the second document (1.16)  [1.160]
+PASS shape: the largest H*(10)/Ka lies between 60 and 80 keV, the table spans 15 keV to at least 2 MeV, and the values do not rise above the maximum  [max 1.74 at 0.06 MeV, 26 rows]
+PASS the rows are ascending in energy, each with a coefficient between 0.2 and 1.8
+PASS Tc-99m (140 keV) coefficient is about 1.5, not 1.2  [1.516]
+PASS I-125 (27 to 35 keV) coefficient is about 1.0 to 1.1, not 1.2  [1.020]
+PASS Cs-137 is 1.20 and Co-60 is 1.16 (the two lines 1.17 and 1.33 MeV), within 0.01 of the second document  [1.200 / 1.160]
+PASS Tc-99m: the flat 1.2 was 21 % too low (ratio of the old to the new rate at 1 m)  [0.792]
+PASS I-125: the flat 1.2 was 19 % too high  [1.176]
+PASS a number passed as conv still gives the flat result
+PASS Ir-192 behind 1 cm of lead: the page's effective coefficient equals the sum over the lines with fixed transmissions (within 0.5 %)  [page 1.2338, lines 1.2336, unshielded 1.2750]
+PASS Ir-192 behind 3 cm of lead: the page's effective coefficient equals the sum over the lines with fixed transmissions (within 0.5 %)  [page 1.2156, lines 1.2155, unshielded 1.2750]
+PASS Ir-192 behind 3 cm of lead: the effective coefficient is at least 2 % below the unshielded one (so applying the unshielded value would fail)
+PASS Ir-192 behind lead and then concrete: both shields enter every line  [1.2139 1.2141]
+PASS Cs-137 (one line) is unchanged behind 5 cm of lead
+PASS Co-60 with no shield: unchanged to 1 part in 1e9 (kerma rate times effConv)
+PASS Cs-137 with no shield: unchanged to 1 part in 1e9 (kerma rate times effConv)
+PASS Ir-192 with no shield: unchanged to 1 part in 1e9 (kerma rate times effConv)
+PASS Au-198 with no shield: unchanged to 1 part in 1e9 (kerma rate times effConv)
+PASS Tc-99m with no shield: unchanged to 1 part in 1e9 (kerma rate times effConv)
+PASS I-125 with no shield: unchanged to 1 part in 1e9 (kerma rate times effConv)
+PASS package surface and 1 m rates follow the line sum with the fixed transmissions within 8 %  [1.069 of it, 90.662 / 0.74928 mSv/h]
+PASS transportAnswer carries the same rates
+PASS emergency page: a shielded source follows the line sum within 8 %  [0.90662 mSv/h at 1 m]
+PASS emergency page: a shield and a wall in line (path 20 cm along the axis) follow the line sum within 25 %  [0.0010809 for 0.00089598 mSv/h at 10 m]
+PASS emergency page with no shield: unchanged (kerma rate times effConv)
+all passed

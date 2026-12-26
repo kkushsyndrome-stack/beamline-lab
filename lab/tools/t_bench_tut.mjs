@@ -1,5 +1,6 @@
 // Reproduces the numeric answers of the tutorial "benchowncurve" (src/content/t_bench.js) on the bench itself, and checks the tutorial's schema
-// and that its id is unique. Uses 1.5 million histories (a full 6 million run takes about three minutes); the tolerances cover that count.
+// and that its id is unique. Uses the 6 million histories of the bench's full run (two to three minutes): at 1.5 million the TPR
+// scatters by about 0.016 from seed to seed, as much as its tolerance, so that count passed or failed by the seed.
 //   node tools/t_bench_tut.mjs [histories]
 import { boot } from './dom.mjs';
 const app = boot({ mods: ['mods/a_beams.js', 'mods/learn.js'], content: 'all', quiet: true });
@@ -12,7 +13,7 @@ const t = T[0];
 ok(BL.TUTORIALS.map(x => x.id).filter((v, i, a) => a.indexOf(v) !== i).length === 0, 'tutorial ids are unique');
 ok(t.steps.length === 4 && t.steps.every(s => s.h && s.body) && t.steps.some(s => s.go && s.go[0] === 'bench-pdd'), 'four steps, each with heading and body; one links to bench-pdd');
 ok(BL.MODULES.some(m => m.id === 'photonbeams') && t.refs.every(r => BL.REFS[r[0]]), 'its module and references exist');
-const N = Number(process.argv[2]) || 1500000;
+const N = Number(process.argv[2]) || 6000000;
 bench.load(BL.resolveScene(BL.sceneById('pdd'))); B.seed(21);
 const t0 = Date.now(); for (let k = 0; k < N / 100000; k++) B.run(bench.W, bench.beams, 100000);
 const c = bench.depthCurve(), pk = M.peak(c.dose), sm = M.smooth(c.dose), at = d => 100 * M.at(sm, d) / pk.v;

@@ -1336,7 +1336,7 @@
   // teaching tolerances. Pure functions come first (they are on BL.tps.own for tests); the panel follows.
   const OWN_KINDS = [['dd', 'Depth dose'], ['prof', 'Profile'], ['of', 'Output factors']];
   const OWN_COLS = [{ id: 'pos', label: 'Depth, position or field size', match: /depth|pos|dist|off|field|size|^x|^y|^z/i, index: 0, units: [['cm', 1], ['mm', 0.1]] }, { id: 'dose', label: 'Reading (dose, signal or ratio)', match: /dose|signal|read|ion|rel|ratio|factor|value|%/i, index: 1 }];
-  const OWN_TOL = { dd: 'Depth dose: 2% of the local dose from the depth of maximum, 10% in the build-up region. Profile: 2% of the axis dose in the field (3% shallower than 3 cm) and 3% outside it, with a 2 mm distance allowance in the penumbra. Output factors: 2% (5% where the calculation strip is under 1.5 cm wide, 7% under 1 cm; the pages count a strip of width w as a square of 2w, D-21).' };
+  const OWN_TOL = { dd: 'Depth dose: 2% of the local dose from the depth of maximum, 10% in the build-up region. Profile: 2% of the axis dose in the field (3% shallower than 3 cm) and 3% outside it, with a 2 mm distance allowance in the penumbra. Output factors: 2% (5% where the calculation strip is under 1.5 cm wide, 7% under 1 cm; each square is calculated as the strip that has its dose at 10 cm depth, BM-GEOM-002).' };
   function ownInterp(pts, x) {
     const n = pts.length;
     if (!n || !(x >= pts[0][0] - 1e-9) || !(x <= pts[n - 1][0] + 1e-9)) return NaN;
@@ -1379,8 +1379,8 @@
     if (out.length < 4) throw new Error('At least four readings are needed; ' + out.length + ' were found.');
     return out;
   }
-  // the strip width whose equivalent square has the side given (the engines work on strips)
-  function stripFor(side) { const E = eng(); let lo = 0.1, hi = 45; for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (E.eqSquare(mid) < side) lo = mid; else hi = mid; } return +((lo + hi) / 2).toFixed(3); }
+  // the strip (cm) with the dose of the square of this side at 10 cm depth, for this beam (the engines work on strips)
+  function stripFor(side, beamId, ssd) { const E = eng(); if (!E.stripWidth) throw new Error('The dose engines file is not loaded, so this comparison is not available.'); return +E.stripWidth(side, beamId, ssd).toFixed(3); }
   function ownWater(beamId, width, ssd, algo, zmax) {
     const E = eng();
     if (isStandIn() || !E.waterJob) throw new Error('The dose engines file is not loaded, so this comparison is not available.');
@@ -1397,17 +1397,17 @@
     o = Object.assign({ fs: 10, ssd: 100, depth: 10, ref: 10, algo: st.algo }, o || {});
     const mc = o.algo === 'mc', xa = mc ? [-0.375, -0.125, 0.125, 0.375] : [-0.125, 0.125], axis = (r, z) => xa.reduce((q, x) => q + colAt(r, z, x), 0) / xa.length;
     if (kind === 'dd') {
-      const zmax = Math.max(5, Math.min(34, Math.max.apply(null, (o.xs || [30]).concat([5])))), r = ownWater(beamId, stripFor(o.fs), o.ssd, o.algo, zmax), c = [];
+      const zmax = Math.max(5, Math.min(34, Math.max.apply(null, (o.xs || [30]).concat([5])))), r = ownWater(beamId, stripFor(o.fs, beamId, o.ssd), o.ssd, o.algo, zmax), c = [];
       for (let z = 0.2; z <= zmax + 1e-9; z += 0.1) c.push([+z.toFixed(2), axis(r, z)]);
       return c;
     }
     if (kind === 'prof') {
-      const r = ownWater(beamId, stripFor(o.fs), o.ssd, o.algo, o.depth + 1), lim = r.nx * r.h / 2 - 1, c = [];
+      const r = ownWater(beamId, stripFor(o.fs, beamId, o.ssd), o.ssd, o.algo, o.depth + 1), lim = r.nx * r.h / 2 - 1, c = [];
       for (let x = -lim; x <= lim + 1e-9; x += 0.05) c.push([+x.toFixed(2), colAt(r, o.depth, x)]);
       return c;
     }
     const sizes = (o.xs || []).concat([o.ref]).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b), c = [];
-    for (const s of sizes) c.push([s, axis(ownWater(beamId, stripFor(s), o.ssd, o.algo, o.depth + 1), o.depth)]);
+    for (const s of sizes) c.push([s, axis(ownWater(beamId, stripFor(s, beamId, o.ssd), o.ssd, o.algo, o.depth + 1), o.depth)]);
     return c;
   }
   // ownCompare(kind, meas, calc, { dd, dta, local, depth, ref }): normalise both, difference and tolerance per point, gamma, verdict
@@ -1429,7 +1429,7 @@
       if (kind === 'dd') { diff = 100 * (c - p[1]) / p[1]; tol = p[0] < xmax - 1e-9 ? 10 : 2; region = p[0] < xmax - 1e-9 ? 'build-up' : 'beyond the maximum'; }
       else if (kind === 'prof') {
         diff = c - p[1]; const a = Math.abs(p[0]); region = a <= 0.8 * half ? 'in the field' : a <= 1.2 * half ? 'penumbra' : 'outside'; tol = region === 'in the field' ? (o.depth < 3 ? 3 : 2) : 3;
-      } else { diff = 100 * (c - p[1]) / p[1]; { const w = stripFor(p[0]); tol = w < 1 ? 7 : w < 1.5 ? 5 : 2; } region = 'field size'; }
+      } else { diff = 100 * (c - p[1]) / p[1]; { const w = stripFor(p[0], o.beam || selBeam().beam, o.ssd); tol = w < 1 ? 7 : w < 1.5 ? 5 : 2; } region = 'field size'; }
       const gTol = kind === 'prof' ? gammaAt(p[0], p[1], C, tol, 2) : null;
       rows.push({ x: p[0], meas: p[1], calc: c, diff: diff, tol: tol, region: region, pass: Math.abs(diff) <= tol + 1e-9 || (gTol !== null && gTol <= 1) });
     }
@@ -1443,10 +1443,10 @@
   // a synthetic "measurement" for trainees without data: the beam model for the set-up, with a small reproducible scatter
   function ownSample(kind, beamId, o) {
     o = Object.assign({ fs: 10, ssd: 100, depth: 10, ref: 10 }, o || {});
-    const E = eng(), w = stripFor(o.fs), sc = i => 1 + 0.004 * Math.sin(12.9898 * (i + 1) + 1.7), rows = [];
+    const E = eng(), w = stripFor(o.fs, beamId, o.ssd), sc = i => 1 + 0.004 * Math.sin(12.9898 * (i + 1) + 1.7), rows = [];
     if (kind === 'dd') [0.5, 1, 1.5, 2, 3, 4, 5, 7.5, 10, 12.5, 15, 20, 25, 30].forEach((z, i) => rows.push([z, +(100 * E.reference(beamId, 0, z, w, o.ssd) * sc(i)).toFixed(3)]));
     else if (kind === 'prof') { for (let x = -9, i = 0; x <= 9.001; x += 1, i++) rows.push([x, +(100 * E.reference(beamId, x, o.depth, w, o.ssd) * sc(i)).toFixed(3)]); for (const x of [-5.5, -4.5, 4.5, 5.5]) rows.push([x, +(100 * E.reference(beamId, x, o.depth, w, o.ssd) * sc(3)).toFixed(3)]); rows.sort((a, b) => a[0] - b[0]); }
-    else { const ref = E.reference(beamId, 0, o.depth, stripFor(o.ref), o.ssd); [2, 3, 4, 6, 8, 10, 12, 15, 20].forEach((s, i) => rows.push([s, +(E.reference(beamId, 0, o.depth, stripFor(s), o.ssd) / ref * sc(i)).toFixed(4)])); }
+    else { const ref = E.reference(beamId, 0, o.depth, stripFor(o.ref, beamId, o.ssd), o.ssd); [2, 3, 4, 6, 8, 10, 12, 15, 20].forEach((s, i) => rows.push([s, +(E.reference(beamId, 0, o.depth, stripFor(s, beamId, o.ssd), o.ssd) / ref * sc(i)).toFixed(4)])); }
     const names = { dd: ['Depth', 'Reading'], prof: ['Position', 'Reading'], of: ['Field size', 'Output factor'] }[kind];
     return { kind: 'table', name: 'sample ' + kind, columns: [{ name: names[0], unit: 'cm' }, { name: names[1], unit: '' }], rows: rows, fromSample: true };
   }
@@ -1455,7 +1455,7 @@
   const ownRecall = k => { try { return BL.importer.recall(ownKey(k)); } catch (e) { return null; } };
   function ownRun(kind, res, o) {
     const beam = (o && o.beam) || OWNST.beam || selBeam().beam, setup = Object.assign({ fs: OWNST.fs, ssd: OWNST.ssd, depth: OWNST.depth, ref: OWNST.ref, algo: st.algo, dd: OWNST.dd, dta: OWNST.dta, local: OWNST.local }, o || {});
-    const meas = ownTable(res); setup.xs = meas.map(p => p[0]);
+    const meas = ownTable(res); setup.xs = meas.map(p => p[0]); setup.beam = beam;
     const calc = ownCalc(kind, beam, setup), out = ownCompare(kind, meas, calc, setup);
     out.beam = beam; out.algo = setup.algo; out.setup = setup; out.name = res.name || 'your table';
     return out;
@@ -1873,7 +1873,7 @@
     '.tps-summary{width:100%;font-family:var(--font-m);font-size:var(--t-xs)}'].join('\n');
 
   const TOOLS = [['move', 'Move', 'Move beams and lines', 'beam'], ['wl', 'Window', 'Window and level: drag to change the contrast of the CT', 'contrast'], ['edit', 'Edit', 'Edit phantom: drag a structure', 'image'], ['point', 'Point', 'Dose point: press to set the prescription point', 'crosshair']].map(t => ({ value: t[0], label: t[1], title: t[2], icon: t[3] }));
-  const LIMITS = 'One transverse slice of a drawn phantom, not a patient, with no patient data. Every field is a long strip, and the pages count it as a square field twice as wide. With 6 MV a real strip is nearer 1.7 times, so the doses here are about 0.6 to 2.5% high at 10 cm depth for strips of 2 to 20 cm; the collimator factor, read the same way, can add up to 2% (D-21 in the Validation centre). The dose engines are simplified teaching versions fitted to this program\'s own Monte Carlo and beam models, not a vendor\'s commissioned algorithms. The commissioning check compares them with the beam model, not with a measurement, unless you bring your own measurements. ' + MARK;
+  const LIMITS = 'One transverse slice of a drawn phantom, not a patient, with no patient data. Every field is a long strip. Its reference square has the same engine dose at 10 cm depth, about 1.3 to 2.4 times as wide depending on beam and width. At other depths differences can exceed 2.5% (D-21). Narrow strip and square outputs are extrapolations: do not trust widths up to 3 cm for TrueBeam 10 MV, under 2 cm for other filtered 6, 10 and 15 MV beams, or under 1 cm for any beam. The 6 MV depth-loss correction does not establish small-field output accuracy. The dose engines are simplified teaching versions fitted to this program\'s own Monte Carlo and beam models. The commissioning check compares with the beam model unless you bring measurements. ' + MARK;
   const ABOUT = 'The slice is seen from the feet of a supine patient, anterior at the top. Gantry angles follow IEC 61217. The colour wash uses one colour scale from 0 to 110% of the reference (the prescription, or the maximum when nothing is normalised); labelled lines mark the isodose levels you choose. Monte Carlo results show their statistical noise. Settings you change in the administrator panel apply to your calculations only and are flagged until you reset them.';
 
   // The frame of the page first (head, toolbar, empty panes, the dock's groups, the strip), then on the next frame what needs the

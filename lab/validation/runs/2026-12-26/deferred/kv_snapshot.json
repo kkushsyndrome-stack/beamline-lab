@@ -1,0 +1,34 @@
+{
+  "kv": {
+    "X-ray spectrum before and after filtration | Tube, inherent filter": "180:176679e0",
+    "X-ray spectrum before and after filtration | After the filters": "180:4984fb36",
+    "Transmission against aluminium thickness | Air-kerma transmission": "61:e5a0e3ee",
+    "Transmission against aluminium thickness | Single energy with the same first HVL": "2:a7134338"
+  },
+  "kv-spectrum": {
+    "X-ray spectrum before and after filtration | Tube, inherent filter": "180:176679e0",
+    "X-ray spectrum before and after filtration | After the filters": "180:12ba16ab",
+    "Transmission against aluminium thickness | Air-kerma transmission": "61:5daaafb2",
+    "Transmission against aluminium thickness | Single energy with the same first HVL": "2:de2a9219"
+  },
+  "kv-hvl": {
+    "Half-value layer measurement | Your readings": "1:4675ee48",
+    "Half-value layer measurement | Narrow-beam truth": "51:4194b0d8"
+  },
+  "kv-bone": {
+    "Bone and muscle to water energy-absorption ratios | Bone / water": "146:cb25131f",
+    "Bone and muscle to water energy-absorption ratios | Muscle / water": "146:9ff4de62",
+    "Lead transmission | Selected beam": "41:a0e8b3c3",
+    "Lead transmission | 50 kV": "41:ecadb6d1",
+    "Lead transmission | 100 kV": "41:a0e8b3c3",
+    "Lead transmission | 250 kV Sn": "41:143340f7"
+  },
+  "kv-lead": {
+    "Lead transmission | Selected beam": "41:a0e8b3c3",
+    "Lead transmission | 50 kV": "41:ecadb6d1",
+    "Lead transmission | 100 kV": "41:a0e8b3c3",
+    "Lead transmission | 250 kV Sn": "41:143340f7",
+    "Bone and muscle to water energy-absorption ratios | Bone / water": "146:cb25131f",
+    "Bone and muscle to water energy-absorption ratios | Muscle / water": "146:9ff4de62"
+  }
+}

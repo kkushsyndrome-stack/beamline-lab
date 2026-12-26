@@ -6,7 +6,8 @@
  *
  * Physics, and where it is approximate:
  *   Photons   total attenuation from the NIST X-ray mass attenuation tables (read from physics.nist.gov
- *             on 28 and 29 Nov 2026), kept as the total; Compton from the Klein-Nishina formula for free
+ *             on 28 and 29 Nov 2026), kept as the total; between the energies of the table the total is the sum of
+ *             its parts, each interpolated log-log (see totalOf, D-20); Compton from the Klein-Nishina formula for free
  *             electrons (no binding); pair production as the remainder above 1.022 MeV; coherent (Rayleigh)
  *             scattering from the NIST XCOM element tables (read 14 Dec 2026) by the mixture rule, cut back
  *             where it would exceed what is left; everything else is photoelectric absorption (no
@@ -176,7 +177,9 @@
     { key: 'iron', name: 'Iron', rho: 7.874, I: 286.0, zOverA: 0.46556, comp: { 26: 1 },
       mu: '0.01 170.6;0.015 57.08;0.02 25.68;0.03 8.176;0.04 3.629;0.05 1.958;0.06 1.205;0.08 0.5952;0.1 0.3717;0.15 0.1964;0.2 0.146;0.3 0.1099;0.4 0.094;0.5 0.08414;0.6 0.07704;0.8 0.06699;1 0.05995;1.25 0.0535;1.5 0.04883;2 0.04265;3 0.03621;4 0.03312;5 0.03146;6 0.03057;8 0.02991;10 0.02994;15 0.03092;20 0.03224',
       en: '0.01 136.9;0.015 48.96;0.02 22.6;0.03 7.251;0.04 3.155;0.05 1.638;0.06 0.9555;0.08 0.4104;0.1 0.2177;0.15 0.07961;0.2 0.04825;0.3 0.03361;0.4 0.03039;0.5 0.02914;0.6 0.02836;0.8 0.02714;1 0.02603;1.25 0.02472;1.5 0.0236;2 0.02199;3 0.02042;4 0.0199;5 0.01983;6 0.01997;8 0.0205;10 0.02108;15 0.02221;20 0.02292' },
-    { key: 'copper', name: 'Copper', rho: 8.96, I: 322.0, zOverA: 0.45636, comp: { 29: 1 },
+    // muMore: one more total, not in the NIST table, from XCOM (read 23 Dec 2026): so near the K edge (8.98 keV) no straight
+    // line holds between 10 and 15 keV.
+    { key: 'copper', name: 'Copper', rho: 8.96, I: 322.0, zOverA: 0.45636, comp: { 29: 1 }, muMore: '0.01225 128.4',
       mu: '0.01 215.9;0.015 74.05;0.02 33.79;0.03 10.92;0.04 4.862;0.05 2.613;0.06 1.593;0.08 0.763;0.1 0.4584;0.15 0.2217;0.2 0.1559;0.3 0.1119;0.4 0.09413;0.5 0.08362;0.6 0.07625;0.8 0.06605;1 0.05901;1.25 0.05261;1.5 0.04803;2 0.04205;3 0.03599;4 0.03318;5 0.03177;6 0.03108;8 0.03074;10 0.03103;15 0.03247;20 0.03408',
       en: '0.01 148.4;0.015 57.88;0.02 27.88;0.03 9.349;0.04 4.163;0.05 2.192;0.06 1.29;0.08 0.5581;0.1 0.2949;0.15 0.1027;0.2 0.05781;0.3 0.03617;0.4 0.03121;0.5 0.02933;0.6 0.02826;0.8 0.02681;1 0.02562;1.25 0.02428;1.5 0.02316;2 0.0216;3 0.02023;4 0.01989;5 0.01998;6 0.02027;8 0.021;10 0.02174;15 0.02309;20 0.02387' },
     { key: 'lead', name: 'Lead', rho: 11.35, I: 823.0, zOverA: 0.39575, comp: { 82: 1 },
@@ -251,6 +254,72 @@
   }
   const cohTable = Z => xcomTable(COH, COH_PTS, Z);
   const incohTable = Z => xcomTable(INCOH, INCOH_PTS, Z);
+  // Total attenuation between the energies of a NIST table (D-20). Where photoelectric absorption falls and scattering takes
+  // over, the total is convex on log-log axes and one straight line per interval reads up to 4.6 % high (light materials near
+  // 24 keV). So coherent (coh) and incoherent (inc) come from their own tables, what is left of the total at the table's energies
+  // (photoelectric, and pair above 1.022 MeV) is interpolated log-log, and the three are added. The values at the table's
+  // energies and both sides of an edge stay the table's. Where the rest is not positive (rounding of the table) it is taken as
+  // linear in ln E. Above 1 MeV the rest first falls and then rises: there photoelectric absorption goes on as the power law
+  // from 0.6 to 1 MeV (left out where it is under 1 % of the total at 0.6 MeV), and pair is linear in ln E between the energies.
+  // A table without a point at 1 MeV (one that ends below it) has no such branch: it is read log-log all the way.
+  // mu.rest(E): the rest alone.
+  function totalOf(pts, coh, inc) {
+    const n = pts.length, R = pts.map(p => p[1] - coh(p[0]) - inc(p[0]));
+    const at = e => { const i = pts.findIndex(p => p[0] === e); return i < 0 ? n : i; }, i6 = at(0.6), i1 = at(1);
+    const r6 = R[i6], r1 = R[i1], pw = i6 < n && r1 > 0 && r6 > 0.01 * pts[i6][1] ? Math.log(r6 / r1) / Math.log(1 / 0.6) : 0;
+    const pe = E => pw ? r1 * Math.pow(E, -pw) : 0;
+    const rest = E => {
+      if (E <= pts[0][0]) return R[0];
+      if (E >= pts[n - 1][0]) return R[n - 1];
+      let j = 0;
+      while (j < n - 2 && pts[j + 1][0] <= E) j++;
+      const a = pts[j][0], b = pts[j + 1][0];
+      if (a === b) return R[j + 1];
+      const t = Math.log(E / a) / Math.log(b / a);
+      if (j >= i1) { const p = R[j] - pe(a); return pe(E) + p + t * (R[j + 1] - pe(b) - p); }
+      return R[j] > 0 && R[j + 1] > 0 ? R[j] * Math.pow(R[j + 1] / R[j], t) : R[j] + t * (R[j + 1] - R[j]);
+    };
+    const mu = E => E <= pts[0][0] ? pts[0][1] : E >= pts[n - 1][0] ? pts[n - 1][1] : rest(E) + coh(E) + inc(E);
+    mu.rest = rest;
+    return mu;
+  }
+  // Mean share of the photon's energy that a Compton electron gets (Klein-Nishina).
+  function comptonShare(E) {
+    const k = E / ME, a = 1 + 2 * k;
+    const scattered = Math.PI * RE * RE * (Math.log(a) / (k * k * k) + 2 * (1 + k) * (2 * k * k - 2 * k - 1) / (k * k * a * a) + 8 * k * k / (3 * a * a * a));
+    return 1 - scattered / kleinNishina(E);
+  }
+  // Mass energy-absorption coefficient between the energies of its NIST table (D-20). The model G = photoelectric and pair (the
+  // rest of the total) + incoherent times the mean Compton share has the right shape between them; the ratio of the table to G,
+  // near 1 (it holds fluorescence and radiative losses), is taken as linear in 1/E.
+  function absorptionOf(pts, mu, inc) {
+    const n = pts.length, G = E => mu.rest(E) + inc(E) * comptonShare(E);
+    const q = pts.map((p, i) => {      // just below an edge the rest of the total is the lower of the two values
+      const E = p[0], low = i + 1 < n && pts[i + 1][0] === E;
+      return p[1] / (low ? mu.rest(E * (1 - 1e-9)) + inc(E) * comptonShare(E) : G(E));
+    });
+    return E => {
+      if (E <= pts[0][0]) return pts[0][1];
+      if (E >= pts[n - 1][0]) return pts[n - 1][1];
+      let j = 0;
+      while (j < n - 2 && pts[j + 1][0] <= E) j++;
+      const a = pts[j][0], b = pts[j + 1][0];
+      if (a === b) return pts[j + 1][1];
+      return G(E) * (q[j] + (q[j + 1] - q[j]) * (1 / E - 1 / a) / (1 / b - 1 / a));
+    };
+  }
+  // Mixture rule over [share, table] pairs. Keeps the last value: the parts are asked for one energy after another.
+  function mixture(els) { let E0 = NaN, v = 0; return E => { if (E !== E0) { v = 0; for (const q of els) v += q[0] * muAt(q[1], E); E0 = E; } return v; }; }
+  // A material that is not in the list below, read the same way: d.mu and d.en are its NIST tables as text, and the scattering
+  // comes from d.comp (mass shares of elements that the engine holds) or from its own XCOM tables as text, d.coh and d.inc.
+  // Returns { muRho, muEn }, cm2/g against MeV.
+  function tableMaterial(d) {
+    const part = (own, table) => mixture(own ? [[1, parseMu(own)]] : Object.keys(d.comp).map(zs => [d.comp[zs], table(+zs)]));
+    const inc = part(d.inc, incohTable), muRho = totalOf(parseMu(d.mu), part(d.coh, cohTable), inc);
+    return { muRho: muRho, muEn: d.en ? absorptionOf(parseMu(d.en), muRho, inc) : null };
+  }
+  const muElement = {};                  // total of one element, by atomic number (elements of ELEMENT_MU only)
+  const elementTotal = Z => muElement[Z] || (muElement[Z] = totalOf(parseMu(ELEMENT_MU[Z]), E => muAt(cohTable(Z), E), E => muAt(incohTable(Z), E)));
   // Engine options that change the material tables. Set before the engine loads with globalThis.BeamEngineOptions, or
   // afterwards with BeamEngine.configure({...}), which rebuilds the material tables in place.
   //   boundIncoh: Compton interaction probability from XCOM bound incoherent (mixture rule) instead of free-electron
@@ -353,21 +422,29 @@
     if (!m.zOverA) { m.zOverA = 0; for (const zs of Object.keys(d.comp)) m.zOverA += d.comp[zs] * Z_OVER_A[+zs]; }
     m.st = sternheimer(d.I, d.stRho || d.rho, m.zOverA, !!d.gas && !d.stRho);
 
+    // coherent and incoherent (bound Compton), cm2/g: the mixture rule over the elements, from the XCOM element tables
+    const cohEl = Object.keys(d.comp).map(zs => [d.comp[zs], cohTable(+zs), +zs]);
+    const cohRho = mixture(cohEl);
+    m.cohRho = cohRho;
+    const incEl = Object.keys(d.comp).map(zs => [d.comp[zs], incohTable(+zs)]);
+    const incohRho = mixture(incEl);
+    m.incohRho = incohRho;
+
     // total photon attenuation, cm2/g
     let muRho;
     if (d.mix) {
-      const parts = Object.keys(d.comp).map(zs => [d.comp[zs], parseMu(ELEMENT_MU[+zs])]);
-      muRho = E => { let s = 0; for (const p of parts) s += p[0] * muAt(p[1], E); return s; };
+      const parts = Object.keys(d.comp).map(zs => [d.comp[zs], elementTotal(+zs)]);
+      muRho = E => { let s = 0; for (const p of parts) s += p[0] * p[1](E); return s; };
       m.muSrc = Object.keys(d.comp).map(zs => ELEMENT_MU[+zs]);
     } else {
       const src = d.muFrom ? MATERIAL_DATA.find(x => x.key === d.muFrom) : d;
-      const pts = parseMu(src.mu);
-      muRho = E => muAt(pts, E);
+      const pts = parseMu(src.mu + (src.muMore ? ';' + src.muMore : '')).sort((a, b) => a[0] - b[0]);
+      muRho = totalOf(pts, cohRho, incohRho);
       m.muSrc = [src.mu];
     }
     m.muRho = muRho;
     const enSrc = d.en || (d.muFrom ? (MATERIAL_DATA.find(x => x.key === d.muFrom) || {}).en : null);
-    if (enSrc) { const ep = parseMu(enSrc); m.muEn = E => muAt(ep, E); m.enSrc = enSrc; }
+    if (enSrc) { m.muEn = absorptionOf(parseMu(enSrc), muRho, incohRho); m.enSrc = enSrc; }
 
     // elements
     m.elements = [];
@@ -396,14 +473,6 @@
     const absorb = E => Math.max(0, muRho(E) - comp(E));
     const a06 = absorb(0.6), a10 = absorb(1.0);
     const pePow = (a06 > 1e-6 && a10 > 1e-6) ? Math.log(a06 / a10) / Math.log(1 / 0.6) : 0;
-    // coherent, cm2/g: the mixture rule over the elements, from the XCOM element tables
-    const cohEl = Object.keys(d.comp).map(zs => [d.comp[zs], cohTable(+zs), +zs]);
-    const cohRho = E => { let s = 0; for (const q of cohEl) s += q[0] * muAt(q[1], E); return s; };
-    m.cohRho = cohRho;
-    // incoherent (bound Compton), cm2/g: the mixture rule over the XCOM element tables (used when OPTS.boundIncoh)
-    const incEl = Object.keys(d.comp).map(zs => [d.comp[zs], incohTable(+zs)]);
-    const incohRho = E => { let s = 0; for (const q of incEl) s += q[0] * muAt(q[1], E); return s; };
-    m.incohRho = incohRho;
     // incoherent angles (OPTS.boundIncoh): per grid energy, the cumulative share w_i incoh_i of each element, and its [b, p]
     const incZ = Object.keys(d.comp).map(Number);
     m.incN = incZ.length; m.incB = incZ.map(Z => SX[Z][0]); m.incP = incZ.map(Z => SX[Z][1]); m.incCum = new Float64Array(m.incN * NG);
@@ -414,8 +483,8 @@
     }
     const bound = OPTS.boundIncoh;
     // Total, Compton, pair and coherent shares at one energy, straight from the tables (no grid in between). The total
-    // is the NIST table's; Compton and pair are as before; coherent is taken from what is left, and the photoelectric
-    // share is the rest, max(0, mu - KN - pair - coh) (coherent is cut back where that would go negative). With
+    // is the NIST table's (between its energies: totalOf); Compton and pair are as before; coherent is taken from what is
+    // left, and the photoelectric share is the rest, max(0, mu - KN - pair - coh) (coherent is cut back where that would go negative). With
     // OPTS.boundIncoh the Compton share is XCOM incoherent instead of KN (cut to what pair leaves); pair is unchanged.
     const photonAtE = (E0, out) => {
       const E = Math.max(E0, 0.01), tot = muRho(E), kn = Math.min(tot, comp(E));
@@ -1228,7 +1297,7 @@
     ELEMENT_MU: ELEMENT_MU,
     seed: seed, rand: rand, tab: tab, ptab: ptab, pinv: pinv, createWorld: createWorld, resetTallies: resetTallies,
     run: run, reading: reading, peak: peak, takeTallies: takeTallies, addTallies: addTallies,
-    muAt: muAt, kleinNishina: kleinNishina,
+    muAt: muAt, elementMu: (Z, E) => elementTotal(Z)(E), tableMaterial: tableMaterial, kleinNishina: kleinNishina,
     configure: configure, incohElement: incohElement, incohKeep: incohKeep, get opts() { return Object.assign({}, OPTS); },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

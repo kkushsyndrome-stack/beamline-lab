@@ -14,11 +14,10 @@ import { boot } from './dom.mjs';
 // them is printed as a labelled note, not a failure.
 const capture = process.argv.includes('--capture'), captured = {};
 const here = process.platform + '-' + process.arch;
-// Histories with an electron that crosses x = 12 cm into the air and comes back, with seed 9 and the current engine. The list
-// belongs to the random stream: before the field-edge chord fix it was [8, 85]; the fix changes the stream after history 8,
-// so history 85 is a different random history and no longer returns (it has no crossing at 12 cm at all).
-// History 8 still returns.
-const EXPECTED_RETURNS = [8];
+// Histories with an electron that crosses x = 12 cm into the air and comes back stand in the fixture (runs.ere.returns). The list
+// belongs to the random stream, so an engine change moves it and --capture writes it again: 8 and 85 at first, 8 after the
+// field-edge chord fix, none of the first 96 since the attenuation between the table energies changed (D-20). The run therefore has
+// 160 histories, and a capture without a return is refused: give runs.ere.nPrim more histories first.
 const baseline = JSON.parse(readFileSync(new URL('./visual_parity.json', import.meta.url), 'utf8'));
 const app = boot({ mods: ['mods/visual.js'], strict: true, start: false, bank: false });
 const { B, bench, visual, sceneById, resolveScene } = app.BL;
@@ -90,14 +89,16 @@ function checkRecording(name, { W, recorder, trace }, report) {
   assert.equal(offset, trace.length, name + ' complete callback stream');
   if (name === 'ere') {
     if (report) console.log('NOTE ere returns into upstream water:', JSON.stringify(returns));
-    else assert.deepEqual(returns, EXPECTED_RETURNS, '1.5 T returns into upstream water');
+    else assert.deepEqual(returns, baseline.runs.ere.returns, '1.5 T returns into upstream water');
+    assert.ok(returns.length, 'at least one electron returns into the upstream water');
   }
   recorder.reset();
   assert.equal(recorder.histories.length, 0, name + ' reset');
+  return returns;
 }
 
 for (const name of ['shower', 'orbits', 'orbitsReversed', 'ere']) {
-  const expected = baseline.runs[name], n = expected.nPrim;
+  const { returns: _, ...expected } = baseline.runs[name], n = expected.nPrim;
   const reverse = name === 'orbitsReversed';
   const scene = resolveScene(sceneById(reverse ? 'orbits' : name), name === 'ere' ? 'b15' : undefined);
   // Copy only the field operation. Keep the same isotropic source and seed.
@@ -117,13 +118,14 @@ for (const name of ['shower', 'orbits', 'orbitsReversed', 'ere']) {
     assert.deepEqual(result.nextRandom, raw.nextRandom, name + ' subsequent RNG draws');
   }
   assert.deepEqual(recorded.trace, raw.trace, name + ' raw callback order');
-  checkRecording(name, recorded, capture);
+  const back = checkRecording(name, recorded, capture);
+  if (capture && name === 'ere') captured.ere.returns = back;
   console.log('PASS', name, n, 'histories,', expected.segments, 'segments,', expected.deposited, 'MeV in material tally');
 }
 if (capture) {
   let commit = baseline.commit;
   try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); } catch (e) { /* keep the old one */ }
-  const text = JSON.stringify({ commit, node: process.version, platform: here, seed: baseline.seed, runs: captured }, null, 2)
+  const text = JSON.stringify({ commit, engineSha256: createHash('sha256').update(readFileSync(new URL('../src/engine.js', import.meta.url))).digest('hex'), node: process.version, platform: here, seed: baseline.seed, runs: captured }, null, 2)
     .replace(/\[([^\[\]{}]*)\]/g, (m, body) => '[' + body.split(',').map(x => x.trim()).join(', ') + ']') + '\n';
   writeFileSync(new URL('./visual_parity.json', import.meta.url), text);
   console.log('captured', Object.keys(captured).join(', '), 'at', commit, 'on', here, process.version);

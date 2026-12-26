@@ -63,11 +63,11 @@
      "ok   tables water",
      "ok   tables lead"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "2 line(s) of the run report the check as passed."
    },
    "limitations": [
-    "A hash shows the copy is intact; it does not test the interpolation between grid points or the energy grid itself.",
+    "A hash shows the copy is intact; it does not test the interpolation between the energies of the table (BM-XSI-001 does) or the energy grid itself.",
     "Rayleigh scattering and fluorescence are not used by the engine, whatever the tables hold."
    ]
   },
@@ -129,7 +129,7 @@
     "evidence": [
      "ok   unscattered fraction  0.2636 vs exp(-mu t) 0.2635"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "case 1: 0.2636 against 0.2635 (+0.0 %)"
    },
    "limitations": [
@@ -176,7 +176,7 @@
      "ok     energy balance",
      "ok   energy balance"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "15 line(s) of the run report the check as passed."
    },
    "limitations": [
@@ -225,7 +225,7 @@
      "ok   collision kerma adds up to the dose, 1 MeV  kerma 2.697e+4, radiated 34.07 (0.13%), dose 2.691e+4, carried out by charged particles 25.8 MeV",
      "ok   collision kerma adds up to the dose, 6 MeV  kerma 1.071e+5, radiated 1819 (1.7%), dose 1.031e+5, carried out by charged particles 2.31e+3 MeV"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "2 line(s) of the run report the check as passed."
    },
    "limitations": [
@@ -308,7 +308,7 @@
      "ok   collision kerma against fluence times the NIST absorption coefficient, water, 5.95 MeV  ratio 0.9941 +- 0.0044 (mean +- s.e. of seeds 24 to 26: 0.9853, 0.9989, 0.9980)",
      "ok   collision kerma against fluence times the NIST absorption coefficient, water, 14.7 MeV  ratio 1.016 +- 0.0017 (mean +- s.e. of seeds 24 to 26: 1.017, 1.018, 1.012)"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "1.26 MeV: 0.9938 ± 0.0024 against 1 (−0.6 %); 5.95 MeV: 0.9941 ± 0.0044 against 1 (−0.6 %); 14.7 MeV: 1.016 ± 0.0017 against 1 (+1.6 %)"
    },
    "limitations": [
@@ -377,7 +377,7 @@
     "evidence": [
      "ok   reading falls as the inverse square  ratio 0.1811 +- 0.0023, (15/35)^2 = 0.1837"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "case 1: 0.1811 ± 0.0023 against 0.1837 (−1.4 %)"
    },
    "limitations": [
@@ -478,7 +478,7 @@
      "ok   15 MeV  R50 6.360 cm, EGS4 6.32 cm (0.6%)",
      "ok   20 MeV  R50 8.521 cm, EGS4 8.451 cm (0.8%)"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "5 MeV: 1.987 against 1.952 (+1.8 %); 10 MeV: 4.190 against 4.138 (+1.3 %); 15 MeV: 6.360 against 6.32 (+0.6 %); 20 MeV: 8.521 against 8.451 (+0.8 %)"
    },
    "needs_independent_reference": {
@@ -543,7 +543,7 @@
      "electrons 12 MeV: R100 3.41, R90 4.20, R80 4.48, R50 5.07, Rp 5.92, surface 72%, 2.33 R50 = 11.80  (50 s)",
      "electrons 20 MeV: R100 5.62, R90 7.06, R80 7.57, R50 8.53, Rp 9.85, surface 78%, 2.33 R50 = 19.87  (94 s)"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "electrons 6 MeV: R100 1.57, R90 1.95, R80 2.10, R50 2.43, Rp 2.91, surface 65%, 2.33 R50 = 5.65; electrons 9 MeV: R100 2.50, R90 3.07, R80 3.29, R50 3.75, Rp 4.41, surface 69%, 2.33 R50 = 8.73; electrons 12 MeV: R100 3.41, R90 4.20, R80 4.48, R50 5.07, Rp 5.92, surface 72%, 2.33 R50 = 11.80; electrons 20 MeV: R100 5.62, R90 7.06, R80 7.57, R50 8.53, Rp 9.85, surface 78%, 2.33 R50 = 19.87"
    },
    "limitations": [
@@ -635,7 +635,7 @@
      "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9983 +- 0.0053  (34327/s)",
      "ok   3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 1.005 +- 0.0065  (18675/s)"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "0.3 MeV: 0.9968 ± 0.0053 against 1 (−0.0032); 1 MeV: 0.9983 ± 0.0053 against 1 (−0.0017); 3 MeV: 1.005 ± 0.0065 against 1 (+0.005)"
    },
    "limitations": [
@@ -719,7 +719,7 @@
      "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9983 +- 0.0053  (34327/s)",
      "ok   1 MeV, 0.6 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9868 +- 0.0046  (33096/s)"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "0.2 cm: 0.9983 ± 0.0053 against 1 (−0.0017); 0.6 cm: 0.9868 ± 0.0046 against 1 (−0.013)"
    },
    "limitations": [
@@ -806,7 +806,7 @@
      "ok   1 MeV, 0.2 cm gap, 1 mm cells  dose in gas / dose in wall 1.003 +- 0.0053  (55999/s)",
      "ok   1 MeV, 0.2 cm gap, 0.25 mm cells, electrons followed to 10 keV  dose in gas / dose in wall 1.007 +- 0.0060  (32885/s)"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "case 1: 0.9983 ± 0.0053 against 1 (−0.0017); case 2: 1.003 ± 0.0053 against 1 (+0.003); case 3: 1.007 ± 0.006 against 1 (+0.007)"
    },
    "limitations": [
@@ -877,7 +877,7 @@
     "evidence": [
      "ok   dose ratio water/air against the stopping-power ratio over the electron fluence  dose ratio 1.121 +- 0.017; restricted (30 keV) stopping-power ratio 1.130, unrestricted 1.128; the Spencer-Attix value for Co-60 is about 1.133  (183126/s)"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "case 1: 1.121 ± 0.017 against 1.13 (−0.8 %)"
    },
    "needs_independent_reference": {
@@ -1000,7 +1000,7 @@
      "ok   water range at 200 MeV within 1.5% of PSTAR  25.96 vs 25.96",
      "ok   water range at 250 MeV within 1.5% of PSTAR  37.94 vs 37.94"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "10 MeV: 0.1214 against 0.123 (−1.3 %); 50 MeV: 2.223 against 2.227 (−0.2 %); 100 MeV: 7.711 against 7.718 (−0.1 %); 150 MeV: 15.77 against 15.77 (+0.0 %); 200 MeV: 25.96 against 25.96 (+0.0 %); 250 MeV: 37.94 against 37.94 (+0.0 %)"
    },
    "limitations": [
@@ -1092,7 +1092,7 @@
      "150 MeV: peak at 15.63 cm  distal 80% 15.77  CSDA 15.77  80-20 fall-off 0.312 cm  peak/entrance 5.69  nuclear loss 0.0438  55665/s",
      "230 MeV: peak at 32.88 cm  distal 80% 33.19  CSDA 32.95  80-20 fall-off 0.494 cm  peak/entrance 4.83  nuclear loss 0.0875  30150/s"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "70 MeV: 4.062 against 4.075 (−0.3 %); 150 MeV: 15.77 against 15.77 (+0.0 %); 230 MeV: 33.19 against 32.95 (+0.7 %)"
    },
    "needs_independent_reference": {
@@ -1144,7 +1144,7 @@
     "evidence": [
      "protons 150 MeV: peak 15.57, R80 15.80, fall-off 0.40 cm  (5 s)"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "protons 150 MeV: peak 15.57, R80 15.80, fall-off 0.40 cm"
    },
    "limitations": [
@@ -1217,7 +1217,7 @@
     "evidence": [
      "ok   6 MeV electron at 1.5 T: diameter  x 2.886 y 2.888 expected 2.887 (drift over 9.5 turns included)"
     ],
-    "date": "2026-12-22",
+    "date": "2026-12-24",
     "summary": "case 1: 2.886 against 2.887 (−0.0 %); case 2: 2.888 against 2.887 (+0.0 %)"
    },
    "needs_independent_reference": {
@@ -1304,7 +1304,7 @@
     "evidence": [
      "pdd co60 SSD 100: dmax 0.74, D5 79.5, D10 58.7, D20 30.1, ratio 0.5127, TPR 0.590  (133 s)"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "100 cm: 58.7 against 58.7 (+0.0 %-points)"
    }
   },
@@ -1380,7 +1380,7 @@
      "pdd mv6 SSD 80: dmax 1.69, D5 85.4, D10 64.2, D20 36.0, ratio 0.5611, TPR 0.651  (135 s)",
      "pdd mv18 SSD 100: dmax 3.71, D5 97.9, D10 81.0, D20 53.4, ratio 0.6587, TPR 0.774  (191 s)"
     ],
-    "date": "2026-12-15",
+    "date": "2026-12-24",
     "summary": "pdd mv6 SSD 100: dmax 1.74, D5 87.2, D10 67.3, D20 38.7, ratio 0.5744, TPR 0.668; pdd mv6 SSD 80: dmax 1.69, D5 85.4, D10 64.2, D20 36.0, ratio 0.5611, TPR 0.651; pdd mv18 SSD 100: dmax 3.71, D5 97.9, D10 81.0, D20 53.4, ratio 0.6587, TPR 0.774"
    }
   },
@@ -2044,6 +2044,359 @@
     "date": "2026-12-23",
     "summary": "1 cm: 0.9459 ± 0.0005 against 0.9453 (+0.1 %); 2 cm: 0.9097 ± 0.001 against 0.9103 (−0.1 %); 3 cm: 0.8754 ± 0.0015 against 0.8767 (−0.1 %); 4 cm: 0.8462 ± 0.0017 against 0.8486 (−0.3 %); 5 cm: 0.8261 ± 0.0016 against 0.8265 (−0.0 %); 6 cm: 0.8082 ± 0.0026 against 0.81 (−0.2 %)"
    }
+  },
+  {
+   "id": "BM-XSI-001",
+   "title": "Photon attenuation between the energies of the NIST tables, against XCOM",
+   "domain": "photon interaction data",
+   "tier": "published",
+   "verdict": "pass",
+   "description": "BM-XS-001 shows that the tables are the NIST copies; this one tests what the engine reads between their energies. The total is the sum of coherent, incoherent and the rest, each interpolated on its own (D-20). Compared with NIST XCOM at 59 energies from 11 keV to 17 MeV that are not in the tables, for every material of the engine and three elements, as read and as used in transport. mu_en/rho of every material is compared at the same energies with a reference made of XCOM parts, and that of water with published values at ten photon energies of I-125 and Pd-103. In addition each point of the NIST tables is left out once and read from its neighbours.",
+   "quantities": [
+    {
+     "name": "mass attenuation coefficient, total with coherent scattering",
+     "symbol": "mu/rho",
+     "unit": "cm2/g"
+    },
+    {
+     "name": "mass energy-absorption coefficient of water",
+     "symbol": "mu_en/rho",
+     "unit": "cm2/g"
+    }
+   ],
+   "reference": {
+    "kind": "published table",
+    "provenance": "read",
+    "uncertainty": "XCOM is printed with 4 significant digits; of the 532 points of the NIST tables 530 agree with XCOM within 0.1 %; lead at 15.53 keV is 0.3 % and tungsten at 11.82 keV 3.8 % above XCOM (validation/runs/2026-12-23/mu_between/checks_total.txt). The physical uncertainty of the cross-sections (1 to 5 %) is common to both and not tested.",
+    "citations": [
+     "Berger M J et al. XCOM: Photon Cross Sections Database. NIST Standard Reference Database 8.",
+     "Seltzer S M et al. (2003). New national air-kerma-strength standards for 125I and 103Pd brachytherapy seeds. J Res Natl Inst Stand Technol 108, 337-358, Table 5."
+    ],
+    "datasets": [
+     "NIST XCOM element pages, read on 23 December 2026: validation/runs/2026-12-23/mu_between/xcom_between.txt",
+     "NIST XCOM element pages, read on 24 December 2026 at 71 other energies: validation/runs/2026-12-23/mu_between/xcom_blind.txt"
+    ]
+   },
+   "geometry": "none (table comparison)",
+   "simulation": {
+    "suite": "t_mu_between.mjs",
+    "test": "mu/rho between the table energies, and the value used in transport",
+    "histories": "n/a",
+    "seed": "n/a",
+    "command": "cd lab && node tools/t_mu_between.mjs"
+   },
+   "acceptance": {
+    "rule": "Within 1 % of XCOM at every energy that is not within 0.5 % of an absorption edge (fixed before the change); mu_en/rho within 1 % of the reference made of XCOM parts and, for water, of the published values. A NIST point left out: within 3 % (set after a first look at 2.2 %).",
+    "as_coded": "|engine / XCOM - 1| < 0.01 for each material, energy and both readings (2060 comparisons); the same for mu_en/rho (883 comparisons)"
+   },
+   "result": {
+    "run": "validation/runs/2026-12-23/mu_between/t_mu_between.txt",
+    "match": [
+     "ok   Water: mu/rho between.*",
+     "ok   Water: the value used in transport.*",
+     "ok   Aluminium: mu/rho between.*",
+     "ok   Copper: mu/rho between.*",
+     "ok   Lead: mu/rho between.*",
+     "ok   Bone: mu_en/rho between.*",
+     "ok   Tungsten: mu_en/rho between.*",
+     "ok   mu/rho at a NIST point that was left out.*",
+     "ok   mu_en/rho at a NIST point that was left out.*",
+     "ok   water: mu_en/rho.*",
+     "2060 comparisons with XCOM.*",
+     "all passed"
+    ],
+    "evidence": [
+     "ok   Water: mu/rho between the table energies within 1 % of XCOM  worst -0.38 % at 0.024 MeV",
+     "ok   Water: the value used in transport within 1 % of XCOM  worst -0.31 % at 0.1225 MeV",
+     "ok   Aluminium: mu/rho between the table energies within 1 % of XCOM  worst -0.36 % at 0.1225 MeV",
+     "ok   Copper: mu/rho between the table energies within 1 % of XCOM  worst -0.71 % at 0.01107 MeV",
+     "ok   Lead: mu/rho between the table energies within 1 % of XCOM  worst +0.23 % at 0.2449 MeV",
+     "ok   Bone: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst -0.41 % at 0.01225 MeV",
+     "ok   Tungsten: mu_en/rho between the table energies within 1 % of the reference made of XCOM parts  worst +0.79 % at 2.449 MeV",
+     "ok   mu/rho at a NIST point that was left out, within 3 %  worst -1.66 % at 0.015 MeV, copper",
+     "ok   mu_en/rho at a NIST point that was left out, within 3 %  worst -2.23 % at 15 MeV, lead; 610 points",
+     "ok   water: mu_en/rho within 1 % of the published values at the I-125 and Pd-103 energies  worst +0.31 % at 0.03098 MeV",
+     "2060 comparisons with XCOM, 883 with the mu_en reference",
+     "all passed"
+    ],
+    "date": "2026-12-24",
+    "summary": "12 line(s) of the run report the check as passed."
+   },
+   "limitations": [
+    "Coherent and incoherent parts come from XCOM in the engine as well, at the table energies, so this tests the interpolation and not the cross-sections.",
+    "Not a blind test: the XCOM value of copper at 12.25 keV and the separate treatment of photoelectric absorption and pair production above 1 MeV were chosen after the audit at these 59 energies had been seen. The blind check is at 71 other energies, read after the change, 1120 pairs of material and energy: largest difference 0.50 %, except tungsten at 11.9 keV (+2.6 %) (validation/runs/2026-12-23/mu_between/checks_total.txt).",
+    "Exception: between the L edges of tungsten at 11.54 and 12.10 keV the engine follows the NIST table, which is up to 3.8 % above XCOM there. The NIST value is kept, and the test has no energy in that interval.",
+    "mu_en/rho has an independent reference only for water and air at 20 to 40 keV. For the other materials and energies the reference is a model built from XCOM parts (worst 0.8 %), of the same kind as the one in the engine. The check with a NIST point left out does not use it (worst 2.2 %, over an interval twice as wide as in use; the old engine 15 %)."
+   ],
+   "discrepancies": [
+    "D-20"
+   ]
+  },
+  {
+   "id": "BM-GEOM-002",
+   "title": "The program's rule for a strip field against strips in three dimensions",
+   "domain": "geometry model",
+   "tier": "regression",
+   "verdict": "bias",
+   "description": "The planning pages read the dose of a strip from the data of a square field. The side of that square (BL.beams.strip in src/mods/a_beams.js) comes from runs of the engine in three dimensions. Here the rule is judged with other histories: dose on the axis of the square that the rule names, over the dose of the strip, before (a square of twice the width) and after. Both doses come from the engine; the dose that the program prints comes from its beam models and is not judged here (D-21). The same is done for the strip that stands for a round applicator on the kilovoltage page. Table and check share the engine, the spectra and the tool; only the random numbers differ. So this shows that the rule carries the engine's strips into the program, not that they are right.",
+   "quantities": [
+    {
+     "name": "dose at 5, 10 and 20 cm depth, square of the rule over strip",
+     "unit": "%"
+    },
+    {
+     "name": "kilovoltage: dose at 0 to 5 cm depth, strip of the page over circle",
+     "unit": "%"
+    }
+   ],
+   "reference": {
+    "kind": "the program's own engine in three dimensions (BM-GEOM-001)",
+    "provenance": "none",
+    "uncertainty": "one standard error is printed with each value",
+    "citations": [
+     "None: internal comparison. The published data behind the engine's square fields stand in BM-GEOM-001."
+    ]
+   },
+   "geometry": "Water, source 100 cm from the surface (1.5 T beam: 133.5 cm), widths given on the surface: 0.5 to 40 cm. Kilovoltage: parallel beam, and source 15 cm from the surface; diameters 1 to 20 cm, judged from 2 to 10 cm.",
+   "simulation": {
+    "suite": "tools/strip_square.mjs",
+    "test": "co60, fff6, mv6, fff10, mv10, mv15, mv18; mrl7 (1.5 T) and mrl0 (the same beam without field); page:<energy or quality>",
+    "histories": "table: 800 000 to 1 000 000 a beam (1.5 T: 3 000 000); check: 1 000 000 to 2 000 000 a beam; kilovoltage 1 000 000 each",
+    "seed": "table 53001 to 53007, 53201 to 53210, 54001 with 54002; check 53101 to 53107, 53111 to 53113, 53301 to 53315, 53321 to 53335, 54004, 54005; control without field 54003",
+    "command": "cd lab && node tools/strip_square.mjs mv6 2000000 53112"
+   },
+   "acceptance": {
+    "rule": "At 10 cm depth within 0.5 % for 0.5 to 40 cm; at 5 and 20 cm depth within 2.5 % for 2 to 40 cm. Kilovoltage: within 2 % at 0 to 5 cm depth for diameters of 2 to 10 cm; if one width cannot do that, the width with the smallest largest error, and that error stated. Rule files in validation/runs/2026-12-23/strip3: BEFORE.txt was added to between the runs, so it cannot prove that the limits came first. RULE2.txt, RULE3.txt and RULE4.txt (1.5 T) were written before their runs; the run files carry their sha256.",
+    "as_coded": "tools/strip_square.mjs: the same limits; exit code 1 if the program's rule fails. tools/t_strip_square.mjs repeats the comparison from the stored doses at every test run and shows that a square of twice the width fails it. That test guards the rule, not the engine: an error in the engine itself passes it."
+   },
+   "limitations": [
+    "FAILED: cobalt-60 at 20 cm depth. The square has 2.7 to 3.2 % less dose than the strip for widths of 2 to 5 cm (limit 2.5 %). One square cannot serve all depths: the factor grows with depth. The other beams without a magnetic field are within 2.3 % there and within 0.8 % at 5 cm.",
+    "FAILED, but only just: the 1.5 T beam at 20 cm depth, 2 cm wide. The square has 2.62 +- 0.14 % (seed 54004) and 2.51 +- 0.11 % (seed 54005) less dose than the strip (limit 2.5 %). At 5 cm depth it has at most 1.2 % more from 2 cm up.",
+    "FAILED in the first check: 6 MV, 1 cm wide, -0.52 +- 0.06 % at 10 cm (limit 0.5 %). The rule had been used with the width on the surface; it holds for the width at 10 cm depth. With that corrected and new seeds: -0.14 +- 0.05 %.",
+    "The first check of the 1.5 T beam failed at 10 cm depth: -0.53 +- 0.07 % at 1.5 cm and -0.56 +- 0.05 % at 2.5 cm. That was a fault of the tool, not of the rule: these widths are on the surface, and they were not taken to 10 cm depth (factor 1.075). Judged with the right width the same doses pass, and the first row of the table passes too (-0.03 and -0.27 %). The row had by then been made again from both runs, with more widths, and stays. Runs with new seeds give at most +0.16 +- 0.09 % (54004) and -0.15 +- 0.09 % (54005). RULE3.txt names a wrong cause (NOTE3.txt); the first judgements are kept as b_mrl7_width and d_mrl7_width. Before it had a row of its own this beam read that of 10 MV without a filter: +6.3 +- 0.1 % at 0.5 cm and +4.0 +- 0.1 % at 1 cm.",
+    "On the limit: 15 MV, 0.7 cm wide, -0.50 +- 0.09 % at 10 cm depth. It counts as met, but the true value is as likely above the limit as below.",
+    "The 1.5 T beam: the spectrum that the program names for it (that of 6 MV without a filter, energies x 7/6) gives TPR20,10 = 0.656 +- 0.002 in the engine (weighted mean of four runs: 0.664 +- 0.006, 0.654 +- 0.003, 0.659 +- 0.003, 0.653 +- 0.004), and the beam model carries the published 0.705. So its row rests on a softer beam than the model has. Without field that spectrum too leaves the row of 10 MV without a filter by up to 1.5 % (1.5 cm), so a part of the difference is the spectrum, not the field. With the field no published value was found to test the row.",
+    "FAILED: kilovoltage. With the factor for the dose at 2 cm depth the error reached 5.0 % (at 5 cm depth); with the factor of smallest largest error, now in the program, it is at most 3.2 % (50 kV, 2 cm, at 5 cm depth), against 9.4 % with 0.443 times the diameter. The best single width for each of these spectra would leave up to 2.1 %. Strip and circle both come from the engine here. Against published depth doses the kilovoltage page has not come nearer (D-21, point 4).",
+    "Only the rule is judged: a point source, no head scatter, no source size, and both doses from the engine. The dose that the program prints comes from the beam models, whose own loss of output in small fields is a different matter: at 1 cm it is 30 to 47 % under the engine for the 6, 10 and 15 MV beams with a filter (TrueBeam 10 MV: 77 %, and 32 % at 2 cm), see D-21.",
+    "Wider than about 29 cm the square would pass 40 cm, where the published data of the beam models end; the program then reads 40 cm, and the scatter beyond is left out (a 40 cm strip has the dose of a square of about 51 cm)."
+   ],
+   "discrepancies": [
+    "D-21"
+   ],
+   "residual": "absolute",
+   "x": {
+    "name": "width of the strip",
+    "unit": "cm"
+   },
+   "y": {
+    "name": "cobalt-60, the worst beam: dose at 20 cm depth, square of the program's rule over strip, minus 1",
+    "unit": "%"
+   },
+   "points": [
+    {
+     "x": 2,
+     "ref": 0,
+     "match": "c_co60: (?:WITHIN|OUTSIDE) 2.5 %: dose at 20 cm, square by the program's rule over strip[^:]*:.*? 2 cm ([-+0-9.]+) \\+- ([0-9.]+)",
+     "calc_text": "-2.84",
+     "calc": -2.84,
+     "calc_unc": 0.08
+    },
+    {
+     "x": 3,
+     "ref": 0,
+     "match": "c_co60: (?:WITHIN|OUTSIDE) 2.5 %: dose at 20 cm, square by the program's rule over strip[^:]*:.*? 3 cm ([-+0-9.]+) \\+- ([0-9.]+)",
+     "calc_text": "-3.17",
+     "calc": -3.17,
+     "calc_unc": 0.08
+    },
+    {
+     "x": 5,
+     "ref": 0,
+     "match": "c_co60: (?:WITHIN|OUTSIDE) 2.5 %: dose at 20 cm, square by the program's rule over strip[^:]*:.*? 5 cm ([-+0-9.]+) \\+- ([0-9.]+)",
+     "calc_text": "-2.74",
+     "calc": -2.74,
+     "calc_unc": 0.07
+    },
+    {
+     "x": 10,
+     "ref": 0,
+     "match": "c_co60: (?:WITHIN|OUTSIDE) 2.5 %: dose at 20 cm, square by the program's rule over strip[^:]*:.*? 10 cm ([-+0-9.]+) \\+- ([0-9.]+)",
+     "calc_text": "-1.06",
+     "calc": -1.06,
+     "calc_unc": 0.05
+    },
+    {
+     "x": 20,
+     "ref": 0,
+     "match": "c_co60: (?:WITHIN|OUTSIDE) 2.5 %: dose at 20 cm, square by the program's rule over strip[^:]*:.*? 20 cm ([-+0-9.]+) \\+- ([0-9.]+)",
+     "calc_text": "+0.09",
+     "calc": 0.09,
+     "calc_unc": 0.04
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-23/strip3/all.txt",
+    "uncertainty": "one standard error, from a jackknife over 20 batches",
+    "match": [
+     "a_(co60|fff6|mv6|fff10|mv10|mv15|mv18|mrl7): side of the square with the dose of the strip at 10 cm.*",
+     "(b_co60|b_mv6|b_mrl7): (WITHIN|OUTSIDE) .*by the program's rule over strip.*",
+     "(c_co60|c_mv6|c_mv10|b_mv18|b_fff6|b_fff10|b_mv15|d_mrl7|e_mrl7): (WITHIN|OUTSIDE) .*by (2 w|the program's rule) over strip.*",
+     "[abc]_[a-z0-9]+: FAIL symmetry.*",
+     "k[pd]_k[0-9]+: OUTSIDE 2 %, strip of the page's width.*",
+     "l[pd]_k[0-9]+: (WITHIN|OUTSIDE) 2 %.*",
+     "l[pd]_k[0-9]+: that largest error.*",
+     "d_mrl7: (WITHIN|OUTSIDE) .*by the row of 10 MV without filter, used before over strip.*",
+     "(a_mrl7|b_mrl7|d_mrl7|e_mrl7|c_mrl0): quality index.*",
+     "c_mrl0: PASS .*",
+     "[bd]_mrl7_width: OUTSIDE .*by the program's rule over strip.*"
+    ],
+    "evidence": [
+     "a_co60: side of the square with the dose of the strip at 10 cm, over w: 0.5 cm 2.37 +- 0.03; 0.7 cm 2.43 +- 0.02; 1 cm 2.26 +- 0.01; 2 cm 1.97 +- 0.01; 3 cm 1.82 +- 0.01; 5 cm 1.68 +- 0.01; 10 cm 1.56 +- 0.00; 20 cm 1.43 +- 0.00",
+     "a_co60: side of the square with the dose of the strip at 10 cm, more widths, over w: 1.5 cm 2.10 +- 0.01; 4 cm 1.74 +- 0.01; 7 cm 1.62 +- 0.01; 15 cm 1.48 +- 0.00; 30 cm 1.35 +- 0.00; 40 cm 1.28 +- 0.00",
+     "a_fff6: side of the square with the dose of the strip at 10 cm, over w: 0.5 cm 1.54 +- 0.01; 0.7 cm 1.57 +- 0.01; 1 cm 1.68 +- 0.01; 2 cm 1.92 +- 0.01; 3 cm 1.82 +- 0.01; 5 cm 1.71 +- 0.01; 10 cm 1.57 +- 0.00; 20 cm 1.43 +- 0.00",
+     "a_fff6: side of the square with the dose of the strip at 10 cm, more widths, over w: 1.5 cm 1.92 +- 0.01; 4 cm 1.75 +- 0.01; 7 cm 1.64 +- 0.01; 15 cm 1.48 +- 0.00; 30 cm 1.34 +- 0.00; 40 cm 1.27 +- 0.00",
+     "a_mv6: side of the square with the dose of the strip at 10 cm, over w: 0.5 cm 1.52 +- 0.01; 0.7 cm 1.51 +- 0.01; 1 cm 1.58 +- 0.01; 2 cm 1.87 +- 0.01; 3 cm 1.79 +- 0.01; 5 cm 1.67 +- 0.01; 10 cm 1.56 +- 0.00; 20 cm 1.43 +- 0.00",
+     "a_mv6: side of the square with the dose of the strip at 10 cm, more widths, over w: 1.5 cm 1.80 +- 0.01; 4 cm 1.72 +- 0.01; 7 cm 1.62 +- 0.01; 15 cm 1.49 +- 0.00; 30 cm 1.35 +- 0.00; 40 cm 1.28 +- 0.00",
+     "a_fff10: side of the square with the dose of the strip at 10 cm, over w: 0.5 cm 1.57 +- 0.00; 0.7 cm 1.54 +- 0.01; 1 cm 1.53 +- 0.01; 2 cm 1.64 +- 0.01; 3 cm 1.73 +- 0.01; 5 cm 1.67 +- 0.01; 10 cm 1.56 +- 0.00; 20 cm 1.43 +- 0.00",
+     "a_fff10: side of the square with the dose of the strip at 10 cm, more widths, over w: 1.5 cm 1.56 +- 0.01; 4 cm 1.70 +- 0.01; 7 cm 1.62 +- 0.00; 15 cm 1.49 +- 0.00; 30 cm 1.34 +- 0.00; 40 cm 1.28 +- 0.00",
+     "a_mv10: side of the square with the dose of the strip at 10 cm, over w: 0.5 cm 1.56 +- 0.00; 0.7 cm 1.50 +- 0.00; 1 cm 1.46 +- 0.00; 2 cm 1.56 +- 0.01; 3 cm 1.67 +- 0.01; 5 cm 1.64 +- 0.01; 10 cm 1.56 +- 0.01; 20 cm 1.44 +- 0.00",
+     "a_mv10: side of the square with the dose of the strip at 10 cm, more widths, over w: 1.5 cm 1.47 +- 0.01; 4 cm 1.67 +- 0.01; 7 cm 1.59 +- 0.01; 15 cm 1.50 +- 0.00; 30 cm 1.35 +- 0.00; 40 cm 1.28 +- 0.00",
+     "a_mv15: side of the square with the dose of the strip at 10 cm, over w: 0.5 cm 1.59 +- 0.00; 0.7 cm 1.52 +- 0.00; 1 cm 1.47 +- 0.00; 2 cm 1.47 +- 0.01; 3 cm 1.56 +- 0.01; 5 cm 1.62 +- 0.01; 10 cm 1.56 +- 0.00; 20 cm 1.44 +- 0.00",
+     "a_mv15: side of the square with the dose of the strip at 10 cm, more widths, over w: 1.5 cm 1.45 +- 0.01; 4 cm 1.62 +- 0.01; 7 cm 1.59 +- 0.01; 15 cm 1.49 +- 0.00; 30 cm 1.35 +- 0.00; 40 cm 1.29 +- 0.00",
+     "a_mv18: side of the square with the dose of the strip at 10 cm, over w: 0.5 cm 1.61 +- 0.00; 0.7 cm 1.55 +- 0.00; 1 cm 1.49 +- 0.00; 2 cm 1.42 +- 0.00; 3 cm 1.45 +- 0.01; 5 cm 1.58 +- 0.01; 10 cm 1.56 +- 0.01; 20 cm 1.44 +- 0.00",
+     "a_mv18: side of the square with the dose of the strip at 10 cm, more widths, over w: 1.5 cm 1.44 +- 0.01; 4 cm 1.54 +- 0.01; 7 cm 1.59 +- 0.01; 15 cm 1.50 +- 0.01; 30 cm 1.35 +- 0.00; 40 cm 1.29 +- 0.00",
+     "a_mrl7: side of the square with the dose of the strip at 10 cm, over w: 0.5 cm 1.32 +- 0.01; 0.7 cm 1.31 +- 0.01; 1 cm 1.30 +- 0.00; 2 cm 1.56 +- 0.01; 3 cm 1.80 +- 0.01; 5 cm 1.70 +- 0.01; 10 cm 1.55 +- 0.01; 20 cm 1.42 +- 0.00",
+     "a_mrl7: side of the square with the dose of the strip at 10 cm, more widths, over w: 1.5 cm 1.38 +- 0.01; 4 cm 1.75 +- 0.01; 7 cm 1.62 +- 0.01; 15 cm 1.49 +- 0.00; 30 cm 1.34 +- 0.00; 40 cm 1.29 +- 0.00",
+     "b_co60: WITHIN 2.5 %: dose at 5 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.56 +- 0.03; 0.7 cm +0.85 +- 0.03; 1 cm +0.91 +- 0.03; 1.5 cm +0.92 +- 0.02; 2 cm +0.82 +- 0.03; 3 cm +0.55 +- 0.02; 4 cm +0.30 +- 0.03; 5 cm +0.17 +- 0.02; 7 cm +0.00 +- 0.01; 10 cm -0.10 +- 0.01; 15 cm -0.04 +- 0.01; 20 cm +0.04 +- 0.01; 30 cm +0.08 +- 0.01; 40 cm +0.04 +- 0.01",
+     "b_co60: WITHIN 0.5 %: dose at 10 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.31 +- 0.05; 0.7 cm +0.05 +- 0.07; 1 cm +0.03 +- 0.05; 1.5 cm +0.15 +- 0.05; 2 cm +0.22 +- 0.05; 3 cm +0.13 +- 0.05; 4 cm +0.04 +- 0.05; 5 cm +0.10 +- 0.04; 7 cm +0.18 +- 0.03; 10 cm +0.14 +- 0.03; 15 cm +0.13 +- 0.01; 20 cm +0.15 +- 0.02; 30 cm +0.15 +- 0.01; 40 cm +0.08 +- 0.01",
+     "b_co60: OUTSIDE 2.5 %: dose at 20 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -1.81 +- 0.08; 0.7 cm -1.52 +- 0.07; 1 cm -1.90 +- 0.08; 1.5 cm -2.18 +- 0.08; 2 cm -2.44 +- 0.10; 3 cm -2.82 +- 0.08 (OUT); 4 cm -2.72 +- 0.08 (OUT); 5 cm -2.32 +- 0.09; 7 cm -1.58 +- 0.08; 10 cm -0.83 +- 0.07; 15 cm +0.13 +- 0.06; 20 cm +0.28 +- 0.03; 30 cm +0.38 +- 0.02; 40 cm +0.17 +- 0.02",
+     "b_mv6: WITHIN 2.5 %: dose at 5 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.93 +- 0.06; 0.7 cm +0.77 +- 0.03; 1 cm +0.67 +- 0.04; 1.5 cm +0.66 +- 0.05; 2 cm +0.55 +- 0.04; 3 cm +0.28 +- 0.02; 4 cm +0.12 +- 0.02; 5 cm +0.07 +- 0.02; 7 cm -0.00 +- 0.01; 10 cm -0.03 +- 0.01; 15 cm -0.00 +- 0.01; 20 cm +0.04 +- 0.01; 30 cm +0.06 +- 0.01; 40 cm +0.03 +- 0.00",
+     "b_mv6: OUTSIDE 0.5 %: dose at 10 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.01 +- 0.07; 0.7 cm -0.28 +- 0.06; 1 cm -0.52 +- 0.06 (OUT); 1.5 cm -0.32 +- 0.03; 2 cm -0.06 +- 0.04; 3 cm +0.11 +- 0.03; 4 cm +0.07 +- 0.04; 5 cm +0.13 +- 0.05; 7 cm +0.13 +- 0.02; 10 cm +0.15 +- 0.03; 15 cm +0.14 +- 0.02; 20 cm +0.11 +- 0.01; 30 cm +0.12 +- 0.01; 40 cm +0.06 +- 0.01",
+     "b_mv6: WITHIN 2.5 %: dose at 20 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.86 +- 0.06; 0.7 cm -1.51 +- 0.07; 1 cm -2.30 +- 0.06; 1.5 cm -2.32 +- 0.05; 2 cm -1.90 +- 0.08; 3 cm -1.69 +- 0.10; 4 cm -1.59 +- 0.10; 5 cm -1.19 +- 0.10; 7 cm -0.69 +- 0.05; 10 cm -0.11 +- 0.05; 15 cm +0.24 +- 0.04; 20 cm +0.30 +- 0.03; 30 cm +0.24 +- 0.03; 40 cm +0.15 +- 0.01",
+     "b_mrl7: WITHIN 2.5 %: dose at 5 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.99 +- 0.04; 0.6 cm +1.06 +- 0.04; 0.7 cm +1.20 +- 0.04; 0.85 cm +1.27 +- 0.05; 1 cm +1.32 +- 0.04; 1.25 cm +1.50 +- 0.05; 1.5 cm +1.61 +- 0.07; 1.75 cm +1.46 +- 0.06; 2 cm +1.16 +- 0.05; 2.5 cm +0.66 +- 0.05; 3 cm +0.36 +- 0.03; 4 cm +0.11 +- 0.03; 5 cm +0.00 +- 0.02; 7 cm -0.08 +- 0.02; 10 cm -0.12 +- 0.01; 15 cm -0.07 +- 0.01; 20 cm -0.03 +- 0.01; 30 cm -0.01 +- 0.01; 40 cm +0.02 +- 0.01",
+     "b_mrl7: WITHIN 0.5 %: dose at 10 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.06 +- 0.09; 0.6 cm +0.01 +- 0.10; 0.7 cm +0.01 +- 0.10; 0.85 cm -0.02 +- 0.10; 1 cm -0.08 +- 0.10; 1.25 cm -0.10 +- 0.06; 1.5 cm -0.08 +- 0.07; 1.75 cm -0.13 +- 0.07; 2 cm -0.16 +- 0.06; 2.5 cm -0.17 +- 0.05; 3 cm -0.10 +- 0.06; 4 cm -0.04 +- 0.06; 5 cm -0.05 +- 0.06; 7 cm -0.01 +- 0.04; 10 cm +0.01 +- 0.02; 15 cm -0.00 +- 0.02; 20 cm +0.02 +- 0.02; 30 cm +0.02 +- 0.01; 40 cm +0.04 +- 0.01",
+     "b_mrl7: OUTSIDE 2.5 %: dose at 20 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.85 +- 0.17; 0.6 cm -1.00 +- 0.16; 0.7 cm -1.05 +- 0.15; 0.85 cm -1.36 +- 0.13; 1 cm -1.62 +- 0.15; 1.25 cm -1.76 +- 0.12; 1.5 cm -2.06 +- 0.15; 1.75 cm -2.41 +- 0.15; 2 cm -2.59 +- 0.14 (OUT); 2.5 cm -2.33 +- 0.09; 3 cm -2.06 +- 0.11; 4 cm -1.72 +- 0.13; 5 cm -1.48 +- 0.13; 7 cm -1.26 +- 0.11; 10 cm -0.55 +- 0.07; 15 cm -0.25 +- 0.05; 20 cm -0.05 +- 0.04; 30 cm -0.04 +- 0.03; 40 cm +0.04 +- 0.02",
+     "b_mv18: OUTSIDE 2.5 %: dose at 5 cm, square by 2 w over strip, minus 1, %: 0.5 cm +10.12 +- 0.08; 0.7 cm +9.87 +- 0.06; 1 cm +8.62 +- 0.05; 1.5 cm +6.06 +- 0.06; 2 cm +4.05 +- 0.05 (OUT); 3 cm +1.73 +- 0.04; 4 cm +0.86 +- 0.02; 5 cm +0.58 +- 0.01; 7 cm +0.50 +- 0.01; 10 cm +0.56 +- 0.01; 15 cm +0.64 +- 0.01; 20 cm +0.65 +- 0.01; 30 cm +0.54 +- 0.00; 40 cm +0.18 +- 0.00",
+     "b_mv18: OUTSIDE 0.5 %: dose at 10 cm, square by 2 w over strip, minus 1, %: 0.5 cm +9.60 +- 0.09 (OUT); 0.7 cm +9.35 +- 0.09 (OUT); 1 cm +8.18 +- 0.08 (OUT); 1.5 cm +5.85 +- 0.09 (OUT); 2 cm +4.13 +- 0.07 (OUT); 3 cm +2.25 +- 0.04 (OUT); 4 cm +1.49 +- 0.03 (OUT); 5 cm +1.28 +- 0.02 (OUT); 7 cm +1.20 +- 0.01 (OUT); 10 cm +1.17 +- 0.02 (OUT); 15 cm +1.15 +- 0.01 (OUT); 20 cm +1.09 +- 0.01 (OUT); 30 cm +0.86 +- 0.01 (OUT); 40 cm +0.29 +- 0.01",
+     "b_mv18: OUTSIDE 2.5 %: dose at 20 cm, square by 2 w over strip, minus 1, %: 0.5 cm +9.01 +- 0.11; 0.7 cm +8.67 +- 0.11; 1 cm +7.26 +- 0.11; 1.5 cm +4.82 +- 0.08; 2 cm +3.12 +- 0.08 (OUT); 3 cm +1.80 +- 0.07; 4 cm +1.75 +- 0.05; 5 cm +1.92 +- 0.06; 7 cm +2.35 +- 0.05; 10 cm +2.56 +- 0.02 (OUT); 15 cm +2.47 +- 0.03; 20 cm +2.23 +- 0.02; 30 cm +1.65 +- 0.02; 40 cm +0.56 +- 0.01",
+     "b_mv18: WITHIN 2.5 %: dose at 5 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.28 +- 0.09; 0.7 cm +0.47 +- 0.06; 1 cm +0.64 +- 0.05; 1.5 cm +0.76 +- 0.04; 2 cm +0.72 +- 0.03; 3 cm +0.49 +- 0.03; 4 cm +0.16 +- 0.02; 5 cm -0.01 +- 0.01; 7 cm -0.08 +- 0.01; 10 cm -0.08 +- 0.01; 15 cm -0.03 +- 0.01; 20 cm -0.02 +- 0.00; 30 cm -0.01 +- 0.00; 40 cm +0.02 +- 0.00",
+     "b_mv18: WITHIN 0.5 %: dose at 10 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.45 +- 0.08; 0.7 cm -0.35 +- 0.08; 1 cm -0.29 +- 0.07; 1.5 cm -0.10 +- 0.05; 2 cm -0.14 +- 0.04; 3 cm +0.05 +- 0.04; 4 cm +0.06 +- 0.03; 5 cm -0.00 +- 0.02; 7 cm +0.05 +- 0.01; 10 cm +0.02 +- 0.01; 15 cm +0.02 +- 0.01; 20 cm +0.01 +- 0.01; 30 cm +0.00 +- 0.01; 40 cm +0.04 +- 0.00",
+     "b_mv18: WITHIN 2.5 %: dose at 20 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -1.04 +- 0.09; 0.7 cm -0.99 +- 0.08; 1 cm -1.16 +- 0.07; 1.5 cm -1.31 +- 0.08; 2 cm -1.54 +- 0.05; 3 cm -1.50 +- 0.05; 4 cm -0.98 +- 0.03; 5 cm -0.59 +- 0.05; 7 cm -0.17 +- 0.05; 10 cm +0.06 +- 0.03; 15 cm +0.16 +- 0.02; 20 cm +0.11 +- 0.01; 30 cm +0.04 +- 0.01; 40 cm +0.08 +- 0.01",
+     "b_fff6: WITHIN 2.5 %: dose at 5 cm, square by 2 w over strip, minus 1, %: 0.5 cm +5.66 +- 0.09; 0.7 cm +3.92 +- 0.08; 1 cm +2.13 +- 0.09; 1.5 cm +1.08 +- 0.05; 2 cm +0.90 +- 0.04; 3 cm +1.08 +- 0.04; 4 cm +1.25 +- 0.03; 5 cm +1.32 +- 0.02; 7 cm +1.46 +- 0.02; 10 cm +1.68 +- 0.02; 15 cm +1.79 +- 0.01; 20 cm +1.72 +- 0.01; 30 cm +1.35 +- 0.01; 40 cm +0.47 +- 0.01",
+     "b_fff6: OUTSIDE 0.5 %: dose at 10 cm, square by 2 w over strip, minus 1, %: 0.5 cm +5.13 +- 0.10 (OUT); 0.7 cm +3.22 +- 0.10 (OUT); 1 cm +1.47 +- 0.09 (OUT); 1.5 cm +0.31 +- 0.06; 2 cm +0.48 +- 0.06; 3 cm +1.36 +- 0.09 (OUT); 4 cm +2.00 +- 0.08 (OUT); 5 cm +2.32 +- 0.06 (OUT); 7 cm +2.81 +- 0.06 (OUT); 10 cm +3.12 +- 0.03 (OUT); 15 cm +3.14 +- 0.04 (OUT); 20 cm +2.90 +- 0.03 (OUT); 30 cm +2.16 +- 0.02 (OUT); 40 cm +0.73 +- 0.01 (OUT)",
+     "b_fff6: OUTSIDE 2.5 %: dose at 20 cm, square by 2 w over strip, minus 1, %: 0.5 cm +4.06 +- 0.16; 0.7 cm +1.66 +- 0.18; 1 cm -0.56 +- 0.17; 1.5 cm -1.59 +- 0.14; 2 cm -1.43 +- 0.13; 3 cm -0.14 +- 0.15; 4 cm +1.03 +- 0.18; 5 cm +2.20 +- 0.12; 7 cm +4.12 +- 0.11 (OUT); 10 cm +5.39 +- 0.11 (OUT); 15 cm +5.94 +- 0.06 (OUT); 20 cm +5.57 +- 0.07 (OUT); 30 cm +4.15 +- 0.05 (OUT); 40 cm +1.41 +- 0.03",
+     "b_fff6: WITHIN 2.5 %: dose at 5 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.66 +- 0.08; 0.7 cm +0.99 +- 0.06; 1 cm +0.94 +- 0.08; 1.5 cm +0.77 +- 0.05; 2 cm +0.50 +- 0.04; 3 cm +0.27 +- 0.04; 4 cm +0.19 +- 0.03; 5 cm +0.11 +- 0.02; 7 cm -0.03 +- 0.02; 10 cm -0.05 +- 0.02; 15 cm -0.05 +- 0.02; 20 cm -0.03 +- 0.01; 30 cm -0.02 +- 0.01; 40 cm +0.03 +- 0.01",
+     "b_fff6: WITHIN 0.5 %: dose at 10 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.20 +- 0.09; 0.7 cm +0.02 +- 0.07; 1 cm -0.07 +- 0.09; 1.5 cm -0.11 +- 0.06; 2 cm -0.19 +- 0.07; 3 cm -0.06 +- 0.08; 4 cm -0.01 +- 0.08; 5 cm +0.03 +- 0.05; 7 cm +0.06 +- 0.04; 10 cm +0.04 +- 0.03; 15 cm +0.01 +- 0.02; 20 cm +0.03 +- 0.02; 30 cm -0.00 +- 0.01; 40 cm +0.04 +- 0.01",
+     "b_fff6: WITHIN 2.5 %: dose at 20 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -1.45 +- 0.16; 0.7 cm -1.62 +- 0.12; 1 cm -2.10 +- 0.17; 1.5 cm -2.14 +- 0.14; 2 cm -2.27 +- 0.13; 3 cm -2.18 +- 0.11; 4 cm -2.08 +- 0.16; 5 cm -1.82 +- 0.16; 7 cm -1.06 +- 0.12; 10 cm -0.56 +- 0.09; 15 cm -0.18 +- 0.07; 20 cm -0.00 +- 0.05; 30 cm -0.02 +- 0.02; 40 cm +0.11 +- 0.02",
+     "b_fff10: WITHIN 2.5 %: dose at 5 cm, square by 2 w over strip, minus 1, %: 0.5 cm +7.86 +- 0.08; 0.7 cm +6.85 +- 0.08; 1 cm +5.31 +- 0.10; 1.5 cm +3.20 +- 0.08; 2 cm +1.94 +- 0.06; 3 cm +1.06 +- 0.04; 4 cm +0.91 +- 0.03; 5 cm +0.94 +- 0.03; 7 cm +1.02 +- 0.02; 10 cm +1.13 +- 0.02; 15 cm +1.24 +- 0.01; 20 cm +1.22 +- 0.01; 30 cm +0.97 +- 0.01; 40 cm +0.33 +- 0.01",
+     "b_fff10: OUTSIDE 0.5 %: dose at 10 cm, square by 2 w over strip, minus 1, %: 0.5 cm +7.60 +- 0.09 (OUT); 0.7 cm +6.33 +- 0.10 (OUT); 1 cm +4.68 +- 0.11 (OUT); 1.5 cm +2.55 +- 0.09 (OUT); 2 cm +1.57 +- 0.07 (OUT); 3 cm +1.38 +- 0.07 (OUT); 4 cm +1.59 +- 0.05 (OUT); 5 cm +1.79 +- 0.05 (OUT); 7 cm +2.02 +- 0.04 (OUT); 10 cm +2.18 +- 0.03 (OUT); 15 cm +2.21 +- 0.02 (OUT); 20 cm +2.07 +- 0.02 (OUT); 30 cm +1.57 +- 0.01 (OUT); 40 cm +0.53 +- 0.01 (OUT)",
+     "b_fff10: OUTSIDE 2.5 %: dose at 20 cm, square by 2 w over strip, minus 1, %: 0.5 cm +7.12 +- 0.20; 0.7 cm +5.50 +- 0.20; 1 cm +3.11 +- 0.15; 1.5 cm +1.01 +- 0.17; 2 cm +0.25 +- 0.11; 3 cm +0.56 +- 0.10; 4 cm +1.53 +- 0.10; 5 cm +2.28 +- 0.09; 7 cm +3.21 +- 0.08 (OUT); 10 cm +4.00 +- 0.06 (OUT); 15 cm +4.32 +- 0.04 (OUT); 20 cm +4.02 +- 0.05 (OUT); 30 cm +2.96 +- 0.03 (OUT); 40 cm +1.00 +- 0.02",
+     "b_fff10: WITHIN 2.5 %: dose at 5 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.45 +- 0.08; 0.7 cm +0.81 +- 0.06; 1 cm +1.10 +- 0.07; 1.5 cm +1.05 +- 0.07; 2 cm +0.74 +- 0.04; 3 cm +0.26 +- 0.03; 4 cm +0.05 +- 0.03; 5 cm -0.03 +- 0.02; 7 cm -0.05 +- 0.02; 10 cm -0.09 +- 0.01; 15 cm -0.03 +- 0.01; 20 cm -0.03 +- 0.01; 30 cm -0.00 +- 0.01; 40 cm +0.03 +- 0.01",
+     "b_fff10: WITHIN 0.5 %: dose at 10 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.10 +- 0.07; 0.7 cm +0.04 +- 0.08; 1 cm +0.13 +- 0.09; 1.5 cm +0.03 +- 0.09; 2 cm -0.23 +- 0.06; 3 cm -0.11 +- 0.06; 4 cm -0.07 +- 0.04; 5 cm -0.04 +- 0.04; 7 cm -0.03 +- 0.04; 10 cm +0.01 +- 0.03; 15 cm +0.02 +- 0.02; 20 cm -0.00 +- 0.02; 30 cm +0.00 +- 0.01; 40 cm +0.05 +- 0.01",
+     "b_fff10: WITHIN 2.5 %: dose at 20 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.98 +- 0.13; 0.7 cm -0.89 +- 0.17; 1 cm -1.42 +- 0.12; 1.5 cm -1.95 +- 0.13; 2 cm -2.00 +- 0.12; 3 cm -1.65 +- 0.13; 4 cm -1.31 +- 0.09; 5 cm -0.94 +- 0.08; 7 cm -0.56 +- 0.07; 10 cm -0.25 +- 0.05; 15 cm +0.02 +- 0.05; 20 cm +0.10 +- 0.03; 30 cm +0.01 +- 0.03; 40 cm +0.10 +- 0.02",
+     "b_mv15: OUTSIDE 2.5 %: dose at 5 cm, square by 2 w over strip, minus 1, %: 0.5 cm +9.98 +- 0.10; 0.7 cm +9.23 +- 0.07; 1 cm +7.42 +- 0.06; 1.5 cm +4.67 +- 0.06; 2 cm +2.92 +- 0.04 (OUT); 3 cm +1.23 +- 0.04; 4 cm +0.75 +- 0.02; 5 cm +0.62 +- 0.01; 7 cm +0.63 +- 0.01; 10 cm +0.71 +- 0.01; 15 cm +0.80 +- 0.01; 20 cm +0.79 +- 0.01; 30 cm +0.64 +- 0.01; 40 cm +0.22 +- 0.00",
+     "b_mv15: OUTSIDE 0.5 %: dose at 10 cm, square by 2 w over strip, minus 1, %: 0.5 cm +9.15 +- 0.11 (OUT); 0.7 cm +8.43 +- 0.11 (OUT); 1 cm +6.89 +- 0.12 (OUT); 1.5 cm +4.37 +- 0.08 (OUT); 2 cm +2.69 +- 0.07 (OUT); 3 cm +1.63 +- 0.04 (OUT); 4 cm +1.49 +- 0.04 (OUT); 5 cm +1.42 +- 0.03 (OUT); 7 cm +1.46 +- 0.03 (OUT); 10 cm +1.52 +- 0.03 (OUT); 15 cm +1.48 +- 0.02 (OUT); 20 cm +1.34 +- 0.01 (OUT); 30 cm +1.04 +- 0.02 (OUT); 40 cm +0.35 +- 0.01",
+     "b_mv15: OUTSIDE 2.5 %: dose at 20 cm, square by 2 w over strip, minus 1, %: 0.5 cm +8.64 +- 0.16; 0.7 cm +7.59 +- 0.12; 1 cm +5.57 +- 0.12; 1.5 cm +3.00 +- 0.10; 2 cm +1.67 +- 0.08; 3 cm +1.07 +- 0.08; 4 cm +1.50 +- 0.06; 5 cm +2.11 +- 0.08; 7 cm +2.96 +- 0.08 (OUT); 10 cm +3.22 +- 0.05 (OUT); 15 cm +3.06 +- 0.03 (OUT); 20 cm +2.84 +- 0.04 (OUT); 30 cm +2.07 +- 0.02; 40 cm +0.69 +- 0.02",
+     "b_mv15: WITHIN 2.5 %: dose at 5 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.57 +- 0.11; 0.7 cm +0.50 +- 0.06; 1 cm +0.81 +- 0.05; 1.5 cm +0.91 +- 0.05; 2 cm +0.80 +- 0.04; 3 cm +0.33 +- 0.03; 4 cm +0.05 +- 0.02; 5 cm -0.06 +- 0.01; 7 cm -0.10 +- 0.01; 10 cm -0.06 +- 0.01; 15 cm -0.05 +- 0.01; 20 cm -0.01 +- 0.01; 30 cm -0.01 +- 0.01; 40 cm +0.03 +- 0.00",
+     "b_mv15: WITHIN 0.5 %: dose at 10 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.23 +- 0.12; 0.7 cm -0.50 +- 0.09; 1 cm -0.17 +- 0.08; 1.5 cm +0.01 +- 0.07; 2 cm -0.08 +- 0.05; 3 cm -0.18 +- 0.05; 4 cm +0.01 +- 0.03; 5 cm +0.01 +- 0.03; 7 cm +0.01 +- 0.02; 10 cm +0.05 +- 0.02; 15 cm +0.06 +- 0.02; 20 cm +0.03 +- 0.01; 30 cm +0.01 +- 0.01; 40 cm +0.04 +- 0.01",
+     "b_mv15: WITHIN 2.5 %: dose at 20 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.85 +- 0.16; 0.7 cm -1.17 +- 0.10; 1 cm -1.35 +- 0.06; 1.5 cm -1.63 +- 0.09; 2 cm -1.76 +- 0.07; 3 cm -1.71 +- 0.09; 4 cm -1.16 +- 0.06; 5 cm -0.85 +- 0.05; 7 cm -0.24 +- 0.07; 10 cm +0.19 +- 0.05; 15 cm +0.09 +- 0.03; 20 cm +0.14 +- 0.02; 30 cm +0.07 +- 0.02; 40 cm +0.10 +- 0.01",
+     "c_co60: WITHIN 2.5 %: dose at 5 cm, square by 2 w over strip, minus 1, %: 0.5 cm -0.22 +- 0.03; 0.7 cm -0.31 +- 0.04; 1 cm +0.08 +- 0.03; 1.5 cm +0.56 +- 0.03; 2 cm +0.89 +- 0.04; 3 cm +1.22 +- 0.03; 4 cm +1.34 +- 0.03; 5 cm +1.42 +- 0.02; 7 cm +1.50 +- 0.02; 10 cm +1.65 +- 0.02; 15 cm +1.82 +- 0.01; 20 cm +1.79 +- 0.01; 30 cm +1.40 +- 0.01; 40 cm +0.47 +- 0.01",
+     "c_co60: OUTSIDE 0.5 %: dose at 10 cm, square by 2 w over strip, minus 1, %: 0.5 cm -1.37 +- 0.03 (OUT); 0.7 cm -1.55 +- 0.05 (OUT); 1 cm -1.13 +- 0.05 (OUT); 1.5 cm -0.44 +- 0.06; 2 cm +0.27 +- 0.06; 3 cm +1.49 +- 0.05 (OUT); 4 cm +2.27 +- 0.05 (OUT); 5 cm +2.76 +- 0.05 (OUT); 7 cm +3.39 +- 0.05 (OUT); 10 cm +3.51 +- 0.02 (OUT); 15 cm +3.38 +- 0.03 (OUT); 20 cm +3.15 +- 0.02 (OUT); 30 cm +2.38 +- 0.02 (OUT); 40 cm +0.80 +- 0.01 (OUT)",
+     "c_co60: OUTSIDE 2.5 %: dose at 20 cm, square by 2 w over strip, minus 1, %: 0.5 cm -2.90 +- 0.08; 0.7 cm -3.30 +- 0.08; 1 cm -3.38 +- 0.08; 1.5 cm -3.05 +- 0.09; 2 cm -2.36 +- 0.07; 3 cm -0.61 +- 0.09; 4 cm +1.05 +- 0.09; 5 cm +2.74 +- 0.09 (OUT); 7 cm +5.08 +- 0.08 (OUT); 10 cm +6.78 +- 0.05 (OUT); 15 cm +7.40 +- 0.05 (OUT); 20 cm +6.71 +- 0.06 (OUT); 30 cm +4.83 +- 0.03 (OUT); 40 cm +1.61 +- 0.02",
+     "c_co60: WITHIN 2.5 %: dose at 5 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.65 +- 0.03; 0.7 cm +0.77 +- 0.04; 1 cm +0.84 +- 0.03; 1.5 cm +0.81 +- 0.03; 2 cm +0.69 +- 0.04; 3 cm +0.36 +- 0.03; 4 cm +0.18 +- 0.03; 5 cm +0.05 +- 0.02; 7 cm -0.12 +- 0.02; 10 cm -0.18 +- 0.01; 15 cm -0.10 +- 0.01; 20 cm -0.04 +- 0.01; 30 cm +0.00 +- 0.01; 40 cm +0.04 +- 0.01",
+     "c_co60: WITHIN 0.5 %: dose at 10 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.37 +- 0.04; 0.7 cm -0.18 +- 0.04; 1 cm -0.11 +- 0.05; 1.5 cm -0.03 +- 0.06; 2 cm -0.07 +- 0.06; 3 cm -0.12 +- 0.05; 4 cm -0.21 +- 0.05; 5 cm -0.13 +- 0.04; 7 cm +0.01 +- 0.03; 10 cm +0.01 +- 0.03; 15 cm -0.02 +- 0.02; 20 cm +0.01 +- 0.02; 30 cm +0.03 +- 0.01; 40 cm +0.07 +- 0.01",
+     "c_co60: OUTSIDE 2.5 %: dose at 20 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -1.71 +- 0.08; 0.7 cm -1.67 +- 0.08; 1 cm -2.11 +- 0.09; 1.5 cm -2.53 +- 0.09; 2 cm -2.84 +- 0.08 (OUT); 3 cm -3.17 +- 0.08 (OUT); 4 cm -3.10 +- 0.08 (OUT); 5 cm -2.74 +- 0.07 (OUT); 7 cm -1.81 +- 0.07; 10 cm -1.06 +- 0.05; 15 cm -0.21 +- 0.05; 20 cm +0.09 +- 0.04; 30 cm +0.04 +- 0.02; 40 cm +0.14 +- 0.02",
+     "c_mv6: WITHIN 2.5 %: dose at 5 cm, square by 2 w over strip, minus 1, %: 0.5 cm +7.14 +- 0.06; 0.7 cm +5.11 +- 0.05; 1 cm +2.94 +- 0.05; 1.5 cm +1.37 +- 0.03; 2 cm +0.96 +- 0.02; 3 cm +0.95 +- 0.02; 4 cm +1.00 +- 0.01; 5 cm +1.02 +- 0.02; 7 cm +1.11 +- 0.02; 10 cm +1.26 +- 0.02; 15 cm +1.40 +- 0.01; 20 cm +1.38 +- 0.01; 30 cm +1.09 +- 0.01; 40 cm +0.37 +- 0.00",
+     "c_mv6: OUTSIDE 0.5 %: dose at 10 cm, square by 2 w over strip, minus 1, %: 0.5 cm +6.50 +- 0.06 (OUT); 0.7 cm +4.20 +- 0.06 (OUT); 1 cm +1.99 +- 0.05 (OUT); 1.5 cm +0.61 +- 0.05 (OUT); 2 cm +0.63 +- 0.05 (OUT); 3 cm +1.28 +- 0.06 (OUT); 4 cm +1.84 +- 0.05 (OUT); 5 cm +2.11 +- 0.04 (OUT); 7 cm +2.36 +- 0.03 (OUT); 10 cm +2.55 +- 0.03 (OUT); 15 cm +2.56 +- 0.02 (OUT); 20 cm +2.38 +- 0.02 (OUT); 30 cm +1.79 +- 0.01 (OUT); 40 cm +0.60 +- 0.01 (OUT)",
+     "c_mv6: OUTSIDE 2.5 %: dose at 20 cm, square by 2 w over strip, minus 1, %: 0.5 cm +5.98 +- 0.11; 0.7 cm +3.18 +- 0.09; 1 cm +0.39 +- 0.08; 1.5 cm -1.13 +- 0.09; 2 cm -0.96 +- 0.08; 3 cm +0.30 +- 0.07; 4 cm +1.67 +- 0.06; 5 cm +2.53 +- 0.06 (OUT); 7 cm +3.85 +- 0.07 (OUT); 10 cm +4.81 +- 0.06 (OUT); 15 cm +5.06 +- 0.04 (OUT); 20 cm +4.69 +- 0.04 (OUT); 30 cm +3.45 +- 0.03 (OUT); 40 cm +1.16 +- 0.02",
+     "c_mv6: WITHIN 2.5 %: dose at 5 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.66 +- 0.05; 0.7 cm +0.94 +- 0.04; 1 cm +1.04 +- 0.04; 1.5 cm +0.79 +- 0.03; 2 cm +0.48 +- 0.02; 3 cm +0.24 +- 0.02; 4 cm +0.08 +- 0.01; 5 cm -0.01 +- 0.02; 7 cm -0.08 +- 0.01; 10 cm -0.09 +- 0.01; 15 cm -0.05 +- 0.01; 20 cm -0.01 +- 0.01; 30 cm +0.01 +- 0.01; 40 cm +0.04 +- 0.01",
+     "c_mv6: WITHIN 0.5 %: dose at 10 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.05 +- 0.07; 0.7 cm -0.11 +- 0.04; 1 cm -0.14 +- 0.05; 1.5 cm -0.25 +- 0.03; 2 cm -0.18 +- 0.05; 3 cm -0.10 +- 0.05; 4 cm -0.04 +- 0.05; 5 cm +0.04 +- 0.04; 7 cm -0.00 +- 0.03; 10 cm +0.02 +- 0.02; 15 cm +0.04 +- 0.02; 20 cm +0.04 +- 0.01; 30 cm +0.03 +- 0.01; 40 cm +0.05 +- 0.01",
+     "c_mv6: WITHIN 2.5 %: dose at 20 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.84 +- 0.08; 0.7 cm -1.18 +- 0.07; 1 cm -1.83 +- 0.06; 1.5 cm -2.20 +- 0.09; 2 cm -2.04 +- 0.07; 3 cm -1.83 +- 0.08; 4 cm -1.58 +- 0.07; 5 cm -1.22 +- 0.07; 7 cm -0.86 +- 0.05; 10 cm -0.28 +- 0.05; 15 cm -0.04 +- 0.04; 20 cm +0.06 +- 0.03; 30 cm +0.05 +- 0.02; 40 cm +0.12 +- 0.02",
+     "c_mv10: WITHIN 2.5 %: dose at 5 cm, square by 2 w over strip, minus 1, %: 0.5 cm +9.70 +- 0.07; 0.7 cm +8.40 +- 0.06; 1 cm +6.28 +- 0.04; 1.5 cm +3.52 +- 0.05; 2 cm +1.98 +- 0.03; 3 cm +0.90 +- 0.02; 4 cm +0.72 +- 0.01; 5 cm +0.68 +- 0.01; 7 cm +0.71 +- 0.01; 10 cm +0.80 +- 0.01; 15 cm +0.91 +- 0.01; 20 cm +0.92 +- 0.01; 30 cm +0.76 +- 0.01; 40 cm +0.26 +- 0.00",
+     "c_mv10: OUTSIDE 0.5 %: dose at 10 cm, square by 2 w over strip, minus 1, %: 0.5 cm +9.31 +- 0.05 (OUT); 0.7 cm +7.77 +- 0.06 (OUT); 1 cm +5.56 +- 0.06 (OUT); 1.5 cm +3.08 +- 0.05 (OUT); 2 cm +1.84 +- 0.04 (OUT); 3 cm +1.27 +- 0.04 (OUT); 4 cm +1.44 +- 0.04 (OUT); 5 cm +1.59 +- 0.03 (OUT); 7 cm +1.65 +- 0.03 (OUT); 10 cm +1.67 +- 0.02 (OUT); 15 cm +1.64 +- 0.01 (OUT); 20 cm +1.55 +- 0.01 (OUT); 30 cm +1.20 +- 0.01 (OUT); 40 cm +0.40 +- 0.00",
+     "c_mv10: OUTSIDE 2.5 %: dose at 20 cm, square by 2 w over strip, minus 1, %: 0.5 cm +8.49 +- 0.11; 0.7 cm +6.68 +- 0.09; 1 cm +4.01 +- 0.11; 1.5 cm +1.45 +- 0.12; 2 cm +0.66 +- 0.11; 3 cm +0.89 +- 0.06; 4 cm +1.61 +- 0.07; 5 cm +2.24 +- 0.05; 7 cm +3.17 +- 0.07 (OUT); 10 cm +3.60 +- 0.04 (OUT); 15 cm +3.58 +- 0.03 (OUT); 20 cm +3.23 +- 0.03 (OUT); 30 cm +2.36 +- 0.02; 40 cm +0.80 +- 0.01",
+     "c_mv10: WITHIN 2.5 %: dose at 5 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.60 +- 0.06; 0.7 cm +0.59 +- 0.05; 1 cm +0.86 +- 0.04; 1.5 cm +0.93 +- 0.03; 2 cm +0.74 +- 0.03; 3 cm +0.18 +- 0.02; 4 cm +0.01 +- 0.02; 5 cm -0.07 +- 0.01; 7 cm -0.12 +- 0.01; 10 cm -0.08 +- 0.01; 15 cm -0.04 +- 0.01; 20 cm -0.01 +- 0.01; 30 cm -0.01 +- 0.00; 40 cm +0.02 +- 0.00",
+     "c_mv10: WITHIN 0.5 %: dose at 10 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.01 +- 0.05; 0.7 cm -0.11 +- 0.05; 1 cm -0.14 +- 0.05; 1.5 cm -0.12 +- 0.04; 2 cm -0.10 +- 0.04; 3 cm -0.18 +- 0.04; 4 cm -0.07 +- 0.03; 5 cm -0.02 +- 0.03; 7 cm +0.00 +- 0.02; 10 cm +0.06 +- 0.02; 15 cm +0.04 +- 0.01; 20 cm +0.02 +- 0.01; 30 cm +0.01 +- 0.00; 40 cm +0.03 +- 0.00",
+     "c_mv10: WITHIN 2.5 %: dose at 20 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.78 +- 0.09; 0.7 cm -1.13 +- 0.07; 1 cm -1.51 +- 0.07; 1.5 cm -2.09 +- 0.09; 2 cm -1.99 +- 0.10; 3 cm -1.51 +- 0.06; 4 cm -1.15 +- 0.06; 5 cm -0.90 +- 0.05; 7 cm -0.42 +- 0.05; 10 cm +0.03 +- 0.05; 15 cm +0.20 +- 0.03; 20 cm +0.16 +- 0.01; 30 cm +0.02 +- 0.01; 40 cm +0.07 +- 0.01",
+     "d_mrl7: OUTSIDE 2.5 %: dose at 5 cm, square by 2 w over strip, minus 1, %: 0.5 cm +14.55 +- 0.12; 0.6 cm +13.76 +- 0.12; 0.7 cm +12.74 +- 0.14; 0.85 cm +11.31 +- 0.13; 1 cm +9.73 +- 0.11; 1.25 cm +7.27 +- 0.06; 1.5 cm +5.27 +- 0.06; 1.75 cm +3.78 +- 0.06; 2 cm +2.69 +- 0.06 (OUT); 2.5 cm +1.56 +- 0.05; 3 cm +1.18 +- 0.04; 4 cm +1.10 +- 0.03; 5 cm +1.18 +- 0.02; 7 cm +1.32 +- 0.02; 10 cm +1.45 +- 0.02; 15 cm +1.60 +- 0.01; 20 cm +1.56 +- 0.01; 30 cm +1.23 +- 0.01; 40 cm +0.40 +- 0.01",
+     "d_mrl7: OUTSIDE 0.5 %: dose at 10 cm, square by 2 w over strip, minus 1, %: 0.5 cm +14.85 +- 0.15 (OUT); 0.6 cm +13.99 +- 0.16 (OUT); 0.7 cm +12.88 +- 0.19 (OUT); 0.85 cm +11.30 +- 0.16 (OUT); 1 cm +9.56 +- 0.14 (OUT); 1.25 cm +7.05 +- 0.14 (OUT); 1.5 cm +4.92 +- 0.12 (OUT); 1.75 cm +3.32 +- 0.10 (OUT); 2 cm +2.32 +- 0.10 (OUT); 2.5 cm +1.44 +- 0.06 (OUT); 3 cm +1.36 +- 0.05 (OUT); 4 cm +1.85 +- 0.06 (OUT); 5 cm +2.25 +- 0.05 (OUT); 7 cm +2.56 +- 0.04 (OUT); 10 cm +2.74 +- 0.05 (OUT); 15 cm +2.81 +- 0.03 (OUT); 20 cm +2.65 +- 0.03 (OUT); 30 cm +2.00 +- 0.02 (OUT); 40 cm +0.65 +- 0.01 (OUT)",
+     "d_mrl7: OUTSIDE 2.5 %: dose at 20 cm, square by 2 w over strip, minus 1, %: 0.5 cm +15.99 +- 0.22; 0.6 cm +14.77 +- 0.24; 0.7 cm +13.43 +- 0.23; 0.85 cm +11.34 +- 0.23; 1 cm +8.88 +- 0.24; 1.25 cm +5.53 +- 0.21; 1.5 cm +3.02 +- 0.19; 1.75 cm +1.33 +- 0.17; 2 cm +0.46 +- 0.17; 2.5 cm -0.07 +- 0.13; 3 cm +0.17 +- 0.12; 4 cm +1.20 +- 0.10; 5 cm +2.19 +- 0.10; 7 cm +3.65 +- 0.10 (OUT); 10 cm +4.82 +- 0.07 (OUT); 15 cm +5.26 +- 0.05 (OUT); 20 cm +4.97 +- 0.04 (OUT); 30 cm +3.72 +- 0.03 (OUT); 40 cm +1.20 +- 0.02",
+     "d_mrl7: WITHIN 2.5 %: dose at 5 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.80 +- 0.08; 0.6 cm +0.95 +- 0.07; 0.7 cm +1.00 +- 0.08; 0.85 cm +1.02 +- 0.08; 1 cm +1.11 +- 0.09; 1.25 cm +1.28 +- 0.06; 1.5 cm +1.39 +- 0.04; 1.75 cm +1.33 +- 0.04; 2 cm +1.13 +- 0.05; 2.5 cm +0.68 +- 0.04; 3 cm +0.38 +- 0.04; 4 cm +0.13 +- 0.03; 5 cm +0.04 +- 0.02; 7 cm -0.06 +- 0.02; 10 cm -0.10 +- 0.02; 15 cm -0.05 +- 0.02; 20 cm -0.01 +- 0.01; 30 cm -0.01 +- 0.01; 40 cm +0.03 +- 0.01",
+     "d_mrl7: WITHIN 0.5 %: dose at 10 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.07 +- 0.08; 0.6 cm +0.09 +- 0.09; 0.7 cm +0.07 +- 0.10; 0.85 cm -0.02 +- 0.09; 1 cm -0.06 +- 0.09; 1.25 cm +0.11 +- 0.09; 1.5 cm +0.16 +- 0.09; 1.75 cm +0.11 +- 0.08; 2 cm -0.03 +- 0.08; 2.5 cm -0.08 +- 0.06; 3 cm -0.09 +- 0.04; 4 cm -0.04 +- 0.05; 5 cm +0.03 +- 0.04; 7 cm -0.02 +- 0.04; 10 cm -0.01 +- 0.03; 15 cm -0.01 +- 0.03; 20 cm +0.04 +- 0.02; 30 cm -0.01 +- 0.01; 40 cm +0.04 +- 0.01",
+     "d_mrl7: OUTSIDE 2.5 %: dose at 20 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.57 +- 0.13; 0.6 cm -0.85 +- 0.15; 0.7 cm -0.87 +- 0.15; 0.85 cm -1.12 +- 0.16; 1 cm -1.55 +- 0.15; 1.25 cm -1.69 +- 0.18; 1.5 cm -1.98 +- 0.17; 1.75 cm -2.44 +- 0.14; 2 cm -2.62 +- 0.14 (OUT); 2.5 cm -2.20 +- 0.15; 3 cm -1.92 +- 0.12; 4 cm -1.77 +- 0.08; 5 cm -1.52 +- 0.08; 7 cm -1.08 +- 0.10; 10 cm -0.55 +- 0.08; 15 cm -0.22 +- 0.05; 20 cm +0.00 +- 0.04; 30 cm -0.03 +- 0.03; 40 cm +0.08 +- 0.03",
+     "e_mrl7: OUTSIDE 2.5 %: dose at 5 cm, square by 2 w over strip, minus 1, %: 0.5 cm +14.79 +- 0.13; 0.6 cm +14.03 +- 0.13; 0.7 cm +13.05 +- 0.11; 0.85 cm +11.57 +- 0.09; 1 cm +9.90 +- 0.08; 1.25 cm +7.42 +- 0.09; 1.5 cm +5.40 +- 0.09; 1.75 cm +3.83 +- 0.07; 2 cm +2.74 +- 0.06 (OUT); 2.5 cm +1.57 +- 0.04; 3 cm +1.14 +- 0.03; 4 cm +1.08 +- 0.02; 5 cm +1.15 +- 0.02; 7 cm +1.26 +- 0.02; 10 cm +1.44 +- 0.02; 15 cm +1.60 +- 0.02; 20 cm +1.56 +- 0.02; 30 cm +1.21 +- 0.01; 40 cm +0.39 +- 0.01",
+     "e_mrl7: OUTSIDE 0.5 %: dose at 10 cm, square by 2 w over strip, minus 1, %: 0.5 cm +14.93 +- 0.14 (OUT); 0.6 cm +14.02 +- 0.14 (OUT); 0.7 cm +12.96 +- 0.13 (OUT); 0.85 cm +11.35 +- 0.14 (OUT); 1 cm +9.54 +- 0.13 (OUT); 1.25 cm +6.90 +- 0.11 (OUT); 1.5 cm +4.76 +- 0.10 (OUT); 1.75 cm +3.24 +- 0.09 (OUT); 2 cm +2.26 +- 0.09 (OUT); 2.5 cm +1.41 +- 0.07 (OUT); 3 cm +1.34 +- 0.05 (OUT); 4 cm +1.78 +- 0.07 (OUT); 5 cm +2.14 +- 0.06 (OUT); 7 cm +2.49 +- 0.04 (OUT); 10 cm +2.72 +- 0.03 (OUT); 15 cm +2.76 +- 0.03 (OUT); 20 cm +2.62 +- 0.02 (OUT); 30 cm +2.00 +- 0.02 (OUT); 40 cm +0.67 +- 0.01 (OUT)",
+     "e_mrl7: OUTSIDE 2.5 %: dose at 20 cm, square by 2 w over strip, minus 1, %: 0.5 cm +15.45 +- 0.18; 0.6 cm +14.15 +- 0.14; 0.7 cm +12.72 +- 0.12; 0.85 cm +10.75 +- 0.15; 1 cm +8.60 +- 0.16; 1.25 cm +5.32 +- 0.16; 1.5 cm +2.88 +- 0.15; 1.75 cm +1.33 +- 0.11; 2 cm +0.47 +- 0.11; 2.5 cm +0.00 +- 0.11; 3 cm +0.30 +- 0.10; 4 cm +1.39 +- 0.12; 5 cm +2.46 +- 0.12; 7 cm +3.88 +- 0.09 (OUT); 10 cm +4.92 +- 0.09 (OUT); 15 cm +5.25 +- 0.06 (OUT); 20 cm +4.90 +- 0.03 (OUT); 30 cm +3.69 +- 0.04 (OUT); 40 cm +1.19 +- 0.02",
+     "e_mrl7: WITHIN 2.5 %: dose at 5 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.92 +- 0.06; 0.6 cm +1.05 +- 0.06; 0.7 cm +1.13 +- 0.07; 0.85 cm +1.17 +- 0.06; 1 cm +1.18 +- 0.06; 1.25 cm +1.34 +- 0.04; 1.5 cm +1.50 +- 0.05; 1.75 cm +1.45 +- 0.07; 2 cm +1.17 +- 0.06; 2.5 cm +0.68 +- 0.03; 3 cm +0.36 +- 0.03; 4 cm +0.12 +- 0.02; 5 cm +0.01 +- 0.02; 7 cm -0.09 +- 0.02; 10 cm -0.11 +- 0.02; 15 cm -0.08 +- 0.01; 20 cm -0.02 +- 0.01; 30 cm -0.02 +- 0.01; 40 cm +0.01 +- 0.01",
+     "e_mrl7: WITHIN 0.5 %: dose at 10 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.02 +- 0.09; 0.6 cm +0.02 +- 0.09; 0.7 cm +0.06 +- 0.09; 0.85 cm -0.02 +- 0.09; 1 cm -0.11 +- 0.07; 1.25 cm +0.03 +- 0.08; 1.5 cm +0.03 +- 0.08; 1.75 cm -0.05 +- 0.10; 2 cm -0.15 +- 0.09; 2.5 cm -0.09 +- 0.06; 3 cm -0.10 +- 0.05; 4 cm -0.09 +- 0.06; 5 cm -0.00 +- 0.06; 7 cm -0.07 +- 0.04; 10 cm -0.06 +- 0.03; 15 cm -0.06 +- 0.02; 20 cm -0.01 +- 0.02; 30 cm -0.00 +- 0.01; 40 cm +0.05 +- 0.01",
+     "e_mrl7: OUTSIDE 2.5 %: dose at 20 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.71 +- 0.13; 0.6 cm -0.94 +- 0.12; 0.7 cm -1.15 +- 0.10; 0.85 cm -1.51 +- 0.09; 1 cm -1.71 +- 0.10; 1.25 cm -1.88 +- 0.14; 1.5 cm -2.17 +- 0.12; 1.75 cm -2.51 +- 0.11; 2 cm -2.51 +- 0.11 (OUT); 2.5 cm -2.06 +- 0.12; 3 cm -1.83 +- 0.09; 4 cm -1.56 +- 0.10; 5 cm -1.30 +- 0.12; 7 cm -0.81 +- 0.09; 10 cm -0.40 +- 0.06; 15 cm -0.20 +- 0.05; 20 cm -0.03 +- 0.04; 30 cm -0.09 +- 0.03; 40 cm +0.06 +- 0.02",
+     "a_co60: FAIL symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %: 0.5 cm -0.11 +- 0.13; 0.7 cm -0.12 +- 0.13; 1 cm -0.22 +- 0.10; 2 cm -0.09 +- 0.12; 3 cm -0.25 +- 0.10; 5 cm -0.17 +- 0.10; 10 cm +0.07 +- 0.06; 20 cm +0.13 +- 0.03 (OUT) (limit 3 standard errors)",
+     "c_co60: FAIL symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %: 0.5 cm -0.29 +- 0.07 (OUT); 0.7 cm -0.18 +- 0.08; 1 cm -0.20 +- 0.07; 2 cm -0.10 +- 0.07; 3 cm -0.06 +- 0.07; 5 cm +0.05 +- 0.05; 10 cm +0.04 +- 0.04; 20 cm +0.08 +- 0.02 (OUT) (limit 3 standard errors)",
+     "c_mv10: FAIL symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %: 0.5 cm -0.50 +- 0.19; 0.7 cm -0.19 +- 0.17; 1 cm -0.18 +- 0.10; 2 cm +0.06 +- 0.06; 3 cm +0.03 +- 0.05; 5 cm +0.01 +- 0.05; 10 cm +0.05 +- 0.03; 20 cm +0.08 +- 0.02 (OUT) (limit 3 standard errors)",
+     "kp_k50: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest +5.00 +- 0.19 % (3 cm, 5 cm)",
+     "kp_k70: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest +3.89 +- 0.13 % (3 cm, 5 cm)",
+     "kp_k100: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest +3.30 +- 0.19 % (2 cm, 5 cm)",
+     "kp_k150: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest +2.96 +- 0.18 % (2 cm, 5 cm)",
+     "kp_k250: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest +2.60 +- 0.14 % (2 cm, 5 cm)",
+     "kd_k50: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest +4.65 +- 0.22 % (2 cm, 5 cm)",
+     "kd_k70: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest +3.76 +- 0.20 % (2 cm, 5 cm)",
+     "kd_k100: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest +2.53 +- 0.19 % (2 cm, 5 cm)",
+     "kd_k150: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest +2.93 +- 0.23 % (2 cm, 5 cm)",
+     "kd_k250: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest +2.51 +- 0.18 % (2 cm, 5 cm)",
+     "lp_k50: OUTSIDE 2 %, strip of 0.443 D, 2 to 10 cm, 0 to 5 cm deep: largest -7.21 +- 0.13 % (10 cm, 5 cm)",
+     "lp_k50: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest +2.89 +- 0.16 % (2 cm, 5 cm)",
+     "lp_k70: OUTSIDE 2 %, strip of 0.443 D, 2 to 10 cm, 0 to 5 cm deep: largest -7.75 +- 0.14 % (10 cm, 5 cm)",
+     "lp_k70: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest +2.38 +- 0.11 % (5 cm, 5 cm)",
+     "lp_k100: OUTSIDE 2 %, strip of 0.443 D, 2 to 10 cm, 0 to 5 cm deep: largest -7.63 +- 0.12 % (10 cm, 5 cm)",
+     "lp_k100: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest -2.27 +- 0.06 % (2 cm, 1 cm)",
+     "lp_k150: OUTSIDE 2 %, strip of 0.443 D, 2 to 10 cm, 0 to 5 cm deep: largest +6.51 +- 0.13 % (2 cm, 5 cm)",
+     "lp_k150: WITHIN 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest -1.87 +- 0.11 % (3 cm, 2 cm)",
+     "lp_k250: OUTSIDE 2 %, strip of 0.443 D, 2 to 10 cm, 0 to 5 cm deep: largest +4.81 +- 0.13 % (2 cm, 5 cm)",
+     "lp_k250: WITHIN 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest -1.20 +- 0.08 % (3 cm, 2 cm)",
+     "ld_k50: OUTSIDE 2 %, strip of 0.443 D, 2 to 10 cm, 0 to 5 cm deep: largest -7.76 +- 0.21 % (7 cm, 5 cm)",
+     "ld_k50: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest +3.19 +- 0.15 % (2 cm, 5 cm)",
+     "ld_k70: OUTSIDE 2 %, strip of 0.443 D, 2 to 10 cm, 0 to 5 cm deep: largest -8.78 +- 0.19 % (10 cm, 5 cm)",
+     "ld_k70: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest +2.08 +- 0.19 % (2 cm, 5 cm)",
+     "ld_k100: OUTSIDE 2 %, strip of 0.443 D, 2 to 10 cm, 0 to 5 cm deep: largest -9.36 +- 0.16 % (10 cm, 5 cm)",
+     "ld_k100: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest -2.66 +- 0.12 % (2 cm, 2 cm)",
+     "ld_k150: OUTSIDE 2 %, strip of 0.443 D, 2 to 10 cm, 0 to 5 cm deep: largest -8.39 +- 0.16 % (10 cm, 5 cm)",
+     "ld_k150: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest -2.97 +- 0.12 % (3 cm, 2 cm)",
+     "ld_k250: OUTSIDE 2 %, strip of 0.443 D, 2 to 10 cm, 0 to 5 cm deep: largest -6.29 +- 0.15 % (10 cm, 5 cm)",
+     "ld_k250: OUTSIDE 2 %, strip of the page's width, 2 to 10 cm, 0 to 5 cm deep: largest -2.09 +- 0.10 % (5 cm, 3 cm)",
+     "lp_k50: that largest error, %: 1 cm 1.4 +- 0.1; 1.5 cm 1.5 +- 0.1; 2 cm 1.4 +- 0.1; 3 cm 1.1 +- 0.1; 4 cm 0.9 +- 0.1; 5 cm 0.8 +- 0.1; 7 cm 0.4 +- 0.0; 10 cm 0.2 +- 0.0; 14 cm 0.1 +- 0.0; 20 cm 0.0 +- 0.0",
+     "lp_k70: that largest error, %: 1 cm 1.6 +- 0.1; 1.5 cm 1.6 +- 0.1; 2 cm 1.7 +- 0.1; 3 cm 1.3 +- 0.1; 4 cm 1.2 +- 0.1; 5 cm 1.0 +- 0.1; 7 cm 0.7 +- 0.0; 10 cm 0.3 +- 0.1; 14 cm 0.2 +- 0.1; 20 cm 0.0 +- 0.0",
+     "lp_k100: that largest error, %: 1 cm 1.6 +- 0.1; 1.5 cm 1.8 +- 0.1; 2 cm 1.9 +- 0.1; 3 cm 1.6 +- 0.1; 4 cm 1.4 +- 0.1; 5 cm 1.2 +- 0.1; 7 cm 0.6 +- 0.1; 10 cm 0.5 +- 0.1; 14 cm 0.2 +- 0.0; 20 cm 0.1 +- 0.0",
+     "lp_k150: that largest error, %: 1 cm 1.2 +- 0.1; 1.5 cm 1.5 +- 0.1; 2 cm 1.6 +- 0.1; 3 cm 1.5 +- 0.1; 4 cm 1.4 +- 0.1; 5 cm 1.2 +- 0.1; 7 cm 0.5 +- 0.1; 10 cm 0.3 +- 0.0; 14 cm 0.4 +- 0.1; 20 cm 0.1 +- 0.0",
+     "lp_k250: that largest error, %: 1 cm 0.9 +- 0.1; 1.5 cm 1.1 +- 0.1; 2 cm 1.1 +- 0.1; 3 cm 1.1 +- 0.1; 4 cm 0.8 +- 0.1; 5 cm 0.7 +- 0.1; 7 cm 0.5 +- 0.1; 10 cm 0.3 +- 0.1; 14 cm 0.2 +- 0.0; 20 cm 0.1 +- 0.0",
+     "ld_k50: that largest error, %: 1 cm 1.5 +- 0.1; 1.5 cm 1.6 +- 0.1; 2 cm 1.5 +- 0.1; 3 cm 1.3 +- 0.1; 4 cm 1.1 +- 0.1; 5 cm 0.8 +- 0.1; 7 cm 0.4 +- 0.0; 10 cm 0.2 +- 0.1; 14 cm 0.1 +- 0.0; 20 cm 0.0 +- 0.0",
+     "ld_k70: that largest error, %: 1 cm 1.7 +- 0.1; 1.5 cm 1.9 +- 0.1; 2 cm 1.8 +- 0.1; 3 cm 1.5 +- 0.1; 4 cm 1.3 +- 0.1; 5 cm 1.0 +- 0.1; 7 cm 0.6 +- 0.1; 10 cm 0.3 +- 0.1; 14 cm 0.1 +- 0.0; 20 cm 0.0 +- 0.0",
+     "ld_k100: that largest error, %: 1 cm 1.7 +- 0.1; 1.5 cm 1.9 +- 0.1; 2 cm 2.1 +- 0.1; 3 cm 1.7 +- 0.1; 4 cm 1.6 +- 0.1; 5 cm 1.3 +- 0.1; 7 cm 0.7 +- 0.1; 10 cm 0.3 +- 0.1; 14 cm 0.1 +- 0.1; 20 cm 0.1 +- 0.0",
+     "ld_k150: that largest error, %: 1 cm 1.5 +- 0.1; 1.5 cm 1.7 +- 0.1; 2 cm 1.7 +- 0.1; 3 cm 1.6 +- 0.1; 4 cm 1.4 +- 0.1; 5 cm 1.0 +- 0.1; 7 cm 0.5 +- 0.1; 10 cm 0.3 +- 0.1; 14 cm 0.3 +- 0.1; 20 cm 0.1 +- 0.0",
+     "ld_k250: that largest error, %: 1 cm 1.1 +- 0.1; 1.5 cm 1.2 +- 0.1; 2 cm 1.2 +- 0.1; 3 cm 1.1 +- 0.1; 4 cm 1.0 +- 0.1; 5 cm 0.8 +- 0.1; 7 cm 0.5 +- 0.1; 10 cm 0.3 +- 0.1; 14 cm 0.1 +- 0.0; 20 cm 0.1 +- 0.1",
+     "d_mrl7: WITHIN 2.5 %: dose at 5 cm, square by the row of 10 MV without filter, used before over strip, minus 1, %: 0.5 cm +6.64 +- 0.09; 0.6 cm +6.24 +- 0.09; 0.7 cm +5.83 +- 0.10; 0.85 cm +5.39 +- 0.11; 1 cm +4.78 +- 0.10; 1.25 cm +3.79 +- 0.06; 1.5 cm +2.83 +- 0.04; 1.75 cm +2.05 +- 0.05; 2 cm +1.36 +- 0.05; 2.5 cm +0.50 +- 0.04; 3 cm +0.16 +- 0.04; 4 cm +0.01 +- 0.03; 5 cm -0.02 +- 0.02; 7 cm -0.06 +- 0.02; 10 cm -0.10 +- 0.02; 15 cm -0.02 +- 0.02; 20 cm -0.01 +- 0.01; 30 cm -0.01 +- 0.01; 40 cm +0.03 +- 0.01",
+     "d_mrl7: OUTSIDE 0.5 %: dose at 10 cm, square by the row of 10 MV without filter, used before over strip, minus 1, %: 0.5 cm +6.27 +- 0.11 (OUT); 0.6 cm +5.76 +- 0.12 (OUT); 0.7 cm +5.32 +- 0.12 (OUT); 0.85 cm +4.71 +- 0.12 (OUT); 1 cm +3.99 +- 0.13 (OUT); 1.25 cm +2.92 +- 0.10 (OUT); 1.5 cm +1.86 +- 0.10 (OUT); 1.75 cm +1.03 +- 0.09 (OUT); 2 cm +0.30 +- 0.09; 2.5 cm -0.39 +- 0.07; 3 cm -0.46 +- 0.04; 4 cm -0.29 +- 0.05; 5 cm -0.08 +- 0.04; 7 cm -0.02 +- 0.04; 10 cm +0.00 +- 0.03; 15 cm +0.04 +- 0.03; 20 cm +0.04 +- 0.02; 30 cm -0.01 +- 0.01; 40 cm +0.04 +- 0.01",
+     "d_mrl7: OUTSIDE 2.5 %: dose at 20 cm, square by the row of 10 MV without filter, used before over strip, minus 1, %: 0.5 cm +6.25 +- 0.18; 0.6 cm +5.55 +- 0.18; 0.7 cm +5.01 +- 0.18; 0.85 cm +4.07 +- 0.18; 1 cm +2.89 +- 0.19; 1.25 cm +1.30 +- 0.21; 1.5 cm -0.28 +- 0.16; 1.75 cm -1.45 +- 0.15; 2 cm -2.22 +- 0.15; 2.5 cm -2.60 +- 0.15 (OUT); 3 cm -2.42 +- 0.12; 4 cm -2.13 +- 0.08; 5 cm -1.70 +- 0.08; 7 cm -1.08 +- 0.10; 10 cm -0.53 +- 0.08; 15 cm -0.13 +- 0.05; 20 cm +0.01 +- 0.04; 30 cm -0.03 +- 0.03; 40 cm +0.08 +- 0.03",
+     "a_mrl7: quality index TPR20,10 (10 x 10 cm at the depth of the point): 0.664 +- 0.006",
+     "c_mrl0: quality index TPR20,10 (10 x 10 cm at the depth of the point): 0.662 +- 0.006",
+     "b_mrl7: quality index TPR20,10 (10 x 10 cm at the depth of the point): 0.654 +- 0.003",
+     "d_mrl7: quality index TPR20,10 (10 x 10 cm at the depth of the point): 0.659 +- 0.003",
+     "e_mrl7: quality index TPR20,10 (10 x 10 cm at the depth of the point): 0.653 +- 0.004",
+     "c_mrl0: PASS symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %: 0.5 cm +0.04 +- 0.21; 0.7 cm +0.16 +- 0.20; 1 cm +0.10 +- 0.16; 2 cm -0.13 +- 0.08; 3 cm -0.15 +- 0.07; 5 cm -0.01 +- 0.07; 10 cm +0.01 +- 0.05; 20 cm +0.02 +- 0.03 (limit 3 standard errors)",
+     "c_mrl0: PASS phantom scatter factor at 10 cm, square 5 cm: 0.922 +- 0.001 against 0.924 (-0.1 %, limit 2 %)",
+     "c_mrl0: PASS phantom scatter factor at 10 cm, square 14 cm: 1.038 +- 0.001 against 1.039 (-0.0 %, limit 2 %)",
+     "c_mrl0: PASS phantom scatter factor at 10 cm, square 20 cm: 1.077 +- 0.001 against 1.076 (+0.1 %, limit 2 %)",
+     "c_mrl0: PASS phantom scatter factor at 10 cm, square 26 cm: 1.104 +- 0.001 against 1.104 (-0.0 %, limit 2 %)",
+     "c_mrl0: PASS square with the 10 cm dose of a rectangle 4 x 40 cm: 6.814 +- 0.035 against 6.500 (+4.8 %, limit 10 %)",
+     "c_mrl0: PASS square with the 10 cm dose of a rectangle 6 x 40 cm: 9.621 +- 0.045 against 9.200 (+4.6 %, limit 10 %)",
+     "c_mrl0: PASS square with the 10 cm dose of a rectangle 10 x 40 cm: 14.937 +- 0.044 against 15.600 (-4.3 %, limit 10 %)",
+     "c_mrl0: PASS square with the 10 cm dose of a rectangle 20 x 40 cm: 25.808 +- 0.051 against 25.600 (+0.8 %, limit 10 %)",
+     "b_mrl7_width: OUTSIDE 0.5 %: dose at 10 cm, square by the program's rule over strip, minus 1, %: 0.5 cm +0.16 +- 0.09; 0.6 cm +0.40 +- 0.10; 0.7 cm +0.32 +- 0.10; 0.85 cm +0.29 +- 0.10; 1 cm -0.07 +- 0.10; 1.25 cm -0.09 +- 0.06; 1.5 cm -0.53 +- 0.07 (OUT); 1.75 cm -0.40 +- 0.07; 2 cm -0.49 +- 0.07; 2.5 cm -0.56 +- 0.05 (OUT); 3 cm +0.06 +- 0.06; 4 cm +0.13 +- 0.06; 5 cm +0.14 +- 0.06; 7 cm +0.08 +- 0.04; 10 cm +0.04 +- 0.03; 15 cm +0.15 +- 0.02; 20 cm +0.06 +- 0.02; 30 cm +0.08 +- 0.01; 40 cm +0.07 +- 0.01",
+     "b_mrl7_width: OUTSIDE 2.5 %: dose at 20 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.62 +- 0.17; 0.6 cm -0.57 +- 0.17; 0.7 cm -0.71 +- 0.15; 0.85 cm -1.02 +- 0.13; 1 cm -1.61 +- 0.15; 1.25 cm -1.76 +- 0.12; 1.5 cm -2.50 +- 0.14; 1.75 cm -2.71 +- 0.15; 2 cm -2.98 +- 0.14 (OUT); 2.5 cm -2.85 +- 0.09 (OUT); 3 cm -1.84 +- 0.11; 4 cm -1.44 +- 0.13; 5 cm -1.19 +- 0.13; 7 cm -1.10 +- 0.11; 10 cm -0.50 +- 0.07; 15 cm +0.03 +- 0.05; 20 cm +0.02 +- 0.04; 30 cm +0.09 +- 0.02; 40 cm +0.10 +- 0.02",
+     "d_mrl7_width: OUTSIDE 2.5 %: dose at 20 cm, square by the program's rule over strip, minus 1, %: 0.5 cm -0.34 +- 0.13; 0.6 cm -0.85 +- 0.15; 0.7 cm -0.78 +- 0.15; 0.85 cm -1.12 +- 0.16; 1 cm -1.77 +- 0.15; 1.25 cm -2.10 +- 0.18; 1.5 cm -2.43 +- 0.18; 1.75 cm -2.88 +- 0.13; 2 cm -3.08 +- 0.14 (OUT); 2.5 cm -2.41 +- 0.15; 3 cm -1.81 +- 0.12; 4 cm -1.60 +- 0.08; 5 cm -1.34 +- 0.08; 7 cm -0.92 +- 0.10; 10 cm -0.36 +- 0.08; 15 cm -0.06 +- 0.05; 20 cm +0.18 +- 0.04; 30 cm +0.11 +- 0.03; 40 cm +0.08 +- 0.03"
+    ],
+    "date": "2026-12-24",
+    "summary": "2 cm: -2.84 ± 0.08 against 0 (−2.8 %-points); 3 cm: -3.17 ± 0.08 against 0 (−3.2 %-points); 5 cm: -2.74 ± 0.07 against 0 (−2.7 %-points); 10 cm: -1.06 ± 0.05 against 0 (−1.1 %-points); 20 cm: +0.09 ± 0.04 against 0 (+0.1 %-points)"
+   }
   }
  ],
  "discrepancies": [
@@ -2143,7 +2496,7 @@
    "title": "D-03b, low priority: photoelectric remainder is mostly the Klein-Nishina against XCOM-incoherent difference",
    "detail": "The engine's photoelectric share is mu - KN - pair - coh, which at most energies is mostly the difference between free-electron Klein-Nishina and XCOM incoherent scattering, not photoabsorption (validation/runs/2026-12-14/after_coh/partition.txt, cm2/g, engine against XCOM). Water at 1 MeV: 6.180e-5 against 3.680e-6; at 10 MeV: 5.110e-5 against 1.386e-7; at 0.1 MeV: 6.367e-4 against 2.763e-3; at 30 keV the engine's photoelectric share is 11.5 % below XCOM (1.289e-1 against 1.457e-1). At MV energies the engine therefore deposits locally some energy that should be Compton transfer: estimated at +0.1 to +0.2 % of kerma, not verified. Closing it needs bound incoherent scattering. Test of 15 December 2026: with the XCOM bound-incoherent share in the engine, I-125 g_P / consensus falls from 1.111 to 1.052 at 3 cm and from 1.290 to 1.133 at 10 cm (about half of the excess), but I-125 at 3 cm still fails the 5 % gate (1.052) and Pd-103 at 10 cm moves from 0.849 to 0.801; not adopted, switch removed from the engine (validation/runs/2026-12-15/d19/NOTES.md, bound_incoh_switch.patch).\n\nTest of 16 December 2026 (validation/runs/2026-12-16/d16/NOTES.md, gates pre-registered): bound incoherent totals (XCOM) with the angle from Klein-Nishina x S(x,Z)/Z; S for hydrogen the exact 1s form, for other elements a two-parameter fit to the XCOM incoherent totals (not the published S(x,Z)). A thin water sphere is then consistent with the NIST mu_en/mu within about 1 % from 20 to 140.5 keV (1.0071, 1.0077, 0.9890, 1.0119, 1.0109 at 20, 30, 60, 100, 140.5 keV; off: 0.956, 0.904, 0.839, 0.922, 0.963). This tests the interaction shares and the mean energy transfer together, not the scattered spectrum, and is close to circular with XCOM-type data. The element struck is drawn once per event (a redraw on each rejection was found biased and fixed before the final runs). Not adopted, because the brachytherapy gate fails (D-19). Kept in src/engine.js as the option boundIncoh, off by default (bit-identical to 3.0.1 when off); t_nm checks the option at 60 keV.\n\nBM-SKIN-001 (24 December 2026): its reference uses the energy deposit of free-electron Compton scattering (the engine’s default), so an engine with boundIncoh on fails it (difference −0.0028 at 2 cm, chi-squared 70), although its deposit is nearer to NIST mu_en. After any change of the energy deposit or of the scattering model, make that reference again before applying its rule: with the same interaction shares as the engine (for boundIncoh the XCOM incoherent share), the deposit that follows from them, and the same angles (validation/runs/2026-12-23/skin/skin_paired_bound.txt).",
    "severity": "minor",
-   "status": "open: bound incoherent scattering with S(x,Z) angles is in the engine as an option, off; the thin sphere is then consistent with NIST mu_en, but it fails the D-19 brachytherapy gate"
+   "status": "open: bound incoherent scattering with S(x,Z) angles is in the engine as an option, off; with it on the photoelectric share of water agrees with XCOM and the thin sphere with NIST mu_en; adopting it waits for D-19 (Pd-103)"
   },
   {
    "id": "D-14",
@@ -2175,17 +2528,31 @@
   },
   {
    "id": "D-19",
-   "title": "I-125 radial dose function above the consensus after the coherent-scattering change",
-   "detail": "After regeneration of the brachy tables (D-14), the engine's I-125 g_P(r) divided by the TG-43U1 consensus g_P is 1.052 at 2 cm, 1.111 at 3 cm, 1.113, 1.170, 1.203, 1.233 and 1.290 at 4, 5, 6, 8 and 10 cm (before: 0.980, 0.963, 0.901, 0.896, 0.860, 0.781, 0.736). The t_brachy check 'engine g_P(r) for I-125 within 5% of the consensus g_P to 3 cm' fails; the gate was not changed (validation/runs/2026-12-15/d14/NOTES.md and t_brachy_after.txt). Cause not established; untested candidates are the approximate coherent angular distribution, the free-electron Compton treatment at 28 keV (D-16) and the line-source inversion. Likely cause, not yet tested: D-16. At 30 keV the engine's photoelectric share in water is 11.5 % below XCOM (free-electron Klein-Nishina takes too much; validation/runs/2026-12-14/after_coh/partition.txt), so too few low-energy photons are absorbed and the dose far from an I-125 source reads high, increasingly with distance. Before 14 December 2026 coherent scattering booked as absorption roughly made up for it. A test: rerun the I-125 table with bound incoherent scattering, or with the photoelectric share set to the XCOM value, and compare with TG-43U1.\n\nTest of 15 December 2026 (bound incoherent scattering, D-16; NOTES.md in validation/runs/2026-12-15/d19): Engine g_P(r) / TG-43U1 consensus g_P (validation/runs/2026-12-15/d19/compare.txt; standard errors 0.002 to 0.019). I-125 at 2, 3, 5, 10 cm: tables before 14 December 2026 0.980, 0.962, 0.896, 0.737; current engine 1.052, 1.111, 1.170, 1.290; current engine with the bound-incoherent switch on 1.024, 1.052, 1.082, 1.133. Pd-103 at 2, 3, 5, 10 cm: before 0.949, 0.886, 0.764, 0.465; current 1.035, 1.064, 1.074, 0.849; switch on 1.013, 1.025, 1.023, 0.801. The XCOM bound-incoherent Compton share removes about half of the I-125 excess (10 cm +29.0 % to +13.3 %; 5 cm +17.0 % to +8.2 %; 3 cm +11.1 % to +5.2 %) but not all of it. Not adopted: I-125 at 3 cm is 1.052 with the switch on (a repeat gave 1.051) against the t_brachy gate of 1.050, so the gate still fails, and Pd-103 at 10 cm moves away from the consensus (0.801 against 0.849 now). The switch was removed from the engine again (src/engine.js identical to HEAD) and kept as validation/runs/2026-12-15/d19/bound_incoh_switch.patch.\n\nFallback taken (controller, 15 December 2026): src/mods/brachy_data.js holds the I-125 and Pd-103 tables computed before 14 December 2026 again (they read below the consensus: I-125 0.962 at 3 cm and 0.737 at 10 cm), Ir-192, Co-60 and Cs-137 stay as regenerated on 15 December. The brachy page and About > Limits say so. With these tables the t_brachy check passes; the cause is still not found.\n\nNeeded next: find what remains of the I-125 excess after bound incoherent scattering (still +5 % at 3 cm and +13 % at 10 cm). Candidates to test: the coherent angular approximation without atomic form factors, the low-energy electron or photon cut-offs, and the source spectrum (photon lines). Then regenerate I-125 and Pd-103 with the engine as it stands and drop the fallback.\n\nTest of 16 December 2026 (validation/runs/2026-12-16/d16/, gates pre-registered): bound incoherent totals with Klein-Nishina x S(x,Z)/Z angles (D-16), 12 million histories each. g_P / consensus, I-125 at 2, 3, 5, 10 cm: 1.025, 1.052, 1.063, 1.087 (s.e. 0.002 to 0.004); Pd-103: 1.008, 1.014, 0.998, 0.753 (10 cm s.e. 0.016). Fails: I-125 at 3 cm 1.052 against 1.050 (unchanged from KN angles), and Pd-103 at 10 cm moves further from the consensus (0.753 against the limit 0.849). Bound angles reduce the I-125 excess beyond 5 cm (10 cm +13.3 % to +8.7 %) but not at 2 to 3 cm. With the option on the thin sphere is consistent with NIST mu_en, so the excess at 2 to 3 cm is probably not in the interaction shares (not proven). Untested candidates: the coherent cone model (no form factors), the line-source inversion in mcRadial, the source spectra and encapsulation, the 10 keV photon cut-off, the scattered-photon spectrum (no Doppler broadening). Fallback tables stay.\n\nLike-for-like check of 16 December 2026 (validation/runs/2026-12-16/d19/NOTES.md, pre-registered): the engine's sources are the bare nuclide lines (TG-43U1 Table XIII) in water with no capsule. The gate compares them with the consensus data of two encapsulated seeds: for I-125 the model with Λ 0.965 and L 3.0 mm (identified as the 6711 silver-rod seed by those numbers; the code does not name it), for Pd-103 the Theragenics 200. So the comparison is not like-for-like (the D-10 pattern). The expected signs, I-125 high increasingly with distance (Ag K x-rays soften the 6711) and Pd-103 low far out (Ti filtration and Pb K x-rays harden the 200), are what the engine shows with the D-16 option on. A quantitative test needs the emergent spectra of those seeds, new published data that the program does not hold, so it was referred back and not run. A weak check with held data agrees: the bare I-125 lines average 28.37 keV against 27.68 keV averaged over 22 seed models (Safigholi 2020).\n\nEngine checks of 16 December 2026 (pre-registered, option on; d19/checks.txt): an inversion closure test (exact consensus g_P pushed through the line-source forward model and inverted, no noise) returns Pd-103 at 0.794 of the consensus at 10 cm and 1.038 at 5 cm, and I-125 at 1.005 at 2-3 cm and 1.028 at 10 cm. (Withdrawn the same day: that test inverted g/r^2 while the module inverts g; in the module's convention the old inversion reads Pd-103 at 10 cm high, 1.051, so it does not explain the deficit.) A 15 cm water cylinder instead of the 40 cm prism changes I-125 g(10) by -1.1 % and Pd-103 not at all. The I-125 excess at 3 cm (+5.2 %) is not explained by the inversion (+0.5 %) or the phantom size. Next: fix the inversion bias, then rerun the gate. An inversion fix that closes in the module's convention (validation/runs/2026-12-16/d19/inversion_fix.patch) was tried, not applied: with it and the D-16 option on, I-125 reads 1.023, 1.046 at 2, 3 cm (gate 1a passes) but Pd-103 reads 0.721 at 10 cm (1b fails), and a t_brachy noise check would fail (5.30 % against 5 %).",
+   "title": "I-125 and Pd-103 radial dose functions against the consensus of two seeds: I-125 explained within 6 %, Pd-103 open from 3 to 10 cm",
+   "detail": "After regeneration of the brachy tables (D-14), the engine's I-125 g_P(r) divided by the TG-43U1 consensus g_P is 1.052 at 2 cm, 1.111 at 3 cm, 1.113, 1.170, 1.203, 1.233 and 1.290 at 4, 5, 6, 8 and 10 cm (before: 0.980, 0.963, 0.901, 0.896, 0.860, 0.781, 0.736). The t_brachy check 'engine g_P(r) for I-125 within 5% of the consensus g_P to 3 cm' fails; the gate was not changed (validation/runs/2026-12-15/d14/NOTES.md and t_brachy_after.txt). Cause not established; untested candidates are the approximate coherent angular distribution, the free-electron Compton treatment at 28 keV (D-16) and the line-source inversion. Likely cause, not yet tested: D-16. At 30 keV the engine's photoelectric share in water is 11.5 % below XCOM (free-electron Klein-Nishina takes too much; validation/runs/2026-12-14/after_coh/partition.txt), so too few low-energy photons are absorbed and the dose far from an I-125 source reads high, increasingly with distance. Before 14 December 2026 coherent scattering booked as absorption roughly made up for it. A test: rerun the I-125 table with bound incoherent scattering, or with the photoelectric share set to the XCOM value, and compare with TG-43U1.\n\nTest of 15 December 2026 (bound incoherent scattering, D-16; NOTES.md in validation/runs/2026-12-15/d19): Engine g_P(r) / TG-43U1 consensus g_P (validation/runs/2026-12-15/d19/compare.txt; standard errors 0.002 to 0.019). I-125 at 2, 3, 5, 10 cm: tables before 14 December 2026 0.980, 0.962, 0.896, 0.737; current engine 1.052, 1.111, 1.170, 1.290; current engine with the bound-incoherent switch on 1.024, 1.052, 1.082, 1.133. Pd-103 at 2, 3, 5, 10 cm: before 0.949, 0.886, 0.764, 0.465; current 1.035, 1.064, 1.074, 0.849; switch on 1.013, 1.025, 1.023, 0.801. The XCOM bound-incoherent Compton share removes about half of the I-125 excess (10 cm +29.0 % to +13.3 %; 5 cm +17.0 % to +8.2 %; 3 cm +11.1 % to +5.2 %) but not all of it. Not adopted: I-125 at 3 cm is 1.052 with the switch on (a repeat gave 1.051) against the t_brachy gate of 1.050, so the gate still fails, and Pd-103 at 10 cm moves away from the consensus (0.801 against 0.849 now). The switch was removed from the engine again (src/engine.js identical to HEAD) and kept as validation/runs/2026-12-15/d19/bound_incoh_switch.patch.\n\nFallback taken (controller, 15 December 2026): src/mods/brachy_data.js holds the I-125 and Pd-103 tables computed before 14 December 2026 again (they read below the consensus: I-125 0.962 at 3 cm and 0.737 at 10 cm), Ir-192, Co-60 and Cs-137 stay as regenerated on 15 December. The brachy page and About > Limits say so. With these tables the t_brachy check passes; the cause is still not found.\n\nNeeded next: find what remains of the I-125 excess after bound incoherent scattering (still +5 % at 3 cm and +13 % at 10 cm). Candidates to test: the coherent angular approximation without atomic form factors, the low-energy electron or photon cut-offs, and the source spectrum (photon lines). Then regenerate I-125 and Pd-103 with the engine as it stands and drop the fallback.\n\nTest of 16 December 2026 (validation/runs/2026-12-16/d16/, gates pre-registered): bound incoherent totals with Klein-Nishina x S(x,Z)/Z angles (D-16), 12 million histories each. g_P / consensus, I-125 at 2, 3, 5, 10 cm: 1.025, 1.052, 1.063, 1.087 (s.e. 0.002 to 0.004); Pd-103: 1.008, 1.014, 0.998, 0.753 (10 cm s.e. 0.016). Fails: I-125 at 3 cm 1.052 against 1.050 (unchanged from KN angles), and Pd-103 at 10 cm moves further from the consensus (0.753 against the limit 0.849). Bound angles reduce the I-125 excess beyond 5 cm (10 cm +13.3 % to +8.7 %) but not at 2 to 3 cm. With the option on the thin sphere is consistent with NIST mu_en, so the excess at 2 to 3 cm is probably not in the interaction shares (not proven). Untested candidates: the coherent cone model (no form factors), the line-source inversion in mcRadial, the source spectra and encapsulation, the 10 keV photon cut-off, the scattered-photon spectrum (no Doppler broadening). Fallback tables stay.\n\nLike-for-like check of 16 December 2026 (validation/runs/2026-12-16/d19/NOTES.md, pre-registered): the engine's sources are the bare nuclide lines (TG-43U1 Table XIII) in water with no capsule. The gate compares them with the consensus data of two encapsulated seeds: for I-125 the model with Λ 0.965 and L 3.0 mm (identified as the 6711 silver-rod seed by those numbers; the code does not name it), for Pd-103 the Theragenics 200. So the comparison is not like-for-like (the D-10 pattern). The expected signs, I-125 high increasingly with distance (Ag K x-rays soften the 6711) and Pd-103 low far out (Ti filtration and Pb K x-rays harden the 200), are what the engine shows with the D-16 option on. A quantitative test needs the emergent spectra of those seeds, new published data that the program does not hold, so it was referred back and not run. A weak check with held data agrees: the bare I-125 lines average 28.37 keV against 27.68 keV averaged over 22 seed models (Safigholi 2020).\n\nEngine checks of 16 December 2026 (pre-registered, option on; d19/checks.txt): an inversion closure test (exact consensus g_P pushed through the line-source forward model and inverted, no noise) returns Pd-103 at 0.794 of the consensus at 10 cm and 1.038 at 5 cm, and I-125 at 1.005 at 2-3 cm and 1.028 at 10 cm. (Withdrawn the same day: that test inverted g/r^2 while the module inverts g; in the module's convention the old inversion reads Pd-103 at 10 cm high, 1.051, so it does not explain the deficit.) A 15 cm water cylinder instead of the 40 cm prism changes I-125 g(10) by -1.1 % and Pd-103 not at all. The I-125 excess at 3 cm (+5.2 %) is not explained by the inversion (+0.5 %) or the phantom size. Next: fix the inversion bias, then rerun the gate. An inversion fix that closes in the module's convention (validation/runs/2026-12-16/d19/inversion_fix.patch) was tried, not applied: with it and the D-16 option on, I-125 reads 1.023, 1.046 at 2, 3 cm (gate 1a passes) but Pd-103 reads 0.721 at 10 cm (1b fails), and a t_brachy noise check would fail (5.30 % against 5 %).\n\nTests of 23 and 24 December 2026 (validation/runs/2026-12-23/mu_between/compare_g.txt and compare_repair.txt; histories, seeds and cases written down before each run; report only, no gate). Engine with the attenuation of D-20, 12 million histories a case, the inversion of inversion_fix.patch in every case. A point source is compared with the consensus g_L, which has the length of the seed divided out (g_P differs by 0.7 % for I-125 and 1.5 % for Pd-103). Ratio at 2, 3, 5, 7, 10 cm, as computed; one standard error 0.003 to 0.018.\n\nI-125, seed 20261223. Bare lines, free electrons: 1.080, 1.157, 1.276, 1.378, 1.485. Bound electrons (option boundIncoh): 1.049, 1.094, 1.157, 1.206, 1.242. Bound electrons and the photon spectrum measured outside the 6711 seed (Seltzer et al. 2003, Table 4, p. 350, column d: silver K x-rays are 19.5 % of the photons; read): 0.999, 1.005, 1.005, 1.024, 1.034; again with seed 20261224: 1.010, 1.011, 1.020, 1.037, 1.043. The inversion itself reads low: the consensus curve sent through the same tally and inversion comes back at 0.994, 0.993, 0.991, 0.991, 0.985 (closure.txt). Divided by that, the second run is 1.016, 1.018, 1.029, 1.046, 1.059. So the free-electron Compton treatment (D-16) and the silver x-rays of the seed explain the I-125 excess to within 5 % as computed and 6 % after the correction. At 10 cm most of the rest comes from the simplified angles of coherent scattering (a cone instead of atomic form factors), at 5 and 7 cm about half of it, at 2 and 3 cm none: a separate three-dimensional code that shares no code with the program and needs no inversion (point3d.mjs, 2 million histories, seed 20261226) gives 1.007, 1.015, 1.019, 1.040, 1.051 with the cone of the engine and 1.008, 1.014, 1.007, 1.016, 1.005 with form factors.\n\nPd-103, bound electrons. The spectrum outside the model 200 seed (column f of the same table) ends at 39.76 keV, but Pd-103 also emits photons at 295, 357 and 497 keV (in the line list of the program), which are 0.04 % of the photons and carry a large part of the dose far out. They were run apart and added per decay; the share of the soft photons that leaves the seed is an assumption, 1 (no loss, the smallest effect of these lines) or 0.6. Seeds 20261224 and 20261225, divided by the closure (0.989, 0.986, 0.985, 0.985, 0.970): without these lines 1.041, 1.079, 1.109, 1.134, 0.844; with them 1.041, 1.080, 1.116, 1.159, 0.951 (share 1) and 1.042, 1.081, 1.120, 1.176, 1.022 (share 0.6). So most of the 18 % that Pd-103 seemed to read low at 10 cm came from the missing lines; what is left there, -5 to +2 %, depends on the share assumed. That near agreement at 10 cm rests on the cone and is no proof: two errors cancel. The separate code was run with these lines too (pd_ff.mjs, 4 million histories a case, seed 20261230, standard error 0.001 to 0.005, at 3, 5, 7, 10 cm). With the cone it follows the engine: 1.076, 1.115, 1.161, 0.956 (share 1) and 1.077, 1.119, 1.177, 1.022 (share 0.6). With form factors: 1.059, 1.067, 1.074, 0.854 and 1.060, 1.072, 1.090, 0.920. Soft lines alone: 1.074, 1.108, 1.137, 0.855 with the cone, 1.057, 1.061, 1.050, 0.755 with form factors. So the coherent angles explain about a quarter of the excess at 3 cm and about half at 5 to 7 cm, and with better angles the curve would read 8 to 15 % low at 10 cm. Open: 8 to 18 % high from 3 to 7 cm with the engine, and the fall between 7 and 10 cm; the cause of the rest is not known. The authors call these spectra nominal. They are not in the program.\n\nCorrections to the text above: the attenuation error of D-20 is not a cause of the I-125 excess, it hid part of it (1.047, 1.069, 1.072 at 3, 5, 10 cm before, 1.094, 1.157, 1.242 after, option on, bare lines). The Pd-103 value 0.70 to 0.72 at 10 cm belongs to the inversion of inversion_fix.patch and must not be set beside values from the module's own inversion.",
    "severity": "minor",
-   "status": "open: Pd-103 reads about 0.70 of the consensus at 10 cm with a near-unbiased inversion, unexplained; I-125 passes the 3 cm gate with the D-16 option and the inversion fix; fallback in place"
+   "status": "I-125 explained within 6 % of the consensus from 1.5 to 10 cm (bound electrons and the silver x-rays of the seed; at 10 cm most of the rest is the simplified coherent angles); open: Pd-103 from 3 to 10 cm: 8 to 18 % high from 3 to 7 cm, about half of it from the coherent angles at 5 to 7 cm; at 10 cm within about 5 % only because of those angles (8 to 15 % low with form factors, in a separate code); the fallback tables stay"
   },
   {
    "id": "D-21",
-   "title": "The old strip rule (a strip as a square of twice its width) still feeds numbers",
-   "detail": "Nothing was changed; the sizes come from tools/strip_rule.mjs and the runs of tools/strip_square.mjs (validation/runs/2026-12-23/strip2/all.txt, lines d21, co60, mv6, mv18, kv30, kv50, kv100).\n\n1. src/mods/a_beams.js, through tools/bm_fit_scatter.mjs and the strips of tools/bm_scatter.mjs: the scatter shape of the beam models was fitted with strips taken as squares of 2 w. A fit with the measured factor changes the shape a good deal, but the size of the scatter is set by published depth doses. With the 10 cm depth doses kept, depth doses of 3 to 40 cm fields change by at most 1.4 points (3 x 3 cm at 20 cm depth; cobalt-60, 6 MV and 6 MV FFF), 0.6 at 10 MV and 0.1 at 15 and 18 MV; the phantom scatter factor by less than 0.2 %.\n\n2. src/mods/tps_calc.js (eqSquare) and src/mods/tps.js (stripFor): the reference dose of a strip of width w is that of a square of 2 w. From the runs, that square has a higher dose than the strip at 10 cm depth by 0.2 to 3.6 % (cobalt-60), 0.6 to 2.5 % (6 MV) and 1.1 to 4.2 % (18 MV) for w = 2 to 20 cm; at 20 cm depth by -2.2 to 6.7, -0.9 to 4.8 and 2.0 to 3.0 %. A 1 cm strip: -1.2, +2.1 and +8.2 % at 10 cm. 10 MV was not run; the mean of 6 and 18 MV gives 1.7 to 2.4 % for 2 to 20 cm. The page accepts widths from 0.5 cm and one practical uses 0.5 cm: below 1 cm the error is not known. The factor for collimator scatter is read at 2 w as well and adds up to about 2 %; what it should be for a strip depends on the machine. The Monte Carlo option of these pages transports a real strip, so part of its difference from the other algorithms is this rule. The error is the same in every plan with the same field width and beam, and largely cancels in comparisons between such plans; it does not cancel between narrow and wide fields.\n\n3. src/mods/kv.js (STRIP = 0.443): a strip of 0.443 times the applicator diameter stands for a circular field. For the applicators the page accepts, 1 to 10 cm, its dose in water differs from the circle's by -4.0 to +1.5 % at the surface, -6.6 to +4.1 % at 2 cm and -9.1 to +7.3 % at 5 cm depth (30, 50 and 100 keV photons); the depth dose relative to the surface by -3.6 to +2.8 points. The widest applicator is the worst: at 10 cm the dose at 5 cm depth is 8.0, 9.1 and 4.8 % low. The right factor is 0.28 to 0.69, depending on energy, diameter and depth. These runs have a parallel beam and coherent scattering; the page has a source at 10 to 50 cm and leaves coherent scattering out unless asked, so its own errors will differ somewhat.",
+   "title": "What the rule for strip fields still leaves: depth, narrow fields, and the fit of the beam models",
+   "detail": "Until 24 December 2026 the program took a strip as a square of twice its width. The factor measured in three dimensions (BM-GEOM-001) is now in one place (BL.beams.strip in src/mods/a_beams.js) and is used by src/mods/tps_calc.js and tps.js; src/mods/kv.js has a width by photon energy and diameter. BM-GEOM-002 compares the engine with itself: at 10 cm depth the square that the rule names has the dose of the strip within 0.5 % (before: up to 4.2 % for 2 to 20 cm, more below). That is not the dose the program prints, which comes from the beam models. Against the engine's strips (point source, no head scatter, the seven generic beams, 2 to 20 cm, mean size of the difference; validation/runs/2026-12-23/strip3/output.txt):\n- output over that of a 5 cm strip: 1.29 % before, 1.38 % now, so not better;\n- output over that of the 10 x 10 cm field, which sets the dose per monitor unit: 1.96 % before, 1.15 % now.\nHead scatter is read apart: a strip takes the collimator factor of a w x 40 cm opening, by 4 x area / perimeter. That is a usual rule for real collimators, not a result of this program, and was not tested here. What is left:\n\n1. Depth. One square serves all depths. At 20 cm depth it is 1.5 to 2.3 % low for strips of 2 to 3 cm, up to 3.2 % low with cobalt-60 and 2.6 % in the 1.5 T beam (2 cm wide); at 5 cm depth at most 1.2 % high from 2 cm up.\n\n2. Narrow strips. The beam models lose too much output in small fields. Output over that of a 5 cm strip against the engine, for every photon beam that the pages offer, each against the run of the spectrum it names; before the change and now:\n- 6, 10 and 15 MV with a filter, 1 cm wide: 6 MV -23 to -24 % before, -30 to -40 % now; 10 MV -22 and -46 to -47 %; 15 MV -6 and -30 %. Now at 1.5 cm: 6 MV -3 to -9 %, 10 MV -18 %, 15 MV -7 %; at 0.5 cm -66 to -80 %.\n- TrueBeam 10 MV is worse: -61 and -77 % at 1 cm, -17 and -32 % at 2 cm, -2 and -6 % at 3 cm.\n- 6 and 10 MV without a filter and 18 MV: now 5 to 11 % over at 1 cm, up to 8 % over at 1.5 cm, 12 to 18 % under at 0.5 cm (before: 1 % under to 8 % over).\n- 1.5 T: +14 and +2 % at 1 cm, +16 and -15 % at 0.7 cm, +2 and -38 % at 0.5 cm.\n- cobalt-60: at most 6 % before and 5 % now.\nFrom 2 cm up the difference is at most 4 %, except for TrueBeam 10 MV, where that holds from 5 cm up. A real source takes away part of the output, but not this much: the loss in the 6, 10 and 15 MV models was fitted without published fields under 3 cm (10 MV: 6 cm). The old factor hid part of that. Do not use the planning pages for output up to 3 cm with TrueBeam 10 MV, under 2 cm with the other 6, 10 and 15 MV beams with a filter, or under 1 cm with any beam, until the models are fitted there; that fit is work of its own.\n\n3. The scatter shape of the beam models had been fitted with strips taken as squares of twice the width. It was fitted again with the measured factor (tools/strip_refit.mjs) and taken over. By the rule set before it, no one of 98 published values may get worse by more than 0.3 points: none does, and their mean deviation falls from 0.54 to 0.47 points (validation/runs/2026-12-23/strip3/refit.txt). A first fit had failed that rule at 10 MV only because the fitter moved the source size and the small-field loss of that model, which none of its published fields holds; both are now held. The fit changes the depth dose by up to 1.6 points (cobalt-60, 3 x 3 cm, 10 cm deep), 1.3 (6 MV), 0.8 (10 MV) and under 0.4 (the others). At 6 MV it moves the small-field loss too, to the edge of its allowed range (output of 1 x 1 cm at 10 cm depth 0.217 to 0.256; the engine gives 0.77). The 1.5 T model and the named machines in src/mods/a_machines.js still have the shape of before.\n\n4. Kilovoltage: at most 3.2 % at 0 to 5 cm depth for applicators of 2 to 10 cm (before 9.4 %). That is engine against engine. Against the published depth doses on the page (Sheu 2015, Table 7; 5 cm applicator; 50, 70 and 100 kV) the page lies no nearer than before: at 1 to 4 cm depth 1.6 to 8.5 points high, 0.2 to 0.9 more than with the old width; at 0.5 cm depth 9 to 11 points high, as before within 0.4 (standard errors 0.1 to 0.9 points; validation/runs/2026-12-23/strip3/kv_published.txt). The strip is not what makes that gap; the page names the unknown filtration of the unit and the photons under 10 keV, which are left out.\n\n5. The fast engines (pbc, ccc) correct their axis dose to the reference with a table by width. It now has 17 widths and a finer beam profile, and between them the error is at most about 3 % (before up to 6.6 % at 6 MV), and up to 5.2 % in the 1.5 T beam (0.65 cm wide).\n\n26 December: the filtered 6 MV depth-loss extrapolation now saturates after a typical secondary-electron range, and the correction table uses 27 widths. Earlier narrow-field output numbers above describe the saved 24 December model, not this revision. Output remains unvalidated in these narrow fields.",
    "severity": "major",
-   "status": "open: refit a_beams.js with the factors of BM-GEOM-001, use them in eqSquare, and give kv.js a factor by energy and diameter; each changes numbers that trainees see. Major because the error passes the 2 % that the planning page itself allows in its commissioning check"
+   "status": "partly fixed: the factor and the new fit of the scatter shape are in use; open are the small-field loss of the beam models (worst: TrueBeam 10 MV, 32 % low at 2 cm), which the change makes more visible, a rule by depth for cobalt-60 and 1.5 T, and the scatter shape of the 1.5 T model and the named machines"
+  },
+  {
+   "id": "D-20",
+   "title": "Photon attenuation and energy absorption were read wrong between the energies of the NIST tables",
+   "detail": "Until 23 December 2026 the engine interpolated the total mass attenuation coefficient log-log between the energies of the NIST table. Where photoelectric absorption falls and scattering takes over, that curve is convex, so the value between the points was too high. Audit against NIST XCOM at 59 energies between 11 keV and 17 MeV (validation/runs/2026-12-23/mu_between/audit_before.txt), worst value: water +4.4 %, air +4.3 %, lung +4.3 %, PMMA +4.6 %, graphite +4.5 % (all near 24 keV), iron and copper +3.7 and +3.5 % at 122 keV, bone and aluminium +1.8 % at 69 keV, tungsten +1.9 % and lead +1.6 % at 245 keV; in water 3 % at the 27 keV lines of I-125 and 4 % at 22.7 and 23.2 keV of Pd-103. mu_en/rho had the same fault: too high in light and medium materials (water +3.4 % at 69 keV; about +5 to +6 % in bone, concrete, aluminium and copper at 122 to 245 keV), too low in lead (-4.2 %) and tungsten (-2.6 %); estimated from XCOM parts (audit_en_before.txt).\n\nChanged: the total is the sum of its parts, coherent and incoherent from the XCOM tables that the engine already holds, and the rest (photoelectric and pair) interpolated from what is left at the table energies. Values at the table energies and both sides of each edge are unchanged. One value was added, copper at 12.25 keV. After it (audit_after.txt): worst 0.7 % (copper, 11 keV), 0.5 % elsewhere, no audited energy over 1 %; at 71 new energies at most 0.50 % (checks_total.txt). Exception: between the L edges of tungsten at 11.54 and 12.10 keV the NIST table itself is up to 3.8 % above XCOM (11.82 keV), and the engine follows the table. Effect (before_after.txt): half-value layers of kilovoltage beams up to 1.0 %, attenuation of bone at 70 keV -1.9 % and water -0.6 % (CT number of bone at 70 keV 1594 before, 1559 HU now; at 69.28 keV 1615 before and 1580 now, 1580 from XCOM: set2_numbers.txt), primary depth dose at 10 cm +3 to +5 % for 50 and 100 kV beams with the engine's own tables and under 0.4 % with the tables of the kilovoltage page; for megavoltage beams mu/rho and mu_en/rho of water change by at most 0.2 % from 0.3 to 1 MeV and 0.5 % above, those of lead and tungsten by at most 1.1 % (the depth doses at 1.25 and 6 MeV did not move, but with their statistics only a change of about 6 to 9 % would have shown). Mean glandular dose per air kerma on the mammography page +1.2 to +1.8 %, almost all from the breast tissue tables named below; dose rates and skin doses of the fluoroscopy page -2 %.\n\nTables of other pages (audit_pages.txt). Muscle, tin and beryllium of the kilovoltage page, adipose and breast tissue and nine elements of the x-ray page, and germanium of the radiation field page used to be read as totals, log-log, on their own: up to 5 % wrong between their energies, mostly high. The errors of muscle and water cancelled, so with the engine alone changed the ratio of muscle to water would have gone wrong (mu_en at 69 keV 1.049, reference 1.014; 100 kV beam 1.037 instead of 1.028), and breast tissue against air by up to 3.3 %. kv.js, xray.js and hpfield.js therefore read these tables through the engine now (tableMaterial, elementMu), with scattering from the composition or, for tin and beryllium, from their own XCOM values. Muscle, beryllium, adipose and breast agree within 0.6 %, total and mu_en, and the two ratios are 1.014 and 1.028. Tin fails the 1 % rule: it is up to 2.4 % low just above its K edge (total -2.3 %, mu_en -2.4 % at 34.6 keV, against XCOM). The nine elements of xray_data.js (filters and detectors) are still read log-log. For one of them, molybdenum, XCOM lies up to 18 % above that line between 20 and 27 keV, and here XCOM is the outlier: a third source, the CXRO tables (LBNL, read 24 December 2026), is 1 to 3 % above the line of the program from 22 to 30 keV, and XCOM is 13 to 15 % above CXRO from 22.1 to 24.5 keV (coherent scattering left out on both sides; mo_edge.txt). The molybdenum table stays as it is. Tables computed with the old engine have not been made again (brachy_data.js, the CT phantom table in xray_data.js, the beam spectra and the reference answers).\n\n26 December integration: an existing hpdose two-layer rule fails its unchanged comparison: 2 cm lead inside 20 cm concrete at 0.468 MeV transmits 0.00364949 against historical independent Monte Carlo 0.00291 (25.412 % high; gate 0 to 25 % high). The layer build-up model is approximate; the gate was not widened.",
+   "severity": "major",
+   "status": "fixed 24 December 2026 in the engine and for the tables that kv.js, xray.js and hpfield.js read through it (within 1 % of XCOM, BM-XSI-001; exceptions: tungsten 11.54 to 12.10 keV, where the NIST table differs, and tin, up to 2.4 % low above its K edge); open: the nine filter and detector elements of xray_data.js, still read log-log, and the stored results of the old engine"
+  },
+  {
+   "id": "D-22",
+   "title": "Collapsed cone reads too high at the far side of lung and behind it",
+   "detail": "tools/t_tpscalc.mjs asks that the collapsed-cone engine is within 6 % of the program's Monte Carlo, as the ratio of a lung phantom to water, in lung and behind it (6 MV, 3 cm strip, source 90 cm from the surface). The stored Monte Carlo doses were made before the engine changes of 14 and 22 December 2026 and hid a failure. Made again on 24 December 2026 (lungwater, lung and tumour, 1 500 000 histories each, tools/tpsc_mcrun.mjs), collapsed cone minus Monte Carlo is -0.7 and +2.8 % at 7 to 9 and 10 to 12 cm depth in lung, +7.2 % at 13 to 14.5 cm in lung and +7.5 % at 17 to 19 cm, behind it. The limit is kept, so the test fails. It is not caused by the new strip factor (D-21): with the square of twice the width, the earlier beam models and the same new Monte Carlo doses the last two are +6.2 and +6.3 %, over the limit as well. The simpler engines are further off in the lung (23 to 26 % at 13 to 14.5 cm). Density scaling along rays cannot follow the electrons that leave a narrow field in lung; whether the kernel or the primary dose carries most of the error was not studied.",
+   "severity": "minor",
+   "status": "open: the check in tools/t_tpscalc.mjs fails; the limit was not changed"
   }
  ]
 }

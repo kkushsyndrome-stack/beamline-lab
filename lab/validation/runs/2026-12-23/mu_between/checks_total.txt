@@ -1,0 +1,25 @@
+table points compared 532 (2 points between L edges are not on the pages); over 0.2 %: 2
+  tungsten 0.0118186 MeV: NIST table 226.8, XCOM 218.5, 3.80 %
+  lead 0.0155269 MeV: NIST table 141.6, XCOM 141.2, 0.28 %
+  copper 0.03 MeV: NIST table 10.92, XCOM 10.91, 0.09 %
+  aluminium 0.01 MeV: NIST table 26.23, XCOM 26.21, 0.08 %
+  concrete 0.3 MeV: NIST table 0.1097, XCOM 0.1098, -0.07 %
+  element 83 0.0163875 MeV: NIST table 147.8, XCOM 147.7, 0.07 %
+blind check, worst per material (as read; as used in transport)
+  air        0.025    -0.40 %   0.232    -0.31 %
+  water      0.025    -0.38 %   0.118    -0.32 %
+  plastic    0.025    -0.47 %   0.025    -0.39 %
+  graphite   0.025    -0.47 %   0.025    -0.38 %
+  concrete   0.0119   -0.36 %   0.232    -0.29 %
+  aluminium  0.128    -0.35 %   0.128    -0.33 %
+  iron       0.0119   -0.48 %   0.0129   -0.33 %
+  copper     0.025    -0.50 %   0.0104   -0.36 %
+  lead       0.0155   0.25 %    0.232    0.33 %
+  tungsten   0.0119   2.64 %    0.0119   2.64 %
+  detector   0.025    -0.47 %   0.025    -0.39 %
+  crystal    0.128    -0.20 %   0.232    0.25 %
+  lung       0.025    -0.38 %   0.118    -0.33 %
+  bone       0.0119   -0.43 %   0.118    -0.31 %
+  pmma       0.025    -0.42 %   0.128    -0.32 %
+  vapour     0.025    -0.38 %   0.118    -0.32 %
+1120 material-energy pairs, over 1 %: 1 (tungsten 0.0119 MeV 2.64 %); largest of the others 0.50 %

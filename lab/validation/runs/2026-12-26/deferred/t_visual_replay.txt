@@ -1,0 +1,4 @@
+PASS shower record, replay, filters, 9 presentation/quality pairs, motion, unchanged dose, cleanup
+PASS orbits record, replay, filters, 9 presentation/quality pairs, motion, unchanged dose, cleanup
+PASS ere record, replay, filters, 9 presentation/quality pairs, motion, unchanged dose, cleanup
+PASS complete-history capacity guard and presentation controls

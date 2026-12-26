@@ -1,0 +1,6 @@
+== engine before
+120 kV, 200 mAs, 5 mm: -952.6, -957.2, -988.9, -951, -985.5; mean -967, s.e. 8.3; SD in the region 991.3
+140 kV, 800 mAs, 10 mm: -442.8, -436.6, -442.3, -433.4, -453.7; mean -441.8, s.e. 3.5; SD in the region 815.9
+== engine now
+120 kV, 200 mAs, 5 mm: -934.5, -975.2, -957.7, -973.9, -967; mean -961.7, s.e. 7.5; SD in the region 993.6
+140 kV, 800 mAs, 10 mm: -388, -392.4, -432.3, -393.9, -420.4; mean -405.4, s.e. 8.8; SD in the region 711

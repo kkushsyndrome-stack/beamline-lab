@@ -9,6 +9,11 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const T0 = Date.now();
 
+// ---- 0. breast tissue between the energies of the NIST tables (D-20): totals from NIST XCOM (read 23 Dec 2026), cm2/g
+for (const [key, E, v] of [['adipose', 24.49, 0.3989], ['breast', 24.49, 0.4633]]) ok(key + ' at ' + E + ' keV: mu/rho within 1 % of XCOM', near(X.mat(key).mu(E) / v, 1, 0.01), X.mat(key).mu(E).toPrecision(4) + ', XCOM ' + v);
+// mu_en/rho at 69.28 keV against NIST mu_en at the table energies carried between them with XCOM parts (validation/runs/2026-12-23/mu_between/audit_pages.mjs); read log-log it is 2.6 and 3.1 % high
+for (const [key, v] of [['adipose', 0.02398], ['breast', 0.02588]]) ok(key + ' at 69.28 keV: mu_en/rho within 1 % of the reference made of XCOM parts', near(X.mat(key).en(69.28) / v, 1, 0.01), X.mat(key).en(69.28).toPrecision(4) + ', reference ' + v);
+
 // ---- 1. the tube
 {
   const o = { anode: 'W', kvp: 80, angle: 12, ripple: 0, inh: 2.5 };

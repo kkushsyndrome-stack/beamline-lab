@@ -39,7 +39,7 @@ const chk = (id, i, value, label) => { const a = ans(id, i); ok(close(value, a.a
 {
   const I = D.ownSample('trs398', 'photon'), R = D.ownSheet(I);
   chk('upgdosown', 0, I.T, 'water temperature'); chk('upgdosown', 1, R.N.ktp, 'k_TP'); chk('upgdosown', 2, R.N.kpol, 'k_pol'); chk('upgdosown', 3, R.N.ks, 'k_s'); chk('upgdosown', 4, R.N.kq, 'k_Q'); chk('upgdosown', 5, R.N.out, 'dose per MU at dmax');
-  ok(close(I.P, 102.34, 0.001) && close(I.pddz, 66, 0.001) && close(R.N.Dz, 0.6506, 5e-4), 'upgdosown: the quoted pressure, PDD and dose at 10 cm are those of the example');
+  ok(close(I.P, 102.34, 0.001) && close(I.pddz, 66.2, 0.001) && close(R.N.Dz, 0.6529, 5e-4), 'upgdosown: the quoted pressure, PDD and dose at 10 cm are those of the example');
   const S = D.makeSession({ protocol: 'trs398', radiation: 'photon', beam: 'x6', seed: 398, mode: 'study', refSetup: true }); ok(close(D.target(S), 0.9875, 5e-4), 'upgdosown: the quoted hidden output of session 398 is 0.9875 (' + D.target(S).toFixed(4) + ')');
 }
 // ---- upgmuown
@@ -48,7 +48,7 @@ const chk = (id, i, value, label) => { const a = ans(id, i); ok(close(value, a.a
   chk('upgmuown', 0, C.eqSquare(10, 15), 'equivalent square'); const base = C.muSAD(o); chk('upgmuown', 1, base.mu, 'model MU');
   C.setMine(C.sampleMine('x6', 'TMR').rows, C.sampleFactors('x6').rows, 'TMR', 'sample');
   const a = C.muSAD(Object.assign({ mine: C.mine.book }, o)); chk('upgmuown', 2, a.mu, 'MU with your data'); chk('upgmuown', 3, 100 * (a.mu / base.mu - 1), 'difference, per cent');
-  const f = k => base.factors.find(x => x.sym === k).val; ok(close(f("D′0"), 1.0285, 5e-5) && close(f('Sc'), 1.01, 5e-5) && close(f('Sp'), 1.002, 5e-5) && close(f('TMR'), 0.781, 5e-5) && close(base.rate, 0.8129, 5e-5), 'upgmuown: the factors quoted for the model are the page\'s');
+  const f = k => base.factors.find(x => x.sym === k).val; ok(close(f("D′0"), 1.0283, 5e-5) && close(f('Sc'), 1.01, 5e-5) && close(f('Sp'), 1.002, 5e-5) && close(f('TMR'), 0.784, 5e-5) && close(base.rate, 0.8159, 5e-5), 'upgmuown: the factors quoted for the model are the page\'s');
   C.clearMine();
 }
 // ---- upgsmallown

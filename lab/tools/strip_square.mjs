@@ -2,9 +2,14 @@
 //   node tools/strip_square.mjs check <seed>                       the patched engine against the engine as it is
 //   node tools/strip_square.mjs patch                              only: does the patch still fit the engine? (no histories)
 //   node tools/strip_square.mjs published                          the same comparison from published scatter data alone
-//   node tools/strip_square.mjs <co60|mv6|mv18|e12> <histories> <seed>
-//   node tools/strip_square.mjs kv<keV> <histories> <seed>         photons of one energy: the strip of src/mods/kv.js (0.443 of the
-//                                                              diameter) against the circle it stands for (D-21)
+//   node tools/strip_square.mjs <co60|fff6|mv6|fff10|mv10|mv15|mv18|e12> <histories> <seed>
+//   node tools/strip_square.mjs mrl7 <histories> <seed>           the 1.5 T beam x7mrl: 7 MV without filter, source 133.5 cm from the
+//                                                              surface, field along z; mrl0: the same without field, as a control
+//   node tools/strip_square.mjs kv<keV> <histories> <seed>         photons of one energy: a strip of 0.443 of the diameter (the
+//                                                              old rule of src/mods/kv.js) against the circle it stands for (D-21)
+//   node tools/strip_square.mjs page:<keV | quality> <histories> <seed> [ssd<cm>]   the same with the kilovoltage page's own water
+//                                                              table (no coherent scattering), its qualities (k50 to k250) and
+//                                                              its factor of today; parallel beam, or from a point at that distance
 // The engine transports in a slice that is uniform in z, but its directions are three-dimensional. Here its source is
 // read and changed IN MEMORY (src/engine.js is not touched): each particle also carries z and each deposit is reported
 // with its place. A pencil beam enters water 40 cm deep and 100 cm wide (no limit in z). Water that is uniform sideways
@@ -14,18 +19,18 @@
 // gives the dose of the engine as it is, cell by cell, for the same seed.
 // What "check" cannot see is an error in z itself. For that every run compares the strip measured across y (from the
 // engine's own coordinate) with the strip measured across z: around the axis of a pencil beam both must be the same.
-// They are not exactly the same: the bench ends at |y| = 50 cm and has no end in z, so the strip across z misses what falls beyond.
-// At 10 cm depth that is 0.044, 0.029 and 0.019 % of the dose of a 20 cm strip (cobalt-60, 6 MV, 18 MV) and 0.077, 0.056 and 0.031 %
-// for 40 cm (validation/runs/2026-12-23/strip2/bench_edge.txt). In a longer run score both strips inside 50 cm, or allow 0.05 %.
 // "z0.9" after the seed shortens z by 10 % on purpose, to show that this comparison then fails.
 // Two beams are scored: parallel (field size at the depth of the point, as for a tissue-air ratio), and from a point at
 // 100 cm from the surface (field size on the surface): the offsets are divided by the magnification at the depth of the
-// first interaction and the deposit by its square. For electrons the depth of the deposit is used instead.
+// first interaction and the deposit by its square. With a magnetic field along z the two directions are not alike: the strip is then
+// the one across y alone, as in the program. For electrons the depth of the deposit is used instead.
 // Standard errors (after +-) are a jackknife over 20 batches. Nothing here is fitted.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import vm from 'node:vm';
 import { src } from './files.mjs';
+import { boot } from './dom.mjs';
 
 const original = readFileSync(join(src, 'engine.js'), 'utf8').replace(/\r\n/g, '\n');
 
@@ -72,15 +77,16 @@ function load(text, tag) {
 }
 
 // ---------- the scene and the tables ----------
-const H = 0.25, NX = 160, NY = 400, YC = 50, SSD = 100;
-const WS = [1, 2, 3, 5, 10, 20];                 // strip widths, cm
+const H = 0.25, NX = 160, NY = 400, YC = 50, MRL = { mrl7: 1.5, mrl0: 0 }[process.argv[2]], SSD = MRL === undefined ? 100 : 133.5;    // MRL: tesla
+const WS = [0.5, 0.7, 1, 2, 3, 5, 10, 20];       // strip widths, cm (the runs of 23 December 2026: from 1 cm)
 const NW = 600;                                  // full widths in steps of 0.1 cm, to 60 cm
 // depth rows: 80 of 0.1 cm (0 to 8 cm), then the bands 9 to 11, 14 to 16 and 19 to 21 cm
 const NR = 83, rowOf = x => (x < 8 ? (x * 10) | 0 : x >= 9 && x < 11 ? 80 : x >= 14 && x < 16 ? 81 : x >= 19 && x < 21 ? 82 : -1);
-const KEYS = ['circle', 'stripY', 'stripZ', 'square', 'rect40', 'stripD', 'squareD'], NP = 400;    // D: divergent beam; edge tables: 0.05 cm steps to 20 cm
+const KEYS = ['circle', 'stripY', 'stripZ', 'square', 'rect40', 'stripD', 'squareD', 'circleD'], NP = 400;    // D: divergent beam; edge tables: 0.05 cm steps to 20 cm
 const tables = () => { const t = {}; for (const k of KEYS) t[k] = new Float64Array(NR * NW); t.edge = new Float64Array(NP * (WS.length + 1)); return t; };
 let T = tables();
-const electron = process.argv[2] === 'e12', kv = /^kv(\d+)$/.exec(process.argv[2] || '');
+const electron = process.argv[2] === 'e12', page = /^page:(k?\d+)$/.exec(process.argv[2] || ''), kv = /^kv(\d+)$/.exec(process.argv[2] || '') || page;
+const near = /^ssd(\d+)$/.exec(process.argv[5] || ''), KSSD = near ? +near[1] : 1e9;      // kilovoltage: distance of the source
 function tag(x, y, z, t1, e) {
   const r = rowOf(x); if (r < 0) return;
   const a = Math.abs(y - YC), b = Math.abs(z), m = a > b ? a : b, o = r * NW;
@@ -88,7 +94,14 @@ function tag(x, y, z, t1, e) {
   if (i < NW) { T.stripY[o + i] += e; if (b < 20) T.rect40[o + i] += 0.5 * e; }
   if (j < NW) { T.stripZ[o + j] += e; if (a < 20) T.rect40[o + j] += 0.5 * e; }
   if (k < NW) T.square[o + k] += e;
-  if (kv) { k = (20 * Math.sqrt(a * a + b * b)) | 0; if (k < NW) T.circle[o + k] += e; return; }
+  if (kv) { k = (20 * Math.sqrt(a * a + b * b)) | 0; if (k < NW) T.circle[o + k] += e;
+    const f = 1 + t1 / KSSD, q = 20 / f, w = e / (f * f);
+    i = (q * a) | 0; j = (q * b) | 0; k = (q * Math.sqrt(a * a + b * b)) | 0;
+    if (i < NW) T.stripD[o + i] += 0.5 * w;
+    if (j < NW) T.stripD[o + j] += 0.5 * w;
+    if (k < NW) T.circleD[o + k] += w;
+    return;
+  }
   if (r === 80) {                                // the field edge at 10 cm: across y inside |dz|, and across z inside |dy|
     const n = WS.length;
     if (i < NP) { let c = 0; while (c < n && b >= WS[c] / 2) c++; T.edge[i * (n + 1) + c] += 0.5 * e; }
@@ -96,20 +109,28 @@ function tag(x, y, z, t1, e) {
   }
   const f = 1 + (electron ? x : t1) / SSD, q = 20 / f, w = e / (f * f);
   i = (q * a) | 0; j = (q * b) | 0; k = (q * m) | 0;
-  if (i < NW) T.stripD[o + i] += 0.5 * w;
-  if (j < NW) T.stripD[o + j] += 0.5 * w;
+  if (i < NW) T.stripD[o + i] += (MRL ? 1 : 0.5) * w;
+  if (j < NW && !MRL) T.stripD[o + j] += 0.5 * w;
   if (k < NW) T.squareD[o + k] += w;
 }
+const KV = page ? boot({ mods: ['mods/a_beams.js', 'mods/kv.js'], quiet: true }).BL : null; let SPEC = null;
 function scene(B, beamName) {
   const id = B.MATS.findIndex(m => m && m.key === 'water');
   if (id < 0) throw new Error('strip_square: no water in the engine');
   const W = B.createWorld(NX, NY, H); W.mat.fill(id);
   const beam = { q: 0, x: 1e-9, y: YC };
   if (beamName === 'e12') { beam.q = -1; beam.E = 12; }
+  else if (page) {                                           // spectrum, water table and cut-off of the kilovoltage page itself
+    KV.B = B; SPEC = page[1][0] === 'k' ? KV.kv.qBeam(page[1]).beam : KV.kv.mono(+page[1]);
+    const job = KV.kv.mcJob({ spec: SPEC, diam: 2, ssd: 15, depth: 2, margin: 1 }), e = B.MATS[id];
+    beam.lines = job.beam.lines; W.ecut = 1; e.mu = job.tab.mu; e.pC = job.tab.pC; e.pR = new Float64Array(e.pR.length);
+  }
   else if (kv) { beam.E = +kv[1] / 1000; W.ecut = 1; }       // dose = kerma, as on the kilovoltage page
   else {
     const box = { BL: {} }; new Function('window', readFileSync(join(src, 'spectra.js'), 'utf8'))(box);
-    const S = box.BL.SPECTRA[beamName];
+    // x7mrl: the spectrum src/mods/tps_calc.js (spectrumOf) gives it
+    const S = MRL === undefined ? box.BL.SPECTRA[beamName] : { lines: box.BL.SPECTRA.fff6.lines.map(l => [l[0] * 7 / 6, l[1]]) };
+    if (MRL) W.bz.fill(MRL);
     if (!S) throw new Error('strip_square: no spectrum ' + beamName);
     beam.lines = S.lines.map(l => [l[0], l[1], 0]);
   }
@@ -124,7 +145,7 @@ const cell = (c, r, w) => { const f = w * 10, i = Math.min(NW, Math.floor(f + 1e
 const at = (c, d, w) => { if (d !== 5) return cell(c, { 10: 80, 15: 81, 20: 82 }[d], w) / 2; let s = 0; for (let r = 40; r < 60; r++) s += cell(c, r, w); return s / 2; };
 const curve = (c, w) => { const y = []; for (let r = 0; r < 80; r++) y.push(10 * cell(c, r, w)); return y; };
 // the maximum: the highest mean over a window of depth; its place is found once, with all histories
-const PEAK = { co60: 4, mv6: 8, mv18: 12, e12: 6 };
+const PEAK = { co60: 4, fff6: 8, mv6: 8, mrl7: 8, mrl0: 8, fff10: 10, mv10: 10, mv15: 12, mv18: 12, e12: 6 };
 const peakAt = (y, n) => { let b = 0, v = -1; for (let i = 0; i + n <= y.length; i++) { let s = 0; for (let j = 0; j < n; j++) s += y[i + j]; if (s > v) { v = s; b = i; } } return b; };
 const meanAt = (y, i, n) => { let s = 0; for (let j = 0; j < n; j++) s += y[i + j]; return s / n; };
 // side of the square with a given dose at a depth
@@ -147,7 +168,7 @@ function penumbra(edge, n, w, blur) {
 // IAEA handbook (Podgorsak 2005), Table 6.5, p. 186: tissue-air ratios of cobalt-60 for squares of 5, 10, 15, 20, 25 cm
 const SQ = [5, 10, 15, 20, 25], TAR = { 5: [0.864, 0.921, 0.953, 0.974, 0.986], 10: [0.654, 0.731, 0.779, 0.809, 0.831], 20: [0.354, 0.418, 0.470, 0.509, 0.536] };
 // the same book, Table 6.2, p. 182: depth dose of cobalt-60 at 10 cm depth, SSD 100 cm, squares of 5, 10, 15, 20 cm. Not judged.
-// NOT read for this tool (the page could not be opened): 5 to 15 cm from the register (BM-CO60-001), 20 cm from a separate reading
+// NOT read for this tool (the page could not be opened): 5 to 15 cm from the register (BM-CO60-001), 20 cm from a reviewer
 const PDD10 = { 5: 53.3, 10: 58.7, 15: 61.6, 20: 63.3 };
 // NCS report 12 (1998), doi 10.25030/ncs-012, Table 5.3, p. 62: phantom scatter factor at 10 cm depth, field size at that
 // depth, against the quality index TPR20,10 (columns 0.60 to 0.80 in steps of 0.02)
@@ -213,7 +234,7 @@ B.seed(seed);
 for (let b = 0; b < NB; b++) { T = tables(); B.run(S.W, S.beam, per); batch.push(T); }
 const cpu = process.cpuUsage(t0), all = tables(), names = KEYS.concat('edge');
 for (const b of batch) for (const k of names) for (let i = 0; i < all[k].length; i++) all[k][i] += b[k][i];
-const view = t => { const v = { edge: t.edge }; for (const k of KEYS) v[k] = cumulate(t[k]); v.strip = v.stripY.map((x, i) => (x + v.stripZ[i]) / 2); return v; };
+const view = t => { const v = { edge: t.edge }; for (const k of KEYS) v[k] = cumulate(t[k]); v.strip = MRL ? v.stripY : v.stripY.map((x, i) => (x + v.stripZ[i]) / 2); return v; };
 const whole = view(all), left = batch.map(b => { const t = tables(); for (const k of names) for (let i = 0; i < t[k].length; i++) t[k][i] = all[k][i] - b[k][i]; return view(t); });
 // a quantity and its standard error; "scale" for sums (all histories against all but one batch)
 const est = f => { const v = f(whole), j = left.map(f), m = j.reduce((s, x) => s + x, 0) / NB; return [v, Math.sqrt((NB - 1) / NB * j.reduce((s, x) => s + (x - m) * (x - m), 0))]; };
@@ -229,8 +250,35 @@ function symmetry(label, f, n, floor) {
   if (bad) failed++;
   console.log((bad ? 'FAIL ' : 'PASS ') + label + ': ' + out.join('; ') + ' (limit 3 standard errors' + (floor ? ' or ' + floor : '') + ')');
 }
-if (!electron) symmetry('symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %', (v, w) => 100 * (at(v.stripY, 10, w) / at(v.stripZ, 10, w) - 1), 2, 0);
+if (MRL) console.log('field of ' + MRL + ' T along z: strips are taken across y only, and the published factors below, all without field, are not judged');
+else if (!electron) symmetry('symmetry, dose at 10 cm, strip across y over strip across z, minus 1, %', (v, w) => 100 * (at(v.stripY, 10, w) / at(v.stripZ, 10, w) - 1), 2, 0);
 
+if (page) {
+  // the diameter and the width are at the surface; depths: 0 to 0.2 cm, then +-0.5 cm about 1 to 5 cm
+  const DS = [1, 1.5, 2, 3, 4, 5, 7, 10, 14, 20], mean = (c, a, b, w) => { let s = 0; for (let r = a; r < b; r++) s += cell(c, r, w); return 10 * s / (b - a); };
+  const bands = [['surface', 0, 2], ['1 cm', 5, 15], ['2 cm', 15, 25], ['3 cm', 25, 35], ['4 cm', 35, 45], ['5 cm', 45, 55]], S1 = near ? 'stripD' : 'strip', C1 = near ? 'circleD' : 'circle';
+  console.log('mean energy ' + KV.kv.meanEnergy(SPEC).toFixed(1) + ' keV; ' + (near ? 'source ' + KSSD + ' cm from the surface' : 'parallel beam'));
+  for (const [t, a, b] of bands) say('width of the strip with the dose of the circle at ' + t + ', over D', DS, (v, d) => { const g = mean(v[C1], a, b, d); let lo = 0.1, hi = 60; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (mean(v[S1], a, b, m) < g) lo = m; else hi = m; } return (lo + hi) / 2 / d; }, 3);
+  // the width whose largest error over all these depths is smallest (the error at one depth falls as that at another grows)
+  const worstOf = (v, d, w) => Math.max(...bands.map(([, a, b]) => Math.abs(mean(v[S1], a, b, w) / mean(v[C1], a, b, d) - 1)));
+  const even = (v, d) => { let lo = 0.15 * d, hi = 1.2 * d; for (let k = 0; k < 60; k++) { const p = lo + 0.382 * (hi - lo), q = hi - 0.382 * (hi - lo); if (worstOf(v, d, p) < worstOf(v, d, q)) hi = q; else lo = p; } return (lo + hi) / 2; };
+  say('width of the strip with the smallest largest error at 0 to 5 cm, over D', DS, (v, d) => even(v, d) / d, 3);
+  say('that largest error, %', DS, (v, d) => 100 * worstOf(v, d, even(v, d)), 1);
+  const rules = [['0.443 D', d => 0.443 * d]]; if (KV.kv.stripWidth) rules.push(['the page\'s width', d => KV.kv.stripWidth(d, SPEC)]);
+  for (const [name, W] of rules) {
+    if (name !== '0.443 D') console.log('the page\'s width over D: ' + DS.map(d => d + ' cm ' + (W(d) / d).toFixed(3)).join('; '));
+    let worst = [0, 0, 0, ''];
+    for (const [t, a, b] of bands) {
+      const f = (v, d) => 100 * (mean(v[S1], a, b, W(d)) / mean(v[C1], a, b, d) - 1);
+      say('dose at ' + t + ', strip of ' + name + ' over circle, minus 1, %', DS, f, 1, true);
+      for (const d of DS) if (d >= 2 && d <= 10) { const q = est(v => f(v, d)); if (Math.abs(q[0]) > Math.abs(worst[0])) worst = [q[0], q[1], d, t]; }
+    }
+    for (const [t, a, b] of bands.slice(2, 6)) if (t !== '3 cm' && t !== '4 cm') say('dose at ' + t + ' as % of the surface, strip of ' + name + ' minus circle, points', DS, (v, d) => 100 * (mean(v[S1], a, b, W(d)) / mean(v[S1], 0, 2, W(d)) - mean(v[C1], a, b, d) / mean(v[C1], 0, 2, d)), 1, true);
+    const ok = Math.abs(worst[0]) <= 2; if (!ok && name !== '0.443 D') failed++;
+    console.log((ok ? 'WITHIN' : 'OUTSIDE') + ' 2 %, strip of ' + name + ', 2 to 10 cm, 0 to 5 cm deep: largest ' + (worst[0] >= 0 ? '+' : '') + worst[0].toFixed(2) + ' +- ' + worst[1].toFixed(2) + ' % (' + worst[2] + ' cm, ' + worst[3] + ')');
+  }
+  process.exit(failed ? 1 : 0);
+}
 if (kv) {
   const DS = [1, 2, 3, 5, 10], mean = (c, a, b, w) => { let s = 0; for (let r = a; r < b; r++) s += cell(c, r, w); return 10 * s / (b - a); };
   // depth bands 0 to 0.2 cm (surface), 1.5 to 2.5 cm and 4 to 6 cm; the diameter is the full width of the circle
@@ -255,13 +303,13 @@ if (electron) {
 }
 
 // 1. squares against published field-size dependence (parallel beam, field size at the depth of the point)
-const judge = (label, calc, ref, lim) => { const d = 100 * (calc[0] / ref - 1), ok = Math.abs(d) <= lim; if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL ') + label + ' ' + calc[0].toFixed(3) + ' +- ' + calc[1].toFixed(3) + ' against ' + ref.toFixed(3) + ' (' + (d >= 0 ? '+' : '') + d.toFixed(1) + ' %, limit ' + lim + ' %)'); };
+const judge = (label, calc, ref, lim) => { const d = 100 * (calc[0] / ref - 1), ok = Math.abs(d) <= lim; if (!ok && !MRL) failed++; console.log((MRL ? 'not judged: ' : ok ? 'PASS ' : 'FAIL ') + label + ' ' + calc[0].toFixed(3) + ' +- ' + calc[1].toFixed(3) + ' against ' + ref.toFixed(3) + ' (' + (d >= 0 ? '+' : '') + d.toFixed(1) + ' %, limit ' + lim + ' %)'); };
 if (name === 'co60') for (const d of [5, 10, 20]) for (const s of [5, 15, 20, 25]) judge('TAR ratio at ' + d + ' cm, square ' + s + ' cm over 10 cm:', est(v => at(v.square, d, s) / at(v.square, d, 10)), TAR[d][SQ.indexOf(s)] / TAR[d][1], 2);
 const qi = est(v => at(v.square, 20, 10) / at(v.square, 10, 10));
 console.log('quality index TPR20,10 (10 x 10 cm at the depth of the point): ' + show(qi, 3) + (name === 'co60' ? '; Table 6.5 gives ' + (TAR[20][1] / TAR[10][1]).toFixed(3) + ' (not judged, D-10)' : ''));
 console.log('the same ratio for a strip 5 cm wide, minus that of 10 x 10 cm: ' + show(est(v => at(v.strip, 20, 5) / at(v.strip, 10, 5) - at(v.square, 20, 10) / at(v.square, 10, 10)), 3, true));
 if (name !== 'co60') for (const s of [5, 14, 20, 26]) judge('phantom scatter factor at 10 cm, square ' + s + ' cm:', est(v => at(v.square, 10, s) / at(v.square, 10, 10)), spAt(s, qi[0]), 2);
-for (const w of Object.keys(EQ40).map(Number)) {
+for (const w of MRL ? [] : Object.keys(EQ40).map(Number)) {
   const q = est(v => sideFor(v.square, 10, at(v.rect40, 10, w)));
   if (w === 2) console.log('square with the 10 cm dose of a rectangle 2 x 40 cm: ' + show(q, 2) + ' cm; published mean of four beams ' + EQ40[w] + ' cm (outside the rule: no electron equilibrium)');
   else judge('square with the 10 cm dose of a rectangle ' + w + ' x 40 cm:', q, EQ40[w], 10);
@@ -275,10 +323,36 @@ say('dose at 10 cm, strip over square of the same w, minus 1, %', WS, (v, w) => 
 say('relative output at 10 cm, square over 10 x 10', WS, (v, w) => at(v.squareD, 10, w) / at(v.squareD, 10, 10), 3);
 say('relative output at 10 cm, strip over 10 x 10', WS, (v, w) => at(v.stripD, 10, w) / at(v.squareD, 10, 10), 3);
 const n = PEAK[name], place = {}, pdd = (v, k, w, d) => { const y = curve(v[k], w), key = k + w; if (!(key in place)) place[key] = peakAt(curve(whole[k], w), n); return 100 * at(v[k], d, w) / meanAt(y, place[key], n); };
-for (const d of [5, 10, 20]) { say('depth dose at ' + d + ' cm, SSD 100, strip, %', WS, (v, w) => pdd(v, 'stripD', w, d), 1); say('depth dose at ' + d + ' cm, SSD 100, square, %', WS, (v, w) => pdd(v, 'squareD', w, d), 1); say('depth dose at ' + d + ' cm, strip minus square, points', WS, (v, w) => pdd(v, 'stripD', w, d) - pdd(v, 'squareD', w, d), 1, true); }
+for (const d of [5, 10, 20]) { say('depth dose at ' + d + ' cm, SSD ' + SSD + ', strip, %', WS, (v, w) => pdd(v, 'stripD', w, d), 1); say('depth dose at ' + d + ' cm, SSD ' + SSD + ', square, %', WS, (v, w) => pdd(v, 'squareD', w, d), 1); say('depth dose at ' + d + ' cm, strip minus square, points', WS, (v, w) => pdd(v, 'stripD', w, d) - pdd(v, 'squareD', w, d), 1, true); }
 if (name === 'co60') console.log('NOT JUDGED (D-10): depth dose at 10 cm, SSD 100, %, against Table 6.2: ' + Object.keys(PDD10).map(s => s + ' x ' + s + ' cm ' + show(est(v => pdd(v, 'squareD', +s, 10)), 1) + ' against ' + PDD10[s]).join('; '));
 say('depth dose at 10 cm, strip minus square of 2 w, points', WS, (v, w) => pdd(v, 'stripD', w, 10) - pdd(v, 'squareD', 2 * w, 10), 1, true);
 for (const d of [5, 10, 20]) say('dose at ' + d + ' cm, square of 2 w over strip, minus 1, %', WS, (v, w) => 100 * (at(v.squareD, d, 2 * w) / at(v.stripD, d, w) - 1), 1, true);
-for (const b of [0, 0.3]) { const t = 'penumbra 20 to 80 % at 10 cm, mm, ' + (b ? 'source blur 3 mm' : 'point source'); say(t + ', strip', WS, (v, w) => penumbra(v.edge, WS.length + 1, w, b), 1); say(t + ', square', WS, (v, w) => penumbra(v.edge, WS.indexOf(w) + 1, w, b), 1); say(t + ', strip minus square', WS, (v, w) => penumbra(v.edge, WS.length + 1, w, b) - penumbra(v.edge, WS.indexOf(w) + 1, w, b), 2, true); }
+if (!MRL) for (const b of [0, 0.3]) { const t = 'penumbra 20 to 80 % at 10 cm, mm, ' + (b ? 'source blur 3 mm' : 'point source'); say(t + ', strip', WS, (v, w) => penumbra(v.edge, WS.length + 1, w, b), 1); say(t + ', square', WS, (v, w) => penumbra(v.edge, WS.indexOf(w) + 1, w, b), 1); say(t + ', strip minus square', WS, (v, w) => penumbra(v.edge, WS.length + 1, w, b) - penumbra(v.edge, WS.indexOf(w) + 1, w, b), 2, true); }
+
+// 3. the rule of the program (BL.beams.strip in src/mods/a_beams.js, D-21) against these strips: before (a square of 2 w)
+// and after. Dose from a source at 100 cm from the surface (x7mrl: 133.5 cm), field size on the surface, no head scatter and no source size.
+// Limits, set before the runs: 0.5 % at 10 cm depth for 1 to 20 cm (0.5 and 0.7 cm the same), 2.5 % at 5 and 20 cm for 2 to 20 cm
+const WC = MRL === undefined ? [0.5, 0.7, 1, 1.5, 2, 3, 4, 5, 7, 10, 15, 20, 30, 40] : [0.5, 0.6, 0.7, 0.85, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5, 7, 10, 15, 20, 30, 40], SC = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.12, 1.25, 1.4, 1.6, 1.8, 2, 2.24, 2.5, 2.8, 3.15, 3.55, 4, 4.5, 5, 5.6, 6.3, 7.1, 8, 9, 10, 11.2, 12.5, 14, 16, 18, 20, 22.4, 25, 28, 31.5, 35, 40];
+say('side of the square with the dose of the strip at 10 cm, more widths, over w', WC.filter(w => !WS.includes(w)), (v, w) => sideFor(v.square, 10, at(v.strip, 10, w)) / w, 2);
+for (const d of [5, 10, 20]) {
+  console.log('dose at ' + d + ' cm over that of 10 x 10 cm at that depth, SSD ' + SSD + ', squares: ' + SC.map(s => s + ' cm ' + (at(whole.squareD, d, s) / at(whole.squareD, d, 10)).toFixed(4)).join('; '));
+  console.log('dose at ' + d + ' cm over that of 10 x 10 cm at that depth, SSD ' + SSD + ', strips: ' + WC.map(w => w + ' cm ' + (at(whole.stripD, d, w) / at(whole.squareD, d, 10)).toFixed(4)).join('; '));
+}
+const BM = { REFS: {}, addRefs() {} }; vm.runInNewContext(readFileSync(join(src, 'mods', 'a_beams.js'), 'utf8'), { window: { BL: BM }, Math, console });
+const beamOf = MRL === undefined ? BM.beams.list().find(m => m.spectrum === name) : BM.beams.get('x7mrl'), RULE = BM.beams.strip, rulesMV = [['2 w', w => 2 * w]];
+// The rule holds for widths at the depth of the point. Here widths are given on the surface, so they are taken to 10 cm depth
+// and back; without that step it is printed for comparison. eqSquare in src/mods/tps_calc.js does the same for widths given at the
+// isocentre: there the step is (SSD + 10) / SAD. That one was used here until 24 December 2026, wrong only for x7mrl (1.000 for 1.075)
+const M10 = (SSD + 10) / SSD;
+if (RULE) {
+  const q = beamOf.quality.tpr2010; rulesMV.push(MRL === undefined ? ['the rule for the width on the surface', w => RULE.side(w, q)] : ['the row of 10 MV without filter, used before', w => RULE.side(w * M10, q) / M10], ['the program\'s rule', w => RULE.side(w * M10, q, MRL) / M10]);
+  console.log('the program\'s rule for ' + beamOf.id + ' (TPR20,10 ' + q.toFixed(3) + '), side over w: ' + WC.map(w => w + ' cm ' + (RULE.side(w * M10, q, MRL) / M10 / w).toFixed(3)).join('; '));
+}
+for (const [t, side] of rulesMV) for (const d of [5, 10, 20]) {
+  const f = (v, w) => 100 * (at(v.squareD, d, side(w)) / at(v.stripD, d, w) - 1), lim = d === 10 ? 0.5 : 2.5, from = d === 10 ? 0 : 2; let bad = 0;
+  const out = WC.map(w => { const q = est(v => f(v, w)), ok = w < from || Math.abs(q[0]) <= lim; if (!ok) bad++; return w + ' cm ' + show(q, 2, true) + (ok ? '' : ' (OUT)'); });
+  if (bad && t === 'the program\'s rule') failed++;
+  console.log((bad ? 'OUTSIDE ' : 'WITHIN ') + lim + ' %: dose at ' + d + ' cm, square by ' + t + ' over strip, minus 1, %: ' + out.join('; '));
+}
 console.log(failed ? 'FAILED ' + failed + ' comparison(s)' : 'ALL COMPARISONS PASSED');
 process.exit(failed ? 1 : 0);

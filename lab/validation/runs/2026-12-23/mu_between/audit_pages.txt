@@ -1,0 +1,24 @@
+== engine before
+table        total against XCOM   mu_en against the reference   mu_en ratio to water   to air   (worst, at MeV)
+muscle         4.33 % (0.02449)      3.41 % (0.06928)      0.10 % (0.1225)     -0.08 % (0.08944)
+tin            3.09 % (0.2449)     -4.98 % (0.03464)     -6.50 % (0.03464)     -6.35 % (0.03464)
+beryllium      4.77 % (0.01225)      6.78 % (0.02449)      5.95 % (0.02449)      6.03 % (0.02449)
+adipose        4.56 % (0.02449)      2.58 % (0.06928)      0.81 % (0.03549)      0.96 % (0.03464)
+breast         4.54 % (0.02449)      3.07 % (0.06928)      0.30 % (0.03549)      0.45 % (0.03464)
+muscle/water mu_en at 69.28 keV: page 1.0141, reference 1.0138; 100 kV beam, page: 1.0276
+== engine now, pages as they are
+table        total against XCOM   mu_en against the reference   mu_en ratio to water   to air   (worst, at MeV)
+muscle         4.33 % (0.02449)      3.41 % (0.06928)      3.48 % (0.06928)      3.60 % (0.06928)
+tin            3.09 % (0.2449)     -4.98 % (0.03464)     -4.91 % (0.03464)     -4.92 % (0.03464)
+beryllium      4.77 % (0.01225)      6.78 % (0.02449)      7.02 % (0.02449)      6.97 % (0.02449)
+adipose        4.56 % (0.02449)      2.58 % (0.06928)      2.65 % (0.06928)      2.77 % (0.06928)
+breast         4.54 % (0.02449)      3.07 % (0.06928)      3.15 % (0.06928)      3.26 % (0.06928)
+muscle/water mu_en at 69.28 keV: page 1.0491, reference 1.0138; 100 kV beam, page: 1.0370
+== engine now, with the page changes of kv.patch and xray.patch
+table        total against XCOM   mu_en against the reference   mu_en ratio to water   to air   (worst, at MeV)
+muscle        -0.39 % (0.024)     -0.28 % (0.01225)      0.11 % (0.2449)      0.14 % (0.2449)
+tin           -2.33 % (0.03464)     -2.36 % (0.03464)     -2.30 % (0.03464)     -2.30 % (0.03464)
+beryllium     -0.55 % (0.024)     -0.27 % (0.2449)     -0.23 % (0.06447)      0.14 % (0.01225)
+adipose       -0.43 % (0.024)     -0.27 % (0.01225)     -0.13 % (0.06447)     -0.06 % (0.08944)
+breast        -0.40 % (0.024)     -0.35 % (0.1225)     -0.06 % (0.06447)     -0.14 % (0.1107)
+muscle/water mu_en at 69.28 keV: page 1.0135, reference 1.0138; 100 kV beam, page: 1.0279

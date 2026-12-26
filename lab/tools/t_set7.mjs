@@ -86,7 +86,8 @@ for (const [id, ref] of [['pdd6', P.pdd6], ['prof6', P.prof6], ['fff', P.fff], [
 // tkpdd6
 { const r = sc(P.pdd6), A = r.analysis;
   expect('tkpdd6', 0, [A.dmax], 'dmax'); expect('tkpdd6', 1, [A.d10], 'D10'); expect('tkpdd6', 2, [A.d20 / A.d10, A.pdd2010], 'PDD 20,10'); expect('tkpdd6', 3, [1.2661 * (A.d20 / A.d10) - 0.0595, A.tpr2010], 'TPR 20,10 estimate');
-  ok(Math.abs(r.truthAnalysis.d10 - 66.1) < 0.1 && Math.abs(r.truthAnalysis.dmax - 1.56) < 0.05, 'tkpdd6: true D10 and dmax quoted in the text'); }
+  ok(Math.abs(A.dmax - 1.62) < 0.12, 'tkpdd6: measured maximum is the quoted 1.62 cm');
+  ok(Math.abs(r.truthAnalysis.d10 - 66.3) < 0.1 && Math.abs(r.truthAnalysis.dmax - 1.56) < 0.05, 'tkpdd6: true D10 and dmax quoted in the text'); }
 // tkepom
 { const on = sc(P.pdd6), off = sc(Object.assign({}, P.pdd6, { shift: false }));
   expect('tkepom', 0, [10 * on.e.delta], 'shift of the Farmer-type chamber (mm)');
@@ -104,7 +105,7 @@ for (const [id, ref] of [['pdd6', P.pdd6], ['prof6', P.prof6], ['fff', P.fff], [
   expect('tkdetsize', 2, [s1.analysis.width], 'width at 50%, Farmer-type, 1 x 1');
   const of = det => sc({ beam: 'x6', det: det, type: 'point', depth: 10, mode: 'step' }).analysis.of.find(a => a[0] === 1)[1];
   expect('tkdetsize', 3, [of('farmer')], 'output factor 1 x 1, Farmer-type'); expect('tkdetsize', 4, [of('diode')], 'output factor 1 x 1, diode');
-  ok(Math.abs(s1.truthAnalysis.width - 1.285) < 0.01 && Math.abs(s2.analysis.width - 1.279) < 0.02 && Math.abs(d('farmer').truthAnalysis.pen - 0.646) < 0.01 && Math.abs(of('ideal') - 0.217) < 0.005, 'tkdetsize: true values quoted in the text (1.29 cm, 0.65 cm penumbra, 0.217)'); }
+  ok(Math.abs(s1.truthAnalysis.width - 1.285) < 0.01 && Math.abs(s2.analysis.width - 1.279) < 0.02 && Math.abs(d('farmer').truthAnalysis.pen - 0.646) < 0.01 && Math.abs(of('ideal') - 0.614) < 0.005, 'tkdetsize: true values quoted in the text (1.29 cm, 0.65 cm penumbra, 0.614)'); }
 // tkfff
 { const r = sc(P.fff), A = r.analysis;
   expect('tkfff', 0, [A.width], 'field width at the edge'); expect('tkfff', 1, [A.pen], 'penumbra, not renormalised'); expect('tkfff', 2, [A.penRenorm], 'penumbra, renormalised');

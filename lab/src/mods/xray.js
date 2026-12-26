@@ -32,8 +32,8 @@
     const T = BL.xrayData && BL.xrayData.tabs, B = BL.B;
     let m;
     if (T && T[key]) {
-      const d = T[key], mp = parseTab(d.mu), ep = parseTab(d.en);
-      m = { key: key, name: d.name, rho: d.rho, mu: E => B.muAt(mp, E / 1000), en: E => B.muAt(ep, E / 1000) };
+      const d = T[key], mp = parseTab(d.mu), ep = parseTab(d.en), t = d.comp ? B.tableMaterial(d) : null;    // without a composition: straight lines between the points
+      m = { key: key, name: d.name, rho: d.rho, mu: E => t ? t.muRho(E / 1000) : B.muAt(mp, E / 1000), en: E => t ? t.muEn(E / 1000) : B.muAt(ep, E / 1000) };
     } else if (MIX[key]) {
       const parts = MIX[key][2].map(p => [mat(p[0]), p[1]]);
       m = { key: key, name: MIX[key][0], rho: MIX[key][1], mu: E => parts.reduce((s, p) => s + p[1] * p[0].mu(E), 0), en: E => parts.reduce((s, p) => s + p[1] * p[0].en(E), 0) };

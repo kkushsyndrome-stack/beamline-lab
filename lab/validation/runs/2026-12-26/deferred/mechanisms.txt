@@ -1,0 +1,17 @@
+PASS x6 finite secondary-electron range prevents depth-loss collapse: 0.6267352249359437,51.26814605658979
+PASS tb6x finite secondary-electron range prevents depth-loss collapse: 0.6390756704729647,50.173850869068126
+PASS vhd6x finite secondary-electron range prevents depth-loss collapse: 0.6530535387036519,51.7269463255118
+PASS x6 approximate entrance boundary within 4 percentage points: 16.271008540141363
+PASS x6 reference normalisation: 1.4062888639921742
+PASS x10 approximate entrance boundary within 4 percentage points: 12.45442175461058
+PASS x10 reference normalisation: 2.294121511327077
+PASS e6 profile Gaussian integrates to the axis loss: 84.79782365801934,84.79780776829479
+PASS e12 profile Gaussian integrates to the axis loss: 90.03647840873701,90.0364523159786
+PASS e20 profile Gaussian integrates to the axis loss: 92.56000816352552,92.55998321522016
+PASS 12 MeV 3 cm R90 recorded as a typical estimate: 3.2598912128383164
+PASS 10 MV Scp = Sc Sp, 1 cm: 0.26487069302713423
+PASS 10 MV Scp = Sc Sp, 3 cm: 0.919572107796507
+PASS 10 MV Scp = Sc Sp, 6 cm: 0.9929362049829097
+PASS 10 MV Scp = Sc Sp, 10 cm: 1
+PASS 10 MV Scp = Sc Sp, 20 cm: 1.0085499182479727
+all deferred mechanism checks passed

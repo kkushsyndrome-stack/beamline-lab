@@ -18,13 +18,16 @@
      scp(fs), sc(fs), sp(fs)           output factors relative to 10 cm x 10 cm (fs at the isocentre distance),
      dose(x, y, d, o)                  cGy per MU in water; o = { fx, fy (cm at the isocentre distance), ssd }.
 
+   BL.beams.strip                      a long strip against square fields: side(w, tpr2010, tesla) and width(side, tpr2010, tesla), see below
+
    HOW THE PHOTON MODEL WORKS (all of it is in this file; nothing is read from outside).
    On the axis the dose at depth z for a square field of side s at the surface and a source-surface distance f is
         D = B(z, s) * exp(-mu z - nu z^2) * [1 + SPR(z, s_z)] * (inverse square law),      s_z = s (f + z) / f.
    The first factor is the build-up (a part that grows to 1 over a length lam1 and a contamination part that dies away over
    lamC); exp(...) is the attenuation of the primary photons with a little beam hardening; SPR is the scatter to primary
    ratio SPR(z, s) = a z s / (w s + z), whose shape (a, w) was fitted to runs of this program's own Monte Carlo engine
-   (tools/bm_scatter.mjs, tools/bm_fit_scatter.mjs; the engine is a 2D slice, so a strip of width w is taken as a square of side 2 w)
+   (tools/bm_scatter.mjs; the engine is a 2D slice, and its strips are taken as the squares with the same dose, see `strip`
+   below: tools/strip_refit.mjs, 24 December 2026. The 1.5 T model and the named machines keep their earlier shape, D-21)
    and whose size is scaled by ka to the published change of depth dose with field size. This is the Clarkson idea, summed over
    the field in closed form. The depth of maximum is where D is largest, found numerically, so the curve is smooth through it.
    Output factor = collimator scatter (a logarithm of the field size) x phantom scatter (from D at its own maximum) x a small-field
@@ -43,6 +46,44 @@
     add(m) { const at = models.findIndex(x => x.id === m.id); if (at >= 0) models[at] = m; else models.push(m); return m; },
   };
   const SQ2 = Math.SQRT2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), isn = x => typeof x === 'number' && isFinite(x);
+
+  /* ---- a long strip and the square field with its dose ---------------------------------------------------------------
+     Every two-dimensional calculation of the program has a field that is a long strip; the models here are for squares.
+       strip.side(w, q, tesla)    side (cm) of the square whose dose on the axis at 10 cm depth is that of a strip of width w (cm),
+                           both widths at the depth of the point, for a photon beam of TPR20,10 = q
+       strip.width(s, q, tesla)   the inverse: width of the strip with the dose of a square of side s
+     The table holds side / width, from runs of the engine in three dimensions (tools/strip_square.mjs, BM-GEOM-001 and -002),
+     at the TPR20,10 of the models x6, x10, ... below, so each of those reads its own run. Between the rows: linear in q, and
+     linear in ln w. tesla: the magnetic field along the strip (m.B). With a field the row of the one beam that was run in 1.5 T
+     is used, whatever q is: the electrons curl up, and under 3 cm the factor is another. Outside the table (0.5 to 40 cm, 0.572
+     to 0.778) the value at its edge is used. At 5 and 20 cm depth the true side is another one (up to 3 % of the dose for strips
+     of 2 to 20 cm). It is about scatter in water only, not in the machine head. */
+  const STRIP_W = [0.5, 0.7, 1, 1.5, 2, 3, 4, 5, 7, 10, 15, 20, 30, 40], STRIP_K = [
+    [0.5719, [2.37, 2.43, 2.26, 2.10, 1.99, 1.83, 1.74, 1.69, 1.62, 1.55, 1.48, 1.43, 1.35, 1.28]],  // cobalt-60
+    [0.6295, [1.54, 1.57, 1.68, 1.92, 1.92, 1.82, 1.75, 1.71, 1.64, 1.57, 1.48, 1.43, 1.34, 1.27]],  // 6 MV, no filter
+    [0.6661, [1.52, 1.51, 1.57, 1.80, 1.87, 1.80, 1.72, 1.68, 1.62, 1.56, 1.49, 1.43, 1.35, 1.28]],  // 6 MV
+    [0.7053, [1.57, 1.54, 1.53, 1.56, 1.64, 1.73, 1.70, 1.67, 1.62, 1.56, 1.49, 1.43, 1.34, 1.28]],  // 10 MV, no filter
+    [0.7375, [1.56, 1.50, 1.46, 1.47, 1.56, 1.67, 1.67, 1.64, 1.59, 1.56, 1.50, 1.44, 1.35, 1.28]],  // 10 MV
+    [0.7629, [1.59, 1.52, 1.47, 1.45, 1.47, 1.56, 1.62, 1.62, 1.59, 1.56, 1.49, 1.44, 1.35, 1.29]],  // 15 MV
+    [0.7784, [1.61, 1.55, 1.48, 1.44, 1.41, 1.45, 1.54, 1.59, 1.59, 1.55, 1.50, 1.44, 1.35, 1.29]]   // 18 MV
+  ];
+  // 7 MV without filter in 1.5 T: widths and factors of its own
+  const STRIP_MR = [[0.5, 0.6, 0.7, 0.85, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5, 7, 10, 15, 20, 30, 40],
+    [1.32, 1.30, 1.30, 1.29, 1.29, 1.32, 1.38, 1.46, 1.55, 1.73, 1.79, 1.74, 1.69, 1.62, 1.56, 1.48, 1.43, 1.34, 1.28]];
+  const stripK = STRIP_K.map(r => r[1]), stripQ = STRIP_K.map(r => r[0]);
+  const between = (xs, x) => { let i = 0; while (i < xs.length - 2 && x > xs[i + 1]) i++; return [i, clamp((x - xs[i]) / (xs[i + 1] - xs[i]), 0, 1)]; };
+  const stripLn = STRIP_W.map(Math.log), mrLn = STRIP_MR[0].map(Math.log);
+  function stripSide(w, q, tesla) {
+    if (!isn(q)) throw new Error('beams.strip: the TPR20,10 of the beam is needed');
+    if (!(w > 0)) return 0;
+    const at = (xs, r) => { const [j, b] = between(xs, Math.log(w)); return r[j] * (1 - b) + r[j + 1] * b; };
+    if (tesla) return w * at(mrLn, STRIP_MR[1]);
+    const [i, a] = between(stripQ, q);
+    return w * (at(stripLn, stripK[i]) * (1 - a) + at(stripLn, stripK[i + 1]) * a);
+  }
+  // the side grows with the width all the way, so halving finds the one answer
+  function stripWidthOf(s, q, tesla) { let lo = s / 4, hi = s; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (stripSide(m, q, tesla) < s) lo = m; else hi = m; } return (lo + hi) / 2; }
+  BL.beams.strip = { side: stripSide, width: stripWidthOf, table: () => ({ w: STRIP_W.slice(), q: stripQ.slice(), k: stripK.map(r => r.slice()), mr: STRIP_MR.map(r => r.slice()) }) };
 
   // ---- references (full citations) ---------------------------------------------------------------------------------
   if (BL.addRefs) BL.addRefs({
@@ -68,6 +109,8 @@
     trs398: { kind: 'protocol', free: true, cite: 'IAEA (2000). Absorbed Dose Determination in External Beam Radiotherapy: An International Code of Practice for Dosimetry Based on Standards of Absorbed Dose to Water. Technical Reports Series No. 398. IAEA, Vienna.', checked: true },
     podgorsak: { kind: 'text', free: true, cite: 'Podgorsak E B (ed.) (2005). Radiation Oncology Physics: A Handbook for Teachers and Students. IAEA, Vienna.', checked: true },
   });
+
+  BL.addRefs({ sigamani2016: { kind: 'paper', free: true, cite: 'Sigamani A et al. (2016). Surface dose measurements and comparison of unflattened and flattened photon beams. J Med Phys 41:85-91. doi:10.4103/0971-6203.181648.', checked: true } });
 
   // ---- small numerical helpers -----------------------------------------------------------------------------------
   // golden-section search for the largest value of f on [a, b], after a coarse scan so that a flat start does not mislead it
@@ -176,14 +219,14 @@
   // the parameters of each beam. mu, nu, ka, lam1, c10, kc, k1, so were fitted by tools/bm_fit_models.mjs; the rest are stated in the comments
   // BEGIN PHOTON PARAMS (rewritten by tools/bm_fit_models.mjs --write)
   const PHOTON = {
-    x6: {id:'x6', name:'6 MV', mv:6, ssd0:100, spectrum:'mv6', a:0.0367, w:0.81, mu:0.04704, nu:-0.000056948, ka:0.98471, lam1:0.44108, c10:0.35817, kc:0.18873, lamC:0.6, k1:0.05307, k2:0, so:0.27275, kz:0.17474, pen:{a:33.313, b:1.6672, c:0, kd0:0.35124, kd1:0.18399}, horn:{H:0.02, r0:6, p:2, Ld:25}, out:{tr:0.006, s:0.012}},
-    x6fff: {id:'x6fff', name:'6 MV FFF', mv:6, fff:{c:20, p:1.5, q:1, kr:0.90186, kf:0.012}, ssd0:100, spectrum:'fff6', a:0.0413, w:0.779, mu:0.055668, nu:-0.00015, ka:0.94506, lam1:0.48032, c10:0.45863, kc:0.3747, lamC:0.6, k1:0.021884, k2:0, so:0.21649, kz:0.037968, pen:{a:5.9473, b:0.43115, c:0.02854, kd0:1.2, kd1:0}, out:{tr:0.006, s:0.012}},
-    x10: {id:'x10', name:'10 MV', mv:10, ssd0:100, spectrum:'mv10', a:0.039, w:1.296, mu:0.037813, nu:-0.000072009, ka:0.93593, lam1:0.68324, c10:0.26097, kc:0.46705, lamC:0.7, k1:0.060917, k2:0, so:0.7, kz:0.01, pen:{a:36, b:1.7, c:0, kd0:0.2, kd1:0.14}, horn:{H:0.063305, r0:7.5067, p:1.1467, Ld:25}, out:{tr:0.006, s:0.012}},
-    x10fff: {id:'x10fff', name:'10 MV FFF', mv:10, fff:{c:9.9374, p:1.5428, q:0.67114, kr:1, kf:0.012}, ssd0:100, spectrum:'fff10', a:0.0346, w:0.947, mu:0.041779, nu:-0.00010388, ka:0.75907, lam1:0.6532, c10:0.097807, kc:1.2, lamC:0.7, k1:0.019234, k2:0, so:0.26622, kz:0.026001, pen:{a:11.128, b:0.97744, c:-0.0041314, kd0:1.2, kd1:0}, out:{tr:0.006, s:0.012}},
-    x15: {id:'x15', name:'15 MV', mv:15, ssd0:100, spectrum:'mv15', a:0.0356, w:1.348, mu:0.034116, nu:-0.000095931, ka:0.78533, lam1:0.88722, c10:0.20601, kc:1.0148, lamC:0.8, k1:0.054598, k2:0, so:0.64945, kz:3.1095e-13, pen:{a:50.432, b:0.73283, c:0, kd0:0.83094, kd1:0.08256}, horn:{H:0.07, r0:8, p:2, Ld:25}, out:{tr:0.006, s:0.012}},
-    x18: {id:'x18', name:'18 MV', mv:18, ssd0:100, spectrum:'mv18', a:0.0378, w:1.64, mu:0.03091, nu:-0.000020224, ka:0.94867, lam1:1.0168, c10:0.13509, kc:0.68446, lamC:0.9, k1:0.04901, k2:0, so:0.27273, kz:0.034906, pen:{a:42, b:1.4, c:0, kd0:1, kd1:0.08}, horn:{H:0.07, r0:8, p:2, Ld:25}, out:{tr:0.006, s:0.012}},
+    x6: {id:'x6', name:'6 MV', mv:6, ssd0:100, spectrum:'mv6', a:0.0625, w:1.11, mu:0.051553, nu:-0.00013471, ka:0.84134, lam1:0.43858, c10:0.35684, kc:0.18316, lamC:0.6, k1:0.056831, k2:0, so:0.16522, kz:0.3, pen:{a:33.313, b:1.6672, c:0, kd0:0.35123, kd1:0.18399}, horn:{H:0.02, r0:6, p:2, Ld:25}, out:{tr:0.006, s:0.012}},
+    x6fff: {id:'x6fff', name:'6 MV FFF', mv:6, fff:{c:20, p:1.5, q:1, kr:0.9022, kf:0.012}, ssd0:100, spectrum:'fff6', a:0.0663, w:0.985, mu:0.057061, nu:-0.00015, ka:0.73085, lam1:0.47001, c10:0.45597, kc:0.33823, lamC:0.6, k1:0.027234, k2:0, so:0.21058, kz:0.036637, pen:{a:5.9473, b:0.43115, c:0.02854, kd0:1.2, kd1:0}, out:{tr:0.006, s:0.012}},
+    x10: {id:'x10', name:'10 MV', mv:10, ssd0:100, spectrum:'mv10', a:0.0555, w:1.58, mu:0.041962, nu:-0.00014762, ka:0.92647, lam1:0.68019, c10:0.25969, kc:0.5199, lamC:0.7, k1:0.062266, k2:0, so:0.7, kz:0.01, pen:{a:36, b:1.7, c:0, kd0:0.2, kd1:0.14}, horn:{H:0.063304, r0:7.5113, p:1.1467, Ld:25}, out:{tr:0.006, s:0.012}},
+    x10fff: {id:'x10fff', name:'10 MV FFF', mv:10, fff:{c:9.9363, p:1.5429, q:0.67112, kr:1, kf:0.012}, ssd0:100, spectrum:'fff10', a:0.0479, w:1.11, mu:0.043448, nu:-0.00013006, ka:0.67593, lam1:0.65598, c10:0.12732, kc:1.0114, lamC:0.7, k1:0.01925, k2:0, so:0.26654, kz:0.024283, pen:{a:11.128, b:0.97746, c:-0.0041319, kd0:1.2, kd1:0}, out:{tr:0.006, s:0.012}},
+    x15: {id:'x15', name:'15 MV', mv:15, ssd0:100, spectrum:'mv15', a:0.0452, w:1.52, mu:0.035044, nu:-0.000099134, ka:0.75211, lam1:0.8774, c10:0.21192, kc:0.98382, lamC:0.8, k1:0.054788, k2:0, so:0.64792, kz:2.3296e-12, pen:{a:50.432, b:0.73283, c:0, kd0:0.83095, kd1:0.08256}, horn:{H:0.07, r0:8, p:2, Ld:25}, out:{tr:0.006, s:0.012}},
+    x18: {id:'x18', name:'18 MV', mv:18, ssd0:100, spectrum:'mv18', a:0.0413, w:1.71, mu:0.03228, nu:-0.000052217, ka:0.94796, lam1:1.0259, c10:0.13714, kc:0.74812, lamC:0.9, k1:0.047805, k2:0, so:0.24318, kz:0.046691, pen:{a:42, b:1.4, c:0, kd0:1, kd1:0.08}, horn:{H:0.07, r0:8, p:2, Ld:25}, out:{tr:0.006, s:0.012}},
     x7mrl: {id:'x7mrl', name:'7 MV FFF at 1.5 T', mv:7, fff:{c:17, p:1.5, q:1, kr:1.2, kf:0.012}, machine:'Generic 1.5 T MR-linac', sad:143.5, ssd0:133.5, B:1.5, spectrum:null, a:0.04, w:0.85, mu:0.04464, nu:-0.00015, ka:1, pb:1.2339, lam1:0.4051, c10:0.36159, kc:0.4, lamC:0.4, k1:0.01, k2:0, so:0.3, kz:0.02, pen:{a:21, b:0.9, c:0.02, kd0:1.2, kd1:0}, out:{tr:0.006, s:0.012}, shift:{d0:1.5, s0:0.1, k:0.0052}, asym:0.5},
-    co60: {id:'co60', name:'Cobalt-60', mv:1.25, machine:'Generic cobalt unit', sad:100, ssd0:100, spectrum:'co60', a:0.0683, w:0.842, mu:0.059731, nu:0.00010315, ka:0.95212, lam1:0.14457, c10:0.28517, kc:0.3, lamC:0.4, k1:0.03, k2:0, so:0.2, kz:0.02, pen:{a:100, b:0, c:0, kd0:5, kd1:0}, out:{tr:0.01, s:0.016}},
+    co60: {id:'co60', name:'Cobalt-60', mv:1.25, machine:'Generic cobalt unit', sad:100, ssd0:100, spectrum:'co60', a:0.116, w:1.07, mu:0.071043, nu:-0.00015, ka:0.8507, lam1:0.14644, c10:0.29913, kc:0.3, lamC:0.4, k1:0.03, k2:0, so:0.2, kz:0.02, pen:{a:100, b:0, c:0, kd0:5, kd1:0}, out:{tr:0.01, s:0.016}},
   };
   // END PHOTON PARAMS
 
@@ -195,9 +238,14 @@
     // attenuation exponent; if the hardening term is negative the slope is not allowed to go below a tenth of mu
     const zcap = nu < 0 ? 0.9 * mu / (-2 * nu) : Infinity, ecap = mu * zcap + nu * zcap * zcap, scap = mu + 2 * nu * zcap;
     const att = z => Math.exp(-(z <= zcap ? mu * z + nu * z * z : ecap + scap * (z - zcap)));
-    // lateral electron disequilibrium and source occlusion in small fields: the loss grows a little with depth
-    const smz = (z, sz) => Math.pow(erf(sz / (2 * SQ2 * p.so * (1 + (p.kz || 0) * z))), 2);
-    const D = (z, s, f) => { const sz = s * (f + z) / f; return bu(z, s) * att(z) * (1 + spr(z, sz)) * smz(z, sz) * Math.pow((f0 + 1.5) / (f + z), 2); };
+    // Secondary electrons have a finite lateral range: their spread reaches equilibrium after build-up.
+    // A 3 cm saturation depth is a typical approximation, not a small-field commissioning fit.
+    const smz = (z, sz) => Math.pow(erf(sz / (2 * SQ2 * p.so * (1 + (p.kz || 0) * (p.mv === 6 && !p.fff ? Math.min(z, 3) : z)))), 2);
+    const surface = p.surface || (p.mv === 6 && !p.fff ? 0.173 : p.mv === 10 && !p.fff ? 0.134 : null);
+    // A short surface correction separates the entrance boundary from the fitted 1 mm and deeper build-up.
+    const surfScale = surface === null ? 1 : surface / (bu(0, 10) / bu(1.5, 10) * att(0) / att(1.5) * Math.pow((f0 + 1.5) / f0, 2));
+    const entrance = z => 1 - (1 - surfScale) * Math.exp(-z / 0.03);
+    const D = (z, s, f) => { const sz = s * (f + z) / f; return entrance(z) * bu(z, s) * att(z) * (1 + spr(z, sz)) * smz(z, sz) * Math.pow((f0 + 1.5) / (f + z), 2); };
     const cache = new Map();
     function peak(s, f) {
       const key = s.toFixed(3) + '|' + f.toFixed(1); let r = cache.get(key);
@@ -297,9 +345,9 @@
     x7mrl: ['powers2022', 'woodings2021', 'woodings2018', 'snyder2020', 'roberts2021'],
   };
   const MATCHED = {
-    x6: 'Depth of maximum, depth doses at 5 and 10 cm, the change of depth dose and output with field size, and the penumbra are fitted to published TrueBeam values (Beyer 2013) and the IAEA handbook table, with the scatter shape from this program\'s Monte Carlo engine; the horn, the dose at 1 mm depth and the out-of-field dose are typical, not read from a document.',
+    x6: 'Depth of maximum, depth doses at 5 and 10 cm, the change of depth dose and output with field size, and the penumbra are fitted to published TrueBeam values (Beyer 2013) and the IAEA handbook table, with the scatter shape from this program\'s Monte Carlo engine; the horn, the dose at 1 mm depth and the out-of-field dose are typical, not read from a document. The entrance boundary is approximately matched to Sigamani 2016; the small-field lateral spread saturates after a typical 3 cm, but output below 2 cm is not validated.',
     x6fff: 'Depth doses at 5, 10 and 20 cm and their change with field size, output factors and penumbra are fitted to published TrueBeam-based measurements (Wen 2015, Feng 2016, Hrbacek 2011) and the off-axis ratio to the single manufacturer value in Xiao 2015; the manufacturer\'s own 10 cm dose (64.2%) is out of family with the measured 63.0% and was not fitted.',
-    x10: 'Depth doses, output factors and the horn at the depth of maximum are fitted to the IROC-Houston medians for a flattened 10 MV beam (Kerns 2016) and the IAEA handbook table; the depth of maximum is a compromise between published values (2.1 to 2.5 cm), and the penumbra, the change of depth dose with field size and the out-of-field dose are typical or follow the 6 and 15 MV beams.',
+    x10: 'Depth doses, output factors and the horn at the depth of maximum are fitted to the IROC-Houston medians for a flattened 10 MV beam (Kerns 2016) and the IAEA handbook table; the depth of maximum is a compromise between published values (2.1 to 2.5 cm), and the penumbra, the change of depth dose with field size and the out-of-field dose are typical or follow the 6 and 15 MV beams. The entrance boundary is approximately matched to Sigamani 2016. No output target is below 6 cm: Sp at 3 cm is an extrapolation including lateral loss, not a measured phantom-scatter factor.',
     x10fff: 'Depth doses, their change with field size, output factors, penumbra and the off-axis ratios at the depth of maximum are fitted to published 10 MV FFF measurements (Beyer 2013, Wen 2015, Kerns 2016, Feng 2016); the fall of the profile with depth, the out-of-field dose and the small-field output (the sources disagree by about 3%) are typical.',
     x15: 'Depth of maximum, depth dose at 10 cm, TPR20,10, their change with field size, the output factors at 5 cm depth and the penumbra are fitted to Beyer 2013; the depth dose at 5 cm, the horn and the out-of-field dose are typical.',
     x18: 'Depth doses at 5 and 10 cm and the depth of maximum are matched to the IAEA handbook table; the depth dose at 20 cm (typical, from the 20 to 10 cm ratio of another published beam), the output factors (those of a different machine), the penumbra and the profile are typical.',
@@ -308,7 +356,7 @@
   };
   function finishPhoton(p) {
     const m = photon(p), f0 = p.ssd0, sad = p.sad || 100;
-    m.matched = MATCHED[p.id]; m.refs = REFS_OF[p.id]; m.asymmetryMm = p.asym ? 2 * p.asym : 0;
+    m.matched = MATCHED[p.id]; m.refs = REFS_OF[p.id].concat((p.mv === 6 || p.mv === 10) && !p.fff ? ['sigamani2016'] : []); m.asymmetryMm = p.asym ? 2 * p.asym : 0;
     const d10 = m.pdd(10, 10 * f0 / sad, f0);
     m.quality.dd10x = d10; m.quality.dd10xTG51 = d10 > 75 && d10 <= 89 ? 1.267 * d10 - 20.0 : d10;
     m.check = photonRows(m, p).concat(extraRows(m, p));
@@ -318,7 +366,7 @@
   // ---- electrons ---------------------------------------------------------------------------------------------------------
   // The depth dose is a smooth curve through the points that an electron beam is described by (surface dose, R100, R90, R80, R50 and the practical
   // range Rp, with the bremsstrahlung tail). A field smaller than the lateral spread of the electrons loses dose on the axis: the pencil-beam
-  // result for a square field is erf(s / (2 sqrt(2) sigma))^2 with sigma growing with depth, here sigma = 0.08 Rp + 0.2 z (typical, not fitted).
+  // result for a square field is erf(s / (2 sqrt(2) sigma))^2 with sigma growing with depth, using the same sigma as the profile, 0.58 + 0.1 z / sqrt(E/6) cm (typical, not fitted).
   const ELEC = {
     e6: { id: 'e6', name: '6 MeV electrons', mev: 6, r100: 1.2, r90: 1.7, r80: 1.8, r50: 2.2, rp: 2.9, ds: 81, tail: 0.9 },
     e9: { id: 'e9', name: '9 MeV electrons', mev: 9, r100: 1.8, r90: 2.75, r80: 2.95, r50: 3.45, rp: 4.4, ds: 84.5, tail: 1.3 },
@@ -345,11 +393,12 @@
     const Rp = p.rp, G = 30 / Math.max(0.05, p.r50 - p.r80), rm = p.r50 + 0.7 * (Rp - p.r50), vm = 50 - G * (rm - p.r50);
     const S = z => z, tl = p.tail, xs = [0, p.r100, p.r90, p.r80, p.r50, S(rm), S(Rp), S(Rp + 0.3 * (Rp - p.r50)) + 0.25], ys = [p.ds, 100, 90, 80, 50, Math.max(vm, tl + 6), tl + 2, tl];
     const Dinf = pchip(xs, ys, 20, { 3: -G, 4: -G, 5: -G });
-    const sig = z => 0.08 * Rp + 0.2 * z, lat1 = (z, s) => erf(s / (2 * SQ2 * sig(z))), lat = (z, s) => lat1(z, s) / lat1(z, 10);
+    const sg = z => 0.58 + 0.1 * z / Math.sqrt(p.mev / 6);
+    // Integrate the same Gaussian used by the profile over the divergent field.
+    const lat1 = (z, s) => erf(s * (100 + z) / 100 / (2 * SQ2 * sg(z))), lat = (z, s) => lat1(z, s) / lat1(z, 10);
     const cache = new Map();
     function peak(s) { const key = s.toFixed(3); let r = cache.get(key); if (!r) { const z = argmax(t => Dinf(t) * lat(t, s) * lat(t, s), 0, Rp * 0.95, 60); r = { z: z, v: Dinf(z) * lat(z, s) * lat(z, s) }; if (cache.size > 300) cache.clear(); cache.set(key, r); } return r; }
     const head = s => 1 + 0.01 * Math.log(s / 10);
-    const sg = z => 0.58 + 0.1 * z / Math.sqrt(p.mev / 6);
     const eside = s => clamp(isn(s) ? s : 10, 0.5, 60);
     const scp = fs => { const s = eside(fs); return peak(s).v * head(s) / peak(10).v; };
     const edge = (u, h, z) => 0.5 * (erf((u + h) / (SQ2 * sg(z))) - erf((u - h) / (SQ2 * sg(z))));

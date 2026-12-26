@@ -1,0 +1,353 @@
+ok   registry has schema, version and date
+ok   every tier is explained in the registry
+ok   registry version matches lab/VERSION
+ok   discrepancy D-01 is complete
+ok   discrepancy D-02 is complete
+ok   discrepancy D-03 is complete
+ok   discrepancy D-04 is complete
+ok   discrepancy D-05 is complete
+ok   discrepancy D-06 is complete
+ok   discrepancy D-07 is complete
+ok   discrepancy D-08 is complete
+ok   discrepancy D-09 is complete
+ok   discrepancy D-10 is complete
+ok   discrepancy D-11 is complete
+ok   discrepancy D-12 is complete
+ok   discrepancy D-13 is complete
+ok   discrepancy D-16 is complete
+ok   discrepancy D-14 is complete
+ok   discrepancy D-15 is complete
+ok   discrepancy D-17 is complete
+ok   discrepancy D-18 is complete
+ok   discrepancy D-19 is complete
+ok   discrepancy D-21 is complete
+ok   discrepancy D-20 is complete
+ok   discrepancy D-22 is complete
+ok   BM-XS-001 has every required field
+ok   BM-XS-001 id is unique and usable as a route
+ok   BM-XS-001 tier and verdict are known  published / pass
+ok   BM-XS-001 quantities have units
+ok   BM-XS-001 reference provenance is stated  hash-verified
+ok   BM-XS-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-XS-001 acceptance rule and the rule as coded
+ok   BM-XS-001 records its seed and histories
+ok   BM-XS-001 evidence is in the run file  validation/runs/2026-12-14/after_coh/test_lab.txt
+ok   BM-XS-001 every plotted calculated value is quoted in the evidence
+ok   BM-XS-001 every plotted value has its quoted text
+ok   BM-ATT-001 has every required field
+ok   BM-ATT-001 id is unique and usable as a route
+ok   BM-ATT-001 tier and verdict are known  analytic / pass
+ok   BM-ATT-001 quantities have units
+ok   BM-ATT-001 reference provenance is stated  exact
+ok   BM-ATT-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-ATT-001 acceptance rule and the rule as coded
+ok   BM-ATT-001 records its seed and histories
+ok   BM-ATT-001 evidence is in the run file  validation/runs/2026-12-14/after_coh/test_engine.txt
+ok   BM-ATT-001 every plotted calculated value is quoted in the evidence
+ok   BM-ATT-001 every plotted value has its quoted text
+ok   BM-EBAL-001 has every required field
+ok   BM-EBAL-001 id is unique and usable as a route
+ok   BM-EBAL-001 tier and verdict are known  regression / pass
+ok   BM-EBAL-001 quantities have units
+ok   BM-EBAL-001 reference provenance is stated  exact
+ok   BM-EBAL-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-EBAL-001 acceptance rule and the rule as coded
+ok   BM-EBAL-001 records its seed and histories
+ok   BM-EBAL-001 evidence is in the run file  validation/runs/2026-12-14/after_coh/test_engine.txt
+ok   BM-EBAL-001 every plotted calculated value is quoted in the evidence
+ok   BM-EBAL-001 every plotted value has its quoted text
+ok   BM-KBAL-001 has every required field
+ok   BM-KBAL-001 id is unique and usable as a route
+ok   BM-KBAL-001 tier and verdict are known  regression / pass
+ok   BM-KBAL-001 quantities have units
+ok   BM-KBAL-001 reference provenance is stated  exact
+ok   BM-KBAL-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-KBAL-001 acceptance rule and the rule as coded
+ok   BM-KBAL-001 records its seed and histories
+ok   BM-KBAL-001 evidence is in the run file  validation/runs/2026-12-14/after_coh/test_lab.txt
+ok   BM-KBAL-001 every plotted calculated value is quoted in the evidence
+ok   BM-KBAL-001 every plotted value has its quoted text
+ok   BM-KNIST-001 has every required field
+ok   BM-KNIST-001 id is unique and usable as a route
+ok   BM-KNIST-001 tier and verdict are known  analytic / bias
+ok   BM-KNIST-001 quantities have units
+ok   BM-KNIST-001 reference provenance is stated  exact
+ok   BM-KNIST-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-KNIST-001 acceptance rule and the rule as coded
+ok   BM-KNIST-001 records its seed and histories
+ok   BM-KNIST-001 names a registered discrepancy D-03
+ok   BM-KNIST-001 evidence is in the run file  validation/runs/2026-12-14/after_coh/test_lab.txt
+ok   BM-KNIST-001 every plotted calculated value is quoted in the evidence
+ok   BM-KNIST-001 every plotted value has its quoted text
+ok   BM-INVSQ-001 has every required field
+ok   BM-INVSQ-001 id is unique and usable as a route
+ok   BM-INVSQ-001 tier and verdict are known  analytic / pass
+ok   BM-INVSQ-001 quantities have units
+ok   BM-INVSQ-001 reference provenance is stated  exact
+ok   BM-INVSQ-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-INVSQ-001 acceptance rule and the rule as coded
+ok   BM-INVSQ-001 records its seed and histories
+ok   BM-INVSQ-001 evidence is in the run file  validation/runs/2026-12-14/after_coh/test_lab.txt
+ok   BM-INVSQ-001 every plotted calculated value is quoted in the evidence
+ok   BM-INVSQ-001 every plotted value has its quoted text
+ok   BM-R50-001 has every required field
+ok   BM-R50-001 id is unique and usable as a route
+ok   BM-R50-001 tier and verdict are known  published / pass
+ok   BM-R50-001 quantities have units
+ok   BM-R50-001 reference provenance is stated  read
+ok   BM-R50-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-R50-001 acceptance rule and the rule as coded
+ok   BM-R50-001 records its seed and histories
+ok   BM-R50-001 waiting for reference data is not called independent
+ok   BM-R50-001 names a registered discrepancy D-07
+ok   BM-R50-001 evidence is in the run file  validation/runs/2026-12-14/after_coh/test_lab.txt
+ok   BM-R50-001 every plotted calculated value is quoted in the evidence
+ok   BM-R50-001 every plotted value has its quoted text
+ok   BM-ELEC-001 has every required field
+ok   BM-ELEC-001 id is unique and usable as a route
+ok   BM-ELEC-001 tier and verdict are known  regression / reported
+ok   BM-ELEC-001 quantities have units
+ok   BM-ELEC-001 reference provenance is stated  none
+ok   BM-ELEC-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-ELEC-001 acceptance rule and the rule as coded
+ok   BM-ELEC-001 records its seed and histories
+ok   BM-ELEC-001 names a registered discrepancy D-08
+ok   BM-ELEC-001 evidence is in the run file  validation/runs/2026-12-14/truth_electron.txt
+ok   BM-ELEC-001 every plotted calculated value is quoted in the evidence
+ok   BM-ELEC-001 every plotted value has its quoted text
+ok   BM-FANO-001 has every required field
+ok   BM-FANO-001 id is unique and usable as a route
+ok   BM-FANO-001 tier and verdict are known  analytic / unresolved
+ok   BM-FANO-001 quantities have units
+ok   BM-FANO-001 reference provenance is stated  exact
+ok   BM-FANO-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-FANO-001 acceptance rule and the rule as coded
+ok   BM-FANO-001 records its seed and histories
+ok   BM-FANO-001 names a registered discrepancy D-02
+ok   BM-FANO-001 evidence is in the run file  validation/runs/2026-12-14/after_coh/test_lab.txt
+ok   BM-FANO-001 every plotted calculated value is quoted in the evidence
+ok   BM-FANO-001 every plotted value has its quoted text
+ok   BM-FANO-002 has every required field
+ok   BM-FANO-002 id is unique and usable as a route
+ok   BM-FANO-002 tier and verdict are known  analytic / bias
+ok   BM-FANO-002 quantities have units
+ok   BM-FANO-002 reference provenance is stated  exact
+ok   BM-FANO-002 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-FANO-002 acceptance rule and the rule as coded
+ok   BM-FANO-002 records its seed and histories
+ok   BM-FANO-002 names a registered discrepancy D-01
+ok   BM-FANO-002 evidence is in the run file  validation/runs/2026-12-14/after_coh/test_lab.txt
+ok   BM-FANO-002 every plotted calculated value is quoted in the evidence
+ok   BM-FANO-002 every plotted value has its quoted text
+ok   BM-FANO-003 has every required field
+ok   BM-FANO-003 id is unique and usable as a route
+ok   BM-FANO-003 tier and verdict are known  analytic / pass
+ok   BM-FANO-003 quantities have units
+ok   BM-FANO-003 reference provenance is stated  exact
+ok   BM-FANO-003 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-FANO-003 acceptance rule and the rule as coded
+ok   BM-FANO-003 records its seed and histories
+ok   BM-FANO-003 evidence is in the run file  validation/runs/2026-12-14/after_coh/test_lab.txt
+ok   BM-FANO-003 every plotted calculated value is quoted in the evidence
+ok   BM-FANO-003 every plotted value has its quoted text
+ok   BM-CAV-001 has every required field
+ok   BM-CAV-001 id is unique and usable as a route
+ok   BM-CAV-001 tier and verdict are known  analytic / unresolved
+ok   BM-CAV-001 quantities have units
+ok   BM-CAV-001 reference provenance is stated  exact
+ok   BM-CAV-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-CAV-001 acceptance rule and the rule as coded
+ok   BM-CAV-001 records its seed and histories
+ok   BM-CAV-001 waiting for reference data is not called independent
+ok   BM-CAV-001 names a registered discrepancy D-07
+ok   BM-CAV-001 names a registered discrepancy D-11
+ok   BM-CAV-001 evidence is in the run file  validation/runs/2026-12-14/after_coh/test_lab.txt
+ok   BM-CAV-001 every plotted calculated value is quoted in the evidence
+ok   BM-CAV-001 every plotted value has its quoted text
+ok   BM-PSTAR-001 has every required field
+ok   BM-PSTAR-001 id is unique and usable as a route
+ok   BM-PSTAR-001 tier and verdict are known  published / unresolved
+ok   BM-PSTAR-001 quantities have units
+ok   BM-PSTAR-001 reference provenance is stated  read
+ok   BM-PSTAR-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-PSTAR-001 acceptance rule and the rule as coded
+ok   BM-PSTAR-001 records its seed and histories
+ok   BM-PSTAR-001 waiting for reference data is not called independent
+ok   BM-PSTAR-001 names a registered discrepancy D-04
+ok   BM-PSTAR-001 names a registered discrepancy D-07
+ok   BM-PSTAR-001 evidence is in the run file  validation/runs/2026-12-14/after_coh/test_engine.txt
+ok   BM-PSTAR-001 every plotted calculated value is quoted in the evidence
+ok   BM-PSTAR-001 every plotted value has its quoted text
+ok   BM-BRAGG-001 has every required field
+ok   BM-BRAGG-001 id is unique and usable as a route
+ok   BM-BRAGG-001 tier and verdict are known  analytic / pass
+ok   BM-BRAGG-001 quantities have units
+ok   BM-BRAGG-001 reference provenance is stated  exact
+ok   BM-BRAGG-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-BRAGG-001 acceptance rule and the rule as coded
+ok   BM-BRAGG-001 records its seed and histories
+ok   BM-BRAGG-001 waiting for reference data is not called independent
+ok   BM-BRAGG-001 evidence is in the run file  validation/runs/2026-12-14/after_coh/test_engine.txt
+ok   BM-BRAGG-001 every plotted calculated value is quoted in the evidence
+ok   BM-BRAGG-001 every plotted value has its quoted text
+ok   BM-PROT-001 has every required field
+ok   BM-PROT-001 id is unique and usable as a route
+ok   BM-PROT-001 tier and verdict are known  regression / reported
+ok   BM-PROT-001 quantities have units
+ok   BM-PROT-001 reference provenance is stated  none
+ok   BM-PROT-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-PROT-001 acceptance rule and the rule as coded
+ok   BM-PROT-001 records its seed and histories
+ok   BM-PROT-001 names a registered discrepancy D-08
+ok   BM-PROT-001 evidence is in the run file  validation/runs/2026-12-14/truth_proton.txt
+ok   BM-PROT-001 every plotted calculated value is quoted in the evidence
+ok   BM-PROT-001 every plotted value has its quoted text
+ok   BM-MAG-001 has every required field
+ok   BM-MAG-001 id is unique and usable as a route
+ok   BM-MAG-001 tier and verdict are known  analytic / pass
+ok   BM-MAG-001 quantities have units
+ok   BM-MAG-001 reference provenance is stated  exact
+ok   BM-MAG-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-MAG-001 acceptance rule and the rule as coded
+ok   BM-MAG-001 records its seed and histories
+ok   BM-MAG-001 waiting for reference data is not called independent
+ok   BM-MAG-001 evidence is in the run file  validation/runs/2026-12-22/b1/test_engine.txt
+ok   BM-MAG-001 every plotted calculated value is quoted in the evidence
+ok   BM-MAG-001 every plotted value has its quoted text
+ok   BM-CO60-001 has every required field
+ok   BM-CO60-001 id is unique and usable as a route
+ok   BM-CO60-001 tier and verdict are known  published / pending
+ok   BM-CO60-001 quantities have units
+ok   BM-CO60-001 reference provenance is stated  read
+ok   BM-CO60-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-CO60-001 acceptance rule and the rule as coded
+ok   BM-CO60-001 waiting for reference data is not called independent
+ok   BM-CO60-001 names a registered discrepancy D-07
+ok   BM-CO60-001 names a registered discrepancy D-08
+ok   BM-CO60-001 names a registered discrepancy D-10
+ok   BM-CO60-001 pending: no calculated result is claimed
+ok   BM-CO60-001 evidence is in the run file  validation/runs/2026-12-14/after_coh/truth_pdd.txt
+ok   BM-CO60-001 every plotted calculated value is quoted in the evidence
+ok   BM-CO60-001 every plotted value has its quoted text
+ok   BM-MV-001 has every required field
+ok   BM-MV-001 id is unique and usable as a route
+ok   BM-MV-001 tier and verdict are known  published / unresolved
+ok   BM-MV-001 quantities have units
+ok   BM-MV-001 reference provenance is stated  read
+ok   BM-MV-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-MV-001 acceptance rule and the rule as coded
+ok   BM-MV-001 records its seed and histories
+ok   BM-MV-001 waiting for reference data is not called independent
+ok   BM-MV-001 names a registered discrepancy D-05
+ok   BM-MV-001 names a registered discrepancy D-08
+ok   BM-MV-001 names a registered discrepancy D-09
+ok   BM-MV-001 evidence is in the run file  validation/runs/2026-12-14/after_coh/truth_pdd.txt
+ok   BM-MV-001 every plotted calculated value is quoted in the evidence
+ok   BM-MV-001 every plotted value has its quoted text
+ok   BM-TVL-001 has every required field
+ok   BM-TVL-001 id is unique and usable as a route
+ok   BM-TVL-001 tier and verdict are known  published / pass
+ok   BM-TVL-001 quantities have units
+ok   BM-TVL-001 reference provenance is stated  read
+ok   BM-TVL-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-TVL-001 acceptance rule and the rule as coded
+ok   BM-TVL-001 records its seed and histories
+ok   BM-TVL-001 waiting for reference data is not called independent
+ok   BM-TVL-001 names a registered discrepancy D-07
+ok   BM-TVL-001 names a registered discrepancy D-08
+ok   BM-TVL-001 names a registered discrepancy D-12
+ok   BM-TVL-001 evidence is in the run file  validation/runs/2026-12-23/tvl_kerma/tvl_kerma.txt
+ok   BM-TVL-001 every plotted calculated value is quoted in the evidence
+ok   BM-TVL-001 every plotted value has its quoted text
+ok   BM-GEOM-001 has every required field
+ok   BM-GEOM-001 id is unique and usable as a route
+ok   BM-GEOM-001 tier and verdict are known  published / pass
+ok   BM-GEOM-001 quantities have units
+ok   BM-GEOM-001 reference provenance is stated  read
+ok   BM-GEOM-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-GEOM-001 acceptance rule and the rule as coded
+ok   BM-GEOM-001 records its seed and histories
+ok   BM-GEOM-001 waiting for reference data is not called independent
+ok   BM-GEOM-001 names a registered discrepancy D-05
+ok   BM-GEOM-001 names a registered discrepancy D-09
+ok   BM-GEOM-001 names a registered discrepancy D-10
+ok   BM-GEOM-001 names a registered discrepancy D-21
+ok   BM-GEOM-001 evidence is in the run file  validation/runs/2026-12-23/strip2/all.txt
+ok   BM-GEOM-001 every plotted calculated value is quoted in the evidence
+ok   BM-GEOM-001 every plotted value has its quoted text
+ok   BM-CAV-002 has every required field
+ok   BM-CAV-002 id is unique and usable as a route
+ok   BM-CAV-002 tier and verdict are known  published / pass
+ok   BM-CAV-002 quantities have units
+ok   BM-CAV-002 reference provenance is stated  read
+ok   BM-CAV-002 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-CAV-002 acceptance rule and the rule as coded
+ok   BM-CAV-002 records its seed and histories
+ok   BM-CAV-002 names a registered discrepancy D-11
+ok   BM-CAV-002 evidence is in the run file  validation/runs/2026-12-23/lim_beams/sw_air.txt
+ok   BM-CAV-002 every plotted calculated value is quoted in the evidence
+ok   BM-CAV-002 every plotted value has its quoted text
+ok   BM-CO60-002 has every required field
+ok   BM-CO60-002 id is unique and usable as a route
+ok   BM-CO60-002 tier and verdict are known  published / pass
+ok   BM-CO60-002 quantities have units
+ok   BM-CO60-002 reference provenance is stated  read
+ok   BM-CO60-002 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-CO60-002 acceptance rule and the rule as coded
+ok   BM-CO60-002 records its seed and histories
+ok   BM-CO60-002 names a registered discrepancy D-10
+ok   BM-CO60-002 evidence is in the run file  validation/runs/2026-12-23/lim_beams/co60_broad_2.txt
+ok   BM-CO60-002 every plotted calculated value is quoted in the evidence
+ok   BM-CO60-002 every plotted value has its quoted text
+ok   BM-SKIN-001 has every required field
+ok   BM-SKIN-001 id is unique and usable as a route
+ok   BM-SKIN-001 tier and verdict are known  secondcode / pass
+ok   BM-SKIN-001 quantities have units
+ok   BM-SKIN-001 reference provenance is stated  calculated with our own code
+ok   BM-SKIN-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-SKIN-001 acceptance rule and the rule as coded
+ok   BM-SKIN-001 records its seed and histories
+ok   BM-SKIN-001 names a registered discrepancy D-16
+ok   BM-SKIN-001 names a registered discrepancy D-17
+ok   BM-SKIN-001 evidence is in the run file  validation/runs/2026-12-23/skin/skin_paired.txt
+ok   BM-SKIN-001 every plotted calculated value is quoted in the evidence
+ok   BM-SKIN-001 every plotted value has its quoted text
+ok   BM-XSI-001 has every required field
+ok   BM-XSI-001 id is unique and usable as a route
+ok   BM-XSI-001 tier and verdict are known  published / pass
+ok   BM-XSI-001 quantities have units
+ok   BM-XSI-001 reference provenance is stated  read
+ok   BM-XSI-001 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-XSI-001 acceptance rule and the rule as coded
+ok   BM-XSI-001 records its seed and histories
+ok   BM-XSI-001 names a registered discrepancy D-20
+ok   BM-XSI-001 evidence is in the run file  validation/runs/2026-12-23/mu_between/t_mu_between.txt
+ok   BM-XSI-001 every plotted calculated value is quoted in the evidence
+ok   BM-XSI-001 every plotted value has its quoted text
+ok   BM-GEOM-002 has every required field
+ok   BM-GEOM-002 id is unique and usable as a route
+ok   BM-GEOM-002 tier and verdict are known  regression / bias
+ok   BM-GEOM-002 quantities have units
+ok   BM-GEOM-002 reference provenance is stated  none
+ok   BM-GEOM-002 a reference calculated with our own code has the tier "secondcode", and only that
+ok   BM-GEOM-002 acceptance rule and the rule as coded
+ok   BM-GEOM-002 records its seed and histories
+ok   BM-GEOM-002 names a registered discrepancy D-21
+ok   BM-GEOM-002 evidence is in the run file  validation/runs/2026-12-23/strip3/all.txt
+ok   BM-GEOM-002 every plotted calculated value is quoted in the evidence
+ok   BM-GEOM-002 every plotted value has its quoted text
+ok   at least the Fano, attenuation, stopping-power, energy-balance and dosimetric benchmarks are present
+ok   no benchmark is yet called independent validation  none has been compared with independent data
+ok   the page loads without errors
+ok   the build data is there
+ok   workbench and chart
+ok   every benchmark is listed in the table  25
+ok   the discrepancy register is shown
+ok   a benchmark opens by its route  BM-FANO-001
+ok   its command to reproduce is shown  cd lab && node test_lab.mjs
+ok   a reference from our own second code is shown as such, with its provenance note
+ok   the "needs reference" filter lists only those benchmarks
+ok   no forbidden words
+ok   no network calls
+ok   leaving destroys the chart without errors
+all checks passed

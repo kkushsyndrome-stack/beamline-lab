@@ -1,0 +1,26 @@
+== engine before
+bone/water: peak, at keV; 100; 300 keV         6.872  30  1.801  0.9499
+bone/water k50, k70, k100, k250                6.294  6.426  6.1  1.425
+mean energy k250, bone/water there             133.1  1.314
+muscle/water k100                              1.028
+4 Gy x k100                                    24.4
+Cs-137 surface, 1 m, TI, bare (mSv/h)          0.3132  0.0087  0.9  680.5
+   surface/bare with, without build-up         0.0004603  0.0000415
+Ir-192 surface, 1 m, TI, bare (mSv/h)          0.5828  0.01619  1.7  5173
+   surface/bare with, without build-up         0.0001127  0.00001188
+70 kV + 21 mm Al: q, mean keV, HVL             28889  51.595  6.5269
+qK, N at 2.5, N at 0.25, DQE(0)                72223  1137.5  113.75  0.5844
+CT anchor head, body                           1.529  1.312
+== engine now, with kv.patch, xray.patch, hpfield.patch
+bone/water: peak, at keV; 100; 300 keV         6.872  30  1.801  0.9499
+bone/water k50, k70, k100, k250                6.312  6.46  6.148  1.403
+mean energy k250, bone/water there             133.1  1.265
+muscle/water k100                              1.028
+4 Gy x k100                                    24.59
+Cs-137 surface, 1 m, TI, bare (mSv/h)          0.3342  0.009283  1  681.4
+   surface/bare with, without build-up         0.0004904  0.0000445
+Ir-192 surface, 1 m, TI, bare (mSv/h)          0.5922  0.01645  1.7  5175
+   surface/bare with, without build-up         0.0001144  0.00001209
+70 kV + 21 mm Al: q, mean keV, HVL             29188  51.528  6.5519
+qK, N at 2.5, N at 0.25, DQE(0)                72970  1149.3  114.93  0.58539
+CT anchor head, body                           1.541  1.322

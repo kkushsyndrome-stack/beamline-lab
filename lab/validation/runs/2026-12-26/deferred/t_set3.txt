@@ -1,0 +1,281 @@
+ok    tutorial ids are unique across all files (172 tutorials, 14 in set 3)
+ok    14 tutorials in this set
+ok    rdphoton: 7 steps
+ok    rdphoton: 10 numeric and 1 open questions
+ok    rdphoton: every numeric answer has a tolerance and an explanation; every open one a model answer
+ok    rdphoton: go routes open real presets (dosimetry-photon398)
+ok    rdphoton: every reading reference is registered (trs398, tg51, tg51add, podgorsak)
+ok    rdphoton: wrap-up has a take-away and what the real measurement adds
+ok    rdphoton: no vendor names, AI mention or American spelling
+ok    rdphoton: text scanned
+ok    rdelectron: 5 steps
+ok    rdelectron: 5 numeric and 1 open questions
+ok    rdelectron: every numeric answer has a tolerance and an explanation; every open one a model answer
+ok    rdelectron: go routes open real presets (dosimetry-electron398)
+ok    rdelectron: every reading reference is registered (trs398, tg51, tg51el, podgorsak)
+ok    rdelectron: wrap-up has a take-away and what the real measurement adds
+ok    rdelectron: no vendor names, AI mention or American spelling
+ok    rdelectron: text scanned
+ok    rdquality: 6 steps
+ok    rdquality: 8 numeric and 1 open questions
+ok    rdquality: every numeric answer has a tolerance and an explanation; every open one a model answer
+ok    rdquality: go routes open real presets (dosimetry-photon51)
+ok    rdquality: every reading reference is registered (tg51, tg51add, trs398, podgorsak)
+ok    rdquality: wrap-up has a take-away and what the real measurement adds
+ok    rdquality: no vendor names, AI mention or American spelling
+ok    rdquality: text scanned
+ok    rdaudit: 5 steps
+ok    rdaudit: 7 numeric and 2 open questions
+ok    rdaudit: every numeric answer has a tolerance and an explanation; every open one a model answer
+ok    rdaudit: go routes open real presets (dosimetry-audit)
+ok    rdaudit: every reading reference is registered (trs398, jcgm100, podgorsak)
+ok    rdaudit: wrap-up has a take-away and what the real measurement adds
+ok    rdaudit: no vendor names, AI mention or American spelling
+ok    rdaudit: text scanned
+ok    rdfault: 7 steps
+ok    rdfault: 7 numeric and 1 open questions
+ok    rdfault: every numeric answer has a tolerance and an explanation; every open one a model answer
+ok    rdfault: go routes open real presets (dosimetry-fault)
+ok    rdfault: every reading reference is registered (trs398, tg51, mppg5b, podgorsak)
+ok    rdfault: wrap-up has a take-away and what the real measurement adds
+ok    rdfault: no vendor names, AI mention or American spelling
+ok    rdfault: text scanned
+ok    kvhvl: 7 steps
+ok    kvhvl: 6 numeric and 1 open questions
+ok    kvhvl: every numeric answer has a tolerance and an explanation; every open one a model answer
+ok    kvhvl: go routes open real presets (kv-hvl, kv-spectrum)
+ok    kvhvl: every reading reference is registered (ipemb1996, tg61, sheu2015, nistxcom)
+ok    kvhvl: wrap-up has a take-away and what the real measurement adds
+ok    kvhvl: no vendor names, AI mention or American spelling
+ok    kvhvl: text scanned
+ok    kvinair: 6 steps
+ok    kvinair: 8 numeric and 1 open questions
+ok    kvinair: every numeric answer has a tolerance and an explanation; every open one a model answer
+ok    kvinair: go routes open real presets (kv-tg61air)
+ok    kvinair: every reading reference is registered (tg61, sheu2015, ipemb1996, ma2009)
+ok    kvinair: wrap-up has a take-away and what the real measurement adds
+ok    kvinair: no vendor names, AI mention or American spelling
+ok    kvinair: text scanned
+ok    kvtime: 5 steps
+ok    kvtime: 5 numeric and 1 open questions
+ok    kvtime: every numeric answer has a tolerance and an explanation; every open one a model answer
+ok    kvtime: go routes open real presets (kv-timer, kv-lead)
+ok    kvtime: every reading reference is registered (sheu2015, tg61, ipemb1996, podgorsak)
+ok    kvtime: wrap-up has a take-away and what the real measurement adds
+ok    kvtime: no vendor names, AI mention or American spelling
+ok    kvtime: text scanned
+ok    kvbone: 6 steps
+ok    kvbone: 5 numeric and 2 open questions
+ok    kvbone: every numeric answer has a tolerance and an explanation; every open one a model answer
+ok    kvbone: go routes open real presets (kv-bone)
+ok    kvbone: every reading reference is registered (nistxcom, podgorsak, khan)
+ok    kvbone: wrap-up has a take-away and what the real measurement adds
+ok    kvbone: no vendor names, AI mention or American spelling
+ok    kvbone: text scanned
+ok    detjaffe: 7 steps
+ok    detjaffe: 7 numeric and 1 open questions
+ok    detjaffe: every numeric answer has a tolerance and an explanation; every open one a model answer
+ok    detjaffe: go routes open real presets (detectors-saturation, detectors-jaffe)
+ok    detjaffe: every reading reference is registered (boag1950, tg51, trs398, xiao2015)
+ok    detjaffe: wrap-up has a take-away and what the real measurement adds
+ok    detjaffe: no vendor names, AI mention or American spelling
+ok    detjaffe: text scanned
+ok    detfilm: 6 steps
+ok    detfilm: 7 numeric and 1 open questions
+ok    detfilm: every numeric answer has a tolerance and an explanation; every open one a model answer
+ok    detfilm: go routes open real presets (detectors-film)
+ok    detfilm: every reading reference is registered (tg55, podgorsak, jcgm100)
+ok    detfilm: wrap-up has a take-away and what the real measurement adds
+ok    detfilm: no vendor names, AI mention or American spelling
+ok    detfilm: text scanned
+ok    dettld: 7 steps
+ok    dettld: 9 numeric and 1 open questions
+ok    dettld: every numeric answer has a tolerance and an explanation; every open one a model answer
+ok    dettld: go routes open real presets (detectors-tld)
+ok    dettld: every reading reference is registered (podgorsak, khan, tg62)
+ok    dettld: wrap-up has a take-away and what the real measurement adds
+ok    dettld: no vendor names, AI mention or American spelling
+ok    dettld: text scanned
+ok    detdiode: 7 steps
+ok    detdiode: 8 numeric and 1 open questions
+ok    detdiode: every numeric answer has a tolerance and an explanation; every open one a model answer
+ok    detdiode: go routes open real presets (detectors-diode)
+ok    detdiode: every reading reference is registered (tg62, podgorsak, khan)
+ok    detdiode: wrap-up has a take-away and what the real measurement adds
+ok    detdiode: no vendor names, AI mention or American spelling
+ok    detdiode: text scanned
+ok    detchoose: 7 steps
+ok    detchoose: 4 numeric and 4 open questions
+ok    detchoose: every numeric answer has a tolerance and an explanation; every open one a model answer
+ok    detchoose: go routes open real presets (detectors-choose, detectors-saturation)
+ok    detchoose: every reading reference is registered (podgorsak, tg106, trs483, tg62)
+ok    detchoose: wrap-up has a take-away and what the real measurement adds
+ok    detchoose: no vendor names, AI mention or American spelling
+ok    detchoose: text scanned
+ok    17 distinct go routes opened with no error
+ok    tutorial page rdphoton opens
+ok    tutorial page rdelectron opens
+ok    tutorial page rdquality opens
+ok    tutorial page rdaudit opens
+ok    tutorial page rdfault opens
+ok    tutorial page kvhvl opens
+ok    tutorial page kvinair opens
+ok    tutorial page kvtime opens
+ok    tutorial page kvbone opens
+ok    tutorial page detjaffe opens
+ok    tutorial page detfilm opens
+ok    tutorial page dettld opens
+ok    tutorial page detdiode opens
+ok    tutorial page detchoose opens
+ok    rdphoton: the page preset is session 398, TRS-398, 6 MV
+ok    rdphoton: after the tutorial's set-up the page verifies the geometry
+ok    rdphoton: switching to TG-51 keeps session 398 and the same hidden output (0.9875)
+ok    rdphoton: 10 numeric answers and 10 computed
+ok    rdphoton #1 pressure: computed 102.34, answer 102.34 +- 0.03
+ok    rdphoton #2 k_TP: computed 0.9976, answer 0.9976 +- 0.001
+ok    rdphoton #3 TPR: computed 0.66651, answer 0.666 +- 0.006
+ok    rdphoton #4 k_pol: computed 0.9983, answer 0.9985 +- 0.002
+ok    rdphoton #5 k_s: computed 1.0061, answer 1.0058 +- 0.0025
+ok    rdphoton #6 k_Q: computed 0.9939, answer 0.9939 +- 0.0015
+ok    rdphoton #7 output: computed 0.98637, answer 0.9875 +- 0.007
+ok    rdphoton #8 P_TP: computed 0.99114, answer 0.9911 +- 0.001
+ok    rdphoton #9 %dd(10)x: computed 66.226, answer 66.2 +- 0.6
+ok    rdphoton #10 TRS/TG ratio: computed 1.001, answer 1.0006 +- 0.006
+ok    rdphoton: another draw (trs398, variant a) gives 0.9864 against 0.9875 +- 0.007
+ok    rdphoton: tpr, kpol, ks stay in tolerance on variant a (0.6665, 0.9983, 1.0061)
+ok    rdphoton: another draw (tg51, variant a) gives 0.9854 against 0.9875 +- 0.007
+ok    rdphoton: %dd(10)x stays in tolerance on variant a (66.27)
+ok    rdphoton: another draw (trs398, variant b) gives 0.9853 against 0.9875 +- 0.007
+ok    rdphoton: tpr, kpol, ks stay in tolerance on variant b (0.6665, 0.9988, 1.0055)
+ok    rdphoton: another draw (tg51, variant b) gives 0.9862 against 0.9875 +- 0.007
+ok    rdphoton: %dd(10)x stays in tolerance on variant b (66.27)
+ok    rdelectron: the page preset is session 3989, 9 MeV, Roos-type chamber
+ok    rdelectron: the cross-calibration beam has R50 8.10 cm, zref 4.76 cm and the second depth is 4.92 cm
+ok    rdelectron: 5 numeric answers and 5 computed
+ok    rdelectron #1 I50: computed 3.412, answer 3.41 +- 0.15
+ok    rdelectron #2 zref: computed 1.9706, answer 1.97 +- 0.1
+ok    rdelectron #3 Pgr: computed 0.99268, answer 0.9927 +- 0.004
+ok    rdelectron #4 N pp: computed 0.075595, answer 0.0756 +- 0.0004
+ok    rdelectron #5 output: computed 0.98176, answer 0.98 +- 0.007
+ok    rdelectron: a second draw (0.5 cm scan spacing) stays inside every tolerance (3.413, 1.971, 0.9955, 0.07586, 0.9856)
+ok    rdquality: the page preset is session 51, 18 MV, TG-51
+ok    rdquality: 8 numeric answers and 8 computed
+ok    rdquality #1 open dd10: computed 79.338, answer 79 +- 0.7
+ok    rdquality #2 interim x: computed 80.521, answer 80.1 +- 0.5
+ok    rdquality #3 ddPb: computed 79.675, answer 79.35 +- 0.5
+ok    rdquality #4 x foil: computed 80.473, answer 80.1 +- 0.4
+ok    rdquality #5 kQ: computed 0.9692, answer 0.9699 +- 0.002
+ok    rdquality #6 slope: computed 0.20198, answer 0.2 +- 0.03
+ok    rdquality #7 TPR: computed 0.7782, answer 0.7789 +- 0.006
+ok    rdquality #8 kQ ratio: computed 0.66369, answer 0.57 +- 0.2
+ok    rdaudit: the page preset is session 2024, audit mode, 10 MV
+ok    rdaudit: the page has Submit and no verification
+ok    rdaudit: the quadrature sum done by hand equals the page budget (1.141)
+ok    rdaudit: 7 numeric answers and 7 computed
+ok    rdaudit #1 P kPa: computed 100.43, answer 100.43 +- 0.03
+ok    rdaudit #2 kTP: computed 1.0128, answer 1.0128 +- 0.001
+ok    rdaudit #3 output: computed 0.98115, answer 0.982 +- 0.007
+ok    rdaudit #4 dev %: computed -0.12707, answer 0 +- 0.9
+ok    rdaudit #5 combined: computed 1.1414, answer 1.14 +- 0.03
+ok    rdaudit #6 expanded: computed 2.2829, answer 2.28 +- 0.06
+ok    rdaudit #7 kQ share: computed 49.122, answer 49 +- 3
+ok    rdaudit: a second draw stays in tolerance (0.9819)
+ok    rdfault: the page preset is session 77, fault mode, and its hidden fault is the thermometer (temp)
+ok    rdfault: the page has a Submit button
+ok    rdfault: 7 numeric answers and 7 computed
+ok    rdfault #1 PTP: computed 1.0148, answer 1.0148 +- 0.0012
+ok    rdfault #2 output: computed 0.99816, answer 0.9975 +- 0.007
+ok    rdfault #3 dev: computed 0.75292, answer 0.7 +- 0.45
+ok    rdfault #4 pdd 9 vs 10: computed 5.5891, answer 5.6 +- 0.4
+ok    rdfault #5 kTP 2.5 C: computed 0.84746, answer 0.85 +- 0.1
+ok    rdfault #6 dT: computed 2.5, answer 2.5 +- 0.2
+ok    rdfault #7 dev after: computed -0.10859, answer 0 +- 0.5
+ok    rdfault: a second draw keeps the deviations before and after the repair inside their tolerances
+ok    rdfault: story "depth" before the repair is 5.50% (text says about 5.5%)
+ok    rdfault: story "field" before the repair is 3.82% (text says about 3.7%)
+ok    rdfault: story "pol" before the repair is 1.17% (text says about 1.2%)
+ok    kvhvl: the page note for poor geometry says about 35% (35)
+ok    kvhvl: the page gives the same HVLs as the functions (2.083, 2.225)
+ok    kvhvl: 6 numeric answers and 6 computed
+ok    kvhvl #1 good HVL: computed 2.0832, answer 2.083 +- 0.06
+ok    kvhvl #2 poor HVL: computed 2.2253, answer 2.225 +- 0.06
+ok    kvhvl #3 % above: computed 6.9842, answer 7 +- 1
+ok    kvhvl #4 scatter share: computed 35.081, answer 35 +- 3
+ok    kvhvl #5 HC: computed 0.56227, answer 0.56 +- 0.02
+ok    kvhvl #6 Cu HVL k150: computed 1.078, answer 1.08 +- 0.03
+ok    kvhvl: twelve noise seeds all stay in tolerance; good-geometry share is 0.015%
+ok    kvinair: a fresh page shows measurement seed 1
+ok    kvinair: 8 numeric answers and 8 computed
+ok    kvinair #1 M: computed 73.576, answer 73.58 +- 0.15
+ok    kvinair #2 kTP: computed 1.022, answer 1.022 +- 0.002
+ok    kvinair #3 kpol: computed 0.9982, answer 0.9982 +- 0.003
+ok    kvinair #4 kion: computed 1.0095, answer 1.0095 +- 0.004
+ok    kvinair #5 Bw: computed 1.135, answer 1.135 +- 0.003
+ok    kvinair #6 ratio: computed 1.019, answer 1.019 +- 0.003
+ok    kvinair #7 D0: computed 3.962, answer 3.96 +- 0.05
+ok    kvinair #8 drill: computed 3.1137, answer 3.114 +- 0.03
+ok    kvtime: a fresh page shows practice problem 1
+ok    kvtime: 5 numeric answers and 5 computed
+ok    kvtime #1 problem 1: computed 90.556, answer 90.56 +- 1.8
+ok    kvtime #2 inverse square: computed 0.77855, answer 0.7785 +- 0.003
+ok    kvtime #3 variant: computed 95.01, answer 95 +- 1.9
+ok    kvtime #4 lead 0.5 mm %: computed 1.6094, answer 1.61 +- 0.1
+ok    kvtime #5 lead 1%: computed 0.62035, answer 0.62 +- 0.03
+ok    kvtime: problem 1 is the 70 kV, 4 cm, 1 cm depth, no stand-off, cut-out 0.97, 5 Gy case the text describes
+ok    kvbone: the page prints the peak 6.87 at 30 keV
+ok    kvbone: 5 numeric answers and 5 computed
+ok    kvbone #1 peak: computed 6.8722, answer 6.87 +- 0.1
+ok    kvbone #2 k100: computed 6.1479, answer 6.15 +- 0.1
+ok    kvbone #3 k250: computed 1.4027, answer 1.4 +- 0.05
+ok    kvbone #4 muscle: computed 1.0279, answer 1.03 +- 0.015
+ok    kvbone #5 bone dose: computed 24.592, answer 24.6 +- 0.7
+ok    detjaffe: 7 numeric answers and 7 computed
+ok    detjaffe #1 u: computed 0.030931, answer 0.0309 +- 0.002
+ok    detjaffe #2 correction: computed 1.0167, answer 1.0167 +- 0.001
+ok    detjaffe #3 Jaffe: computed 1.0162, answer 1.0163 +- 0.0025
+ok    detjaffe #4 linear: computed 1.0167, answer 1.0165 +- 0.0025
+ok    detjaffe #5 true/linear 30 mGy: computed 4.4303, answer 4.4 +- 0.7
+ok    detjaffe #6 small fit 600: computed 1.2527, answer 1.25 +- 0.05
+ok    detjaffe #7 small fit 300: computed 1.0012, answer 1.0012 +- 0.003
+ok    detjaffe: six page runs with random noise give a Jaffe intercept and two-voltage value inside the tolerances
+ok    detjaffe: the saturation page prints u = 0.0309 and the correction 1.0167
+ok    detchoose: the small chamber correction on the page is 0.9998
+ok    detfilm: the page channel table gives red 0.45 to 8.9 Gy; the function gives up to 8.86
+ok    detfilm: 7 numeric answers and 7 computed
+ok    detfilm #1 a: computed 0.08006, answer 0.08 +- 0.012
+ok    detfilm #2 c: computed -1.9998, answer -2 +- 0.15
+ok    detfilm #3 red upper: computed 8.8585, answer 8.9 +- 0.6
+ok    detfilm #4 relative unc.: computed 0.90326, answer 1 +- 0.4
+ok    detfilm #5 expanded: computed 0.072, answer 0.072 +- 0.006
+ok    detfilm #6 lateral %: computed 4.4105, answer 4.4 +- 0.4
+ok    detfilm #7 growth %: computed -3.0947, answer -3.1 +- 0.4
+ok    detfilm: across doses 1.5 to 7.5 Gy and 60 calibrations the relative uncertainty and the fitted a and c stay in tolerance (a 0.080 +- 0.003, c -2.000 +- 0.033)
+ok    dettld: 9 numeric answers and 9 computed
+ok    dettld #1 peak T: computed 228, answer 228 +- 1.5
+ok    dettld #2 peak 5 at 10 K/s: computed 247.79, answer 247.8 +- 1
+ok    dettld #3 share: computed 86.991, answer 87 +- 2
+ok    dettld #4 main left: computed 98.542, answer 98.5 +- 1
+ok    dettld #5 raw spread: computed 4.1188, answer 4 +- 2
+ok    dettld #6 corrected spread: computed 1.3306, answer 1.4 +- 0.7
+ok    dettld #7 mean dev: computed 2.6261, answer 2.5 +- 3.7
+ok    dettld #8 supra 10: computed 20.156, answer 20.2 +- 1.2
+ok    dettld #9 supra 2: computed 4.155, answer 4.2 +- 0.5
+ok    dettld: over 300 random batches the spread and mean-dose answers hold in 97.0%, 97.3% and 99.3% of draws
+ok    dettld: the glow-curve page prints 228.0 C and a 64.4% share before any pre-heat
+ok    detdiode: 8 numeric answers and 8 computed
+ok    detdiode #1 n 5 kGy: computed 0.40825, answer 0.41 +- 0.02
+ok    detdiode #2 pulse %: computed 3.7999, answer 3.8 +- 0.5
+ok    detdiode #3 N: computed 0.33803, answer 0.338 +- 0.003
+ok    detdiode #4 cf SSD: computed 0.99431, answer 0.9943 +- 0.006
+ok    detdiode #5 cf wedge: computed 1.011, answer 1.011 +- 0.006
+ok    detdiode #6 product: computed 1.0048, answer 1.0048 +- 0.02
+ok    detdiode #7 planned: computed 91.292, answer 91.3 +- 0.3
+ok    detdiode #8 difference: computed -0.016718, answer 0 +- 2
+ok    detdiode: eight random page runs give factors, product, planned dose and difference inside the tolerances
+ok    detchoose: 4 numeric answers and 4 computed
+ok    detchoose #1 Farmer correction: computed 1.0167, answer 1.0167 +- 0.001
+ok    detchoose #2 small correction: computed 0.99982, answer 0.9998 +- 0.002
+ok    detchoose #3 best score: computed 12, answer 12 +- 0.5
+ok    detchoose #4 Farmer score: computed 2, answer 2 +- 0.4
+
+all set-3 checks passed

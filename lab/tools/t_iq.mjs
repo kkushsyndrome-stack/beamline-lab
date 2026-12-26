@@ -257,7 +257,7 @@ const text = id => app.text('#' + id + '-value'), num = id => parseFloat(text(id
   app.visit('iq-dqe'); chk('iqdqe', 0, 0, num('iq-dqe-q')); chk('iqdqe', 0, 1, num('iq-dqe-qk'));
   app.visit('iq-dqe'); app.input('#iq-dqe-elec', '0'); chk('iqdqe', 1, 0, num('iq-dqe-d1'));
   app.visit('iq-dqelow'); chk('iqdqe', 2, 0, num('iq-dqe-d1'));
-  { const q = iq.fluence({ kvp: 70, al: 21 }).q, N = 0.7 * q * 2.5 * 0.15 * 0.15; chk('iqdqe', 3, 0, 0.7 / (1 + 225 / N)); near(N, 1138, 1, 'N = 1138 quanta per pixel in the DQE step\'s hand calculation'); }
+  { const q = iq.fluence({ kvp: 70, al: 21 }).q, N = 0.7 * q * 2.5 * 0.15 * 0.15; chk('iqdqe', 3, 0, 0.7 / (1 + 225 / N)); near(N, 1149.3, 1, 'N = 1150 quanta per pixel in the DQE step\'s hand calculation'); }
   // iqobs
   app.visit('iq-cd'); chk('iqobs', 0, 0, num('iq-cd-rose')); { const nz = iq.detNoise({ pitch: 0.125, K: 2.5 }); chk('iqobs', 0, 1, 100 * iq.roseThreshold(5, 2, nz)); }
   app.input('#iq-cd-d', '2'); app.input('#iq-cd-C', '1'); chk('iqobs', 1, 0, num('iq-cd-npw')); near(num('iq-cd-pc'), 99.6, 0.5, 'two-alternative percent correct for d-prime 3.75 is 99.6%');

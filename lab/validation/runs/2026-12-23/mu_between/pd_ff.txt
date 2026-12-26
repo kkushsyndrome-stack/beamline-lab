@@ -1,0 +1,8 @@
+# node pd_ff.mjs 4000000 20261230: ratio of g(r) to the consensus g_L (one standard error), point source, spectrum outside the 200 seed; cone = coherent angles as in the engine, ff = atomic form factors
+cone, soft lines only                                      3 cm 1.074 (0.001)   5 cm 1.108 (0.001)   7 cm 1.137 (0.003)   10 cm 0.855 (0.004)
+cone, with 295 to 497 keV, soft escape 1                   3 cm 1.076 (0.001)   5 cm 1.115 (0.001)   7 cm 1.161 (0.003)   10 cm 0.956 (0.004)
+cone, with 295 to 497 keV, soft escape 0.6                 3 cm 1.077 (0.001)   5 cm 1.119 (0.001)   7 cm 1.177 (0.003)   10 cm 1.022 (0.004)
+ff, soft lines only                                        3 cm 1.057 (0.001)   5 cm 1.061 (0.001)   7 cm 1.050 (0.003)   10 cm 0.755 (0.005)
+ff, with 295 to 497 keV, soft escape 1                     3 cm 1.059 (0.001)   5 cm 1.067 (0.001)   7 cm 1.074 (0.003)   10 cm 0.854 (0.005)
+ff, with 295 to 497 keV, soft escape 0.6                   3 cm 1.060 (0.001)   5 cm 1.072 (0.001)   7 cm 1.090 (0.003)   10 cm 0.920 (0.005)
+rejection weight above 1 (must be 0): 0 | CPU 32 s

@@ -1,0 +1,8 @@
+== engine before
+70 keV HU: air -998.9, lung -741.2, plastic -40, water 0, pmma 123.9, graphite 470, bone 1593.5, aluminium 2261.7
+graphite rsp 1.5226, bone rsp 1.6935, curve at 800 HU 1.5728, bone at 80 keV 1329.7, at 60 keV 1935.5, curve there 1.7455, error % 3.07
+bone at 69.28 keV: engine 1615.2 HU, XCOM 1579.9 HU
+== engine now
+70 keV HU: air -998.9, lung -741.3, plastic -37.1, water 0, pmma 125.8, graphite 473.7, bone 1558.7, aluminium 2219.6
+graphite rsp 1.5226, bone rsp 1.6935, curve at 800 HU 1.574, bone at 80 keV 1329.7, at 60 keV 1935.5, curve there 1.7529, error % 3.5
+bone at 69.28 keV: engine 1579.9 HU, XCOM 1579.9 HU

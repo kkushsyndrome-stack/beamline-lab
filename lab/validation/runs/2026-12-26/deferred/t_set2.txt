@@ -1,0 +1,321 @@
+ok    tutorial ids are unique (12): ctcalib, ctnoisedose, ctkernel, ctcupping, ctmetal, ctslice, ctring, ptbragg, ptsobp, ptrange, ptspots, ptstopcal
+ok    every id is registered in BL.TUTORIALS
+ok    no id is registered twice
+ok    no id clashes with the tutorials in the other content/t_*.js files or learn.js (160 others checked)
+ok    ctcalib: 6 steps (5 to 9)
+ok    ctcalib: 10 numeric and 1 open questions, model answers present
+ok    ctcalib: numeric asks carry ans, tol, q and why
+ok    ctcalib: every step has a heading and a body
+ok    ctcalib: level, minutes, summary, needs, area and wrap present
+ok    ctcalib: module ids are in coverage_matrix section D (ctsim, imagingqa, planimaging)
+ok    ctcalib: refs exist (tg66, schneider1996, bushberg, podgorsak)
+ok    ctcalib: IAEA chapter reference is a bare chapter number
+ok    ctcalib: go route ct-edphantom opens a real preset
+ok    ctcalib: has at least one go link
+ok    ctnoisedose: 6 steps (5 to 9)
+ok    ctnoisedose: 9 numeric and 1 open questions, model answers present
+ok    ctnoisedose: numeric asks carry ans, tol, q and why
+ok    ctnoisedose: every step has a heading and a body
+ok    ctnoisedose: level, minutes, summary, needs, area and wrap present
+ok    ctnoisedose: module ids are in coverage_matrix section D (ctsim, imagingfundamentals, imagingqa, ctdosimetry, imageoptim, imagingclinical)
+ok    ctnoisedose: refs exist (bushberg, tg66, iaeadiag)
+ok    ctnoisedose: go route ct-noise opens a real preset
+ok    ctnoisedose: has at least one go link
+ok    ctkernel: 7 steps (5 to 9)
+ok    ctkernel: 8 numeric and 1 open questions, model answers present
+ok    ctkernel: numeric asks carry ans, tol, q and why
+ok    ctkernel: every step has a heading and a body
+ok    ctkernel: level, minutes, summary, needs, area and wrap present
+ok    ctkernel: module ids are in coverage_matrix section D (ctsim, imagingfundamentals, imageproc)
+ok    ctkernel: refs exist (kak, bushberg, tg66, iaeadiag)
+ok    ctkernel: go route ct-resolution opens a real preset
+ok    ctkernel: has at least one go link
+ok    ctcupping: 6 steps (5 to 9)
+ok    ctcupping: 7 numeric and 1 open questions, model answers present
+ok    ctcupping: numeric asks carry ans, tol, q and why
+ok    ctcupping: every step has a heading and a body
+ok    ctcupping: level, minutes, summary, needs, area and wrap present
+ok    ctcupping: module ids are in coverage_matrix section D (ctsim, imagingfundamentals, imagingqa)
+ok    ctcupping: refs exist (bushberg, tg66, iaeadiag)
+ok    ctcupping: go route ct-cupping opens a real preset
+ok    ctcupping: has at least one go link
+ok    ctmetal: 6 steps (5 to 9)
+ok    ctmetal: 8 numeric and 1 open questions, model answers present
+ok    ctmetal: numeric asks carry ans, tol, q and why
+ok    ctmetal: every step has a heading and a body
+ok    ctmetal: level, minutes, summary, needs, area and wrap present
+ok    ctmetal: module ids are in coverage_matrix section D (ctsim, planimaging, tpsalgorithms)
+ok    ctmetal: refs exist (bushberg, tg66, iaeadiag, podgorsak)
+ok    ctmetal: IAEA chapter reference is a bare chapter number
+ok    ctmetal: go route ct-metal opens a real preset
+ok    ctmetal: has at least one go link
+ok    ctslice: 6 steps (5 to 9)
+ok    ctslice: 8 numeric and 1 open questions, model answers present
+ok    ctslice: numeric asks carry ans, tol, q and why
+ok    ctslice: every step has a heading and a body
+ok    ctslice: level, minutes, summary, needs, area and wrap present
+ok    ctslice: module ids are in coverage_matrix section D (ctsim, imagingfundamentals, planimaging)
+ok    ctslice: refs exist (bushberg, tg66, iaeadiag)
+ok    ctslice: go route ct-partial opens a real preset
+ok    ctslice: has at least one go link
+ok    ctring: 6 steps (5 to 9)
+ok    ctring: 6 numeric and 1 open questions, model answers present
+ok    ctring: numeric asks carry ans, tol, q and why
+ok    ctring: every step has a heading and a body
+ok    ctring: level, minutes, summary, needs, area and wrap present
+ok    ctring: module ids are in coverage_matrix section D (imagingqa, ctsim, qaxray)
+ok    ctring: refs exist (tg66, bushberg, iaeadiag)
+ok    ctring: go route ct-ring opens a real preset
+ok    ctring: has at least one go link
+ok    ptbragg: 6 steps (5 to 9)
+ok    ptbragg: 13 numeric and 1 open questions, model answers present
+ok    ptbragg: numeric asks carry ans, tol, q and why
+ok    ptbragg: every step has a heading and a body
+ok    ptbragg: level, minutes, summary, needs, area and wrap present
+ok    ptbragg: module ids are in coverage_matrix section D (protonphysics, protonsystems)
+ok    ptbragg: refs exist (paganetti, icru78, trs398)
+ok    ptbragg: go route particles-range opens a real preset
+ok    ptbragg: go route particles-bragg opens a real preset
+ok    ptbragg: has at least one go link
+ok    ptsobp: 6 steps (5 to 9)
+ok    ptsobp: 14 numeric and 1 open questions, model answers present
+ok    ptsobp: numeric asks carry ans, tol, q and why
+ok    ptsobp: every step has a heading and a body
+ok    ptsobp: level, minutes, summary, needs, area and wrap present
+ok    ptsobp: module ids are in coverage_matrix section D (protonphysics, protonsystems)
+ok    ptsobp: refs exist (paganetti, icru78, trs398)
+ok    ptsobp: go route particles-sobp opens a real preset
+ok    ptsobp: has at least one go link
+ok    ptrange: 7 steps (5 to 9)
+ok    ptrange: 16 numeric and 1 open questions, model answers present
+ok    ptrange: numeric asks carry ans, tol, q and why
+ok    ptrange: every step has a heading and a body
+ok    ptrange: level, minutes, summary, needs, area and wrap present
+ok    ptrange: module ids are in coverage_matrix section D (protonphysics, protonsystems, tpsalgorithms)
+ok    ptrange: refs exist (paganetti2012, paganetti, icru78)
+ok    ptrange: go route particles-range opens a real preset
+ok    ptrange: go route particles-robust opens a real preset
+ok    ptrange: has at least one go link
+ok    ptspots: 6 steps (5 to 9)
+ok    ptspots: 13 numeric and 1 open questions, model answers present
+ok    ptspots: numeric asks carry ans, tol, q and why
+ok    ptspots: every step has a heading and a body
+ok    ptspots: level, minutes, summary, needs, area and wrap present
+ok    ptspots: module ids are in coverage_matrix section D (protonsystems, protonphysics)
+ok    ptspots: refs exist (paganetti, icru78, trs398)
+ok    ptspots: go route particles-scanning opens a real preset
+ok    ptspots: has at least one go link
+ok    ptstopcal: 7 steps (5 to 9)
+ok    ptstopcal: 10 numeric and 1 open questions, model answers present
+ok    ptstopcal: numeric asks carry ans, tol, q and why
+ok    ptstopcal: every step has a heading and a body
+ok    ptstopcal: level, minutes, summary, needs, area and wrap present
+ok    ptstopcal: module ids are in coverage_matrix section D (protonsystems, protonphysics, ctsim, planimaging)
+ok    ptstopcal: refs exist (schneider1996, paganetti2012, paganetti, icru78)
+ok    ptstopcal: go route particles-hu opens a real preset
+ok    ptstopcal: has at least one go link
+ok    no mention of AI
+ok    no vendor or product names
+ok    no emoji
+ok    Australian spelling: no US forms found []
+ok    source has no closing script tag, no template substitutions, under 150 KB (131 KB)
+ok    no TG-66 tolerance quoted
+ok    route ct-edphantom renders without errors
+ok    route ct-noise renders without errors
+ok    route ct-resolution renders without errors
+ok    route ct-cupping renders without errors
+ok    route ct-metal renders without errors
+ok    route ct-partial renders without errors
+ok    route ct-ring renders without errors
+ok    route particles-range renders without errors
+ok    route particles-bragg renders without errors
+ok    route particles-sobp renders without errors
+ok    route particles-robust renders without errors
+ok    route particles-scanning renders without errors
+ok    route particles-hu renders without errors
+ok    tutorial page ctcalib steps through to the wrap-up and reading list
+ok    tutorial page ctnoisedose steps through to the wrap-up and reading list
+ok    tutorial page ctkernel steps through to the wrap-up and reading list
+ok    tutorial page ctcupping steps through to the wrap-up and reading list
+ok    tutorial page ctmetal steps through to the wrap-up and reading list
+ok    tutorial page ctslice steps through to the wrap-up and reading list
+ok    tutorial page ctring steps through to the wrap-up and reading list
+ok    tutorial page ptbragg steps through to the wrap-up and reading list
+ok    tutorial page ptsobp steps through to the wrap-up and reading list
+ok    tutorial page ptrange steps through to the wrap-up and reading list
+ok    tutorial page ptspots steps through to the wrap-up and reading list
+ok    tutorial page ptstopcal steps through to the wrap-up and reading list
+ok    the page state for ct-ring equals the settings used here (26 fields compared)
+ok    the page image and the test image agree at the ring: -15.65 vs -15.65
+ok    ctcalib: 10 numeric asks, 10 reproduced
+ok    ctcalib#1 ans 1448 ± 35 ; simulator 1437.049 | 1437.275 | 1435.472 | 1439.560
+ok    ctcalib#2 ans -800 ± 15 ; simulator -799.741 | -799.701 | -799.715 | -799.828
+ok    ctcalib#3 ans -245 ± 40 ; simulator -248.191 | -247.965 | -249.768
+ok    ctcalib#4 ans 1 ± 0.03 ; simulator 1.000 | 1.000
+ok    ctcalib#5 ans 0.546 ± 0.04 ; simulator 0.550 | 0.550
+ok    ctcalib#6 ans -25.5 ± 15 ; simulator -26.190 | -25.630
+ok    ctcalib#7 ans 1936 ± 50 ; simulator 1918.016 | 1918.404 | 1921.255
+ok    ctcalib#8 ans 0.409 ± 0.04 ; simulator 0.413 | 0.413
+ok    ctcalib#9 ans 8 ± 0.5 ; simulator 8.151
+ok    ctcalib#10 ans -2 ± 0.4 ; simulator -2.053
+ok    the page sandbox reads the same error (80 kV scan, 120 kV curve): +8.2
+ok    Save for the planning system stores the 120 kV curve (3 points)
+ok    ctnoisedose: 9 numeric asks, 9 reproduced
+ok    ctnoisedose#1 ans 14.4 ± 1.5 ; simulator 14.339 | 14.426
+ok    ctnoisedose#2 ans -0.5 ± 0.06 ; simulator -0.499
+ok    ctnoisedose#3 ans 20.3 ± 2 ; simulator 20.256
+ok    ctnoisedose#4 ans 3.6 ± 0.4 ; simulator 3.570
+ok    ctnoisedose#5 ans 7.2 ± 0.8 ; simulator 7.168 | 7.211
+ok    ctnoisedose#6 ans 15 ± 0.3 ; simulator 15.000
+ok    ctnoisedose#7 ans 600 ± 10 ; simulator 600.000
+ok    ctnoisedose#8 ans 60 ± 1.5 ; simulator 60.000
+ok    ctnoisedose#9 ans 10.2 ± 1.2 ; simulator 10.137 | 10.199
+ok    the page series equals the test series: 20.3 14.4 10.1 7.2 5.1 3.6
+ok    ctkernel: 8 numeric asks, 8 reproduced
+ok    ctkernel#1 ans 10.2 ± 0.2 ; simulator 10.240
+ok    ctkernel#2 ans 5.5 ± 0.4 ; simulator 5.505 | 5.524
+ok    ctkernel#3 ans 0.94 ± 0.1 ; simulator 0.942 | 0.948
+ok    ctkernel#4 ans 4.6 ± 0.4 ; simulator 4.621 | 4.615
+ok    ctkernel#5 ans 7.5 ± 0.5 ; simulator 7.502 | 7.323
+ok    ctkernel#6 ans 10.2 ± 0.6 ; simulator 10.216 | 10.166
+ok    ctkernel#7 ans 9.2 ± 1.5 ; simulator 9.132 | 9.075
+ok    ctkernel#8 ans 33.2 ± 5 ; simulator 33.077 | 32.692
+ok    the 1% disc reads about 11 HU with both kernels: 10.9 and 11.0
+ok    MTF50 rises soft < standard < bone
+ok    ctcupping: 7 numeric asks, 7 reproduced
+ok    ctcupping#1 ans -30 ± 4 ; simulator -29.615 | -29.615 | -29.315
+ok    ctcupping#2 ans -6.8 ± 3 ; simulator -6.708 | -7.092
+ok    ctcupping#3 ans -23.1 ± 4 ; simulator -22.907
+ok    ctcupping#4 ans 0 ± 3 ; simulator -0.051
+ok    ctcupping#5 ans -26.5 ± 4 ; simulator -26.298
+ok    ctcupping#6 ans -10 ± 3 ; simulator -9.860
+ok    ctcupping#7 ans 3 ± 0.5 ; simulator 2.961
+ok    with the correction both regions read 0 HU: 0.00, 0.06
+ok    ctmetal: 8 numeric asks, 8 reproduced
+ok    ctmetal#1 ans -132 ± 35 ; simulator -144.560 | -161.854 | -127.234
+ok    ctmetal#2 ans -46 ± 15 ; simulator -45.502
+ok    ctmetal#3 ans 42 ± 8 ; simulator 42.368
+ok    ctmetal#4 ans -960 ± 60 ; simulator -934.502 | -975.205 | -957.708
+ok    ctmetal#5 ans -60 ± 25 ; simulator -56.011 | -53.613 | -55.929
+ok    ctmetal#6 ans -405 ± 80 ; simulator -388.011 | -392.397
+ok    ctmetal#7 ans 89.7 ± 1.5 ; simulator 89.576
+ok    ctmetal#8 ans 10.5 ± 2.5 ; simulator 10.118 | 10.498 | 9.890
+ok    with noise and no artefact reduction the SD between the hips is large (985 HU)
+ok    at 140 kV, 800 mAs, 10 mm, artefact reduction brings the region to about -46 HU: -46.4
+ok    ctslice: 8 numeric asks, 8 reproduced
+ok    ctslice#1 ans 1558 ± 30 ; simulator 1546.875 | 1543.424
+ok    ctslice#2 ans 1037 ± 40 ; simulator 1031.271 | 1025.189 | 1031.271
+ok    ctslice#3 ans 0.67 ± 0.04 ; simulator 0.667
+ok    ctslice#4 ans 1550 ± 25 ; simulator 1539.338 | 1539.467
+ok    ctslice#5 ans 602 ± 30 ; simulator 598.279 | 596.797
+ok    ctslice#6 ans 815 ± 30 ; simulator 810.647 | 809.302
+ok    ctslice#7 ans 8.6 ± 1.2 ; simulator 8.547 | 8.636
+ok    ctslice#8 ans 20.9 ± 2.5 ; simulator 20.777 | 20.875
+ok    ctring: 6 numeric asks, 6 reproduced
+ok    ctring#1 ans 0.3 ± 2 ; simulator 0.317 | 0.308
+ok    ctring#2 ans -15.6 ± 6 ; simulator -15.647 | -14.471 | -15.647
+ok    ctring#3 ans 0.2 ± 3 ; simulator -0.188 | -0.299
+ok    ctring#4 ans -15.2 ± 6 ; simulator -15.211 | -14.827 | -16.078
+ok    ctring#5 ans 68 ± 2 ; simulator 68.267 | 66.667
+ok    ctring#6 ans 0.2 ± 3 ; simulator -0.523 | 0.653
+ok    the ring is real: -15.6 HU on it, -0.5 without the fault
+ok    ptbragg: 13 numeric asks, 13 reproduced
+ok    ptbragg#1 ans 15.77 ± 0.03 ; simulator 15.768
+ok    ptbragg#2 ans 1.69 ± 0.05 ; simulator 1.695
+ok    ptbragg#3 ans 15.76 ± 0.04 ; simulator 15.758 | 15.757 | 15.756
+ok    ptbragg#4 ans 15.7 ± 0.04 ; simulator 15.703 | 15.700
+ok    ptbragg#5 ans 5.98 ± 0.2 ; simulator 5.976 | 5.970 | 5.895
+ok    ptbragg#6 ans 2.4 ± 0.3 ; simulator 2.382 | 2.382 | 2.231
+ok    ptbragg#7 ans 149.1 ± 0.1 ; simulator 149.142 | 149.142
+ok    ptbragg#8 ans 0.38 ± 0.03 ; simulator 0.383 | 0.379
+ok    ptbragg#9 ans 3.2 ± 0.15 ; simulator 3.234 | 3.234
+ok    ptbragg#10 ans 4.4 ± 0.4 ; simulator 4.364 | 4.319 | 4.252
+ok    ptbragg#11 ans 4.5 ± 0.3 ; simulator 4.504 | 4.525
+ok    ptbragg#12 ans 7.62 ± 0.04 ; simulator 7.621 | 7.623
+ok    ptbragg#13 ans 7.69 ± 0.04 ; simulator 7.692
+ok    the fitted exponent p is 1.793: 1.7931
+ok    R80 - R90 = 0.55 mm: 0.56 mm
+ok    the Bragg page table shows R80 15.76 and the source energy 149.1: Done: 60,000 histories, source energy set to 149.14 MeV so that the grid reproduces the table range.
+ok    ptsobp: 14 numeric asks, 14 reproduced
+ok    ptsobp#1 ans 56.7 ± 3 ; simulator 56.711
+ok    ptsobp#2 ans 16.2 ± 1 ; simulator 16.243
+ok    ptsobp#3 ans 5.52 ± 0.15 ; simulator 5.525
+ok    ptsobp#4 ans 39.1 ± 3 ; simulator 39.070
+ok    ptsobp#5 ans 69.5 ± 3 ; simulator 69.498
+ok    ptsobp#6 ans 89.3 ± 3 ; simulator 89.261
+ok    ptsobp#7 ans 2 ± 0.3 ; simulator 1.958
+ok    ptsobp#8 ans 3 ± 0.3 ; simulator 2.986
+ok    ptsobp#9 ans 63.2 ± 3 ; simulator 63.192
+ok    ptsobp#10 ans 3.5 ± 0.4 ; simulator 3.459
+ok    ptsobp#11 ans 21.6 ± 1.5 ; simulator 21.559
+ok    ptsobp#12 ans 6.4 ± 1.5 ; simulator 6.425
+ok    ptsobp#13 ans 67 ± 6 ; simulator 67.107
+ok    ptsobp#14 ans 0.9 ± 0.5 ; simulator 0.864
+ok    the page in manual mode (12 peaks, least squares weights) shows flatness 6.42 vs 6.42
+ok    the page with equal weights shows flatness 67.11 vs 67.11
+ok    the page with 20 peaks shows flatness 0.86 vs 0.86
+ok    ptrange: 16 numeric asks, 16 reproduced
+ok    ptrange#1 ans 3.38 ± 0.03 ; simulator 3.384
+ok    ptrange#2 ans 1.69 ± 0.02 ; simulator 1.692
+ok    ptrange#3 ans 1.38 ± 0.03 ; simulator 1.384
+ok    ptrange#4 ans 1.55 ± 0.03 ; simulator 1.546
+ok    ptrange#5 ans -4.45 ± 0.05 ; simulator -4.454
+ok    ptrange#6 ans 148.8 ± 1 ; simulator 148.758
+ok    ptrange#7 ans 1.4 ± 0.04 ; simulator 1.399 | 1.403
+ok    ptrange#8 ans 4.51 ± 0.06 ; simulator 4.512 | 4.514
+ok    ptrange#9 ans 0.55 ± 0.3 ; simulator 0.554 | 0.570
+ok    ptrange#10 ans 5.4 ± 0.1 ; simulator 5.375
+ok    ptrange#11 ans 70.5 ± 4 ; simulator 70.534
+ok    ptrange#12 ans 8.2 ± 0.2 ; simulator 8.175
+ok    ptrange#13 ans 0.65 ± 0.03 ; simulator 0.650
+ok    ptrange#14 ans 21.1 ± 3 ; simulator 21.092
+ok    ptrange#15 ans 14.9 ± 1.5 ; simulator 14.948
+ok    ptrange#16 ans 50 ± 3 ; simulator 50.000
+ok    at the defaults the over-range scenario puts the organ at the full dose: 100.5%
+ok    bone: Monte Carlo range change within 0.5 mm of the WET prediction: 1.399 vs 1.379
+ok    the uncertainty page shows 5.4 mm and the three Monte Carlo rows: Range uncertainty 5.4 mm. Worst cases: target 70.5% (under-r
+ok    ptspots: 13 numeric asks, 13 reproduced
+ok    ptspots#1 ans 4.04 ± 0.1 ; simulator 4.042
+ok    ptspots#2 ans 1.24 ± 0.05 ; simulator 1.237
+ok    ptspots#3 ans 2.6 ± 0.3 ; simulator 2.593
+ok    ptspots#4 ans 5.2 ± 0.5 ; simulator 5.185
+ok    ptspots#5 ans 15.9 ± 1.5 ; simulator 15.905
+ok    ptspots#6 ans 7.8 ± 0.3 ; simulator 7.802
+ok    ptspots#7 ans 1026 ± 5 ; simulator 1026.000
+ok    ptspots#8 ans 405 ± 5 ; simulator 405.000
+ok    ptspots#9 ans 46.3 ± 0.6 ; simulator 46.319
+ok    ptspots#10 ans 6.95 ± 0.15 ; simulator 6.951
+ok    ptspots#11 ans 13.4 ± 0.4 ; simulator 13.416
+ok    ptspots#12 ans 4.54 ± 0.1 ; simulator 4.539
+ok    ptspots#13 ans 3.73 ± 0.1 ; simulator 3.726
+ok    the text values 4.08 mm (2 cm gap) and 4.54 mm (10 cm gap) are right
+ok    the scanning page at 0.8 cm shows 2.59% (line), 5.19% (grid) and 405 spots: Spots and layersQuantityValueSpot sigma at surface4.04 mmSpacing / sigma1.98Ripple on a line2.59 %Ripple on a square gri
+ok    the page with 40 mm shifter at a 30 cm gap shows 6.95, 46.3 and 13.4 mm: Spots and layersQuantityValueSpot sigma at surface6.95 mmSpacing / sigma0.72Ripple on a line0.00 %Ripple on a square grid0.00 %Largest spacing for 2% ripple13.4
+ok    ptstopcal: 10 numeric asks, 10 reproduced
+ok    ptstopcal#1 ans 1559 ± 10 ; simulator 1558.731
+ok    ptstopcal#2 ans 1.69 ± 0.01 ; simulator 1.694
+ok    ptstopcal#3 ans 0.258 ± 0.003 ; simulator 0.258
+ok    ptstopcal#4 ans 1.574 ± 0.01 ; simulator 1.574 | 1.574
+ok    ptstopcal#5 ans 4 ± 0.1 ; simulator 4.000
+ok    ptstopcal#6 ans 1330 ± 15 ; simulator 1329.711
+ok    ptstopcal#7 ans 1935 ± 20 ; simulator 1935.483 | 1936.483
+ok    ptstopcal#8 ans 3.5 ± 0.4 ; simulator 3.505 | 3.502
+ok    ptstopcal#9 ans 1.69 ± 0.003 ; simulator 1.690
+ok    ptstopcal#10 ans 1.696 ± 0.003 ; simulator 1.696
+ok    graphite point 474 HU, 1.5226 (used in the text)
+ok    the page table shows bone 1559 HU, lung −741 HU, bone 1.6935
+ok    the page reads 4.0 mm for 2% over 20 cm: Range error from a 2.0% curve error over 20 cm: 4.0 mm. Largest error of your curve: 55.8% (Bone, de
+ok    numeric answers of ctcalib were reproduced
+ok    numeric answers of ctnoisedose were reproduced
+ok    numeric answers of ctkernel were reproduced
+ok    numeric answers of ctcupping were reproduced
+ok    numeric answers of ctmetal were reproduced
+ok    numeric answers of ctslice were reproduced
+ok    numeric answers of ctring were reproduced
+ok    numeric answers of ptbragg were reproduced
+ok    numeric answers of ptsobp were reproduced
+ok    numeric answers of ptrange were reproduced
+ok    numeric answers of ptspots were reproduced
+ok    numeric answers of ptstopcal were reproduced
+
+elapsed 100 s; all 319 checks passed

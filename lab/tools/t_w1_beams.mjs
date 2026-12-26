@@ -150,18 +150,18 @@ const f = (x, d = 3) => Number(x).toFixed(d);
   check(/textbook values/.test(text), 'the textbook values are labelled as textbook values');
   // the model's values beside them
   const p100 = m.pdd(10, 10, 100), p120 = m.pdd(10, 10, 120), mf = F(100, 120, dm, 10);
-  check(has('PDD of 66.0%'), 'model: PDD(10) is quoted as 66.0 %', f(p100, 2));
-  check(Math.abs(p100 - 66.0) < 0.05 && Math.abs(dm - 1.41) < 0.005 && has('dm = 1.41 cm'), 'model Mayneord inputs agree with the lesson', 'PDD ' + f(p100, 2) + ', dm ' + f(dm, 3));
-  check(has('F = 1.0262') && Math.abs(mf - 1.0262) < 5e-5 && has('PDD of 67.7%') && Math.abs(p100 * mf - 67.7) < 0.05 && has('SSD 120 cm is 67.6%') && Math.abs(p120 - 67.6) < 0.05, 'model Mayneord example re-derived', 'F ' + f(mf, 4) + ', Mayneord ' + f(p100 * mf, 2) + ', model at 120 cm ' + f(p120, 2));
+  check(has('PDD of 66.2%'), 'model: PDD(10) is quoted as 66.2 %', f(p100, 2));
+  check(Math.abs(p100 - 66.2) < 0.05 && Math.abs(dm - 1.41) < 0.005 && has('dm = 1.41 cm'), 'model Mayneord inputs agree with the lesson', 'PDD ' + f(p100, 2) + ', dm ' + f(dm, 3));
+  check(has('F = 1.0262') && Math.abs(mf - 1.0262) < 5e-5 && has('PDD of 67.95%') && Math.abs(p100 * mf - 67.95) < 0.005 && has('SSD 120 cm is 67.85%') && Math.abs(p120 - 67.85) < 0.005, 'model Mayneord example re-derived', 'F ' + f(mf, 4) + ', Mayneord ' + f(p100 * mf, 2) + ', model at 120 cm ' + f(p120, 2));
   // the MU page's own calculation (muPhoton) for the same set-up, with the wedge and tray factors of the lesson
   const pg = BL.mucalc.muPhoton({ model: 'x6', tech: 'SSD', D: 180, d: 8, ssd: 105, fx: 14, fy: 14 }), fac = k => pg.factors.find(x => x.sym === k).val;
   const isf = Math.pow((100 + dm) / (105 + dm), 2), dpm = pg.rate * 0.70 * 0.97, mu = 180 / dpm;
-  check(Math.abs(fac('Sc') - 1.0153) < 5e-5 && Math.abs(fac('Sp') - 1.0040) < 5e-5 && Math.abs(fac('Sc') * fac('Sp') - 1.0194) < 5e-5 && has('Sc = 1.0153') && has('Sp = 1.0040') && has('Scp = 1.0194'), 'MU page factors Sc and Sp are quoted in the lesson', 'Sc ' + f(fac('Sc'), 4) + ', Sp ' + f(fac('Sp'), 4));
-  check(Math.abs(m.pdd(8, 14, 105) - 75.5) < 0.05 && has('PDD 75.5%') && has('inverse-square factor is 0.9082') && Math.abs(isf - 0.9082) < 5e-5 && Math.abs(fac('ISF') - isf) < 5e-5 && has('0.4746 cGy') && Math.abs(dpm - 0.4746) < 5e-5 && has('MU = 379') && Math.round(mu) === 379, 'model MU example equals the MU page', f(dpm, 4) + ' cGy/MU, ' + f(mu, 2) + ' MU');
-  check(has('about 2% more') && Math.abs(100 * (mu / 372 - 1) - 2) < 0.1 && has('would give 378') && Math.round(180 / (m.scp(14) * m.pdd(8, 14, 105) / 100 * isf * 0.70 * 0.97)) === 378, 'the lesson gives the difference from the textbook MU and from the surface-field Scp', f(100 * (mu / 372 - 1), 2) + ' %');
+  check(Math.abs(fac('Sc') - 1.0158) < 5e-5 && Math.abs(fac('Sp') - 1.0040) < 5e-5 && Math.abs(fac('Sc') * fac('Sp') - 1.0198) < 5e-5 && has('Sc = 1.0158') && has('Sp = 1.0040') && has('Scp = 1.0198'), 'MU page factors Sc and Sp are quoted in the lesson', 'Sc ' + f(fac('Sc'), 4) + ', Sp ' + f(fac('Sp'), 4));
+  check(Math.abs(m.pdd(8, 14, 105) - 75.7) < 0.05 && has('PDD 75.7%') && has('inverse-square factor is 0.9082') && Math.abs(isf - 0.9082) < 5e-5 && Math.abs(fac('ISF') - isf) < 5e-5 && has('0.4757 cGy') && Math.abs(dpm - 0.4757) < 5e-5 && has('MU = 378') && Math.round(mu) === 378, 'model MU example equals the MU page', f(dpm, 4) + ' cGy/MU, ' + f(mu, 2) + ' MU');
+  check(has('about 1.7% more') && Math.abs(100 * (mu / 372 - 1) - 1.7) < 0.1 && has('would give 377') && Math.round(180 / (m.scp(14) * m.pdd(8, 14, 105) / 100 * isf * 0.70 * 0.97)) === 377, 'the lesson gives the difference from the textbook MU and from the surface-field Scp', f(100 * (mu / 372 - 1), 2) + ' %');
   const tmr = p100 / 100 * Math.pow((100 + 10) / (100 + dm), 2) / (m.sp(11) / m.sp(10));
-  check(has('Sp = 1.0013'),'model TMR: the 11 against 10 cm scatter ratio is quoted', f(m.sp(11) / m.sp(10), 4));
-  check(has('TMR = 0.775') && Math.abs(tmr - 0.775) < 0.0005, 'model TMR example re-derived', f(tmr, 4));
+  check(has('Sp = 1.0012'),'model TMR: the 11 against 10 cm scatter ratio is quoted', f(m.sp(11) / m.sp(10), 4));
+  check(has('TMR = 0.778') && Math.abs(tmr - 0.778) < 0.0005, 'model TMR example re-derived', f(tmr, 4));
 }
 
 // ---------- 5. the few-fraction margin ----------

@@ -1,0 +1,9 @@
+# Deferred physics integration
+
+Base: b13c460. Saved calculations: 459a4f5 (D-19/20), 8902e87 (D-21), with their adoption patches. Historical Monte Carlo runs keep their dates and are not claimed as new measurements.
+
+Before A1-4 changes: reproduce PDD(10), TPR20,10 for 1, 2, 4, 10 cm photon squares; electron R90 for 3 and 10 cm squares; surface PDD and Sp(3).
+
+Acceptance: A1 for filtered 6 MV, bounded lateral transport after build-up must remove an unphysical progressive loss with total photon depth, retain all existing published photon rows within their stated tolerances or report regressions. A2 one lateral Gaussian must determine electron axis loss and profiles; its integral is checked by independent quadrature within 0.1 %. Published broad-field electron ranges remain within their existing tolerances. Small-field electron ranges remain estimates unless matched. A3 surface dose is checked against corrected NACP-02 data (Sigamani et al., PMC4871008, Results: Build-up dose curves, SSD 100 cm, 10 cm square): 6 MV 17.3 %, 10 MV 13.4 %, tolerance 4 percentage points; build-up must be smooth and preserve deep targets within their existing tolerances. A4 audit the Sp definition and data support before changing it. The only 10 MV output targets have sides at least 6 cm; the field-size trend at 3 cm is not sufficient to distinguish source loss from an error. Do not replace it with an invented measurement. Identity Scp = Sc Sp within 1e-9.
+
+D-20 total attenuation against the supplied NIST XCOM audit data: 1 % outside 0.5 % of edges; mu_en is a derived reference using XCOM parts, not independently measured energy absorption. Tungsten 11.54-12.10 keV and tin above its K edge remain exceptions. D-21 tabulated engine geometry at 10 cm within 0.5 %, 5/20 cm within 2.5 %; known 20 cm failures remain documented.
