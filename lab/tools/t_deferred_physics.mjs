@@ -22,6 +22,25 @@ for (const id of ['e6', 'e12', 'e20']) {
   const predicted = 100 * m.scp(s) / (1 + 0.01*Math.log(s/10)) * m.pdd(3, s, 100) / m.pdd(3, 10, 100);
   check(id + ' profile Gaussian integrates to the axis loss', Math.abs(predicted / (100*ratio(3)) - 1) < 0.001, [predicted, 100*ratio(3)]);
 }
+// SSD changes both the Gaussian aperture and the inverse-square factor. Check through public dose/PDD calls.
+for (const f of [80, 100, 150]) {
+  const m = B.get('e12'), dm = m.dmax(1, f), peak = m.dose(0, 0, dm, { fx: 1, ssd: f });
+  for (const z of [1, 3, 5]) {
+    const sigma = m.penumbra(z) / 16.832, g = (f + z) / 100;
+    const expected = (integral(g/2, sigma) / integral(5*g, sigma)) ** 2;
+    const ratio = m.dose(0, 0, z, { fx: 1, ssd: f }) / m.dose(0, 0, z, { fx: 10, ssd: f }) / (1 + 0.01*Math.log(0.1));
+    check('e12 1 cm SSD ' + f + ' Gaussian at depth ' + z, Math.abs(ratio/expected-1) < 0.001, [ratio, expected]);
+    const normalised = 100*m.dose(0, 0, z, { fx: 1, ssd: f })/peak;
+    check('e12 1 cm SSD ' + f + ' PDD normalises dose at depth ' + z, Math.abs(m.pdd(z, 1, f)-normalised) < 1e-8, normalised);
+  }
+  const h = 0.001, slope = (m.dose(0, 0, dm+h, {fx:1,ssd:f})-m.dose(0, 0, dm-h, {fx:1,ssd:f}))/2/h/peak;
+  check('e12 SSD ' + f + ' peak is stationary or at the entrance boundary, and normalises to 100', (dm < h ? slope <= 0 : Math.abs(slope) < 1e-4) && Math.abs(m.pdd(dm,1,f)-100)<1e-8, [dm,slope]);
+}
+// The mean finite-range response is C1, including its transition boundaries. A hard min(z,3) fails at 3 cm.
+for (const id of ['x6','tb6x','vhd6x']) for (const z of [2.5,3,3.5]) {
+  const m=B.get(id), h=1e-5, v=x=>m.pdd(x,1,100), left=(v(z)-v(z-h))/h, right=(v(z+h)-v(z))/h;
+  check(id+' continuous PDD slope at '+z+' cm', Math.abs(left-right)<0.001, [left,right]);
+}
 const e = B.get('e12'); let z = e.dmax(3); while (e.pdd(z, 3, 100) > 90 && z < 8) z += 0.001;
 check('12 MeV 3 cm R90 recorded as a typical estimate', z > 3 && z < 3.7, z);
 // A4 has no matching 3 cm data. This checks the actual definition, not an assumed trend across energies.

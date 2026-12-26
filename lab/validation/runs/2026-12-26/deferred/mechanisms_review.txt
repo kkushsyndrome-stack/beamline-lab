@@ -1,0 +1,47 @@
+PASS x6 finite secondary-electron range prevents depth-loss collapse: 0.6267352249359437,51.26814605658979
+PASS tb6x finite secondary-electron range prevents depth-loss collapse: 0.6390756704729647,50.173850869068126
+PASS vhd6x finite secondary-electron range prevents depth-loss collapse: 0.6530535387036519,51.7269463255118
+PASS x6 approximate entrance boundary within 4 percentage points: 16.271008540141363
+PASS x6 reference normalisation: 1.4062888639921742
+PASS x10 approximate entrance boundary within 4 percentage points: 12.45442175461058
+PASS x10 reference normalisation: 2.294121511327077
+PASS e6 profile Gaussian integrates to the axis loss: 84.79782365801935,84.79780776829479
+PASS e12 profile Gaussian integrates to the axis loss: 90.03647840873701,90.0364523159786
+PASS e20 profile Gaussian integrates to the axis loss: 92.56000816352554,92.55998321522016
+PASS e12 1 cm SSD 80 Gaussian at depth 1: 0.21745329829988644,0.2174531951355641
+PASS e12 1 cm SSD 80 PDD normalises dose at depth 1: 90.5443038220553
+PASS e12 1 cm SSD 80 Gaussian at depth 3: 0.15972314229089488,0.1597231197219457
+PASS e12 1 cm SSD 80 PDD normalises dose at depth 3: 65.68046538688517
+PASS e12 1 cm SSD 80 Gaussian at depth 5: 0.12325174941100936,0.1232517799392384
+PASS e12 1 cm SSD 80 PDD normalises dose at depth 5: 21.3368864656069
+PASS e12 SSD 80 peak is stationary or at the entrance boundary, and normalises to 100: 9.751897380327899e-9,-0.029784477452488363
+PASS e12 1 cm SSD 100 Gaussian at depth 1: 0.31617584991691194,0.31617570473526735
+PASS e12 1 cm SSD 100 PDD normalises dose at depth 1: 91.92439763684008
+PASS e12 1 cm SSD 100 Gaussian at depth 3: 0.2346443336477038,0.234644212890984
+PASS e12 1 cm SSD 100 PDD normalises dose at depth 3: 68.0205055533302
+PASS e12 1 cm SSD 100 Gaussian at depth 5: 0.18159048681244974,0.1815904310157374
+PASS e12 1 cm SSD 100 PDD normalises dose at depth 5: 22.365055156755425
+PASS e12 SSD 100 peak is stationary or at the entrance boundary, and normalises to 100: 9.751897380327899e-9,-0.02098043610334722
+PASS e12 1 cm SSD 150 Gaussian at depth 1: 0.5686078994334632,0.5686080764731922
+PASS e12 1 cm SSD 150 PDD normalises dose at depth 1: 96.16993734436792
+PASS e12 1 cm SSD 150 Gaussian at depth 3: 0.44332926696551905,0.44332925753806174
+PASS e12 1 cm SSD 150 PDD normalises dose at depth 3: 75.73266995920044
+PASS e12 1 cm SSD 150 Gaussian at depth 5: 0.3523046594324785,0.35230453496989717
+PASS e12 1 cm SSD 150 PDD normalises dose at depth 5: 25.890829377801772
+PASS e12 SSD 150 peak is stationary or at the entrance boundary, and normalises to 100: 0.08590067102616747,1.1724003602535179e-8
+PASS x6 continuous PDD slope at 2.5 cm: -14.246325476108266,-14.246282005103692
+PASS x6 continuous PDD slope at 3 cm: -9.374013910701251,-9.373914333821176
+PASS x6 continuous PDD slope at 3.5 cm: -4.553325800316088,-4.553278678542938
+PASS tb6x continuous PDD slope at 2.5 cm: -15.291678478490665,-15.29160162476728
+PASS tb6x continuous PDD slope at 3 cm: -9.106933569569264,-9.106819122450815
+PASS tb6x continuous PDD slope at 3.5 cm: -3.7550274484487995,-3.75497610889397
+PASS vhd6x continuous PDD slope at 2.5 cm: -14.704291032785475,-14.704216540906144
+PASS vhd6x continuous PDD slope at 3 cm: -8.74987734817978,-8.749767339111258
+PASS vhd6x continuous PDD slope at 3.5 cm: -3.6007827361572704,-3.6007333704901607
+PASS 12 MeV 3 cm R90 recorded as a typical estimate: 3.2598912128383164
+PASS 10 MV Scp = Sc Sp, 1 cm: 0.26487069302713423
+PASS 10 MV Scp = Sc Sp, 3 cm: 0.919572107796507
+PASS 10 MV Scp = Sc Sp, 6 cm: 0.9929362049829097
+PASS 10 MV Scp = Sc Sp, 10 cm: 1
+PASS 10 MV Scp = Sc Sp, 20 cm: 1.0085499182479727
+all deferred mechanism checks passed
