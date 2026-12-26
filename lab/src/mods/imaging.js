@@ -1345,7 +1345,7 @@
     const f = Object.assign({}, st.fid), oFre = tile('fid-o-fre', 'Expected fiducial registration error'), oTre = tile('fid-o-tre', 'Estimated target registration error'), oTr0 = tile('fid-o-tre0', 'Same, if the target were at the centroid');
     function fid() {
       st.fid = f; save();
-      oFre.put(fmt.fix(freExpected(f.fle, f.n), 2), 'mm', 'it tends to look better than the truth');
+      oFre.put(fmt.fix(freExpected(f.fle, f.n), 2), 'mm', 'residual at the fitted fiducials');
       oTre.put(fmt.fix(treEstimate(f.fle, f.n, f.r, f.d), 2), 'mm');
       oTr0.put(fmt.fix(treEstimate(f.fle, f.n, f.r, 0), 2), 'mm');
     }
@@ -1372,7 +1372,7 @@
     c.panel('Target registration error from fiducials', [
       fields(num('Fiducial localisation error', 'fid-fle', f.fle, 0.1, 0.1, 10, 'mm', v => { f.fle = v; fid(); }), num('Number of fiducials', 'fid-n', f.n, 1, 3, 20, null, v => { f.n = Math.round(v); fid(); }),
         num('RMS spread of fiducials about their centroid', 'fid-r', f.r, 5, 5, 300, 'mm', v => { f.r = v; fid(); }), num('Target distance from the centroid', 'fid-d', f.d, 5, 0, 400, 'mm', v => { f.d = v; fid(); })), tiles([oTre, oFre, oTr0], 'fid-out'),
-      P('If the registration is made from N marked points (fiducials), the error at the target is not the error at the fiducials. To first order, for fiducials localised with random error FLE (the root-mean-square, in 3D) and spread about their centroid with an RMS distance R, the error at a target a distance d from the centroid is TRE² ≈ (FLE² / N) (1 + d² / R²). Two lessons: more fiducials help only as 1/√N; and the error grows as the target lies further from the middle of the fiducials, so they should surround the target, not sit on one side. The expected error at the fiducials themselves is smaller, FLE √(1 − 2/N), so a small residual at the fiducials does not prove that the target is right. This is the usual first-order result of the point-based registration literature in a simplified isotropic form; it has not been checked against the original papers here.'),
+      P('If the registration is made from N marked points (fiducials), the error at the target is not the error at the fiducials. To first order, for fiducials localised with random error FLE (the root-mean-square, in 3D) and spread about their centroid with an RMS distance R, the error at a target a distance d from the centroid is TRE² ≈ (FLE² / N) (1 + d² / R²). Two lessons: more fiducials help only as 1/√N; and the error grows as the target lies further from the middle of the fiducials, so they should surround the target, not sit on one side. The expected RMS error at the fitted fiducials is FLE √(1 − 2/N). It can be above or below the target error, which changes with target distance. A small residual at the fiducials does not prove that the target is right. This is a first-order approximation for a simplified isotropic fiducial arrangement; the full prediction also depends on the fiducials’ spread about each principal axis (Fitzpatrick and colleagues, 1998).'),
       limits('The images are drawn from the same simple shapes, at 64 × 64 pixels of 3 mm, with the CT-like and MR-like values assigned for teaching; only a shift and a rotation are tested. Search starts at the current settings and may stop at a local peak. Real registration works in 3D, with several resolutions and more complex measures.')]);
     build(); upd(); fid();
     c.trace(cS);

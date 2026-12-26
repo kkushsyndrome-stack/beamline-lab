@@ -33,6 +33,8 @@ const key = async (S, k, code, vk, text) => { for (const type of ['keyDown', 'ke
 const FRAMES = `(async () => { const raf = window.requestAnimationFrame; let c = 0; window.requestAnimationFrame = f => { c++; return raf.call(window, f); }; await new Promise(r => setTimeout(r, 700)); window.requestAnimationFrame = raf; return c; })()`;
 for (const [w, h] of SIZES) {
   const S = await B.launch({ width: w, height: h, dpr: 1 }), at = w + 'x' + h + ' ';
+  // These checks observe animation; do not inherit the desktop's reduced-motion preference.
+  await S.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   const fresh = async (route, set) => { await S.open(page, 'about'); await S.eval(`(() => { BL.store.set('role', 'romp'); BL.store.set('tour', { done: true }); BL.store.set('linac', ${JSON.stringify(set || {})}); BL.store.flush(); return true; })()`); await S.open(page, route); await S.wait(500); };
   const toPane = async i => { await S.eval(`(() => { const b = document.getElementById('linac-pane-switch-${i}'), p = document.getElementById('linac-pane-switch'); if (b && p && p.offsetParent) b.click(); else if (p && p.set && !p.hidden) p.set('${i}', true); return true; })()`); await S.wait(150); };
   const audit = async (k, big) => {

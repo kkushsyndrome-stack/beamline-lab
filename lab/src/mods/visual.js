@@ -114,7 +114,7 @@
       float d = length(vec2(p.x - clamp(p.x,0.0,lengthPx), p.y));
       float core = 1.0 - smoothstep(radius-aa,radius+aa,d);
       float glow = halo * 0.20 * exp(-0.62 * max(0.0, d-radius));
-      float alpha = max(core,glow);
+      float alpha = halo > 0.0 ? glow : core;
       colour = vec4(colours[species] * alpha,alpha);
     }`;
   function compile(gl, type, src) {
@@ -154,8 +154,16 @@
         gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.uniform2f(viewport, view.width, view.height);
-        gl.uniform4f(transform, view.ox, view.oy, view.scale, glow ? 7 : 1);
-        gl.uniform1f(radius, width / 2); gl.uniform1f(halo, glow ? 1 : 0); gl.uniform1f(aa, 0.68 / ratio);
+        gl.uniform1f(radius, width / 2); gl.uniform1f(aa, 0.68 / ratio);
+        // Composite the optional glow behind the data. A later segment's halo must never
+        // tint a solid track core, even when the segments belong to different particles.
+        if (glow) {
+          gl.uniform4f(transform, view.ox, view.oy, view.scale, 7);
+          gl.uniform1f(halo, 1);
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+        }
+        gl.uniform4f(transform, view.ox, view.oy, view.scale, 1);
+        gl.uniform1f(halo, 0);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
       },
       destroy() { gl.deleteBuffer(buffer); gl.deleteVertexArray(vao); gl.deleteProgram(program); }
@@ -198,7 +206,8 @@
         const c = fallback.getContext('2d');
         c.setTransform(fallback.width / view.width, 0, 0, fallback.height / view.height, 0, 0);
         c.clearRect(0, 0, view.width, view.height);
-        stroke(c, view, data, count, colours, width, glow);
+        if (glow) stroke(c, view, data, count, colours, width, true);
+        stroke(c, view, data, count, colours, width, false);
       }
     }
     function activate() {

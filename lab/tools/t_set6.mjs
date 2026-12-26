@@ -273,7 +273,7 @@ const wait = async (cond, ms) => { try { await app.until(cond, ms || 20000); } c
   ok(Math.abs(mi0 - 0.50) < 0.006 && Math.abs(ssdD - 19.6) < 0.06 && miD === 0, 'text claims: unregistered MI 0.50; squared-difference search ends 19.6 mm away; MI search ends 0.0 mm (' + mi0 + ', ' + ssdD + ', ' + miD + ')');
   ok(/does not have its best value/.test(nccMsg), 'the page says the correlation search cannot be used across modalities');
   R['mrctregistration:4.0'] = IM.treEstimate(1, 6, 60, 40); R['mrctregistration:4.1'] = IM.treEstimate(1, 6, 60, 120);
-  ok(Math.abs(IM.freExpected(1, 6) - 0.82) < 0.006 && Math.abs(IM.freExpected(1, 3) - 0.58) < 0.006 && Math.abs(IM.treEstimate(1, 3, 60, 40) - 0.69) < 0.006, 'text claims: FRE 0.82 (six fiducials) and 0.58 (three), TRE 0.69 (three)');
+  ok(Math.abs(IM.freExpected(1, 6) - 0.8164965809) < 1e-9 && Math.abs(IM.treEstimate(1, 6, 60, 40) - 0.4906533815) < 1e-9 && IM.freExpected(1, 6) > IM.treEstimate(1, 6, 60, 40) && IM.freExpected(1, 6) < IM.treEstimate(1, 6, 60, 120), 'text claims: FRE 0.82 mm exceeds TRE 0.49 mm at 40 mm and is below TRE 0.91 mm at 120 mm');
   const hi = IM.regImages('pelvis', 64, 0.06), hid = { dx: 6, dy: -4, th: 5 }, tt = (h => { const t = h.th * Math.PI / 180, c = Math.cos(t), s = Math.sin(t); return { dx: -(c * h.dx + s * h.dy), dy: -(-s * h.dx + c * h.dy), th: -h.th }; })(hid);
   ok(Math.abs(IM.similarity(hi.ct, IM.resample(hi.mr, 64, [hid, tt])).mi - 1.14) < 0.01, 'text claim: high noise gives 1.14 bits at the correct alignment');
 }

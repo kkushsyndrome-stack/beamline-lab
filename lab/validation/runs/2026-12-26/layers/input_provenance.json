@@ -1,0 +1,20 @@
+{
+  "python": "3.14.7",
+  "numpy": "2.5.3",
+  "source_files": {
+    "lab/briefs/stage/models/mod-hpdose/referee/mc.py": "f735e64a1867423a525c5a27a701500a61ed3e207a3679c69fc4227944a76ebd",
+    "lab/local/finish/check_layers.py": "65393bf8b3bf70d73cb71fe7a0bf04f5632f8cbd64784471a5d4e76301d8b229",
+    "lab/local/finish/layer_ref.jsonl": "029806a343f008c7057c3e7f12bc979215a4f00ce30dafd82703a632d75ab619",
+    "lab/briefs/stage/models/mod-hpdose/referee/web/xcom_82.html": "033fe07be98bedb2808567f097b4034c1fd5a3a14e5e23107d34f0e7d41c1553",
+    "lab/briefs/stage/models/mod-hpdose/referee/web/xcom_74.html": "cbe20199004764154c3a4323d18c6fcf0b53d63bb7a4229d6eafb25b493f8cff",
+    "lab/briefs/stage/models/mod-hpdose/referee/web/xcom_26.html": "b2ca92a373126611c9d5092dc451e765268ed089145ddf83ff9618085e584fed",
+    "lab/briefs/stage/models/mod-hpdose/referee/web/xcom_conc.html": "f7a5c01832076196ab0424060d67f5f0ded629659c201bfacb833ee4978338fb",
+    "lab/briefs/stage/models/mod-hpdose/referee/web/air.html": "2dff1316998b8ae82127b2a136b3e43443476d756b466ccba4aee7781c653556"
+  },
+  "links": {
+    "XCOM": "https://physics.nist.gov/PhysRefData/Xcom/html/xcom1.html",
+    "XCOM_method": "https://physics.nist.gov/PhysRefData/Xcom/Text/intro.html",
+    "air": "https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/air.html"
+  },
+  "extraction": "Arrays preserve the original parser output in natural logarithms: material arrays [ln E (MeV), ln incoherent mass coefficient (cm2/g), ln total without coherent mass coefficient (cm2/g)]; air [ln E, ln mu_en/rho]. Duplicate edge energies retain original perturbations."
+}

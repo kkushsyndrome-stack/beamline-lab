@@ -466,6 +466,8 @@ async function browserColourCheck() {
   let S; const cross = {};
   try {
     S = await B.launch({ width: 1000, height: 800, dpr: 1 });
+    // These checks observe animation; do not inherit the desktop's reduced-motion preference.
+    await S.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     for (const q of ['', 'glbasic']) {
       await S.open(page + (q ? '?' + q : ''), '');
       if (!(await S.eval('!!(BL.gl && BL.gl.supported())'))) { console.log('skip  the browser colour check' + (q ? ' (?' + q + ')' : '') + ': the page reports no WebGL 2'); continue; }
@@ -639,6 +641,8 @@ async function browserSceneCheck() {
     for (const q of ['', 'glbasic']) {
       const label = 'room' + (q ? ' (?' + q + ', the 8-bit path)' : '');
       S = await B.launch({ width: 1280, height: 1000, dpr: 1 });
+      // These checks observe animation; do not inherit the desktop's reduced-motion preference.
+      await S.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
       await B.openView(S, page, 'machines-room', { query: q });
       if (!(await S.eval('!!(BL.gl && BL.gl.supported())'))) { console.log('skip  the scene access checks: no WebGL 2'); await S.close(); S = null; return; }
       await S.eval(lib);
@@ -750,8 +754,14 @@ async function browserSceneCheck() {
       ok((await S.eval('__saved.length')) === 0 && (await S.eval('document.getElementById("machines-3d-rec").hidden')) === true && (await S.eval('__t.v().recording()')) === null && (await S.eval('document.getElementById("machines-3d-save").hidden')) === false && (await S.eval('document.activeElement === document.getElementById("machines-3d-save")')), 'clip: cancelling saves nothing, clears the state and puts focus back on Save');
       ok((await S.eval('__streams.length')) >= 1 && (await S.eval('__live()')) === 0, 'clip: the cancelled clip\'s capture stream is stopped (' + (await S.eval('__streams.length')) + ' streams, ' + (await S.eval('__live()')) + ' live tracks)');
       await S.eval('document.documentElement.removeAttribute("data-motion")');
+      // Capture correctness is independent of fill rate. Keep the real scene and recorder, at a modest
+      // render size so software WebGL can meet the same 15-frame requirement as hardware rendering.
+      const capture = await S.eval('(() => { const v = __t.v(); window.__captureSize = { width: v.el.style.width, fill: v.opts.fill, maxH: v.opts.maxH }; v.el.style.width = "320px"; v.opts.fill = false; v.opts.maxH = 240; v.renderNow(); return { yaw: v.cam.yaw, width: v.canvas.width, height: v.canvas.height }; })()');
       const rc = JSON.parse(await S.eval('__t.v().recordClip({ seconds: 1.5, fps: 20, file: "orbit-test", start: undefined, isDone: undefined, stop: undefined, check: undefined }).done.then(r => JSON.stringify({ saved: r.saved, bytes: r.bytes, type: r.type, seconds: r.seconds, frames: r.frames, file: r.file }))'));
       ok(rc.saved && rc.bytes > 2000 && /^video\/(webm|mp4)/.test(rc.type) && rc.seconds > 1.3 && rc.frames >= 15, 'clip: a 1.5 s orbit clip is a non-empty video (' + rc.bytes + ' bytes, ' + rc.type + ', ' + rc.frames + ' frames, ' + rc.seconds.toFixed(1) + ' s)', JSON.stringify(rc));
+      near(await S.eval('__t.v().cam.yaw') - capture.yaw, 360, 0.01, 'clip: the recorded orbit completes one full turn');
+      console.log('      orbit clip: ' + capture.width + ' x ' + capture.height + ', ' + rc.frames + ' frames, ' + rc.seconds.toFixed(3) + ' s, ' + rc.bytes + ' bytes');
+      await S.eval('(() => { const v = __t.v(), o = __captureSize; v.el.style.width = o.width; v.opts.fill = o.fill; v.opts.maxH = o.maxH; v.renderNow(); return true; })()');
       const sv = JSON.parse(await S.eval('JSON.stringify(__saved)'));
       ok(sv.length === 1 && sv[0].f === 'orbit-test.webm' && sv[0].size === rc.bytes && /^video\//.test(sv[0].type), 'clip: it goes through BL.save with a .webm name and the Blob\'s type', JSON.stringify(sv));
       ok((await S.eval('__live()')) === 0, 'clip: after a saved clip no capture track is left live');
@@ -777,6 +787,8 @@ async function browserSceneCheck() {
     }
     // ---------------- the tracks
     S = await B.launch({ width: 1280, height: 1100, dpr: 1 });
+    // These checks observe animation; do not inherit the desktop's reduced-motion preference.
+    await S.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await B.openView(S, page, 'particles-tracks', {});
     await S.eval(lib);
     const ti = JSON.parse(await S.eval('JSON.stringify(__t.v().objectsInfo())'));
@@ -872,6 +884,8 @@ async function browserInsetCheck() {
   let S;
   try {
     S = await B.launch({ width: 1000, height: 800, dpr: 1 });
+    // These checks observe animation; do not inherit the desktop's reduced-motion preference.
+    await S.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await S.open(page, '');
     if (!(await S.eval('!!(BL.gl && BL.gl.supported())'))) { console.log('skip  the inset checks: the page reports no WebGL 2'); return; }
     // the scene: a main view with an inset in its top right corner (top-down cameras, 10 and 6.9 px per world unit). M: a glowing
@@ -956,6 +970,8 @@ async function browserInsetCheck() {
     await S.eval('__ti.A.v.destroy(); __ti.B.v.destroy(); document.getElementById("t-inset-boxA").remove(); document.getElementById("t-inset-boxB").remove()');
     // the real room, Beam's-eye: the inset is there, drawn, and the console stays clean
     await S.close(); S = await B.launch({ width: 1280, height: 1000, dpr: 1 });
+    // These checks observe animation; do not inherit the desktop's reduced-motion preference.
+    await S.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await B.openView(S, page, 'machines-room', {});
     await S.eval('(() => { const b = document.getElementById("machines-3d-views"); b.click(); const m = document.getElementById(b.getAttribute("aria-controls")), it = m.querySelector(".ui-menu-item[data-preset=bev]"); it.click(); })()');
     await S.wait(1500); await S.eval('BL.gl.views.forEach(v => { v.renderNow(); v.renderNow(); })');
@@ -1017,6 +1033,8 @@ async function browserViewsCheck() {
   try {
     for (const q of ['', 'glbasic']) {
       S = await B.launch({ width: 1280, height: 1000, dpr: 1 });
+      // These checks observe animation; do not inherit the desktop's reduced-motion preference.
+      await S.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
       for (const [name, nice] of VIEWS5) {
         const label = nice + (q ? ' (?glbasic, the 8-bit path)' : ' (the default path)');
         await B.openView(S, page, name, { query: q });

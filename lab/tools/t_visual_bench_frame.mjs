@@ -23,6 +23,23 @@ const J = async (S, js) => JSON.parse(await S.eval('JSON.stringify(' + js + ')')
 const prime = S => S.eval("(()=>{BL.store.set('role','romp');BL.store.set('navAll',true);BL.store.set('tour',{done:true});BL.store.flush();return true})()");
 const go = async (S, route) => { await S.open(page, route); await S.waitFor('!!(window.BL && BL.bench && BL.bench.W && BL.bench.sk)', 30000); await sleep(1200); };
 
+// Observe the real run-start event and act in its microtask, before another simulation frame can finish
+// a short run. Polling running over CDP can miss that state entirely on a fast machine.
+const duringTest = (S, action, predicate = 'true', timeout = 30000) => J(S, `(async () => {
+  const b = BL.bench;
+  return new Promise((resolve, reject) => {
+    let off = () => {};
+    const timer = setTimeout(() => { off(); reject(new Error('challenge did not start its requested run')); }, ${timeout});
+    off = b.on('state', () => {
+      if (!b.running || !(${predicate})) return;
+      off(); clearTimeout(timer);
+      queueMicrotask(() => { try { resolve((() => { ${action} })()); } catch (e) { reject(e); } });
+    });
+    BL.challenge.test();
+  });
+})()`);
+
+
 // the text the stage kit draws, as boxes: wrap st.text before a draw and read the list after it
 const SPY = `(() => { const st = BL.bench.sk; if (!st.__real) { st.__real = st.text; }
   window.__texts = []; st.text = function (str, x, y, t) {
@@ -80,6 +97,8 @@ async function lettering(S, route, tag) {
 
 // ------------------------------------------------------------------------------------------------------ 1440 x 900
 const S = await B.launch({ width: 1440, height: 900, dpr: 1 });
+// These checks observe animation; do not inherit the desktop's reduced-motion preference.
+await S.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
 try {
   await S.open(page, 'home'); await prime(S);
   const lvl = await S.eval('BL.G.LEVELS[1].id');
@@ -236,23 +255,20 @@ try {
   const free = b => !b.busy && !b.off && b.label === 'Test the design' && b.result === null;
   const heard = async () => (await J(S, 'window.__said')).filter(t => !/started$/.test(t));
   await go(S, 'challenge'); const lv = (await btn()).levels;
-  await S.eval('BL.challenge.test()'); await S.waitFor('BL.bench.running', 30000); await S.eval('BL.bench.clearTallies()'); await sleep(200);
-  const on = await btn(); ok(on.busy && on.running && on.off, 'challenge: Reset counts during a test keeps the test going', JSON.stringify(on));
+  const on = await duringTest(S, `BL.bench.clearTallies(); const b = document.getElementById('btn-test'); return { busy: BL.challenge.busy, running: BL.bench.running, off: b.disabled || b.getAttribute('aria-disabled') === 'true' };`); ok(on.busy && on.running && on.off, 'challenge: Reset counts during a test keeps the test going', JSON.stringify(on));
   await S.eval(HEAR); await S.eval('BL.bench.stop()'); await sleep(900);
   const half = await btn(), h1 = await heard(); ok(free(half), 'challenge: Stop during a test gives the test button back', JSON.stringify(half));
   ok(h1.length === 1 && h1[0] === OFF, 'challenge: a stopped test says so, once', JSON.stringify(h1));
   await S.eval(HEAR); await S.eval('BL.bench.run(20000)'); await S.waitFor('!BL.bench.running', 60000); await sleep(1800);
   const h2 = await heard(), r2 = await J(S, 'BL.challenge.result');
   ok(h2.length === 1 && /^Run finished/.test(h2[0]) && r2 === null, 'challenge: the run after a stopped test is not judged as the test', JSON.stringify([h2, r2]));
-  await S.eval('BL.challenge.test()'); await S.waitFor('BL.bench.running', 30000); await S.eval('BL.bench.resetScene()'); await sleep(300);
+  await duringTest(S, 'BL.bench.resetScene(); return true;'); await sleep(300);
   const ed = await btn(); ok(free(ed) && ed.levels === lv, 'challenge: an edit during a test calls it off', JSON.stringify(ed));
-  await S.eval(HEAR); await S.eval('BL.challenge.test()'); await S.waitFor('BL.bench.running', 30000);
-  await S.eval("BL.bench.drag = { tool: BL.bench.tool, start: [0, 0], end: [0, 0], last: null, changed: true, shape: 'rect' }; true");
+  await S.eval(HEAR); await duringTest(S, "BL.bench.drag = { tool: BL.bench.tool, start: [0, 0], end: [0, 0], last: null, changed: true, shape: 'rect' }; return true;");
   await S.waitFor('!BL.challenge.busy', 90000).catch(() => {}); await sleep(1800); const mid = await btn(), h3 = await heard(); await S.eval('BL.bench.drag = null; true');
   ok(free(mid) && mid.levels === lv && h3.length === 1 && h3[0] === OFF, 'challenge: a design still being changed when its run ends is not judged, and that is said once', JSON.stringify([mid, h3]));
   await S.eval('(() => { const G = BL.G; G.__real = G.evaluate; G.evaluate = function () { const r = G.__real.apply(G, arguments); r.close = true; return r; }; return true; })()');
-  await S.eval('BL.challenge.test()'); await S.waitFor('BL.challenge.rounds === 2 && BL.bench.running', 60000).catch(() => {}); await S.eval('BL.bench.clearTallies()');
-  const rd = await S.eval('BL.challenge.rounds'); await S.eval('BL.bench.stop(); BL.G.evaluate = BL.G.__real; true'); await sleep(200);
+  const rd = await duringTest(S, 'BL.bench.clearTallies(); return BL.challenge.rounds;', 'BL.challenge.rounds === 2', 60000); await S.eval('BL.bench.stop(); BL.G.evaluate = BL.G.__real; true'); await sleep(200);
   ok(rd === 1, 'challenge: Reset counts in an extra round starts again at the first round', rd);
   const withRef = await S.eval('(G => (G.LEVELS.find(G.needsReference) || {}).id || "")(BL.G)');
   ok(!!withRef, 'there is a challenge with a reference to work out');
@@ -285,6 +301,8 @@ try {
 
 // ------------------------------------------------------------------------------------------------------ 375 x 812
 const P = await B.launch({ width: 375, height: 812, dpr: 1 });
+// These checks observe animation; do not inherit the desktop's reduced-motion preference.
+await P.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
 try {
   await P.open(page, 'home'); await prime(P);
   await go(P, 'bench-pdd');

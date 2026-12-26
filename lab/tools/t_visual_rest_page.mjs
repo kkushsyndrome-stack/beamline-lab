@@ -16,6 +16,8 @@ if (!B.findBrowser()) { console.log('skip  the bench rest check: no Edge or Chro
 const page = join(here, '..', 'preview.html');
 if (!existsSync(page)) { console.log('FAIL  build the page first (node build.mjs)'); process.exit(1); }
 const S = await B.launch({ width: 1440, height: 900, dpr: 1 });
+// These checks observe animation; do not inherit the desktop's reduced-motion preference.
+await S.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 try {
   await S.open(page, 'bench-orbits');

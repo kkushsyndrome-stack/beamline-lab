@@ -1,5 +1,7 @@
 # Deferred physics integration
 
+This records the intermediate integration before review. The [mechanism corrections](REVIEW_CORRECTIONS.md) and [two-layer measurements](../layers/README.md) supersede the corresponding results below. The archived failure and comparison rule are preserved.
+
 Base b13c460; adopted physics from 459a4f5 and 8902e87 and their saved adoption patches. Newer main-line model repairs and descriptions were retained through three-way reconciliation. Historical runs retain their original dates. `bench_record.mjs 2026-12-26` reports 25 results, zero new or changed; those are historical evidence, not new Monte Carlo measurements.
 
 ## What changed

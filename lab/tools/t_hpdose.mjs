@@ -160,6 +160,10 @@ const DAY = 86400, HOUR = 3600;
   check('two layers: 2 cm of lead outside 20 cm of concrete passes 0.0069 (Monte Carlo) within 10 %; two layers of one material are one', near(L2([['concrete', 20], ['lead', 2]]), 0.0069, 0.1) && near(L2([['lead', 1], ['lead', 2]]), L2([['lead', 3]]), 1e-9) && near(L2([['concrete', 20], ['lead', 1e-6]]), L2([['concrete', 20]]), 1e-4), L2([['concrete', 20], ['lead', 2]]).toPrecision(3));
   const L1 = (E, l) => H.lineT(E, l.map(x => ({ mat: x[0], cm: x[1] })), true);
   check('lead inside 20 cm of concrete, air outside: 0.0116 (0.5 cm, 0.316 MeV), 0.00291 (2 cm, 0.468), 0.0169 (2 cm, 0.662) and 0.0254 (4 cm, 1.25) by Monte Carlo, the page 0 to 25 % higher', [[0.316, 0.5, 0.01158], [0.468, 2, 0.00291], [0.661655, 2, 0.01694], [1.25, 4, 0.02542]].every(q => { const r = L1(q[0], [['lead', q[1]], ['concrete', 20]]) / q[2]; return r > 1 && r < 1.25; }));
+  check('splitting either heavy or light layer leaves both near and distant kerma unchanged', [true, false].every(nearSurface => {
+    const transmission = layers => H.lineT(0.468, layers.map(([mat, cm]) => ({ mat, cm })), true, nearSurface);
+    return near(transmission([['lead', 2], ['concrete', 20]]), transmission([['lead', 0.5], ['lead', 1.5], ['concrete', 8], ['concrete', 12]]), 1e-12);
+  }));
   check('steel (4 cm) inside 20 cm of concrete and outside it: 0.0273 and 0.0182 at 0.662 MeV by Monte Carlo, within 15 %', near(L1(0.661655, [['iron', 4], ['concrete', 20]]), 0.0273, 0.15) && near(L1(0.661655, [['concrete', 20], ['iron', 4]]), 0.0182, 0.15));
   // Ninkovic and Adrovic 2012, table 1 (photons above 20 keV, bare point source), uGy m2 GBq-1 h-1
   const NA = { 'Co-60': 309.0, 'Ir-192': 109.1, 'Au-198': 54.54, 'Tc-99m': 14.10 };
@@ -193,6 +197,20 @@ const DAY = 86400, HOUR = 3600;
   check('a 2 cm lead shield lowers the rate by 30 to 50 times, equally in every direction', near(sh(0, 5) * 25, rate(0, 5) * 25 / (rate(1, 0) / sh(1, 0)), 1e-9) && rate(1, 0) / sh(1, 0) > 30 && rate(1, 0) / sh(1, 0) < 50, (rate(1, 0) / sh(1, 0)).toFixed(1));
   const wl = H.makeRate(Object.assign({}, src, { wall: { on: true, mat: 'concrete', cm: 20, d: 15, half: 8 } }));
   check('a wall casts a shadow behind it and nothing elsewhere', wl(30, 0) < rate(30, 0) * 0.5 && near(wl(-30, 0), rate(-30, 0), 1e-12) && near(wl(10, 0), rate(10, 0), 1e-12) && near(wl(30, 40), rate(30, 40), 1e-12));
+  // The grid interpolates log transmission only. Doses, point readings and comparisons use the direct calculation.
+  const behind = (nuc, cm) => H.makeRate({ ...src, nuc, shield: { on: true, mat: 'lead', cm: 2 }, wall: { on: true, mat: 'concrete', cm, d: 1, half: 300 } });
+  const grazing = behind('Cs-137', 200);
+  check('at a grazing angle through the thickest wall the result stays finite and vanishingly small',
+    [300, 400, 600].every(y => Number.isFinite(grazing(2, y)) && grazing(2, y) >= 0 && grazing(2, y) < 1e-100));
+  for (const nuc of ['Cs-137', 'Ir-192', 'Co-60']) {
+    const direct = behind(nuc, 20), map = H.rateGrid(direct, 100, 41);
+    let maxError = 0;
+    for (let j = 0; j < 41; j++) for (let i = 0; i < 41; i++) {
+      const exact = Math.max(1e-9, direct(i * 5 - 100, j * 5 - 100));
+      maxError = Math.max(maxError, Math.abs(10 ** map.v[j * 41 + i] / exact - 1));
+    }
+    check(nuc + ' shield and wall map agrees with direct point evaluations within 0.01% at all 1681 grid nodes', maxError < 1e-4, maxError.toExponential(3));
+  }
   const grid = H.rateGrid(rate, 100, 41);
   check('the dose-rate grid agrees with the function at its nodes', near(Math.pow(10, grid.v[20 * 41 + 30]), rate(0 + (30 - 20) * 5, 0), 1e-4));
   const res = H.responderDose(d => rate(d, 0), 100, 10, 1.2, 15);

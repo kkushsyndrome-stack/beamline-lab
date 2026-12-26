@@ -295,6 +295,7 @@ for (const id of Object.keys(P.PRE)) {
 }
 const gmPage = () => P.page();
 app.visit('hpfield-gm-bare');
+ok(/measured energy-response curve is not reproduced/.test(app.text('#view')), 'survey page discloses the measured GM response mismatch');
 ok(app.$('#hpf-tabs-survey').getAttribute('aria-selected') === 'true' && app.text('#hpf-t-resp-value').indexOf('4.69') === 0, 'GM preset: tab selected and the tile shows the response 4.69 at 60 keV (' + app.text('#hpf-t-resp-value') + ')');
 app.input('#hpf-inst', 'ion'); ok(app.text('#hpf-inst-note').indexOf('Wall thickness') >= 0 && gmPage().st.inst === 'ion', 'choosing the chamber updates the note and the state');
 app.input('#hpf-e', '0.662'); ok(Math.abs(+app.text('#hpf-t-resp-value') - 1) < 1e-9, 'at 0.662 MeV the response tile reads 1');
@@ -340,8 +341,12 @@ app.visit('hpfield-mycounts');
 // the other workbenches respond to their controls
 app.visit('hpfield-wipe'); { const a = +app.text('#hpf-t-wipe-ld-value'); app.input('#hpf-wipe-t', '1200'); ok(+app.text('#hpf-t-wipe-mda-value') < 2.3, 'wipe: a longer count lowers the MDA (' + app.text('#hpf-t-wipe-mda-value') + ')'); void a; }
 app.visit('hpfield-beta-probe'); { app.input('#hpf-dist', '40'); ok(+app.text('#hpf-t-probe-ei-value') < 0.95, 'beta probe at 40 mm: efficiency falls'); app.click('#hpf-kind-alpha'); ok(P.page().st.kind === 'alpha' && P.page().st.nucl === 'am241', 'switching to alpha selects Am-241'); }
-app.visit('hpfield-spectrum'); { const k0 = app.text('#hpf-t-sp-pk-value'); app.click('#hpf-sp-ids-ba133'); ok(+app.text('#hpf-t-sp-pk-value') > +k0, 'adding Ba-133 adds peaks (' + k0 + ' to ' + app.text('#hpf-t-sp-pk-value') + ')'); app.click('#hpf-sp-det-bgo'); ok(P.page().st.gain === 4 && +app.text('#hpf-t-sp-res-value') > 60, 'BGO selected: wider peaks'); }
-app.visit('hpfield-extended'); { app.click('#hpf-src-geom-point'); ok(app.text('#hpf-t-src-ratio-value') === '1', 'point source: ratio 1'); app.click('#hpf-src-geom-sphere'); ok(+app.text('#hpf-t-src-ratio-value') < 1 && +app.text('#hpf-t-src-ratio-value') > 0.3, 'sphere: ratio below one (' + app.text('#hpf-t-src-ratio-value') + ')'); }
+app.visit('hpfield-spectrum');
+ok(/published germanium peak-to-total benchmark/.test(app.text('#view')) && /lowest fifth.*356 keV in BGO/.test(app.text('#view')), 'spectrum page discloses the remaining Ge and BGO benchmark mismatches');
+{ const k0 = app.text('#hpf-t-sp-pk-value'); app.click('#hpf-sp-ids-ba133'); ok(+app.text('#hpf-t-sp-pk-value') > +k0, 'adding Ba-133 adds peaks (' + k0 + ' to ' + app.text('#hpf-t-sp-pk-value') + ')'); app.click('#hpf-sp-det-bgo'); ok(P.page().st.gain === 4 && +app.text('#hpf-t-sp-res-value') > 60, 'BGO selected: wider peaks'); }
+app.visit('hpfield-extended');
+ok(/above 50 keV/.test(app.text('#view')) && /above 20 keV/.test(app.text('#view')) && /per Ba-137m decay/.test(app.text('#view')) && /Γ A \/ d²/.test(app.text('#view')), 'sources page renders the line cutoff, decay normalisation and air-kerma formula');
+{ app.click('#hpf-src-geom-point'); ok(app.text('#hpf-t-src-ratio-value') === '1', 'point source: ratio 1'); app.click('#hpf-src-geom-sphere'); ok(+app.text('#hpf-t-src-ratio-value') < 1 && +app.text('#hpf-t-src-ratio-value') > 0.3, 'sphere: ratio below one (' + app.text('#hpf-t-src-ratio-value') + ')'); }
 app.visit('hpfield-filter'); { const v = +app.text('#hpf-t-air-vol-value'); app.input('#hpf-air-q', '120'); ok(Math.abs(+app.text('#hpf-t-air-vol-value') - 2 * v) < 1e-9, 'doubling the flow doubles the volume'); app.click('#hpf-air-kind-radon'); ok(!!app.$('#hpf-air-rn'), 'radon progeny controls appear'); }
 // the Monte Carlo from the page
 app.visit('hpfield-slab');

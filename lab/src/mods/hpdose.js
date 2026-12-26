@@ -266,10 +266,9 @@
     return 1 + (q[0] - 1) * (Math.abs(K - 1) < 1e-6 ? x : (Math.pow(K, x) - 1) / (K - 1));
   }
   const muBroad = (key, E) => (eng(key).muRho(E) - eng(key).cohRho(E)) * eng(key).rho;   // cm-1, without coherent scattering: the partner of B
-  // Transmission of one line through layers [[material, mean free paths]] from the source outwards. The rule for layers of different materials, with S the
-  // mean free paths so far: water, concrete or steel outside lead or tungsten adds its own build-up, B = B(so far) x Bn(xn); in every other order the outer
-  // material sets the scatter, B = Bn(S + xn) + (B(so far) - Bn(S)) exp(-xn), which for one and the same material is Bn of the sum. Page over Monte Carlo of
-  // two shells, 0.32 to 1.25 MeV, air outside: lead or tungsten inside concrete 1.11 to 1.21, lead outside it 0.94 to 1.02, steel on either side 0.90 to 1.12.
+  // Layer depths are in mean free paths at the primary energy. For a heavy inner layer followed by
+  // a lighter one, separate the primary and scattered terms (twoShell below). Other orders retain
+  // the exponential transition to the build-up of the outer material.
   const HEAVY = { water: 0, concrete: 0, iron: 0, tungsten: 1, lead: 1 };
   // The tables hold for a source in an unbounded medium. A shield has air outside, and the photons that more material would throw back are missing: of the
   // scattered part, B - 1, only a share is left. It hardly depends on the thickness (M. J. Berger and J. Doggett, J. Res. NBS 56 (1956) 89, table 3, walls of
@@ -278,12 +277,66 @@
   // which no page offers, is taken as concrete. A further layer takes the place of the air as exp(-x). In layerT, F is B with more of the last material
   // behind, O with air behind.
   const OPEN = { water: [0.65, 0.8], concrete: [0.65, 0.8], iron: [0.75, 0.75], tungsten: [1, 1], lead: [1, 1] };
+  // First-collision approximation to the spectrum of the scattered part of the inner build-up.
+  // Integrate over forward cosines. Weight by Klein–Nishina, air kerma per photon and escape from
+  // the inner material. Straight radial paths give integral_0^1 exp(-u*(mu'-mu)*d) du for escape
+  // relative to a primary (u is the fraction of the radial thickness still to cross).
+  // This preserves the tabulated total exiting kerma. It does not model angles of travel through
+  // either layer, fluorescence or the spectrum of higher scatter orders. See validation/runs/2026-12-26/layers.
+  const spectra = new Map();
+  function twoShell(E, inner, y, outer, x, near) {
+    // No primary weight remains representable at extreme inner optical depths.
+    if (Math.exp(-y) === 0) return 0;
+    const key = [E, inner, y, outer].join('/');
+    let rows = spectra.get(key);
+    if (!rows) {
+      const mi = muBroad(inner, E), mo = muBroad(outer, E), n = 32;
+      rows = [];
+      for (let i = 0; i < n; i++) {
+        const c = (i + 0.5) / n, r = 1 / (1 + E / 0.51099895 * (1 - c)), e = E * r;
+        const z = (muBroad(inner, e) / mi - 1) * y;
+        const escape = Math.abs(z) < 1e-8 ? 1 - z / 2 : -Math.expm1(-z) / z;
+        const w = r * r * (r + 1 / r - 1 + c * c) * e * muAir(e) * escape;
+        rows.push([e, muBroad(outer, e) / mo, w]);
+      }
+      if (spectra.size >= 128) spectra.clear();
+      spectra.set(key, rows);
+    }
+    const fraction = OPEN[outer][near ? 1 : 0];
+    const pass = (e, depth) => {
+      // A grazing ray can span thousands of mean free paths. Evaluate exp(-x) K^x
+      // as a single exponential there to avoid an indeterminate zero times infinity.
+      const direct = Math.exp(-depth);
+      if (depth < 500) return direct * (1 + fraction * (buildUp(outer, e, depth) - 1));
+      const q = gpRow(outer, e), K = q[1] * Math.pow(40, q[2]) + q[4] * (Math.tanh(40 / q[3] - 2) - TH2) / (1 - TH2);
+      const atten = Math.abs(K - 1) < 1e-6 ? depth * direct : (Math.exp(depth * (Math.log(K) - 1)) - direct) / (K - 1);
+      return direct + fraction * (q[0] - 1) * atten;
+    };
+    let weighted = 0, weights = 0;
+    for (const [e, scale, w] of rows) { weighted += w * pass(e, x * scale); weights += w; }
+    return Math.exp(-y) * (pass(E, x) + (buildUp(inner, E, y) - 1) * weighted / weights);
+  }
   function layerT(E, layers, near) {
+    if (layers.length > 1) {
+      // A partition of a homogeneous shell must give the same result.
+      const merged = [];
+      for (const [mat, depth] of layers) {
+        if (!(depth > 0)) continue;
+        const prev = merged[merged.length - 1];
+        if (prev && prev[0] === mat) prev[1] += depth;
+        else merged.push([mat, depth]);
+      }
+      layers = merged;
+      if (layers.length === 2 && HEAVY[layers[0][0]] > HEAVY[layers[1][0]]) {
+        return twoShell(E, layers[0][0], layers[0][1], layers[1][0], layers[1][1], near);
+      }
+    }
     let S = 0, F = 1, O = 1, last = null;
     for (const [m, x] of layers) {
       const full = q => buildUp(m, E, q), open = q => 1 + OPEN[m][near ? 1 : 0] * (full(q) - 1), t = Math.exp(-x), P = m === last ? O : F + (O - F) * t;
       if (last && HEAVY[m] < HEAVY[last]) { O = P * open(x); F *= full(x); } else { O = open(S + x) + (P - open(S)) * t; F = full(S + x) + (F - full(S)) * t; }
       S += x; last = m;
+      if (Math.exp(-S) === 0) return 0;
     }
     return Math.exp(-S) * O;
   }
@@ -369,17 +422,37 @@
     const wl = src.wall && src.wall.on && src.wall.cm > 0 ? src.wall : null, KA = KC * A / 1000;   // KA: mSv/h at 1 m per unit of weight
     const lines = ls.map(l => { const w = l.w * (src.conv == null ? h10k(l.E) : src.conv); return { E: l.E, w: w, b: w * lineT(l.E, sh, src.buildup), mu: wl ? (src.buildup ? muBroad : muLin)(wl.mat, l.E) : 0, sh: sh.map(q => [q.mat, muBroad(q.mat, l.E) * q.cm]) }; });
     let bare = 0; for (const l of lines) bare += l.b;
-    return function (px, py) {
+    function through(path) {
+      let v = 0;
+      for (const l of lines) v += src.buildup ? l.w * layerT(l.E, l.sh.concat([[wl.mat, l.mu * path]])) : l.b * Math.exp(-l.mu * path);
+      return v;
+    }
+    // The map alone samples log transmission on a geometric path grid. Interpolate in
+    // thickness, so exponential attenuation is exact. Point readouts and doses use through().
+    const sample = [], step = Math.log(1.02);
+    function mapThrough(path) {
+      const i = Math.max(0, Math.floor(Math.log(path / wl.cm) / step));
+      const path0 = wl.cm * Math.exp(i * step);
+      if (sample[i] === undefined) sample[i] = through(path0);
+      if (sample[i + 1] === undefined) sample[i + 1] = through(path0 * 1.02);
+      const a = sample[i], b = sample[i + 1], w = (path / path0 - 1) / 0.02;
+      return a > 0 && b > 0 ? Math.exp((1 - w) * Math.log(a) + w * Math.log(b)) : through(path);
+    }
+    function point(px, py, map) {
       const dx = px - src.x, dy = py - src.y, r2 = Math.max(0.0025, dx * dx + dy * dy), r = Math.sqrt(r2);
       let v = bare;
       if (wl && dx > wl.d && Math.abs(dy * wl.d / dx) <= wl.half) {
-        const path = wl.cm * r / dx; v = 0;
-        for (const l of lines) v += src.buildup ? l.w * layerT(l.E, l.sh.concat([[wl.mat, l.mu * path]])) : l.b * Math.exp(-l.mu * path);
+        const path = wl.cm * r / dx;
+        v = map ? mapThrough(path) : through(path);
       }
       return KA * v / r2;
-    };
+    }
+    const rate = (x, y) => point(x, y, false);
+    if (wl && src.buildup && sh.length && HEAVY[sh[0].mat] > HEAVY[wl.mat]) rate.gridPoint = (x, y) => point(x, y, true);
+    return rate;
   }
   function rateGrid(rate, L, n) {
+    if (rate.gridPoint) rate = rate.gridPoint;
     const v = new Float32Array(n * n), d = 2 * L / (n - 1);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) v[j * n + i] = Math.log10(Math.max(1e-9, rate(-L + i * d, -L + j * d)));
     return { nx: n, ny: n, x0: -L, y0: -L, dx: d, dy: d, v: v };
@@ -816,7 +889,7 @@ html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdo
     // the iodine set is for iodine only, and an iodine nuclide brings its own energy per decay: another nuclide takes the page to the rapid set, the iodine set takes it to I-131
     const setE = v => { st.E = v; energy.set(v); }, setKind = v => { const m = KINDS[v].mass || 70; if (m !== (KINDS[st.kind].mass || 70)) { st.mass = m; mass.set(m); } st.kind = v; };
     const setNuc = v => { if (EDEC[v]) setE(EDEC[v]); else if (EDEC[st.nuc]) setE(0.2); st.nuc = v; };
-    const nucSel = SELECT('hpdose-i-nuc', 'Radionuclide (half-life read)', nucItems, st.nuc, v => { setNuc(v); if (!EDEC[v] && mdl().target) { setKind('rapid'); kindSel.set('rapid'); } upd(); });
+    const nucSel = SELECT('hpdose-i-nuc', 'Radionuclide (tabulated half-life)', nucItems, st.nuc, v => { setNuc(v); if (!EDEC[v] && mdl().target) { setKind('rapid'); kindSel.set('rapid'); } upd(); });
     const kindSel = SELECT('hpdose-i-kind', 'Biological behaviour (teaching set)', Object.keys(KINDS).map(k => [k, KINDS[k].name]), st.kind, v => { setKind(v); if (mdl().target && !EDEC[st.nuc]) { setNuc('I-131'); nucSel.set('I-131'); } upd(); });
     wb.rail.appendChild(GROUP('Material and intake', [
       nucSel,
@@ -1123,7 +1196,7 @@ html[data-text="125"] .wb-rail .hpdose-two, html[data-text="150"] .wb-rail .hpdo
   function mountEmerg(body, pre) {
     let readings = null, fitRes = null;
     const wb = FRAME('hpdose-em', 'emerg', { purpose: 'See the dose-rate contours round a point source, with and without shielding, plan responder time and distance against a dose guidance, decide protective actions, reconstruct a dose, and locate a source from readings.',
-      limits: 'Layered shields are approximate: 2 cm of lead inside 20 cm of concrete at 0.468 MeV is 25.4% above the stored Monte Carlo reference, outside the 25% comparison limit (D-20).A point source with inverse-square falloff and attenuation through a uniform shield or wall, with the published build-up factors for a point source in a large block (ANS-6.4.3, in NUREG/CR-5740) or, with build-up off, as a narrow beam that loses every scattered photon; the factors are lowered for the air outside steel or concrete, which sends no scatter back. Close behind a concrete wall of 20 cm the result is then right to a quarter too high, far behind it up to 1.7 times too high; no scatter from the ground or air, no skyshine, and only the photon lines that were read (for Cs-137 the 662 keV line without the x-rays of barium, which add about 2 % at a bare source). The strength comes from the source activity and an air-kerma rate constant computed here from those lines; the conversion from air kerma to ambient dose equivalent uses the ICRP Publication 74 coefficient for each photon line, as reproduced in the Chinese standard GBZ/T 144-2002 (two of its values checked against the Japan Radioisotope Association sheet of 2019): the conversion uses the rounded values in that standard. Behind a shield each photon line is attenuated and given its own coefficient, so the effective coefficient falls where lead or tungsten hardens the spectrum. Scattered photons carry the coefficient of the line they came from, which makes the rate behind concrete or steel up to a tenth too low. It is the ambient dose equivalent for a point in free air, not a personal or organ dose. Guidance values are US ones: emergency worker guidelines, Table 3-1, and the public protective action guide, Table 2-1, of the EPA PAG Manual (EPA-400/R-17/001, January 2017). The shelter factor and the evacuation delay are teaching values.',
+      limits: 'Layered shields are approximate. For two layers with lead or tungsten inside a lighter material, a single forward scatter estimates the energy spectrum entering the outer layer. More complex stacks use the original build-up approximation. A point source with inverse-square falloff and attenuation through a uniform shield or wall, with the published build-up factors for a point source in a large block (ANS-6.4.3, in NUREG/CR-5740) or, with build-up off, as a narrow beam that loses every scattered photon; the factors are lowered for the air outside steel or concrete, which sends no scatter back. Close behind a concrete wall of 20 cm the result is then right to a quarter too high, far behind it up to 1.7 times too high; no scatter from the ground or air, no skyshine, and only the photon lines that were read (for Cs-137 the 662 keV line without the x-rays of barium, which add about 2 % at a bare source). The strength comes from the source activity and an air-kerma rate constant computed here from those lines; the conversion from air kerma to ambient dose equivalent uses the ICRP Publication 74 coefficient for each photon line, as reproduced in the Chinese standard GBZ/T 144-2002 (two of its values checked against the Japan Radioisotope Association sheet of 2019): the conversion uses the rounded values in that standard. Behind a shield each photon line is attenuated and given its own coefficient, so the effective coefficient falls where lead or tungsten hardens the spectrum. Scattered photons carry the coefficient of the line they came from, which makes the rate behind concrete or steel up to a tenth too low. It is the ambient dose equivalent for a point in free air, not a personal or organ dose. Guidance values are US ones: emergency worker guidelines, Table 3-1, and the public protective action guide, Table 2-1, of the EPA PAG Manual (EPA-400/R-17/001, January 2017). The shelter factor and the evacuation delay are teaching values.',
       about: [h('p', { html: 'The dose rate at distance r from a bare point source is its strength divided by r<sup>2</sup>. A shield multiplies it by the transmission of the photon spectrum, calculated line by line from the NIST attenuation data of this program and weighted by each line’s share of the air kerma. A wall is a segment: points whose line of sight from the source crosses it are attenuated along the slanting path through it, and the others are not, which makes the shadow.' }),
         h('p', { html: 'EPA PAG Manual, Table 3-1: 5 rem (50 mSv) for all occupational exposures when all reasonably achievable actions have been taken; 10 rem (100 mSv) to protect critical infrastructure and 25 rem (250 mSv) for lifesaving or protecting large populations, where exceeding 5 rem is unavoidable, monitoring is available and the person is informed of the risks. Table 2-1: sheltering or evacuation of the public is justified when the projected dose is 1 rem (10 mSv) over four days; the range of the guide is 1 to 5 rem. The projected dose is the external dose plus the committed dose from inhaled material (only the external part is calculated here).' })] });
     body.appendChild(wb.root);

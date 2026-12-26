@@ -10,17 +10,20 @@ import { findBrowser } from './browser.mjs';
 
 export const GROUPS = {
   'settle-1': ['t_v4_settle.mjs --only reach', 't_v4_settle.mjs --only keys'],
-  'settle-2': ['t_v4_settle.mjs --only reset', 't_v4_settle.mjs --only place', 't_v4_settle.mjs --only controls', 't_v4_settle.mjs --only listen'],
-  kit: ['t_v4_kit.mjs', 't_v4_kit2.mjs', 't_v4_kit3.mjs', 't_v4_first.mjs', 't_v4_motion.mjs', 't_v4_cascade.mjs'],
-  frame: ['t_v4_workbench.mjs', 't_v4_labs.mjs', 't_v4_fold.mjs --setups', 't_v4_chart.mjs', 't_v4_type.mjs'],
+  'settle-2': ['t_v4_settle.mjs --only reset'],
+  'settle-3': ['t_v4_settle.mjs --only place', 't_v4_settle.mjs --only controls', 't_v4_settle.mjs --only listen'],
+  kit: ['t_v4_kit.mjs', 't_v4_kit2.mjs'],
+  'kit-3': ['t_v4_kit3.mjs', 't_v4_first.mjs', 't_v4_motion.mjs', 't_v4_cascade.mjs'],
+  frame: ['t_v4_workbench.mjs', 't_v4_labs.mjs'],
+  fold: ['t_v4_fold.mjs --setups', 't_v4_chart.mjs', 't_v4_type.mjs'],
   shell: ['t_v4_nav.mjs', 't_v4_palette.mjs', 't_v4_phone.mjs', 't_v4_display.mjs', 't_v4_home.mjs', 't_v4_meta.mjs', 't_v4_settle_shell.mjs', 't_v4_settle_search.mjs'],
   stage: ['t_v4_stage.mjs', 't_gl.mjs', 't_visual_bench_frame.mjs', 't_visual_colour.mjs', 't_visual_rest_page.mjs', 't_motion_setting.mjs', 't_linac_drawing.mjs'],
   reading: ['t_calm2_a11y.mjs', 't_v4_learn.mjs', 't_v4_quiz.mjs', 't_v4_quiz_narrow.mjs', 't_v4_reading.mjs'],
   figures: ['t_v4_figures.mjs'],
   access: ['t_v4_access.mjs', 't_v4_access_repairs.mjs'],
-  instruments: ['t_brachy_a19.mjs', 't_hpfield_display.mjs', 't_accel.mjs --page', 't_bench_stage.mjs', 't_hpdose.mjs', 't_v4_tank.mjs'],
+  instruments: ['t_brachy_a19.mjs --page beamline-lab.html', 't_hpfield_display.mjs', 't_accel.mjs --page', 't_bench_stage.mjs', 't_hpdose.mjs', 't_v4_tank.mjs'],
   'pages-1': ['pages 0 4'], 'pages-2': ['pages 1 4'], 'pages-3': ['pages 2 4'], 'pages-4': ['pages 3 4'],
-  memory: ['t_v4_memory.mjs --all', 't_v4_state.mjs'],
+  memory: ['t_v4_setup_return.mjs', 't_v4_memory.mjs --all', 't_v4_state.mjs'],
 };
 // "pages 1 4": the second quarter of all routes of the page test, against its known faults
 function command(t) {

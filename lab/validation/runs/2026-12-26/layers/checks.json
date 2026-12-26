@@ -1,0 +1,247 @@
+{
+  "checks": [
+    {
+      "check": "extracted_table_exact",
+      "material": "lead",
+      "passed": true
+    },
+    {
+      "check": "extracted_table_exact",
+      "material": "iron",
+      "passed": true
+    },
+    {
+      "check": "extracted_table_exact",
+      "material": "concrete",
+      "passed": true
+    },
+    {
+      "check": "extracted_table_exact",
+      "material": "tungsten",
+      "passed": true
+    },
+    {
+      "check": "air_table_exact",
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "lead",
+      "E": 0.316,
+      "mean": 0.011048810189676782,
+      "SE": 0.0001780205876745932,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "lead",
+      "E": 0.468,
+      "mean": 0.0029623297641247215,
+      "SE": 9.133492430697848e-05,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "lead",
+      "E": 0.661655,
+      "mean": 0.01661468487944843,
+      "SE": 0.00021112088081656085,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "lead",
+      "E": 1.25,
+      "mean": 0.02562180220611473,
+      "SE": 0.00026146503558130483,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "lead",
+      "E": 0.4,
+      "mean": 0.008556720224180654,
+      "SE": 0.00015470171409864364,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "lead",
+      "E": 0.55,
+      "mean": 0.015374476737956706,
+      "SE": 0.00020695346772134517,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "lead",
+      "E": 0.8,
+      "mean": 0.01282548046613569,
+      "SE": 0.00018468895958628057,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "lead",
+      "E": 1.0,
+      "mean": 0.02592460834861885,
+      "SE": 0.00026210868011610644,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "tungsten",
+      "E": 0.316,
+      "mean": 0.005880199000243212,
+      "SE": 0.00012988894786037785,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "tungsten",
+      "E": 0.468,
+      "mean": 0.000653593140160106,
+      "SE": 4.399340787805009e-05,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "tungsten",
+      "E": 0.661655,
+      "mean": 0.006261915964750368,
+      "SE": 0.00013322328058363236,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "tungsten",
+      "E": 1.25,
+      "mean": 0.006429070755968951,
+      "SE": 0.0001296370250351252,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "tungsten",
+      "E": 0.4,
+      "mean": 0.0036455385403485734,
+      "SE": 9.952742043080875e-05,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "tungsten",
+      "E": 0.55,
+      "mean": 0.005859629534850348,
+      "SE": 0.0001236908752765648,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "tungsten",
+      "E": 0.8,
+      "mean": 0.0033504749593272548,
+      "SE": 9.477814727420542e-05,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "historical_seed_replay",
+      "inner": "tungsten",
+      "E": 1.0,
+      "mean": 0.008216328246270698,
+      "SE": 0.00014760262649037565,
+      "mean_abs_difference": 0.0,
+      "SE_abs_difference": 0.0,
+      "passed": true
+    },
+    {
+      "check": "fresh_primary_bound_finite",
+      "case": 0,
+      "primary": 0.0003430344112785566,
+      "mean": 0.0028832132705410305,
+      "passed": true
+    },
+    {
+      "check": "fresh_primary_bound_finite",
+      "case": 1,
+      "primary": 6.45386180159341e-05,
+      "mean": 0.0006663196832485779,
+      "passed": true
+    },
+    {
+      "check": "fresh_primary_bound_finite",
+      "case": 2,
+      "primary": 0.002790203922028913,
+      "mean": 0.011452298944296115,
+      "passed": true
+    },
+    {
+      "check": "fresh_primary_bound_finite",
+      "case": 3,
+      "primary": 4.217347929023754e-05,
+      "mean": 0.0005966209328032207,
+      "passed": true
+    },
+    {
+      "check": "fresh_primary_bound_finite",
+      "case": 4,
+      "primary": 0.0005249499735003467,
+      "mean": 0.0026114748234887836,
+      "passed": true
+    },
+    {
+      "check": "fresh_primary_bound_finite",
+      "case": 5,
+      "primary": 7.934533623524241e-06,
+      "mean": 0.00014105696725539167,
+      "passed": true
+    },
+    {
+      "check": "fresh_primary_bound_finite",
+      "case": 6,
+      "primary": 0.01287446284248659,
+      "mean": 0.05514226797625176,
+      "passed": true
+    },
+    {
+      "check": "fresh_primary_bound_finite",
+      "case": 7,
+      "primary": 0.006393310598195036,
+      "mean": 0.02970603302174934,
+      "passed": true
+    }
+  ],
+  "passed": 29,
+  "total": 29,
+  "tolerance_historical_absolute": 1e-15
+}
