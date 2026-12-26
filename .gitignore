@@ -4,6 +4,7 @@ lab/preview.html
 lab/Beamline-Lab-desktop.html
 lab/dist/
 lab/*.out
+lab/browser-logs/
 
 # kept on this machine only
 lab/local/

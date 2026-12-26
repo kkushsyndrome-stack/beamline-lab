@@ -610,6 +610,12 @@ options of `boot`: `storage`, `storageFails`, `workers`, `observers`. The stand-
 canvases only count drawing calls, and its sizes are fixed. Test calculations against known answers: analytic limits,
 conservation, symmetry, the Monte Carlo engine.
 
+**Browser jobs.** Run `node tools/browser_tests.mjs --list` to see the groups, then, after a build, run
+`node tools/browser_tests.mjs reading` or another group. Pushing a `test/` branch runs the groups on Windows.
+Each job requires a browser and the built page. Logs go to `browser-logs/`. One retry is allowed and reported.
+The four page groups split the full route list between them. Add new browser suites to the runner and add
+any new group to the workflow matrix.
+
 **In a real browser.** `tools/browser.mjs` drives an installed Chromium-based browser on the built page: `launch`, then
 `open(file, route)`, `eval`, `waitFor`, `errors`, `screenshot`, `close`. It looks only in the usual install folders of Windows; on
 any other system set `BL_BROWSER` to the browser file. Without a browser these tests print a note and pass, as in the automatic

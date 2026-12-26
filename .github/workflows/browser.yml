@@ -1,0 +1,39 @@
+# The tests that open a real browser. They drive the Microsoft Edge that is already on GitHub's Windows machines, through
+# lab/tools/browser.mjs (Node's own modules only: no package, no download). Run by hand, or by pushing a branch test/<name>.
+name: browser
+on:
+  workflow_dispatch:
+  push:
+    branches: ['test/**']
+permissions:
+  contents: read
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [settle-1, settle-2, kit, frame, shell, stage, reading, access, figures, instruments, pages-1, pages-2, pages-3, pages-4, memory]
+    defaults:
+      run:
+        working-directory: lab
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Build
+        run: node build.mjs
+      - name: Browser tests, ${{ matrix.group }}
+        run: node tools/browser_tests.mjs ${{ matrix.group }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: browser-${{ matrix.group }}
+          path: lab/browser-logs/
+          retention-days: 14
