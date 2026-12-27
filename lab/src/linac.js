@@ -353,6 +353,17 @@
   const TOPICS = [['head', 'The machine'], ['pulses', 'Pulses'], ['bench', 'On the bench']];
   // a set-up says everything the page shows: what it does not name is as the page first opens
   const FIRST = { mode: 'x', beam: 'mv6', ebeam: '9', fff: false, part: 'guide', field: 40, low: 'head', headView: undefined };
+  // The last machine in the store seeds a plain visit. Back and Forward need the
+  // controls of that particular visit, even after opening the same set-up twice.
+  const entry = () => { try { return typeof history.state?.bl === 'number' ? history.state : null; } catch (e) { return null; } };
+  function matchingVisit(v, saved, arg) {
+    // Clearing the store or starting a mission drops the group and retires all its old visits.
+    return v && saved.historyGroup && v.historyGroup === saved.historyGroup &&
+      (v.preset === arg || ((arg === 'pulses' || arg === 'bench') && v.low === arg)) &&
+      LPRESETS.some(p => p.id === v.preset) && (v.mode === 'x' || v.mode === 'e') &&
+      BEAMS.x.some(b => b[0] === v.beam) && BEAMS.e.some(b => b[0] === v.ebeam) &&
+      typeof v.fff === 'boolean' && Object.prototype.hasOwnProperty.call(PARTS, v.part) && [10, 20, 30, 40].includes(v.field);
+  }
   // the sentence beside the drawing: the first about the part, or the one that fits the beam where the part is out of it or is another piece
   const LINE = {};
   { const lines = k => (PARTS[k].what + ' ' + PARTS[k].does).replace(/\.\s+/g, '.\n').split('\n'), of = (k, re) => lines(k).find(s => re.test(s)) || lines(k)[0];
@@ -362,25 +373,38 @@
   const ofStage = (i, electrons) => Object.keys(PARTS).find(k => PARTS[k].stage === i && (k !== 'applicator' || electrons));
   BL.views.linac = {
     enter(root, arg) {
-      const ux = BL.ui, saved = BL.store.get('linac', {}), pre = LPRESETS.find(p => p.id === arg), place = arg !== 'head' && TOPICS.find(t => t[0] === arg);
-      const st = Object.assign({}, FIRST, saved);
+      const ux = BL.ui, saved = BL.store.get('linac', {}) || {}, here = entry(), group = saved.historyGroup || Date.now();
+      const visit = here && matchingVisit(here.linac, saved, arg) ? here.linac : null;
+      const pre = LPRESETS.find(p => p.id === (visit ? visit.preset : arg)), place = arg !== 'head' && TOPICS.find(t => t[0] === arg);
+      const st = Object.assign({}, FIRST, visit || saved);
       if (place) st.low = arg; else if (pre) st.low = 'head';          // the address says which topic shows
       if (!TOPICS.some(t => t[0] === st.low)) st.low = 'head';
       if (['section', 'exploded'].indexOf(st.headView) < 0) st.headView = undefined;
-      const save = () => BL.store.set('linac', { mode: st.mode, beam: st.beam, ebeam: st.ebeam, fff: st.fff, part: st.part, field: st.field, low: st.low, headView: st.headView, preset: pre ? arg : null });
+      const save = () => {
+        const data = { mode: st.mode, beam: st.beam, ebeam: st.ebeam, fff: st.fff, part: st.part, field: st.field, low: st.low, headView: st.headView, preset: pre ? pre.id : null, historyGroup: group };
+        BL.store.set('linac', data);
+        const now = entry();
+        if (pre && here && now && now.bl === here.bl) {
+          try { history.replaceState(Object.assign({}, now, { linac: data }), '', location.href); } catch (e) { /* the store still holds the last machine */ }
+        }
+      };
       const wb = ux.workbench({ id: 'linac', eyebrow: 'Physics lab', title: 'The linear accelerator', stageTitle: 'Linear accelerator',
         purpose: 'From mains power to a beam at the isocentre: a generic isocentric linac, part by part. Choose a part in the drawing or step through the ten stages, then run the treatment head on the bench.',
-        presets: { view: 'linac', current: pre ? arg : undefined },
+        presets: { view: 'linac', current: pre ? pre.id : undefined },
         limits: 'The machine drawn is a teaching composite with a horizontal guide and a 270° bending magnet. It is not the design of any manufacturer, and the distances in the head figure show the order of the parts, not one machine’s dimensions. The bench run is a two-dimensional slice of the head with the engine’s own transport; it shows the principle (what the filter does to the beam), not a commissioned head model.',
         about: [h('p', { text: 'Typical values for depth of maximum, dose at 10 cm and the electron ranges are those printed in the IAEA handbook (tables 6.4 and 8.2; the 15 MV values and the 9 MeV row are typical or interpolated, as marked). The mean photon energy is that of the generic beam of this program.' }),
           h('p', { text: 'Generic here means a single, textbook arrangement. Real designs differ in the RF source, the guide, the bending system, the beam-flattening choice and the collimators; the Treatment machines section shows named designs side by side.' })] });
       BL.calmL2.setup(wb);
       root.appendChild(wb.root);
       if (arg && !pre && !place && BL.unknownArg) BL.unknownArg('linac', arg);
-      // saved at once: going back to the set-up does not apply it again, and shows it as the trainee left it
-      // but only the last state is kept: where another set-up was opened since, or the page by its plain address, this one is put in its place
+      // The workbench applies a fresh set-up on load. A reload of this very
+      // entry already has its values. A deliberate Reset always reapplies FIRST.
       const put = () => { Object.assign(st, FIRST, pre.set); save(); };
-      if (!pre) wb.setup(null, () => {}); else if (!wb.setup(arg, put) && saved.preset !== arg) put();
+      if (!pre) wb.setup(null, () => {});
+      else if (!wb.setup(pre.id, visit && BL.navKind() === 'load' ? save : put)) {
+        if (visit) save();
+        else if (saved.preset !== pre.id || (here && here.linac)) put();
+      }
       const visited = new Set(), seen = { seq: 0, modes: new Set([st.mode]) };
       const phone = () => !!(ux.tier && ux.tier() === 'compact'), headView = () => st.headView || (phone() ? 'exploded' : 'section');
       const predMean = S2.predictNow({ id: 'linac-predict', prompt: 'Predict the mean photon energy of the 6 MV beam, in MeV.', unit: 'MeV', tolerance: 0.2, relative: true }, () => (BL.SPECTRA.mv6 ? BL.SPECTRA.mv6.mean : NaN));
