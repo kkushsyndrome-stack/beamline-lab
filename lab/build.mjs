@@ -26,6 +26,10 @@ const vendor = name => readFileSync(join(here, 'vendor', 'studio', name));
 const studio = vendor('babylon.min.js');
 const studioHash = createHash('sha256').update(studio).digest('hex');
 if (studioHash !== vendor('babylon.sha256').toString().trim()) throw new Error('Studio bundle checksum mismatch. See vendor/studio.');
+const compressedStudio = gzipSync(studio, { level: 9 });
+// zlib writes the host OS to byte 9. Use the portable value from RFC 1952
+// so identical inputs on Windows and Linux produce the same page checksums.
+compressedStudio[9] = 255;
 const studioLicence = ['NOTICE.babylon.txt', 'LICENSE.babylon.txt', 'LICENSE.esbuild.txt']
   .map(f => safe(vendor(f).toString('utf8'), f)).join('\n\n');
 // the program's version, kept in one place (lab/VERSION); tools/t_release.mjs checks the installer and documents agree
@@ -86,7 +90,7 @@ put('<!--__FONTS__-->', fonts.length ? '<style id="bl-fonts">' + fontCss + '</st
 // the style sheet: src/styles/*.css joined in name order (tools/files.mjs)
 put('/*__STYLES__*/', styleSheet());
 put('<!--__STUDIO__-->', '<script type="application/octet-stream" id="bl-studio-data">' +
-  gzipSync(studio, { level: 9 }).toString('base64') + '</script>\n<script type="text/plain" id="bl-studio-licence">' +
+  compressedStudio.toString('base64') + '</script>\n<script type="text/plain" id="bl-studio-licence">' +
   studioLicence + '</script>');
 put('/*__ENGINE__*/', safe(read('engine.js'), 'engine.js'));
 put('/*__LEVELS__*/', safe(read('levels.js'), 'levels.js'));

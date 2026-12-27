@@ -118,7 +118,10 @@ for (const file of ['beamline-lab.html', 'Beamline-Lab-desktop.html']) {
     assert.equal(notices.length, 1);
     assert.equal(data[0].attributes.type, 'application/octet-stream');
     assert.equal(notices[0].attributes.type, 'text/plain');
-    assert.deepEqual(gunzipSync(Buffer.from(data[0].code.trim(), 'base64')), bundle, 'stale or damaged embedded engine');
+    const compressed = Buffer.from(data[0].code.trim(), 'base64');
+    assert.deepEqual(gunzipSync(compressed), bundle, 'stale or damaged embedded engine');
+    assert.equal(compressed.readUInt32LE(4), 0, 'Studio gzip header must omit the build time');
+    assert.equal(compressed[9], 255, 'Studio gzip header must be independent of the build OS');
     assert.equal(notices[0].code, licence, 'stale or missing redistribution notices');
     assert.match(notices[0].code, /Apache License/);
   });
