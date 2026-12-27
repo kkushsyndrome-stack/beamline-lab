@@ -236,10 +236,31 @@ try {
   await S.eval('BL.machlab.roomSet({ lasers: true, field: true, g: 100, t: 90, a0: 100, a1: 140, dir: 1 })');
   await S.waitFor('/collid/i.test(document.getElementById("machines-room-arc-verdict")?.textContent || "")');
   check(await S.eval('!!BL.machlab.roomState().hit && /collid/i.test(document.getElementById("machines-room-arc-verdict").textContent)'), 'unsafe noncoplanar arc retains its collision and visible verdict');
-  await S.eval('BL.machlab.roomSet({ t: 0, g: 0, a0: 0, a1: 24, speed: 10 }); document.getElementById("machines-room-play").click()');
-  await S.waitFor('BL.machlab.roomState().playing');
-  check(await S.eval('/beam on/.test(__roomTest.v.objectsInfo().find(o => o.id === "beam").state)'), 'playing an arc exposes beam-on state while Studio draws');
-  await S.waitFor('!BL.machlab.roomState().playing', 30000);
+  // A short arc can finish between two DevTools requests. Capture the start
+  // in the click task and the beam state on frames the scene actually draws.
+  const start = await S.eval(`(() => {
+    const t = __roomTest;
+    BL.machlab.roomSet({ t: 0, g: 0, a0: 0, a1: 24, speed: 10 });
+    t.beamFrames = [];
+    t.observeArc = () => {
+      const { playing, room } = BL.machlab.roomState();
+      if (playing && room.g > 0 && room.g < 24 && t.v.el.dataset.renderer === 'studio' &&
+          /beam on/.test(t.v.objectsInfo().find(o => o.id === 'beam').state)) t.beamFrames.push(room.g);
+    };
+    t.v.afterDraw.push(t.observeArc);
+    const button = document.getElementById('machines-room-play');
+    button.click();
+    const { playing, status } = BL.machlab.roomState();
+    return { playing, status, paused: BL.ui.motionPaused(), disabled: button.disabled };
+  })()`);
+  check(start.playing && !start.paused, 'Play starts the safe arc with motion enabled', start);
+  await S.waitFor('!BL.machlab.roomState().playing', 60000);
+  const beamFrames = await S.eval(`(() => {
+    const t = __roomTest;
+    t.v.afterDraw.splice(t.v.afterDraw.indexOf(t.observeArc), 1);
+    return t.beamFrames;
+  })()`);
+  check(new Set(beamFrames).size >= 2, 'Studio draws the beam on at multiple intermediate gantry angles', beamFrames);
   const arc = await S.eval('({ g: BL.machlab.roomState().room.g, hit: BL.machlab.roomState().hit, status: BL.machlab.roomState().status })');
   check(Math.abs(arc.g - 24) < 0.01 && !arc.hit, 'safe arc reaches the requested stop angle', arc);
 

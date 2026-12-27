@@ -43,6 +43,12 @@ async function installProbe() {
   })()`);
 }
 const frame = () => S.eval('new Promise(r => requestAnimationFrame(() => { __tracksTest.v.renderNow(); requestAnimationFrame(r); }))');
+// The animation clock advances by at most 0.1 s per frame. Software rendering
+// can take much longer than 6.4 wall seconds to draw the 64+ required frames.
+const replayDone = () => S.waitFor(`(() => {
+  const nodes = __tracksTest.v.nodes.filter(x => x.mat.timed);
+  return nodes.length > 0 && nodes.every(x => x.mat.time === 1e9 && x.mat.decay === null);
+})()`, 120000);
 async function toggle(renderer) {
   await S.eval('__tracksTest.click("pt-tr-studio")');
   await S.waitFor('document.getElementById("pt-tr-view").dataset.renderer === ' + JSON.stringify(renderer), 90000);
@@ -107,7 +113,7 @@ try {
     await S.eval(`(() => { document.getElementById('pt-tr-kind-${kind}').click(); const e=document.getElementById('pt-tr-E'); e.value=${E}; e.dispatchEvent(new Event('change',{bubbles:true})); const n=document.getElementById('pt-tr-n'); n.value='10'; n.dispatchEvent(new Event('change',{bubbles:true})); })()`);
     await S.eval('__tracksTest.click("pt-tr-run")');
     await S.waitFor('__tracksTest.job?.done && /^Done:/.test(document.getElementById("pt-tr-status").textContent)', 90000);
-    await S.waitFor('__tracksTest.v.nodes.filter(x=>x.mat.timed).every(x=>x.mat.time===1e9)', 12000);
+    await replayDone();
     const evidence = await S.eval(`(() => {
       const t=__tracksTest,j=t.job,s=j.segs(),at={},ids={2:'tracks-p','-1':'tracks-e',1:'tracks-pos',0:'tracks-g'};
       let lineError=0,coordinates=0;
@@ -135,9 +141,24 @@ try {
     check(await S.eval('__tracksTest.v.cam.yaw') !== before, kind + ': real pointer drag turns the shared camera');
     await camera(kind + ': Studio camera agrees numerically after the pointer drag');
     await preserved(kind + ': camera interaction preserves teaching data and canonical nodes');
-    await S.eval('__tracksTest.click("pt-tr-replay")');
-    await S.waitFor('__tracksTest.v.nodes.filter(x=>x.mat.timed).some(x=>x.mat.time>0 && x.mat.time<6.4)');
-    await S.waitFor('__tracksTest.v.nodes.filter(x=>x.mat.timed).every(x=>x.mat.time===1e9 && x.mat.decay===null)', 12000);
+    await S.eval(`(() => {
+      const t = __tracksTest;
+      t.progress = new Set();
+      t.observe = () => {
+        const nodes = t.v.nodes.filter(x => x.mat.timed), time = nodes[0]?.mat.time;
+        if (t.v.el.dataset.renderer === 'studio' && time > 0 && time < 6.4 &&
+            nodes.every(x => x.mat.time === time && x.mat.decay != null)) t.progress.add(time);
+      };
+      t.v.afterDraw.push(t.observe);
+      t.click('pt-tr-replay');
+    })()`);
+    await replayDone();
+    const replay = await S.eval(`(() => {
+      const t = __tracksTest;
+      t.v.afterDraw.splice(t.v.afterDraw.indexOf(t.observe), 1);
+      return { frames: t.progress.size, last: Math.max(...t.progress) };
+    })()`);
+    check(replay.frames >= 2 && replay.last > 6, kind + ': all Studio tracks visibly advance together through replay', replay);
     await preserved(kind + ': Replay completes without rebuilding or altering teaching data');
     await toggle('classic'); await preserved(kind + ': returning to Classic preserves teaching data');
     // Change actual energy input with Studio active, before any new run.

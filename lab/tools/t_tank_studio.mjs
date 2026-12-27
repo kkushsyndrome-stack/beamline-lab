@@ -62,9 +62,16 @@ if (process.argv.includes('--browser') || process.argv.includes('--no-webgl')) {
     if (twoD && !noGL) await s.eval('BL.studio.load = () => Promise.reject(new Error("Deliberate unavailable renderer")); true');
     const engines = () => s.eval('window.BLStudioEngine?.Engine.Instances.length || 0');
     const beforeEngines = await engines();
-    const before = await s.eval(
-      'JSON.stringify({cfg:BL.tank.state.cfg,log:BL.tank.state.log,last:BL.tank.state.last,store:Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])})'
-    );
+    // The route visit can still be waiting for the normal deferred save.
+    // Include pending writes on both sides of the comparison.
+    const snapshot = () => s.eval(`(() => {
+      BL.store.flush();
+      if (!BL.store.ok()) throw Error('Could not persist the learner state');
+      const { cfg, log, last } = BL.tank.state;
+      return JSON.stringify({ cfg, log, last, store: Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]) });
+    })()`);
+    const before = await snapshot();
+    assert(await s.eval('BL.store.get("visits", []).some(v => v.r === "tank-pdd6")'), 'saved the initial water tank visit');
     await s.eval(
       'document.getElementById("tank-g-detector").open=true; document.getElementById("tank-sensitive-volume").focus(); document.getElementById("tank-sensitive-volume").click()'
     );
@@ -134,9 +141,7 @@ if (process.argv.includes('--browser') || process.argv.includes('--no-webgl')) {
     await s.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await s.waitFor('!document.getElementById("tank-studio")');
     assert.equal(await s.eval('document.activeElement.id'), 'tank-sensitive-volume');
-    const after = await s.eval(
-      'JSON.stringify({cfg:BL.tank.state.cfg,log:BL.tank.state.log,last:BL.tank.state.last,store:Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])})'
-    );
+    const after = await snapshot();
     assert.equal(after, before, 'opening and using geometry must preserve calculation inputs, results and learner storage');
     assert.equal(await engines(), beforeEngines, 'closing releases any detector engine');
     if (noGL) {
