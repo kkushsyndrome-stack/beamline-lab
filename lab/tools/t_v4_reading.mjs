@@ -42,7 +42,7 @@ const size = async (w, h) => {
 };
 const J = async expr => { const t = await S.eval('(async () => JSON.stringify(await (' + expr + ')))()'); return t === undefined ? undefined : JSON.parse(t); };
 const go = async (route, ms) => { await S.eval("(() => { BL.go('" + route + "'); return true; })()"); await sleep(ms || 500); };
-const key = async k => { const c = { Tab: 9, Enter: 13, Escape: 27 }[k]; for (const type of ['keyDown', 'keyUp']) await S.send('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: c, ...(k === 'Enter' && type === 'keyDown' ? { text: '\r' } : {}) }); await sleep(120); };
+const key = async k => { const c = { Tab: 9, Enter: 13, Escape: 27, ArrowDown: 40 }[k]; for (const type of ['keyDown', 'keyUp']) await S.send('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: c, ...(k === 'Enter' && type === 'keyDown' ? { text: '\r' } : {}) }); await sleep(120); };
 const L = 'module-photonbeams', RESET = "(() => { BL.store.reset(); BL.store.set('tourDone', true); BL.store.set('roleSkip', true); BL.setRole('romp', false); BL.store.set('theme', 'dark'); sessionStorage.clear(); BL.store.flush(); return true; })()";
 // the browser hands a page's saves to the next page's process late: without the wait an emptied store comes back over new saves
 const clean = async () => { await S.eval(RESET); await sleep(3000); };
@@ -218,6 +218,30 @@ try {
   ok(bars.full && Math.abs(bars.half - 0.5) < 0.02 && bars.none === 0, 'a full bar fills its track, a half one half of it', bars);
   ok(bars.num.every(x => Math.abs(x - bars.text) <= 1.5) && new Set(bars.w).size === 1, 'the numbers\' column is as wide as the longest number, and every track starts and ends together', bars);
   ok(bars.plain === 12 && bars.plainFill, 'without the options a bar is as before');
+  // Compact tutorials expose the full step names. Selecting an option alone
+  // should never move the user, and jumping to the end cannot award credit.
+  await size(320, 640); await go('tutorial-attenlead', 600);
+  await S.eval("document.getElementById('tut-step-choice').focus(); true");
+  await key('ArrowDown');
+  const picker = await J(`(() => {
+    const p = document.getElementById('tut-step-choice'), heading = document.getElementById('tut-step-title');
+    const current = document.getElementById('tut-rail-0').getAttribute('aria-current') === 'step';
+    return { visible: p.getBoundingClientRect().height >= 24, names: Array.from(p.options, o => o.text),
+      held: p.value === '1' && current && heading.isConnected && document.activeElement === p, count: document.querySelectorAll('#tut-page .tut-rail button').length };
+  })()`);
+  ok(picker.visible && picker.held && picker.names.length === picker.count && picker.names.every(x => x.length > 4),
+    'compact tutorial: every step has a name, and browsing the options keeps the current step', picker);
+  await key('Tab'); await key('Enter'); await sleep(350);
+  ok(await S.eval("document.getElementById('tut-step-choice').value === '1' && document.activeElement.id === 'tut-step-title' && document.getElementById('tut-rail-1').getAttribute('aria-current') === 'step'"),
+    'Go opens the selected step, synchronises the outline and focuses its heading');
+  await S.eval("(() => { const p = document.getElementById('tut-step-choice'); p.selectedIndex = p.options.length - 1; document.getElementById('tut-step-go').click(); return true; })()");
+  await sleep(300);
+  ok(await S.eval("!!document.getElementById('tut-wrapup') && !document.getElementById('tut-done-mark')"),
+    'jumping to the reading without answering the questions does not complete a tutorial');
+  await go('questions-dash', 600);
+  await S.eval("document.getElementById('quiz-dash-rules-summary').focus(); true"); await key('Enter'); await sleep(200);
+  ok(await S.eval("document.getElementById('quiz-dash-rules').open && document.getElementById('quiz-dash-rule').textContent === BL.syllabus.progressRule"),
+    'the compact record keeps the full progress rule available by keyboard');
   const errs = S.errors().filter(e => !/favicon/.test(e)); ok(!errs.length, 'no error was logged', errs.slice(0, 3));
 } finally { await S.close(); }
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: all ' + n + ' checks');

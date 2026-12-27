@@ -1,6 +1,6 @@
 {
  "page": "beamline-lab.html",
- "made": "2026-12-24T07:46:10.300Z",
+ "made": "2026-12-27T03:38:31.099Z",
  "sets": [
   "1440x900 dark",
   "1024x768 dark",
@@ -101,87 +101,5 @@
   "challenge-stop",
   "nosuchpage"
  ],
- "failures": [
-  {
-   "key": "fold|module-photonbeams|1024x768|dark|div.scroll-x > table.tbl",
-   "check": "fold",
-   "route": "module-photonbeams",
-   "size": "1024x768",
-   "theme": "dark",
-   "sel": "div.scroll-x > table.tbl",
-   "what": "the first picture or control starts at 860 px, below the first view (768 px)"
-  },
-  {
-   "key": "fold|module-photonbeams|375x812|dark|div.scroll-x > table.tbl",
-   "check": "fold",
-   "route": "module-photonbeams",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div.scroll-x > table.tbl",
-   "what": "the first picture or control starts at 1347 px, below the first view (812 px)"
-  },
-  {
-   "key": "fold|tutorial-attenlead|375x812|dark|input#tut-in-0-N",
-   "check": "fold",
-   "route": "tutorial-attenlead",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "input#tut-in-0-N",
-   "what": "the first picture or control starts at 1058 px, below the first view (812 px)"
-  },
-  {
-   "key": "fold|module-photonbeams|320x640|dark|div.scroll-x > table.tbl",
-   "check": "fold",
-   "route": "module-photonbeams",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div.scroll-x > table.tbl",
-   "what": "the first picture or control starts at 1540 px, below the first view (640 px)"
-  },
-  {
-   "key": "fold|tutorial-attenlead|320x640|dark|input#tut-in-0-N",
-   "check": "fold",
-   "route": "tutorial-attenlead",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "input#tut-in-0-N",
-   "what": "the first picture or control starts at 1185 px, below the first view (640 px)"
-  },
-  {
-   "key": "fold|questions-dash|320x640|dark|table#quiz-dash-topics",
-   "check": "fold",
-   "route": "questions-dash",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "table#quiz-dash-topics",
-   "what": "the first picture or control starts at 903 px, below the first view (640 px)"
-  },
-  {
-   "key": "fold|module-photonbeams|1440x900|light|div.scroll-x > table.tbl",
-   "check": "fold",
-   "route": "module-photonbeams",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "div.scroll-x > table.tbl",
-   "what": "the first picture or control starts at 881 px, below the first view (900 px)"
-  },
-  {
-   "key": "fold|module-photonbeams|375x812|light|div.scroll-x > table.tbl",
-   "check": "fold",
-   "route": "module-photonbeams",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div.scroll-x > table.tbl",
-   "what": "the first picture or control starts at 1473 px, below the first view (812 px)"
-  },
-  {
-   "key": "fold|tutorial-attenlead|375x812|light|input#tut-in-0-N",
-   "check": "fold",
-   "route": "tutorial-attenlead",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "input#tut-in-0-N",
-   "what": "the first picture or control starts at 1058 px, below the first view (812 px)"
-  }
- ]
+ "failures": []
 }

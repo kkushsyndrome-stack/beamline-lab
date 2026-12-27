@@ -237,7 +237,9 @@ for (const path of ['teap', 'abr', 'aapm']) {
   ok(inPlace, 'what a list holds and leaves out stands open on the page of each curriculum');
   app.visit('map-teap'); ok(!!app.$('#map-t-planned') && /Planned only/.test(app.text('#map-coverage')), 'while a planned module is not written, "planned" is counted and can be chosen');
 }
-ok(/#tut-page \.tut-rail \{ display: flex;/.test(src), 'the numbers of the steps stand in a row on a phone (a rule stronger than the outline list of the reading frame)');
+ok(/#tut-page \.tut-rail \{ display: flex;/.test(src), 'wide tutorials show a row of step buttons');
+ok(/#view\[data-tier="compact"\] #tut-page \.tut-rail \{ display: none;/.test(src) &&
+   /#view\[data-tier="compact"\] \.tut-step-picker \{ display: grid;/.test(src), 'compact tutorials replace the row with a step picker');
 ok(L.mapIndex().idx.teap['3.1.1'].mods.indexOf('m1') >= 0, 'a module\'s lo list puts it against its outcome');
 ok(Object.keys(BL.CURRICULA_PLAN).length === 59, 'plan has 59 modules');
 const everyPlanned = ['teap', 'abr', 'aapm'].every(p => { const ix = L.mapIndex().idx[p]; return Object.keys(ix).every(id => ix[id].planned.length); });

@@ -11,7 +11,7 @@
 // number of decimals a column, heads of at most three lines, the marked row readable in forced colours), the phone toolbar and
 // the trace in view on a phone, and the guide strip of a mission in the full window (shown, its Stop by Tab, nothing pinned at
 // 320 x 256).
-// The tank does not yet register its own trace: this test registers one with a datum of its own (the depth
+// The tank registers a trace. This test also registers one with a datum of its own (the depth
 // of the reading as a line across the water).
 //   node tools/t_v4_stage.mjs          (about 90 s; needs a built page: node build.mjs; the real-browser part is skipped with a
 //                                       note when there is no Edge or Chrome)
@@ -454,10 +454,21 @@ else {
       await s.eval("document.getElementById('tank-expand').click()"); await s.wait(200);
     }
 
-    // ================================================================ 7. another lab with no chart registered: no Trace button
-    await s.open(page, 'imaging-safety'); await s.waitFor("!!document.querySelector('#view .wb-toolbar-end')", 20000); await s.wait(400);
-    { const r = J(await s.eval(`(() => { const I = BL.ui.workbenchNow(), id = I && I.wbId; return JSON.stringify({ id, trace: !!document.getElementById(id + '-trace'), expand: !!document.getElementById(id + '-expand'), traces: I ? I.wb.traces().length : -1 }); })()`));
-      ok(r.id && r.expand && !r.trace && r.traces === 0, 'imaging-safety: the full window button, and no Trace button (it registers no chart)', JSON.stringify(r));
+    // 7. The SAR model is traceable. The treatment room diagram has no chart.
+    const traceState = async route => {
+      await s.open(page, route); await s.waitFor("!!document.querySelector('#view .wb-toolbar-end')", 20000); await s.wait(400);
+      return J(await s.eval(`(() => {
+        const I = BL.ui.workbenchNow(), id = I && I.wbId, charts = I ? I.wb.traces() : [];
+        return JSON.stringify({ id, trace: !!document.getElementById(id + '-trace'), expand: !!document.getElementById(id + '-expand'),
+          traces: charts.length, label: charts[0]?.chart?.canvas?.getAttribute('aria-label') });
+      })()`));
+    };
+    { const sar = await traceState('imaging-safety');
+      ok(sar.id === 'imaging' && sar.expand && sar.trace && sar.traces === 1 && /SAR.*flip angle/i.test(sar.label),
+        'imaging-safety: full window and Trace are available for the SAR curve', JSON.stringify(sar));
+      const room = await traceState('machines-room');
+      ok(room.id === 'machines' && room.expand && !room.trace && room.traces === 0,
+        'machines-room: full window and no Trace button for the diagram without a chart', JSON.stringify(room));
       // a stage section that is not shown (here it is hidden by hand): f opens no full window
       await s.open(page, 'detectors'); await s.waitFor("!!document.querySelector('#view .wrap.wb')", 20000); await s.wait(400);
       await s.eval("(() => { for (const e of document.querySelectorAll('#view .wb-stage')) e.style.display = 'none'; return true; })()"); await s.wait(200);

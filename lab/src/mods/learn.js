@@ -137,6 +137,10 @@
     .tut-progress b { font-weight: var(--w-head); color: var(--ink); }
     .tut-left { font-size: var(--t-xs); color: var(--ink-3); }
     #tut-page .tut-rail { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
+    .tut-step-picker { display: none; }
+    #view[data-tier="compact"] #tut-page .tut-rail { display: none; }
+    #view[data-tier="compact"] .tut-step-picker { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); }
+    .tut-step-picker select { min-width: 0; width: 100%; text-overflow: ellipsis; }
     .tut-rail li { margin: 0; max-width: none; }
     .tut-rail button { display: grid; place-items: center; min-width: 36px; min-height: 36px; padding: 0; border: 0; border-radius: var(--r-s); background: none; color: var(--ink-2); font: inherit; font-size: var(--t-s); line-height: var(--lh-head); text-align: left; cursor: pointer; }
     .tut-rail button:hover { background: var(--surface-2); color: var(--ink); }
@@ -636,6 +640,13 @@
           spine.appendChild(progressBlock(onWrap));
           const row = (k, mark, name) => h('li', null, h('button', { type: 'button', id: 'tut-rail-' + k, 'aria-current': (k === 'wrap' ? onWrap : k === pos) ? 'step' : null, on: { click: () => goTo(k === 'wrap' ? N : k) } }, h('span', { class: 'n', 'aria-hidden': 'true' }, mark), h('span', { class: 'lb', text: name })));
           spine.appendChild(h('ol', { class: 'tut-rail', 'aria-label': 'Steps' }, steps.map((s, k) => row(k, String(k + 1), s.h || 'Step ' + (k + 1))), row('wrap', ic('star', 16), 'Take-away and reading')));
+          // On phones, names make long tutorials navigable without memorising
+          // the step numbers. Browsing the list must not leave the current step.
+          const picker = h('select', { class: 'input', id: 'tut-step-choice', 'aria-label': 'Choose a step' },
+            steps.map((s, k) => h('option', { value: String(k) })), h('option', { value: String(N) }));
+          picker.value = String(pos);
+          spine.appendChild(h('div', { class: 'tut-step-picker' }, picker,
+            h('button', { type: 'button', class: 'btn', id: 'tut-step-go', 'aria-label': 'Go to selected step', on: { click: () => goTo(+picker.value) } }, 'Go')));
           marks();
         }
         const page = onWrap ? wrapPage() : stepPage();
@@ -652,6 +663,11 @@
       function marks() {
         steps.forEach((s, k) => { const b = BL.$('tut-rail-' + k); if (b) mark(b, stepDone(t, st, k) && k !== pos, 'Step ' + (k + 1) + ': ' + (s.h || 'step ' + (k + 1)), stepDone(t, st, k)); });
         const w = BL.$('tut-rail-wrap'); if (w) mark(w, !!st.done && pos < N, 'Take-away and reading', !!st.done);
+        const picker = BL.$('tut-step-choice');
+        if (picker) Array.from(picker.children).forEach((option, k) => {
+          const done = k === N ? st.done : stepDone(t, st, k);
+          option.textContent = (k === N ? 'Take-away and reading' : (k + 1) + '. ' + (steps[k].h || 'Step ' + (k + 1))) + (done ? ' · Done' : '');
+        });
       }
       function mark(b, on, name, done) { b.className = on ? 'done' : ''; b.setAttribute('aria-label', name + (done ? ', done' : '')); }
       // where the trainee is: the steps done, a bar, and the minutes left at the tutorial's own pace

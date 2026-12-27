@@ -1497,8 +1497,9 @@
     const p = recordPage(host, 'quiz-record', 'Your record', 'Accuracy counts every attempt, with a partly right worked problem or written answer counting a half. Weakest topics come first: the ranking leans towards the middle when there are few attempts, so one lucky answer does not hide a weak topic.', btn('quiz-again', 'Back to Questions', '', () => menu(host))), w = p.body;
     w.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'qz-d-tried', label: 'Attempted', value: st.tried + ' / ' + st.total, sub: pct(st.tried, st.total) + ' of the bank' }),
       BL.ui.tile({ id: 'qz-d-acc', label: 'Accuracy, all attempts', value: st.attempts ? Math.round(100 * st.correct / st.attempts) : '–', unit: st.attempts ? '%' : '', sub: st.attempts + ' attempts' }),
-      BL.ui.tile({ id: 'qz-d-due', label: 'Due for review today', value: String(st.due) }), BL.ui.tile({ id: 'qz-d-papers', label: 'Timed papers and orals', value: String(r.papers.length) })]));
-    w.appendChild(h('p', { class: 'small dim', id: 'quiz-dash-rule', text: BL.syllabus && BL.syllabus.progressRule ? BL.syllabus.progressRule : '' }));
+      BL.ui.tile({ id: 'qz-d-due', label: 'Due for review today', value: String(st.due) }), BL.ui.tile({ id: 'qz-d-papers', label: 'Timed papers and orals', value: String(r.papers.length) })], { id: 'quiz-dash-totals', dense: true }));
+    if (BL.syllabus && BL.syllabus.progressRule) w.appendChild(BL.ui.disclosure('How progress is counted',
+      h('p', { class: 'small dim', id: 'quiz-dash-rule', text: BL.syllabus.progressRule }), { id: 'quiz-dash-rules' }));
     const started = d.topics.filter(x => x.attempts > 0).sort((a, b) => a.smooth - b.smooth), notStarted = d.topics.filter(x => !x.attempts);
     const practise = x => { const b = btn('dash-go-' + x.key, 'Practise', 'quiet small', () => topicSession(host, x.key)); b.appendChild(h('span', { class: 'sr', text: ' ' + x.name })); return b; };
     const weak = d.weakest.slice(0, 6);
@@ -1513,7 +1514,7 @@
     const paperTable = recent.length ? BL.ui.table({ id: 'quiz-dash-papers', columns: [{ key: 'd', label: 'Date' }, { key: 't', label: 'Paper', wide: true }, { key: 's', label: 'Score', num: true }], rows: recent.slice().reverse().map(p => [new Date(p.t).toLocaleDateString('en-AU'), p.title, p.score + ' / ' + p.max + ' (' + pct(p.score, p.max) + ')']) }) : null;
     const trendBox = recent.length >= 2 ? h('div', { id: 'quiz-trend' }) : null;
     w.appendChild(h('div', { class: 'quiz-two' },
-      h('div', { class: 'quiz-side' }, part('quiz-weakest', 'Weakest topics', weak.length ? [PGQ().bars(weak.map(x => ({ label: x.name, value: x.acc, text: Math.round(100 * x.acc) + '%', sub: x.attempts + ' attempts' })), { label: 'Weakest topics' }), h('p', { class: 'quiz-text', text: 'Practise a topic from the table below.' })] : h('p', { class: 'quiz-text', text: 'Answer some questions and the topics that need work will appear here.' })),
+      h('div', { class: 'quiz-side' }, weak.length ? part('quiz-weakest', 'Weakest topics', [PGQ().bars(weak.map(x => ({ label: x.name, value: x.acc, text: Math.round(100 * x.acc) + '%', sub: x.attempts + ' attempts' })), { label: 'Weakest topics' }), h('p', { class: 'quiz-text', text: 'Practise a topic from the table below.' })]) : null,
         part('quiz-topic-table-panel', 'By topic, weakest first', [topicTable('quiz-dash-topics', started), notStarted.length ? BL.ui.disclosure('Topics not started (' + notStarted.length + ')', topicTable('quiz-dash-topics-new', notStarted), { id: 'quiz-dash-new' }) : null])),
       h('div', { class: 'quiz-side' }, part('quiz-area-panel', 'By area', [areaBars.length ? PGQ().bars(areaBars, { label: 'Accuracy by area' }) : null, BL.ui.disclosure('As a table', areaTable)]),
         part('quiz-level-panel', 'Multiple choice by level', [PGQ().bars(levelBars, { label: 'Accuracy by level' }), BL.ui.disclosure('As a table', levelTable)]),
