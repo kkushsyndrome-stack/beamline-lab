@@ -12,6 +12,13 @@ const MODS = ['mods/mrphys.js', 'mods/mrphys_bloch.js', 'mods/mrphys_spins.js', 
 let fails = 0, n = 0;
 const ok = (c, msg, extra) => { n++; if (!c) { fails++; console.log('FAIL  ' + msg + (extra !== undefined ? '  (' + extra + ')' : '')); } };
 const near = (a, b, tol, msg) => { n++; if (!(Math.abs(a - b) <= tol)) { fails++; console.log('FAIL  ' + msg + ': got ' + a + ', want ' + b + ' +/- ' + tol); } };
+// Camera steps advance by at most 100 ms per frame. On a slow software renderer even a
+// 450 ms transition can outlast a fixed 900 ms wait. Let the queued camera frame run
+// before checking 'moving', which can still be false immediately after a menu click.
+async function waitForCamera(S, view = 'BL.gl.views[0]') {
+  await S.eval('window.__cameraFrame = false; requestAnimationFrame(() => { window.__cameraFrame = true; }); true');
+  await S.waitFor('window.__cameraFrame && (' + view + ').moving === false', 15000);
+}
 // section 10 (the real browser) runs as `node tools/t_gl.mjs --browser`, a child of this test: the Node stand-in below replaces
 // globals (Event and others) that Node's own WebSocket needs, so the two cannot share a process
 if (process.argv.includes('--browser-views')) { await browserViewsCheck(); console.log('browser checks: ' + (n - fails) + ' of ' + n + ' passed'); process.exit(fails ? 1 : 0); }
@@ -712,7 +719,7 @@ async function browserSceneCheck() {
       ok(shut && await S.eval('!document.getElementById("machines-3d-views-menu") && document.activeElement === document.getElementById("machines-3d-views")'), 'viewpoints: Escape closes the menu and focus goes back to the View button');
       const cams = {};
       for (const id of ['front', 'side', 'top', 'bev']) {
-        ok(await S.eval('__menu("machines-3d-views", "' + id + '")'), 'viewpoints: the ' + id + ' item is in the menu'); await S.wait(900);
+        ok(await S.eval('__menu("machines-3d-views", "' + id + '")'), 'viewpoints: the ' + id + ' item is in the menu'); await waitForCamera(S);
         cams[id] = JSON.parse(await S.eval('JSON.stringify(__t.v().cam)'));
       }
       ok(await S.eval('document.activeElement === document.getElementById("machines-3d-views")'), 'viewpoints: choosing an item puts focus back on the View button');
@@ -732,11 +739,11 @@ async function browserSceneCheck() {
       ok((await S.eval('__t.v().activePreset()')) === null && (await S.eval('__t.v().nodes.find(n => n.mat.pick && n.mat.pick.id === "beam").alpha')) > 0.9 && (await S.eval(headHidden)), 'Beam\'s-eye: turning the camera by a key leaves it (the beam glows again); the casing stays hidden while the camera is still inside the head');
       await S.eval('__t.v().setCamera({ dist: 500 }, false)'); await S.wait(300);
       ok(!(await S.eval(headHidden)), 'Beam\'s-eye: the casing comes back once the camera is out of the head');
-      ok(await S.eval('__menu("machines-3d-views", "bev")') && (await S.wait(900), await S.eval(headHidden)), 'viewpoints: Beam\'s-eye again hides it');
-      ok(await S.eval('__menu("machines-3d-views", "front")'), 'viewpoints: Front from the menu'); await S.wait(900);
+      ok(await S.eval('__menu("machines-3d-views", "bev")') && (await waitForCamera(S), await S.eval(headHidden)), 'viewpoints: Beam\'s-eye again hides it');
+      ok(await S.eval('__menu("machines-3d-views", "front")'), 'viewpoints: Front from the menu'); await waitForCamera(S);
       ok(!(await S.eval(headHidden)), 'viewpoints: and the next viewpoint shows it again');
       await S.eval('__t.v().setCamera({ yaw: 120, dist: 900 }, false)');
-      ok(await S.eval('__menu("machines-3d-views", "home")') && (await S.wait(900), Math.abs((await S.eval('__t.v().cam.dist')) - (await S.eval('__t.v().home.dist'))) < 0.5), 'viewpoints: Reset view, the first item of the View menu, brings the camera home');
+      ok(await S.eval('__menu("machines-3d-views", "home")') && (await waitForCamera(S), Math.abs((await S.eval('__t.v().cam.dist')) - (await S.eval('__t.v().home.dist'))) < 0.5), 'viewpoints: Reset view, the first item of the View menu, brings the camera home');
       // reduced motion: no animation to a viewpoint
       await S.eval('document.documentElement.setAttribute("data-motion", "reduce")');
       await S.eval('__menu("machines-3d-views", "side")');
@@ -856,7 +863,7 @@ async function browserSceneCheck() {
     await S.eval('document.querySelector(".gl-obj[data-id=relief]").click()'); await S.wait(300);
     ok((await S.eval('__t.v().selected()')) === 'relief' && (await S.eval('document.querySelector(".gl-obj[data-id=relief]").getAttribute("aria-pressed")')) === 'true', 'tracks: pressing the relief entry selects it');
     const tc = {};
-    for (const id of ['front', 'side', 'top', 'bev']) { await S.eval('__menu("pt-tr-3d-views", "' + id + '")'); await S.wait(900); tc[id] = JSON.parse(await S.eval('JSON.stringify(__t.v().cam)')); }
+    for (const id of ['front', 'side', 'top', 'bev']) { await S.eval('__menu("pt-tr-3d-views", "' + id + '")'); await waitForCamera(S); tc[id] = JSON.parse(await S.eval('JSON.stringify(__t.v().cam)')); }
     ok(Math.abs(tc.front.yaw) < 0.5 && Math.abs(tc.side.yaw - 90) < 0.5 && tc.top.pitch > 87.5 && Math.abs(tc.bev.yaw + 90) < 0.5 && Math.abs(tc.bev.pitch) < 0.5, 'tracks: the four viewpoints (the last looks along the incident beam, yaw -90)', JSON.stringify([tc.front.yaw, tc.side.yaw, tc.top.pitch, tc.bev.yaw]));
     const tr = JSON.parse(await S.eval('__saved.length = 0, __t.v().recordClip({ seconds: 1.5, fps: 20, file: "tracks-test" }).done.then(r => JSON.stringify({ saved: r.saved, bytes: r.bytes, type: r.type, seconds: r.seconds, frames: r.frames }))'));
     ok(tr.saved && tr.bytes > 2000 && /^video\//.test(tr.type), 'tracks: a clip of the replay is a non-empty video (' + tr.bytes + ' bytes, ' + tr.type + ', ' + tr.frames + ' frames)', JSON.stringify(tr));
@@ -1090,7 +1097,7 @@ async function browserViewsCheck() {
       ok(tb.items.join() === 'home,front,side,top' && tb.png && !tb.save, label + ': the View menu has Reset view, Front, Side and Top; Save stays a plain picture button (no clip)', JSON.stringify(tb.items));
       ok(Math.max(...tb.mids) - Math.min(...tb.mids) <= 6 && tb.small >= 12, label + ': the toolbar is one row, text 12 px or more (' + tb.mids.length + ' items, smallest ' + tb.small + ' px)', JSON.stringify(tb.mids));
       const cams = {};
-      for (const id of ['front', 'side', 'top']) { await S.eval('__menu("tps-3d-views", "' + id + '")'); await S.wait(900); cams[id] = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].cam)')); }
+      for (const id of ['front', 'side', 'top']) { await S.eval('__menu("tps-3d-views", "' + id + '")'); await waitForCamera(S); cams[id] = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].cam)')); }
       ok(Math.abs(cams.front.yaw) < 0.5 && Math.abs(cams.front.pitch) < 0.5 && Math.abs(cams.side.yaw - 90) < 0.5 && cams.top.pitch > 87.5, label + ': Front looks along the couch (yaw 0, pitch 0), Side across it (yaw 90) and Top from above', JSON.stringify([cams.front.yaw, cams.side.yaw, cams.top.pitch]));
     }
     // the slice plane: the texels are the CT grey washed with the dose colour map (BL.ui.colormap('dose')), and the screen shows them exactly.
@@ -1215,7 +1222,7 @@ async function browserViewsCheck() {
       const pk = await S.eval('(() => { const v = BL.gl.views[0], R = BL.ct.state().st.sfov / 2, t = BL.ct.state().st.slice / 20, p = (q) => { const x = v.pickAt(q[0], q[1]); return x && x.id; }; const edges = [[R, R], [-R, R], [R, -R], [-R, -R]].map(e => p(v.project([e[0], e[1], 4.5]))).concat([[R, R], [-R, R], [R, -R], [-R, -R]].map(e => p(v.project([e[0], e[1], -4.5])))); return { slice: p(v.project([0, R, t])), box: edges.includes("box") ? "box" : edges.join(), middle: p(v.project([0, 0, 0])) }; })()');
       ok(pk.slice === 'slice' && pk.box === 'box' && pk.middle === null, label + ': a point on the amber outline picks "slice", on the field\'s edge "box", and the middle of the volume picks nothing (' + JSON.stringify(pk) + ')');
       const cams = {};
-      for (const id of ['front', 'side', 'top']) { await S.eval('__menu("ct-3d-views", "' + id + '")'); await S.wait(900); cams[id] = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].cam)')); }
+      for (const id of ['front', 'side', 'top']) { await S.eval('__menu("ct-3d-views", "' + id + '")'); await waitForCamera(S); cams[id] = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].cam)')); }
       ok(Math.abs(cams.front.yaw) < 0.5 && Math.abs(cams.front.pitch) < 0.5 && Math.abs(cams.side.yaw - 90) < 0.5 && cams.top.pitch > 87.5, label + ': Front looks along the couch, Side across it, Top from above', JSON.stringify([cams.front.yaw, cams.side.yaw, cams.top.pitch]));
       // the open list keeps up with the page's own controls: the window, the rendering and the cut
       await S.eval('(() => { const Vc = BL.ct.state(); Vc.st.wl = 40; Vc.st.ww = 400; document.getElementById("ct-3d-mode-mip").click(); document.getElementById("ct-3d-clip-coronal").click(); })()'); await S.wait(450);
@@ -1223,10 +1230,10 @@ async function browserViewsCheck() {
       ok(/maximum intensity projection, window 400 HU at 40 HU$/.test(ls.phantom) && /^coronal plane at y 0\.0 cm/.test(ls.cut), label + ': the open list follows a new window, rendering and cut (' + ls.phantom + ' | ' + ls.cut + ')');
       // an entry without a node (the volume, the cut plane) looks at its place and keeps the camera's distance, it does not zoom to the minimum
       const fr = {};
-      for (const id of ['phantom', 'cut']) { fr[id] = JSON.parse(await S.eval('(() => { const v = BL.gl.views[0]; v.select(null); v.setCamera({ target: [3, 2, 1], dist: 70, yaw: 38, pitch: 22 }, false); document.querySelector(".gl-obj[data-id=' + id + ']").click(); return JSON.stringify({ home: v.home.dist }); })()')); await S.wait(1400); fr[id].cam = JSON.parse(await S.eval('JSON.stringify({ dist: BL.gl.views[0].cam.dist, target: Array.from(BL.gl.views[0].cam.target) })')); }
+      for (const id of ['phantom', 'cut']) { fr[id] = JSON.parse(await S.eval('(() => { const v = BL.gl.views[0]; v.select(null); v.setCamera({ target: [3, 2, 1], dist: 70, yaw: 38, pitch: 22 }, false); document.querySelector(".gl-obj[data-id=' + id + ']").click(); return JSON.stringify({ home: v.home.dist }); })()')); await waitForCamera(S); fr[id].cam = JSON.parse(await S.eval('JSON.stringify({ dist: BL.gl.views[0].cam.dist, target: Array.from(BL.gl.views[0].cam.target) })')); }
       ok(['phantom', 'cut'].every(id => fr[id].cam.dist > 0.8 * fr[id].home && Math.hypot.apply(null, fr[id].cam.target) < 0.5), label + ': pressing "Phantom (volume)" or "Cut plane" in the list centres the camera on it at the page\'s own distance, not at the nearest zoom (' + JSON.stringify([fr.phantom.cam.dist, fr.cut.cam.dist, fr.phantom.home]) + ')');
       const nd = JSON.parse(await S.eval('(() => { const v = BL.gl.views[0]; v.objectInfo("t-virt", { name: "A virtual entry", virtual: true, position: () => [2, 0, 0] }); v.select(null); v.setCamera({ target: [0, 0, 0], dist: 70 }, false); v.select("t-virt", { frame: true }); return JSON.stringify({ a: v.cam.dist }); })()'));
-      await S.wait(1400); const nd2 = JSON.parse(await S.eval('JSON.stringify({ dist: BL.gl.views[0].cam.dist, x: BL.gl.views[0].cam.target[0] })'));
+      await waitForCamera(S); const nd2 = JSON.parse(await S.eval('JSON.stringify({ dist: BL.gl.views[0].cam.dist, x: BL.gl.views[0].cam.target[0] })'));
       ok(Math.abs(nd2.dist - 70) < 0.5 && Math.abs(nd2.x - 2) < 0.2, label + ': a virtual entry with no frame of its own is looked at without changing the distance (' + JSON.stringify(nd2) + ')');
       await S.eval('(() => { const v = BL.gl.views[0]; v.select(null); v.reset(false); })()');
     }
@@ -1278,7 +1285,7 @@ async function browserViewsCheck() {
     ok(tb.items.map(i => i.split(':')[0]).join() === 'home,front,side,top,bore' && /Down the bore/.test(tb.items[4]) && tb.save && Math.max(...tb.mids) - Math.min(...tb.mids) <= 6 && tb.small >= 12, label + ': the View menu has Reset view, Front, Side, Top and Down the bore; Save is a menu; one row, text 12 px or more', JSON.stringify(tb));
     // each viewpoint moves the camera
     const cams = {}; cams.home = JSON.parse(await S.eval('JSON.stringify(' + V1 + '.cam)'));
-    for (const id of ['front', 'side', 'top', 'bore']) { await S.eval('__menu("ct-room-views", "' + id + '")'); await S.wait(900); cams[id] = JSON.parse(await S.eval('JSON.stringify(' + V1 + '.cam)')); }
+    for (const id of ['front', 'side', 'top', 'bore']) { await S.eval('__menu("ct-room-views", "' + id + '")'); await waitForCamera(S, V1); cams[id] = JSON.parse(await S.eval('JSON.stringify(' + V1 + '.cam)')); }
     const same = (a, b) => Math.abs(a.yaw - b.yaw) < 0.5 && Math.abs(a.pitch - b.pitch) < 0.5 && Math.abs(a.dist - b.dist) < 1;
     ok(Math.abs(cams.front.yaw) < 0.5 && Math.abs(cams.side.yaw - 90) < 0.5 && cams.top.pitch > 87.5 && Math.abs(cams.bore.dist - 150) < 1 && Math.hypot.apply(null, cams.bore.target) < 0.5 && ['front', 'side', 'top', 'bore'].every(k => !same(cams[k], cams.home)) && ['side', 'top', 'bore'].every(k => !same(cams[k], cams.front)), label + ': each viewpoint moves the camera (Front yaw ' + cams.front.yaw.toFixed(0) + ', Side ' + cams.side.yaw.toFixed(0) + ', Top pitch ' + cams.top.pitch.toFixed(0) + ', Down the bore at ' + cams.bore.dist.toFixed(0) + ' cm from the isocentre)');
     // picking: a point on each part picks it (the tube and detector are in the slot between the gantry's halves: seen from above, with the tube at the top and then at the bottom)
@@ -1363,7 +1370,7 @@ async function browserViewsCheck() {
     const home = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].cam)'));
     ok(Math.abs(home.yaw - 120) < 0.5, label + ': the page\'s own camera (yaw 120) is still the default (' + home.yaw + ')');
     const cams = {};
-    for (const id of ['front', 'side', 'top']) { await S.eval('__menu("mrphys-spins-3d-views", "' + id + '")'); await S.wait(900); cams[id] = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].cam)')); }
+    for (const id of ['front', 'side', 'top']) { await S.eval('__menu("mrphys-spins-3d-views", "' + id + '")'); await waitForCamera(S); cams[id] = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].cam)')); }
     ok(Math.abs(cams.front.yaw) < 0.5 && Math.abs(cams.side.yaw - 90) < 0.5 && cams.top.pitch > 88 && Math.abs(cams.top.yaw) < 0.5, label + ': Top looks down B0 (pitch 89, yaw 0 as the 2D transverse plane), Front and Side across it', JSON.stringify([cams.front.yaw, cams.side.yaw, cams.top.pitch]));
     // the open list keeps up with the simulation: three steps (done after the picking checks, which need B1 off) change the net magnetisation, and the entry reads the new numbers
     const sBefore = await S.eval('document.querySelector(".gl-obj[data-id=net] .gl-obj-state").textContent');
