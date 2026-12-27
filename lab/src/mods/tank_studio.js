@@ -363,14 +363,16 @@
   async function start3D(a) {
     try {
       if (!BL.studio || !BL.studio.load) throw new Error('Offline renderer unavailable');
+      const { gl, options } = BL.studio.context(a.canvas, true, true);
+      a.gl = gl;
       const B = await waitReady(a, BL.studio.load());
       if (a.dead || a.failed) return;
+      if (gl.isContextLost()) throw new Error('WebGL context lost while preparing the detector');
       const m = a.model,
         v = p => new B.Vector3(p[0], -p[2], p[1]),
         origin = new B.Vector3(0, 0, 0);
-      const engine = (a.engine = new B.Engine(a.canvas, true, { preserveDrawingBuffer: false, stencil: true }, false)),
+      const engine = (a.engine = new B.Engine(a.canvas, true, options, false)),
         scene = (a.scene = new B.Scene(engine));
-      a.gl = a.canvas.getContext('webgl2') || a.canvas.getContext('webgl');
       a.onLost = ev => {
         ev.preventDefault();
         if (!a.dead) unavailable(a);

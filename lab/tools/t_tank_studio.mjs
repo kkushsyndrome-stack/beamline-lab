@@ -55,7 +55,9 @@ if (process.argv.includes('--browser') || process.argv.includes('--no-webgl')) {
     await s.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
     await s.open(page, 'tank-pdd6');
     await s.waitFor('!!document.getElementById("tank-sensitive-volume")');
-    if (twoD && !noGL) await s.eval('BL.studio = {load: () => Promise.reject(new Error("Deliberate unavailable renderer"))}');
+    if (twoD && !noGL) await s.eval('BL.studio.load = () => Promise.reject(new Error("Deliberate unavailable renderer")); true');
+    const engines = () => s.eval('window.BLStudioEngine?.Engine.Instances.length || 0');
+    const beforeEngines = await engines();
     const before = await s.eval(
       'JSON.stringify({cfg:BL.tank.state.cfg,log:BL.tank.state.log,last:BL.tank.state.last,store:Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])})'
     );
@@ -75,6 +77,7 @@ if (process.argv.includes('--browser') || process.argv.includes('--no-webgl')) {
       'Array.from(document.querySelectorAll(".tank-studio-node")).every(n=>+n.getAttribute("cx")>=20 && +n.getAttribute("cx")<=280 && +n.getAttribute("cy")>=14 && +n.getAttribute("cy")<=169)'
     );
     assert(bounds, 'all projected nodes lie inside the displayed drawing');
+    if (twoD) assert.equal(await engines(), beforeEngines, '2D fallback creates no partial engine');
     if (!twoD) {
       const old = await s.eval('BL.tankStudio.snapshot().yaw');
       await s.eval('document.getElementById("tank-studio-canvas").focus()');
@@ -104,6 +107,25 @@ if (process.argv.includes('--browser') || process.argv.includes('--no-webgl')) {
       );
       await s.screenshot(resolve('local/studio/detector/' + (twoD ? 'fallback' : 'webgl') + '-' + width + '.png'));
     }
+    await s.eval("document.documentElement.dataset.text='150'; document.documentElement.dataset.space='roomy'");
+    for (const width of [320, 391, 760]) {
+      await s.send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+      await s.wait(120);
+      assert(
+        await s.eval(`(() => {
+          const root = document.getElementById('tank-studio'), help = getComputedStyle(root.querySelector('.tank-studio-help'));
+          const layout = root.querySelector('.tank-studio-layout'), waiting = root.querySelector('.tank-studio-waiting');
+          if (root.scrollWidth > root.clientWidth + 1 || layout.scrollWidth > layout.clientWidth + 1) return false;
+          if (help.fontSize !== '18px' || Math.abs(parseFloat(help.lineHeight) - 32.4) > 0.1) return false;
+          if (waiting.hidden) return true;
+          const svg = waiting.querySelector('svg').getBoundingClientRect();
+          return root.querySelector('.tank-studio-badge').getBoundingClientRect().bottom <= svg.top &&
+            root.querySelector('.tank-studio-status').getBoundingClientRect().top >= svg.bottom;
+        })()`),
+        'roomy text at 150% fits without covering the projection at ' + width
+      );
+    }
+    await s.eval('delete document.documentElement.dataset.text; delete document.documentElement.dataset.space');
     await s.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await s.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await s.waitFor('!document.getElementById("tank-studio")');
@@ -112,6 +134,17 @@ if (process.argv.includes('--browser') || process.argv.includes('--no-webgl')) {
       'JSON.stringify({cfg:BL.tank.state.cfg,log:BL.tank.state.log,last:BL.tank.state.last,store:Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])})'
     );
     assert.equal(after, before, 'opening and using geometry must preserve calculation inputs, results and learner storage');
+    assert.equal(await engines(), beforeEngines, 'closing releases any detector engine');
+    if (noGL) {
+      for (let i = 0; i < 3; i++) {
+        await s.eval('BL.tankStudio.open();true');
+        await s.waitFor('/3D unavailable/.test(document.querySelector(".tank-studio-status").textContent)');
+        assert.equal(await engines(), beforeEngines, 'no partial engine on repeated fallback');
+        await s.eval('BL.tankStudio.close()');
+        assert.equal(await engines(), beforeEngines);
+      }
+      assert.equal(await s.eval('typeof window.BLStudioEngine'), 'undefined', 'disabled WebGL never unpacks Babylon');
+    }
     if (!twoD) {
       const initialEngines = await s.eval('BL.studio.load().then(B=>B.Engine.Instances.length)');
       for (const id of T.DET_LIST)

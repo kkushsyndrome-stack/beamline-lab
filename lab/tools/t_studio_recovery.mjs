@@ -108,6 +108,24 @@ try {
     await pixels();
     return { executed: false, error: await ev('v.studio.error') };
   });
+  await run('context-refused', async () => {
+    await ev(`window.originalContext=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(type,...args) {
+        if (/webgl/.test(type) && this!==v.canvas) return null;
+        return originalContext.call(this,type,...args);
+      };
+      document.getElementById('machines-room-studio').click();true`);
+    await wait('!!v.studio.error');
+    assert.equal(await engines(), 0);
+    assert.equal(await phase(), 'off');
+    await pixels();
+    await ev('HTMLCanvasElement.prototype.getContext=originalContext;true');
+    await on();
+    assert.equal(await engines(), 1);
+    await ev('document.getElementById("machines-room-studio").click();true');
+    assert.equal(await engines(), 0);
+    return { retry: true, engines: await engines() };
+  });
   for (const navigation of [false, true])
     await run(navigation ? 'cancel-navigation' : 'cancel-toggle', async () => {
       await ev(
@@ -202,7 +220,7 @@ try {
   report.errors = s.errors();
 } finally {
   await s.close();
-  report.pass = report.cases.length === 7 && report.cases.every(r => r.pass);
+  report.pass = report.cases.length === 8 && report.cases.every(r => r.pass);
   writeFileSync(join(out, 'results.json'), JSON.stringify(report, null, 2) + '\n');
 }
 if (!report.pass) process.exitCode = 1;

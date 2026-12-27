@@ -1748,7 +1748,12 @@
   if (BL.missions && BL.missions.on) BL.missions.on(ev => { if (ev && ev.type === 'start' && ev.id === 'ct-tumour3d') BL.store.set('ct3d', { mode: 'composite', clip: 'none', pos: 0, slab: true }); });
   BL.views.ct = { enter: enter, leave: leave };
   BL.ct = { volume: volumeOf, tfOf: tfOf, vol3dText: vol3dText, room3dText: room3dText, ROOM: ROOM, VOL: VOL, project: project, reconstruct: reconstruct, hu: hu, scan: scan, projector: projector, reconstructor: reconstructor, applyNoise: applyNoise, spectrum: spectrum, expectedHU: expectedHU, red: red, density: density,
-    showRoom: () => { if (V && V.panes) V.panes.show(PANE.room); },
+    showRoom: () => {
+      if (!V || !V.panes) return false;
+      const available = !!V.room3d?.v;
+      V.panes.show(available ? PANE.room : PANE.image);
+      return available;
+    },
     phantom: phantom, profile: profile, wire: wire, fitCurve: fitCurve, redOf: redOf, predictedCurve: predictedCurve, ctdi: ctdi, CTDI100: CTDI100, CTDI_REF: CTDI_REF, bowtie: bowtieT, MATERIALS: MDEF, KERNELS: KERNELS, PHANTOMS: PH, PRESETS: PRESETS, state: () => V,
     own: { image: ownImage, autoCentre: autoCentre, uniformity: uniformity, mtf: ownMtf, calibrate: calibrate, noiseMap: noiseMap, sample: samplePhantom, SAMPLE: SAMPLE, data: OWN, clear: clearOwn } };
 })();

@@ -748,7 +748,7 @@ void main() {
 .gl-wrap[data-studio="loading"]::after, .gl-wrap[data-studio="restoring"]::after {
   content: "Preparing Studio…"; position: absolute; left: 10px; top: 10px;
   padding: 4px 8px; border-radius: 4px; background: rgba(11, 16, 24, .86);
-  color: var(--screen-ink); font: 500 12px/1.3 var(--font-b); pointer-events: none;
+  color: var(--screen-ink); font: 500 var(--t-xs)/var(--lh) var(--font-b); pointer-events: none;
 }
 .gl-wrap[data-studio="restoring"]::after { content: "Restoring Studio…"; }
 .gl-canvas { display: block; width: 100%; touch-action: none; cursor: grab; outline: none; -webkit-tap-highlight-color: transparent; }

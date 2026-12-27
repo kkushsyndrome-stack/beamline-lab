@@ -37,6 +37,15 @@
       });
     return pending;
   };
+  // Babylon registers an engine before requesting its context. Ask on the
+  // actual canvas first so a browser declining WebGL leaves no partial engine.
+  // Pass that same canvas to the engine to retain its context recovery hooks.
+  studio.context = function (canvas, antialias, allowWebGL1 = false) {
+    const options = { antialias, stencil: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' };
+    const gl = canvas.getContext('webgl2', options) || (allowWebGL1 && canvas.getContext('webgl', options));
+    if (!gl || gl.isContextLost()) throw new Error(allowWebGL1 ? 'WebGL unavailable' : 'Studio needs WebGL 2');
+    return { gl, options };
+  };
   // Software renderers keep the lightweight view until explicitly asked. This
   // decision is local to the canvas. The device name is never kept or exported.
   studio.software = function (gl) {
@@ -107,7 +116,7 @@
         const old = stage;
         stage = null;
         if (old.scene) old.scene.dispose();
-        old.engine.dispose();
+        if (old.engine) old.engine.dispose();
         // Rapid set-up changes should not leave a queue of uncollected contexts.
         const ext = old.gl && old.gl.getExtension('WEBGL_lose_context');
         if (ext && !old.gl.isContextLost()) ext.loseContext();
@@ -184,11 +193,10 @@
         // not start another animation loop. The public view schedules draws.
         canvas.width = 192;
         canvas.height = 128;
-        const engine = new B.Engine(canvas, !software, { stencil: true, preserveDrawingBuffer: false, disableWebGL2Support: false }, false);
+        const { gl, options } = studio.context(canvas, !software);
+        const s = (stage = { canvas, gl, ready: false, user });
+        const engine = (s.engine = new B.Engine(canvas, !software, options, false));
         engine.enableOfflineSupport = false;
-        const gl = canvas.getContext('webgl2');
-        const s = (stage = { canvas, engine, gl, ready: false, user });
-        if (!gl) throw new Error('Studio needs WebGL 2');
         const scene = (s.scene = new B.Scene(engine));
         scene.useRightHandedSystem = true;
         scene.clearColor = new B.Color4(0.046, 0.079, 0.095, 1);

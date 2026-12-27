@@ -19,7 +19,7 @@
     let attempts = 0;
     function reveal() {
       if (token !== serial || BL.navSeq > seq) return;
-      const stage = BL.$(scene.stage);
+      let stage = BL.$(scene.stage);
       if (BL.navSeq < seq || !stage || (scene.id === 'scanner' && !BL.ct?.state()?.room3d)) {
         if (++attempts < 120) requestAnimationFrame(reveal);
         return;
@@ -30,7 +30,11 @@
         stage.click();
         return;
       }
-      if (scene.id === 'scanner') BL.ct.showRoom();
+      if (scene.id === 'scanner' && !BL.ct.showRoom()) {
+        // Without WebGL the two 3D panes only contain availability notes.
+        stage = BL.$('ct-image');
+        BL.toast('The 3D scanner needs WebGL 2. Showing the CT image instead.');
+      }
       const button = BL.$(scene.button), wrap = stage.querySelector('[data-studio]');
       if (button && wrap?.dataset.studio === 'off') button.click();
       stage.scrollIntoView({ block: 'nearest' });

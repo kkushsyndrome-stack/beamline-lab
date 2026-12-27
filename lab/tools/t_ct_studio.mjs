@@ -102,5 +102,10 @@ try {
   await S.open(page, 'ct-thorax');
   await S.waitFor('BL.ct.state() && !BL.ct.state().job && BL.ct.state().img', 120000);
   check(await S.eval('!!document.getElementById("ct-room-nogl") && !document.getElementById("ct-room-studio")'), 'no-WebGL fallback keeps CT image accessible without Studio');
+  await S.open(page + '?studio', 'ct-thorax');
+  await S.waitFor('BL.ct.state()?.img && !BL.ct.state().job && document.querySelector("#ct-image canvas")?.getBoundingClientRect().width > 100', 120000);
+  check(await S.eval('!window.BLStudioEngine && !document.getElementById("ct-room-stage").offsetWidth'),
+    'direct Studio shortcut without WebGL shows the scan instead of two unavailable panes');
+  check(S.errors().length === 0, 'the scanner shortcut without WebGL emits no browser errors', S.errors());
   console.log('CT Studio: ' + count + ' checks passed.');
 } finally { if (S) await S.close(); }

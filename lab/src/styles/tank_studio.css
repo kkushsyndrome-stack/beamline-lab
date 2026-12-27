@@ -25,12 +25,12 @@
 }
 .tank-studio-header h2 {
   margin: 3px 0 0;
-  font: 500 var(--t-2xl) / 1.15 var(--font-b);
+  font: 500 var(--t-2xl) / var(--lh-head) var(--font-b);
 }
 .tank-studio-eyebrow {
   margin: 0;
   color: var(--accent);
-  font: 500 var(--t-xs) / 1.5 var(--font-d);
+  font: 500 var(--t-xs) / var(--lh) var(--font-d);
   letter-spacing: 0.08em;
 }
 .tank-studio-description {
@@ -74,7 +74,7 @@
   position: absolute;
   top: 15px;
   left: 18px;
-  font: 500 var(--t-s) / 1.5 var(--font-b);
+  font: 500 var(--t-s) / var(--lh) var(--font-b);
   pointer-events: none;
 }
 .tank-studio-badge:before {
@@ -135,7 +135,7 @@
 .tank-studio-help {
   font-size: var(--t-xs);
   color: var(--ink-3);
-  line-height: 1.6;
+  line-height: var(--lh-read);
   margin: 7px 0 0;
 }
 .tank-studio-details {
@@ -143,7 +143,7 @@
   padding-left: 24px;
 }
 .tank-studio-details h3 {
-  font: 500 var(--t-l) / 1.4 var(--font-b);
+  font: 500 var(--t-l) / var(--lh) var(--font-b);
   margin: 0 0 12px;
 }
 .tank-studio-details dl {
@@ -167,7 +167,7 @@
 }
 .tank-studio-details p {
   font-size: var(--t-s);
-  line-height: 1.65;
+  line-height: var(--lh-read);
   color: var(--ink-2);
   margin: 0 0 14px;
 }
@@ -221,7 +221,7 @@
 }
 .tank-studio-foot {
   font-size: var(--t-xs);
-  line-height: 1.65;
+  line-height: var(--lh-read);
   color: var(--ink-3);
   margin: 17px 0 0;
 }
@@ -241,6 +241,25 @@
 }
 .tank-studio-waiting figcaption {
   display: none;
+}
+/* Keep both captions outside the projection when they wrap at large text sizes. */
+.tank-studio-stage:has(.tank-studio-waiting:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+}
+.tank-studio-waiting:not([hidden]) {
+  flex: auto;
+  height: clamp(192px, 23vw, 300px);
+}
+.tank-studio-waiting:not([hidden]) ~ .tank-studio-badge {
+  position: static;
+  order: -1;
+  margin: 15px 18px 0;
+}
+.tank-studio-waiting:not([hidden]) ~ .tank-studio-status {
+  position: static;
+  margin: 0 18px 12px;
 }
 .tank-studio-hide-nodes .tank-studio-node,
 .tank-studio-hide-envelope .tank-studio-envelope,
@@ -268,7 +287,7 @@
   }
   .tank-studio-details dl {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr));
     gap: 0 20px;
   }
   .tank-studio-projections {
@@ -287,9 +306,6 @@
 @media (max-width: 390px) {
   .tank-studio {
     padding: 13px;
-  }
-  .tank-studio-details dl {
-    grid-template-columns: 1fr;
   }
   .tank-studio-controls {
     gap: 5px;
