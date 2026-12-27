@@ -2,7 +2,7 @@
 
 ## Why, and what comes back
 
-The benchmark registry (`lab/validation/benchmarks.json`) marks nine benchmarks `needs_independent_reference`. The project has no cluster and does not run EGSnrc or Geant4, so someone who has them must do the runs. This sheet holds no results; engine numbers are quoted from the registry only.
+The benchmark registry (`lab/validation/benchmarks.json`) marks nine benchmarks `needs_independent_reference`. The registry contains no independent EGSnrc or Geant4 run files. This document describes the requested comparisons. Preliminary checks of individual observables do not satisfy the full protocols below. Engine numbers are quoted from the registry.
 
 Return for each run the input files (geometry, source, transport parameters, scoring) and the run file described at the end. A result without its input files will not be recorded. Send no patient or vendor data.
 

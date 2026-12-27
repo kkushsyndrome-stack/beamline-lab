@@ -2,13 +2,13 @@
  "schema": 1,
  "program_version": "3.0.2",
  "updated": "2026-12-27",
- "note": "Machine-readable benchmark registry of the Beamline Lab Monte Carlo engine. Results and plotted calculated values are written only by tools/bench_record.mjs from the run files in validation/runs; the patterns in 'match' say which line each value comes from. tools/t_benchmarks.mjs checks every quoted line is in its run file. No benchmark has yet been compared with independently generated EGSnrc or Geant4 data.",
+ "note": "Machine-readable benchmark registry of the Beamline Lab Monte Carlo engine. Results and plotted calculated values are written only by tools/bench_record.mjs from the run files in validation/runs; the patterns in 'match' say which line each value comes from. tools/t_benchmarks.mjs checks every quoted line is in its run file. The registry does not include independent EGSnrc or Geant4 runs. Benchmarks requiring external reference data carry a separate flag.",
  "tiers": {
   "regression": "Internal consistency: the code does what it says (conservation, tallies). Says nothing about whether the physics is right.",
   "analytic": "Comparison with an exact answer that follows from the model's own inputs (exp(-mu x), Fano ratio 1, inverse square, gyroradius).",
   "secondcode": "Comparison with a separate calculation of our own: a second program that uses the same data and the same model of the interactions. Tests the transport, the geometry and the scoring, not the data or the model.",
   "published": "Comparison with a published table, calculation or measurement.",
-  "independent": "Comparison with an independently generated reference (a separate trusted code or a purpose-made measurement). None yet."
+  "independent": "Comparison with an independently generated reference (a separate trusted code or a purpose-made measurement). No entry in this registry is assigned this tier."
  },
  "benchmarks": [
   {
@@ -54,7 +54,7 @@
     "as_coded": "hash(table) === stored hash, for each of 13 materials"
    },
    "result": {
-    "run": "validation/runs/2026-12-14/after_coh/test_lab.txt",
+    "run": "validation/runs/2026-12-27/transport/test_lab.txt",
     "match": [
      "ok   tables water",
      "ok   tables lead"
@@ -63,12 +63,12 @@
      "ok   tables water",
      "ok   tables lead"
     ],
-    "date": "2026-12-15",
-    "summary": "2 line(s) of the run report the check as passed."
+    "summary": "2 line(s) of the run report the check as passed.",
+    "date": "2026-12-27"
    },
    "limitations": [
     "A hash shows the copy is intact; it does not test the interpolation between the energies of the table (BM-XSI-001 does) or the energy grid itself.",
-    "Rayleigh scattering and fluorescence are not used by the engine, whatever the tables hold."
+    "Transport includes coherent (Rayleigh) scattering with approximate angles. A table hash cannot test the angular model or the omission of fluorescence in standard transport."
    ]
   },
   {
@@ -118,19 +118,19 @@
      "x": 1,
      "match": "unscattered fraction  ([0-9.]+) vs exp\\(-mu t\\) ([0-9.]+)",
      "ref_from": 2,
-     "calc_text": "0.2636",
-     "calc": 0.2636,
+     "calc_text": "0.2630",
+     "calc": 0.263,
      "ref": 0.2635
     }
    ],
    "result": {
-    "run": "validation/runs/2026-12-14/after_coh/test_engine.txt",
+    "run": "validation/runs/2026-12-27/proton/test_engine.txt",
     "uncertainty": "binomial standard error, about 0.001 for p = 0.26 and n = 200,000 (worked out from n and p, not printed by the suite)",
     "evidence": [
-     "ok   unscattered fraction  0.2636 vs exp(-mu t) 0.2635"
+     "ok   unscattered fraction  0.2630 vs exp(-mu t) 0.2635"
     ],
-    "date": "2026-12-15",
-    "summary": "case 1: 0.2636 against 0.2635 (+0.0 %)"
+    "summary": "case 1: 0.2630 against 0.2635 (−0.2 %)",
+    "date": "2026-12-27"
    },
    "limitations": [
     "Tests the sampling of the free path and the table lookup only; scattered photons are not examined."
@@ -167,7 +167,7 @@
     "as_coded": "balanced(W): relative imbalance below the suite's threshold"
    },
    "result": {
-    "run": "validation/runs/2026-12-14/after_coh/test_engine.txt",
+    "run": "validation/runs/2026-12-27/proton/test_engine.txt",
     "match": [
      "ok +energy balance.*"
     ],
@@ -176,8 +176,8 @@
      "ok     energy balance",
      "ok   energy balance"
     ],
-    "date": "2026-12-15",
-    "summary": "15 line(s) of the run report the check as passed."
+    "summary": "15 line(s) of the run report the check as passed.",
+    "date": "2026-12-27"
    },
    "limitations": [
     "Conservation is necessary, not sufficient: wrong cross-sections conserve energy too."
@@ -216,17 +216,17 @@
     "as_coded": "|(K - R)/(D + out) - 1| < 1e-3"
    },
    "result": {
-    "run": "validation/runs/2026-12-14/after_coh/test_lab.txt",
+    "run": "validation/runs/2026-12-27/transport/test_lab.txt",
     "match": [
      "ok   collision kerma adds up to the dose, 1 MeV[^\\n]*",
      "ok   collision kerma adds up to the dose, 6 MeV[^\\n]*"
     ],
     "evidence": [
-     "ok   collision kerma adds up to the dose, 1 MeV  kerma 2.697e+4, radiated 34.07 (0.13%), dose 2.691e+4, carried out by charged particles 25.8 MeV",
-     "ok   collision kerma adds up to the dose, 6 MeV  kerma 1.071e+5, radiated 1819 (1.7%), dose 1.031e+5, carried out by charged particles 2.31e+3 MeV"
+     "ok   collision kerma adds up to the dose, 1 MeV  kerma 2.690e+4, radiated 33.75 (0.13%), dose 2.684e+4, carried out by charged particles 26.9 MeV",
+     "ok   collision kerma adds up to the dose, 6 MeV  kerma 1.074e+5, radiated 1802 (1.7%), dose 1.036e+5, carried out by charged particles 2.06e+3 MeV"
     ],
-    "date": "2026-12-15",
-    "summary": "2 line(s) of the run report the check as passed."
+    "summary": "2 line(s) of the run report the check as passed.",
+    "date": "2026-12-27"
    },
    "limitations": [
     "Bookkeeping check of kerma, radiated energy and dose tallies."
@@ -248,7 +248,7 @@
    "reference": {
     "kind": "analytic (from the engine's own fluence and the NIST table)",
     "provenance": "exact",
-    "uncertainty": "the suite prints the mean of seeds 24 to 26 and its standard error (0.0024, 0.0044 and 0.0017 at 1.26, 5.95 and 14.7 MeV); over six seeds of 300000 histories the ratio is 0.9971 +- 0.0032, 0.9968 +- 0.0029 and 1.0148 +- 0.0048 (kerma_after/)",
+    "uncertainty": "The plotted uncertainty is the standard error of the mean over seeds 24, 25 and 26. It covers sampling only. A further run at the highest energy uses seeds 24 to 29 and therefore overlaps the three-seed run.",
     "provenance_note": "Exact for the reference calculation (the test's reference is correct); the engine's own physics simplifications mean the ratio is not expected to be exactly 1."
    },
    "geometry": "Water, mirrored in y (infinitely wide), scoring slab 10 to 12 cm deep, 0.25 cm cells.",
@@ -279,42 +279,42 @@
      "x": 1.26,
      "ref": 1,
      "match": "fluence times the NIST absorption coefficient, water, 1\\.26 MeV  ratio ([0-9.]+) \\+- ([0-9.]+)",
-     "calc_text": "0.9938",
-     "calc": 0.9938,
-     "calc_unc": 0.0024
+     "calc_text": "0.9984",
+     "calc": 0.9984,
+     "calc_unc": 0.003
     },
     {
      "x": 5.95,
      "ref": 1,
      "match": "fluence times the NIST absorption coefficient, water, 5\\.95 MeV  ratio ([0-9.]+) \\+- ([0-9.]+)",
-     "calc_text": "0.9941",
-     "calc": 0.9941,
-     "calc_unc": 0.0044
+     "calc_text": "1.003",
+     "calc": 1.003,
+     "calc_unc": 0.0039
     },
     {
      "x": 14.7,
      "ref": 1,
      "match": "fluence times the NIST absorption coefficient, water, 14\\.7 MeV  ratio ([0-9.]+) \\+- ([0-9.]+)",
-     "calc_text": "1.016",
-     "calc": 1.016,
-     "calc_unc": 0.0017
+     "calc_text": "1.006",
+     "calc": 1.006,
+     "calc_unc": 0.0045
     }
    ],
    "result": {
-    "run": "validation/runs/2026-12-14/after_coh/test_lab.txt",
+    "run": "validation/runs/2026-12-27/transport/test_lab.txt",
     "uncertainty": "standard error of the three-seed mean, printed by the suite",
     "evidence": [
-     "ok   collision kerma against fluence times the NIST absorption coefficient, water, 1.26 MeV  ratio 0.9938 +- 0.0024 (mean +- s.e. of seeds 24 to 26: 0.9892, 0.9976, 0.9946)",
-     "ok   collision kerma against fluence times the NIST absorption coefficient, water, 5.95 MeV  ratio 0.9941 +- 0.0044 (mean +- s.e. of seeds 24 to 26: 0.9853, 0.9989, 0.9980)",
-     "ok   collision kerma against fluence times the NIST absorption coefficient, water, 14.7 MeV  ratio 1.016 +- 0.0017 (mean +- s.e. of seeds 24 to 26: 1.017, 1.018, 1.012)"
+     "ok   collision kerma against fluence times the NIST absorption coefficient, water, 1.26 MeV  ratio 0.9984 +- 0.0030 (mean +- s.e. of seeds 24 to 26: 0.9930, 1.003, 0.9990)",
+     "ok   collision kerma against fluence times the NIST absorption coefficient, water, 5.95 MeV  ratio 1.003 +- 0.0039 (mean +- s.e. of seeds 24 to 26: 0.9969, 1.010, 1.001)",
+     "ok   collision kerma against fluence times the NIST absorption coefficient, water, 14.7 MeV  ratio 1.006 +- 0.0045 (mean +- s.e. of seeds 24 to 26: 1.015, 1.001, 1.002)"
     ],
-    "date": "2026-12-15",
-    "summary": "1.26 MeV: 0.9938 ± 0.0024 against 1 (−0.6 %); 5.95 MeV: 0.9941 ± 0.0044 against 1 (−0.6 %); 14.7 MeV: 1.016 ± 0.0017 against 1 (+1.6 %)"
+    "summary": "1.26 MeV: 0.9984 ± 0.003 against 1 (−0.2 %); 5.95 MeV: 1.003 ± 0.0039 against 1 (+0.3 %); 14.7 MeV: 1.006 ± 0.0045 against 1 (+0.6 %)",
+    "date": "2026-12-27"
    },
    "limitations": [
-    "At 14.7 MeV two six-seed sets gave 1.0148 +- 0.0048 and 1.0030 +- 0.0039 (the random stream changed between them), about 1.009 +- 0.003 together, and the suite three-seed mean of one stream was 1.016 +- 0.0017. A residual of about +0.9 % is likely there; a 1.5 % gate on three seeds cannot tell it from noise reliably, so the committed 2.5 % was restored (decision of 14 December 2026, validation/runs/2026-12-14/after_coh/NOTES.md).",
+    "The two historical six-seed estimates at 14.7 MeV differed by 1.9 standard errors. See validation/runs/2026-12-14/after_coh/NOTES.md for the original decision to retain a 2.5 % tolerance. The current six-seed check in validation/runs/2026-12-27/transport/ leaves a small positive residual whose size remains uncertain.",
     "The engine before the coherent-scattering change (six-seed means 1.0142, 1.0065, 1.0123) would also pass the 2.5 % gate; the printed mean and standard error are what show the result, not the gate alone.",
-    "D-03: coherent scattering is now sampled with no energy transfer. Annihilation in flight missing from the radiated-energy tally is the candidate for the 14.7 MeV residual; bound incoherent scattering and the photoelectric remainder are D-16 (D-03b)."
+    "Coherent scattering now transfers no energy. The treatment of annihilation in flight and bound incoherent scattering may contribute to the residual. Neither contribution has been isolated."
    ],
    "discrepancies": [
     "D-03"
@@ -373,12 +373,12 @@
     }
    ],
    "result": {
-    "run": "validation/runs/2026-12-14/after_coh/test_lab.txt",
+    "run": "validation/runs/2026-12-27/transport/test_lab.txt",
     "evidence": [
      "ok   reading falls as the inverse square  ratio 0.1811 +- 0.0023, (15/35)^2 = 0.1837"
     ],
-    "date": "2026-12-15",
-    "summary": "case 1: 0.1811 ± 0.0023 against 0.1837 (−1.4 %)"
+    "summary": "case 1: 0.1811 ± 0.0023 against 0.1837 (−1.4 %)",
+    "date": "2026-12-27"
    },
    "limitations": [
     "In the 2D slice a point source needs the weighting W.pt to fall as 1/r^2 rather than 1/r; this checks that weighting."
@@ -400,7 +400,7 @@
    "reference": {
     "kind": "published calculation (EGS4)",
     "provenance": "read",
-    "uncertainty": "EGS4 one standard deviation in the last digits of the table, for example 4.138(8) and 8.451(18): about 0.2 %.",
+    "uncertainty": "The one-standard-deviation uncertainties at 5, 10, 15 and 20 MeV are 0.006, 0.008, 0.016 and 0.018 cm respectively (Table III, footnote a).",
     "citations": [
      "Rogers D W O, Bielajew A F (1986). Differences in electron depth-dose curves calculated with EGS and ETRAN and improved energy-range relationships. Medical Physics 13, 687-694. Table III (printed p. 693), https://people.physics.carleton.ca/~drogers/pubs/papers/RB86.pdf"
     ],
@@ -410,7 +410,7 @@
      "15": 6.32,
      "20": 8.451
     },
-    "provenance_note": "read, Table III, SSD infinity column, in the free copy of the paper (14 December 2026). The text layer is garbled and its energy labels are shifted, so the row labels (3, 5, 8, 10, 15, 20, 30, 40, 50 MeV) are inferred; they were checked against the paper's Eq. 2 (E0 = 2.806 - 0.4288 ln R50 + 0.1056 (ln R50)^2), which gives 5.0 MeV for R50 1.952 and 20.0 MeV for R50 8.451. The 10 and 15 MeV rows rest on the row order alone."
+    "provenance_note": "The printed Table III on p. 693 was checked visually on 27 December 2026. The energy labels and the infinite-SSD column are both legible. Equation (2) fits E0/R50 = 2.806 - 0.4288 ln R50 + 0.1056 (ln R50)^2, with E0 in MeV and R50 in cm. Multiplying the fitted ratio by each range recovers all four row energies within 0.28 %. The reference values come directly from the table."
    },
    "geometry": "Water, mirrored in y (broad beam), 0.05 cm cells.",
    "simulation": {
@@ -440,46 +440,46 @@
      "x": 5,
      "match": "ok   5 MeV  R50 ([0-9.]+) cm, EGS4 ([0-9.]+) cm",
      "ref_from": 2,
-     "calc_text": "1.987",
-     "calc": 1.987,
+     "calc_text": "1.988",
+     "calc": 1.988,
      "ref": 1.952
     },
     {
      "x": 10,
      "match": "10 MeV  R50 ([0-9.]+) cm, EGS4 ([0-9.]+) cm",
      "ref_from": 2,
-     "calc_text": "4.190",
-     "calc": 4.19,
+     "calc_text": "4.183",
+     "calc": 4.183,
      "ref": 4.138
     },
     {
      "x": 15,
      "match": "15 MeV  R50 ([0-9.]+) cm, EGS4 ([0-9.]+) cm",
      "ref_from": 2,
-     "calc_text": "6.360",
-     "calc": 6.36,
+     "calc_text": "6.362",
+     "calc": 6.362,
      "ref": 6.32
     },
     {
      "x": 20,
      "match": "20 MeV  R50 ([0-9.]+) cm, EGS4 ([0-9.]+) cm",
      "ref_from": 2,
-     "calc_text": "8.521",
-     "calc": 8.521,
+     "calc_text": "8.502",
+     "calc": 8.502,
      "ref": 8.451
     }
    ],
    "result": {
-    "run": "validation/runs/2026-12-14/after_coh/test_lab.txt",
+    "run": "validation/runs/2026-12-27/transport/test_lab.txt",
     "uncertainty": "not evaluated by the suite",
     "evidence": [
-     "ok   5 MeV  R50 1.987 cm, EGS4 1.952 cm (1.8%)",
-     "ok   10 MeV  R50 4.190 cm, EGS4 4.138 cm (1.2%)",
-     "ok   15 MeV  R50 6.360 cm, EGS4 6.32 cm (0.6%)",
-     "ok   20 MeV  R50 8.521 cm, EGS4 8.451 cm (0.8%)"
+     "ok   5 MeV  R50 1.988 cm, EGS4 1.952 cm (1.8%)",
+     "ok   10 MeV  R50 4.183 cm, EGS4 4.138 cm (1.1%)",
+     "ok   15 MeV  R50 6.362 cm, EGS4 6.32 cm (0.7%)",
+     "ok   20 MeV  R50 8.502 cm, EGS4 8.451 cm (0.6%)"
     ],
-    "date": "2026-12-15",
-    "summary": "5 MeV: 1.987 against 1.952 (+1.8 %); 10 MeV: 4.190 against 4.138 (+1.3 %); 15 MeV: 6.360 against 6.32 (+0.6 %); 20 MeV: 8.521 against 8.451 (+0.8 %)"
+    "summary": "5 MeV: 1.988 against 1.952 (+1.8 %); 10 MeV: 4.183 against 4.138 (+1.1 %); 15 MeV: 6.362 against 6.32 (+0.7 %); 20 MeV: 8.502 against 8.451 (+0.6 %)",
+    "date": "2026-12-27"
    },
    "needs_independent_reference": {
     "code": "EGSnrc",
@@ -487,7 +487,7 @@
    },
    "limitations": [
     "All four differences have the same sign (calculated deeper).",
-    "The reference is a broad parallel beam at SSD infinity with the 1983 stopping powers; the four values were read from the paper, with the row labels inferred as described in the provenance."
+    "The reference describes a broad parallel beam at infinite SSD with the 1983 stopping powers. It cannot establish accuracy for a specific treatment unit."
    ],
    "discrepancies": [
     "D-07"
@@ -604,8 +604,8 @@
      "ref": 1,
      "ref_unc": 0,
      "match": "0.3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
-     "calc_text": "0.9968",
-     "calc": 0.9968,
+     "calc_text": "0.9969",
+     "calc": 0.9969,
      "calc_unc": 0.0053
     },
     {
@@ -613,36 +613,36 @@
      "ref": 1,
      "ref_unc": 0,
      "match": "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
-     "calc_text": "0.9983",
-     "calc": 0.9983,
-     "calc_unc": 0.0053
+     "calc_text": "0.9926",
+     "calc": 0.9926,
+     "calc_unc": 0.0052
     },
     {
      "x": 3,
      "ref": 1,
      "ref_unc": 0,
      "match": "ok   3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
-     "calc_text": "1.005",
-     "calc": 1.005,
-     "calc_unc": 0.0065
+     "calc_text": "1.014",
+     "calc": 1.014,
+     "calc_unc": 0.0064
     }
    ],
    "result": {
-    "run": "validation/runs/2026-12-14/after_coh/test_lab.txt",
+    "run": "validation/runs/2026-12-27/transport/test_lab.txt",
     "uncertainty": "one standard error, printed by the suite",
     "evidence": [
-     "ok   0.3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9968 +- 0.0053  (57264/s)",
-     "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9983 +- 0.0053  (34327/s)",
-     "ok   3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 1.005 +- 0.0065  (18675/s)"
+     "ok   0.3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9969 +- 0.0053  (60424/s)",
+     "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9926 +- 0.0052  (38635/s)",
+     "ok   3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 1.014 +- 0.0064  (19148/s)"
     ],
-    "date": "2026-12-15",
-    "summary": "0.3 MeV: 0.9968 ± 0.0053 against 1 (−0.0032); 1 MeV: 0.9983 ± 0.0053 against 1 (−0.0017); 3 MeV: 1.005 ± 0.0065 against 1 (+0.005)"
+    "summary": "0.3 MeV: 0.9969 ± 0.0053 against 1 (−0.0031); 1 MeV: 0.9926 ± 0.0052 against 1 (−0.0074); 3 MeV: 1.014 ± 0.0064 against 1 (+0.014)",
+    "date": "2026-12-27"
    },
    "limitations": [
     "Gas is water at low density, so this tests transport and boundary crossing, not stopping-power ratios.",
     "The suite gate (2.5 % or 3 standard errors) would pass a 2 % error; the registry verdict uses 1 %.",
     "D-01 study (validation/runs/2026-12-14/fano/REPORT.md, 1 MeV): the 2 mm result is two errors that cancel, the path-length correction (water steps charged for their path but moving the shorter chord) and a thin-gap excess of the gas dose that is not yet explained; so a pass here is not evidence that transport is right.",
-    "Unresolved because the 2 mm agreement is two errors cancelling: the path-length correction (−0.0186) and a thin-gap excess of the gas dose (+0.0139), both from validation/runs/2026-12-14/fano/REPORT.md."
+    "The 3 MeV central value in the current run falls outside the 1 % interval. Sampling uncertainty limits the interpretation of that difference."
    ],
    "discrepancies": [
     "D-02"
@@ -654,7 +654,7 @@
    "domain": "cavity theory",
    "tier": "analytic",
    "verdict": "bias",
-   "description": "The same Fano set-up with a 6 mm cavity. The gas reads low by about 2 %, about four standard errors: a real bias of the condensed-history transport in a large low-density cavity.",
+   "description": "The same Fano test with a 6 mm cavity. The gas dose falls below the wall dose. The central value misses the 1 % target even though the wider regression tolerance is met. The bias was investigated separately in D-01.",
    "quantities": [
     {
      "name": "dose in gas / dose in wall",
@@ -698,29 +698,29 @@
      "ref": 1,
      "ref_unc": 0,
      "match": "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
-     "calc_text": "0.9983",
-     "calc": 0.9983,
-     "calc_unc": 0.0053
+     "calc_text": "0.9926",
+     "calc": 0.9926,
+     "calc_unc": 0.0052
     },
     {
      "x": 0.6,
      "ref": 1,
      "ref_unc": 0,
      "match": "1 MeV, 0.6 cm gap, 0.25 mm cells  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
-     "calc_text": "0.9868",
-     "calc": 0.9868,
-     "calc_unc": 0.0046
+     "calc_text": "0.9844",
+     "calc": 0.9844,
+     "calc_unc": 0.0045
     }
    ],
    "result": {
-    "run": "validation/runs/2026-12-14/after_coh/test_lab.txt",
+    "run": "validation/runs/2026-12-27/transport/test_lab.txt",
     "uncertainty": "one standard error, printed by the suite",
     "evidence": [
-     "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9983 +- 0.0053  (34327/s)",
-     "ok   1 MeV, 0.6 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9868 +- 0.0046  (33096/s)"
+     "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9926 +- 0.0052  (38635/s)",
+     "ok   1 MeV, 0.6 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9844 +- 0.0045  (34561/s)"
     ],
-    "date": "2026-12-15",
-    "summary": "0.2 cm: 0.9983 ± 0.0053 against 1 (−0.0017); 0.6 cm: 0.9868 ± 0.0046 against 1 (−0.013)"
+    "summary": "0.2 cm: 0.9926 ± 0.0052 against 1 (−0.0074); 0.6 cm: 0.9844 ± 0.0045 against 1 (−0.016)",
+    "date": "2026-12-27"
    },
    "limitations": [
     "Cause established (D-01): the electron path-length correction treats water and gas steps differently (water chord/path 0.980, gas 0.9997). With it off the 6 mm ratio is 1.0003 +- 0.0024 (base 0.9821 +- 0.0019). A kick scheme removes the bias (6 mm 1.0017 +- 0.0025) but was not adopted on 15 December 2026: it fails electron R50 at 5 and 10 MeV (+2.9 %, +2.1 %, gate 2 %) and weakens scattering in thin foils (validation/runs/2026-12-15/d01/REPORT.md). The bias stays."
@@ -775,39 +775,39 @@
      "ref": 1,
      "ref_unc": 0,
      "match": "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
-     "calc_text": "0.9983",
-     "calc": 0.9983,
-     "calc_unc": 0.0053
+     "calc_text": "0.9926",
+     "calc": 0.9926,
+     "calc_unc": 0.0052
     },
     {
      "x": 2,
      "ref": 1,
      "ref_unc": 0,
      "match": "1 MeV, 0.2 cm gap, 1 mm cells  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
-     "calc_text": "1.003",
-     "calc": 1.003,
-     "calc_unc": 0.0053
+     "calc_text": "1.005",
+     "calc": 1.005,
+     "calc_unc": 0.0054
     },
     {
      "x": 3,
      "ref": 1,
      "ref_unc": 0,
      "match": "electrons followed to 10 keV  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
-     "calc_text": "1.007",
-     "calc": 1.007,
-     "calc_unc": 0.006
+     "calc_text": "0.9958",
+     "calc": 0.9958,
+     "calc_unc": 0.0059
     }
    ],
    "result": {
-    "run": "validation/runs/2026-12-14/after_coh/test_lab.txt",
+    "run": "validation/runs/2026-12-27/transport/test_lab.txt",
     "uncertainty": "one standard error, printed by the suite",
     "evidence": [
-     "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9983 +- 0.0053  (34327/s)",
-     "ok   1 MeV, 0.2 cm gap, 1 mm cells  dose in gas / dose in wall 1.003 +- 0.0053  (55999/s)",
-     "ok   1 MeV, 0.2 cm gap, 0.25 mm cells, electrons followed to 10 keV  dose in gas / dose in wall 1.007 +- 0.0060  (32885/s)"
+     "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9926 +- 0.0052  (38635/s)",
+     "ok   1 MeV, 0.2 cm gap, 1 mm cells  dose in gas / dose in wall 1.005 +- 0.0054  (57788/s)",
+     "ok   1 MeV, 0.2 cm gap, 0.25 mm cells, electrons followed to 10 keV  dose in gas / dose in wall 0.9958 +- 0.0059  (29545/s)"
     ],
-    "date": "2026-12-15",
-    "summary": "case 1: 0.9983 ± 0.0053 against 1 (−0.0017); case 2: 1.003 ± 0.0053 against 1 (+0.003); case 3: 1.007 ± 0.006 against 1 (+0.007)"
+    "summary": "case 1: 0.9926 ± 0.0052 against 1 (−0.0074); case 2: 1.005 ± 0.0054 against 1 (+0.005); case 3: 0.9958 ± 0.0059 against 1 (−0.0042)",
+    "date": "2026-12-27"
    },
    "limitations": [
     "Two settings are not a convergence study; a proper one needs several cell sizes and step lengths at each energy.",
@@ -865,20 +865,20 @@
      "x": 1,
      "match": "dose ratio ([0-9.]+) \\+- ([0-9.]+); restricted \\(30 keV\\) stopping-power ratio ([0-9.]+)",
      "ref_from": 3,
-     "calc_text": "1.121",
-     "calc": 1.121,
+     "calc_text": "1.137",
+     "calc": 1.137,
      "ref": 1.13,
      "calc_unc": 0.017
     }
    ],
    "result": {
-    "run": "validation/runs/2026-12-14/after_coh/test_lab.txt",
+    "run": "validation/runs/2026-12-27/transport/test_lab.txt",
     "uncertainty": "one standard error, printed by the suite (about 1.5 %)",
     "evidence": [
-     "ok   dose ratio water/air against the stopping-power ratio over the electron fluence  dose ratio 1.121 +- 0.017; restricted (30 keV) stopping-power ratio 1.130, unrestricted 1.128; the Spencer-Attix value for Co-60 is about 1.133  (183126/s)"
+     "ok   dose ratio water/air against the stopping-power ratio over the electron fluence  dose ratio 1.137 +- 0.017; restricted (30 keV) stopping-power ratio 1.130, unrestricted 1.128; the Spencer-Attix value for Co-60 is about 1.133  (184443/s)"
     ],
-    "date": "2026-12-15",
-    "summary": "case 1: 1.121 ± 0.017 against 1.13 (−0.8 %)"
+    "summary": "case 1: 1.137 ± 0.017 against 1.13 (+0.6 %)",
+    "date": "2026-12-27"
    },
    "needs_independent_reference": {
     "code": "EGSnrc",
@@ -1213,12 +1213,12 @@
     }
    ],
    "result": {
-    "run": "validation/runs/2026-12-22/b1/test_engine.txt",
+    "run": "validation/runs/2026-12-27/proton/test_engine.txt",
     "evidence": [
      "ok   6 MeV electron at 1.5 T: diameter  x 2.886 y 2.888 expected 2.887 (drift over 9.5 turns included)"
     ],
-    "date": "2026-12-22",
-    "summary": "case 1: 2.886 against 2.887 (−0.0 %); case 2: 2.888 against 2.887 (+0.0 %)"
+    "summary": "case 1: 2.886 against 2.887 (−0.0 %); case 2: 2.888 against 2.887 (+0.0 %)",
+    "date": "2026-12-27"
    },
    "needs_independent_reference": {
     "code": "EGSnrc or Geant4",
@@ -2090,7 +2090,7 @@
     "as_coded": "|engine / XCOM - 1| < 0.01 for each material, energy and both readings (2060 comparisons); the same for mu_en/rho (883 comparisons)"
    },
    "result": {
-    "run": "validation/runs/2026-12-23/mu_between/t_mu_between.txt",
+    "run": "validation/runs/2026-12-27/transport/t_mu_between.txt",
     "match": [
      "ok   Water: mu/rho between.*",
      "ok   Water: the value used in transport.*",
@@ -2119,8 +2119,8 @@
      "2060 comparisons with XCOM, 883 with the mu_en reference",
      "all passed"
     ],
-    "date": "2026-12-24",
-    "summary": "12 line(s) of the run report the check as passed."
+    "summary": "12 line(s) of the run report the check as passed.",
+    "date": "2026-12-27"
    },
    "limitations": [
     "Coherent and incoherent parts come from XCOM in the engine as well, at the table energies, so this tests the interpolation and not the cross-sections.",
@@ -2417,7 +2417,7 @@
   {
    "id": "D-03",
    "title": "Collision kerma reads high against fluence x mu_en",
-   "detail": "Before the change the collision-kerma ratio, over six seeds, was 1.0142, 1.0065 and 1.0123 at 1.26, 5.95 and 14.7 MeV (validation/runs/2026-12-14/kerma/), because coherent scattering was booked as photoelectric absorption. The engine now samples coherent scattering as a change of direction with no energy transfer, with the cross-section from the XCOM element tables and an approximate angular distribution; total attenuation, Compton and pair shares are bit-identical to before (validation/runs/2026-12-14/after_coh/partition.txt). After the final engine edit of 14 December 2026 (mixture element drawn with interpolation) the six-seed ratios are 0.9971 +- 0.0032, 0.9968 +- 0.0029 and 1.0148 +- 0.0048 (validation/runs/2026-12-14/kerma_after/), and the suite's three-seed means are 0.9938 +- 0.0024, 0.9941 +- 0.0044 and 1.016 +- 0.0017; a 1.5 % gate on that mean failed at 14.7 MeV, so the suite gate is the committed 2.5 %, applied to the three-seed mean (validation/runs/2026-12-14/after_coh/NOTES.md). A six-seed set made before that edit gave 0.9980 +- 0.0022, 0.9991 +- 0.0044 and 1.0030 +- 0.0039 (these files were overwritten by the rerun); at 14.7 MeV the two sets differ by 1.9 standard errors, so the random stream matters at this statistics, and the 12 seeds together give about 1.009 +- 0.003. Annihilation in flight missing from the radiated-energy tally, and bound incoherent scattering, are separate candidates for the residual.",
+   "detail": "Before the change the collision-kerma ratio, over six seeds, was 1.0142, 1.0065 and 1.0123 at 1.26, 5.95 and 14.7 MeV (validation/runs/2026-12-14/kerma/), because coherent scattering was booked as photoelectric absorption. The engine now samples coherent scattering as a change of direction with no energy transfer, with the cross-section from the XCOM element tables and an approximate angular distribution; total attenuation, Compton and pair shares are bit-identical to before (validation/runs/2026-12-14/after_coh/partition.txt). After the final engine edit of 14 December 2026 (mixture element drawn with interpolation) the six-seed ratios are 0.9971 +- 0.0032, 0.9968 +- 0.0029 and 1.0148 +- 0.0048 (validation/runs/2026-12-14/kerma_after/), and the suite's three-seed means are 0.9938 +- 0.0024, 0.9941 +- 0.0044 and 1.016 +- 0.0017; a 1.5 % gate on that mean failed at 14.7 MeV, so the suite gate is the committed 2.5 %, applied to the three-seed mean (validation/runs/2026-12-14/after_coh/NOTES.md). A six-seed set made before that edit gave 0.9980 +- 0.0022, 0.9991 +- 0.0044 and 1.0030 +- 0.0039 (these files were overwritten by the rerun); at 14.7 MeV the two sets differ by 1.9 standard errors, so the random stream matters at this statistics, and the historical combined estimate was about 1.009 +- 0.003. Annihilation in flight missing from the radiated-energy tally, and bound incoherent scattering, are separate candidates for the residual. The 27 December rerun uses the updated photon coefficients. The new results appear in BM-KNIST-001 and the six-seed check in validation/runs/2026-12-27/transport/. The older estimates above describe the 14 December engine.",
    "severity": "major",
    "status": "closed for coherent scattering (engine change of 14 December 2026); a residual at 14.7 MeV remains open; annihilation in flight and bound incoherent remain separate candidates"
   },
@@ -2445,7 +2445,7 @@
   {
    "id": "D-07",
    "title": "Reference values recalled rather than read",
-   "detail": "Read on 14 December 2026 (validation/runs/2026-12-14/sources/SOURCES.md). R50: Rogers and Bielajew 1986 Table III, SSD infinity, values confirmed; row labels inferred and checked with Eq. 2. Spencer-Attix 1.133: TRS-398 Appendix II.2.1, confirmed (0.5 % uncertainty; ICRU 90 data give 1.127 in Burigo 2019). Cobalt-60: IAEA handbook Tables 6.4 (59) and 6.2 (58.7), confirmed, but for a 10 x 10 cm2 field. Steel TVL: corrected from 10 cm (NCRP 151, not opened) to 9.8 cm (IAEA SRS-47 Table 4). TRS-398 Revision 1 was checked on 23 December 2026 (D-11). The initial PSTAR source was a GAMOS mirror. On 27 December the NIST liquid-water table for material 276 confirmed all six CSDA ranges, the two 150 MeV stopping powers and the water composition parameters. See validation/runs/2026-12-27/proton.",
+   "detail": "Read on 14 December 2026 (validation/runs/2026-12-14/sources/SOURCES.md). R50: Rogers and Bielajew 1986 Table III, SSD infinity, values confirmed; the printed row labels and their uncertainties were read directly on 27 December 2026. Equation (2) gives E0/R50, which must be multiplied by R50 to recover energy. Spencer-Attix 1.133: TRS-398 Appendix II.2.1, confirmed (0.5 % uncertainty; ICRU 90 data give 1.127 in Burigo 2019). Cobalt-60: IAEA handbook Tables 6.4 (59) and 6.2 (58.7), confirmed, but for a 10 x 10 cm2 field. Steel TVL: corrected from 10 cm (NCRP 151, not opened) to 9.8 cm (IAEA SRS-47 Table 4). TRS-398 Revision 1 was checked on 23 December 2026 (D-11). The initial PSTAR source was a GAMOS mirror. On 27 December the NIST liquid-water table for material 276 confirmed all six CSDA ranges, the two 150 MeV stopping powers and the water composition parameters. See validation/runs/2026-12-27/proton.",
    "severity": "major",
    "status": "Closed for source verification. NIST confirmed all six proton range references directly on 27 December 2026."
   },

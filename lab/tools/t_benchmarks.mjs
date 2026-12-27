@@ -49,7 +49,19 @@ for (const b of R.benchmarks) {
   } else if (b.verdict !== 'pending') check(tag + 'a verdict other than pending needs evidence', false);
 }
 check('at least the Fano, attenuation, stopping-power, energy-balance and dosimetric benchmarks are present', ['fano', 'attenuation', 'stopping', 'energy balance', 'dosimetr'].every(k => R.benchmarks.some(b => (b.title + ' ' + b.domain).toLowerCase().includes(k))));
-check('no benchmark is yet called independent validation', R.benchmarks.every(b => b.tier !== 'independent'), 'none has been compared with independent data');
+check('no benchmark is yet called independent validation', R.benchmarks.every(b => b.tier !== 'independent'), 'independent runs are outside this registry');
+
+// Rogers and Bielajew (1986), p. 693. The infinite-SSD column gives R50 in cm.
+// Equation (2) is a fit to the energy divided by the range, accurate to 0.4 %.
+const r50 = R.benchmarks.find(b => b.id === 'BM-R50-001');
+check('R50 provenance states the fitted ratio', /E0\s*\/\s*R50\s*=/.test(r50?.reference?.provenance_note || ''));
+for (const [energy, range] of [[5, 1.952], [10, 4.138], [15, 6.320], [20, 8.451]]) {
+  const v = r50?.points?.find(p => p.x === energy), l = Math.log(range);
+  const fittedEnergy = range * (2.806 - 0.4288 * l + 0.1056 * l * l);
+  check('R50 table and row assignment at ' + energy + ' MeV',
+    v?.ref === range && r50.reference.values_used[energy] === range && Math.abs(fittedEnergy / energy - 1) < 0.004,
+    range + ' cm, fit gives ' + fittedEnergy.toFixed(4) + ' MeV');
+}
 
 // the page
 const app = boot({ mods: ['mods/valcentre.js'] });
