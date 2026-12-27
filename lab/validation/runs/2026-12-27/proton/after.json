@@ -1,0 +1,97 @@
+{
+  "coarse": [
+    {
+      "energy_MeV": 70.2,
+      "measured_r80_cm": 4.04,
+      "engine_r80_mean_cm": 4.121180646423324,
+      "seed_sd_mm": 0.008713785803698273,
+      "residual_mm": 0.8118064642332387
+    },
+    {
+      "energy_MeV": 81.8,
+      "measured_r80_cm": 5.382,
+      "engine_r80_mean_cm": 5.409959822700421,
+      "seed_sd_mm": 0.003526468474233507,
+      "residual_mm": 0.2795982270042134
+    },
+    {
+      "energy_MeV": 94.6,
+      "measured_r80_cm": 6.999,
+      "engine_r80_mean_cm": 6.958139004157882,
+      "seed_sd_mm": 0.0010908022057554275,
+      "residual_mm": -0.4086099584211726
+    },
+    {
+      "energy_MeV": 116.4,
+      "measured_r80_cm": 10.142,
+      "engine_r80_mean_cm": 10.08113347385536,
+      "seed_sd_mm": 0.008433440908048496,
+      "residual_mm": -0.6086652614463913
+    },
+    {
+      "energy_MeV": 142.4,
+      "measured_r80_cm": 14.534,
+      "engine_r80_mean_cm": 14.396306749001395,
+      "seed_sd_mm": 0.002351394417547666,
+      "residual_mm": -1.3769325099860492
+    },
+    {
+      "energy_MeV": 150.2,
+      "measured_r80_cm": 15.943,
+      "engine_r80_mean_cm": 15.770460907647976,
+      "seed_sd_mm": 0.005492962833900081,
+      "residual_mm": -1.7253909235202276
+    },
+    {
+      "energy_MeV": 168,
+      "measured_r80_cm": 19.386,
+      "engine_r80_mean_cm": 19.195150644524873,
+      "seed_sd_mm": 0.003887215740565229,
+      "residual_mm": -1.9084935547512554
+    },
+    {
+      "energy_MeV": 187.5,
+      "measured_r80_cm": 23.461,
+      "engine_r80_mean_cm": 23.21101878793723,
+      "seed_sd_mm": 0.010017092221732932,
+      "residual_mm": -2.4998121206276736
+    },
+    {
+      "energy_MeV": 208.3,
+      "measured_r80_cm": 28.167,
+      "engine_r80_mean_cm": 27.806037990456222,
+      "seed_sd_mm": 0.013550485968424768,
+      "residual_mm": -3.6096200954377857
+    },
+    {
+      "energy_MeV": 228.7,
+      "measured_r80_cm": 33.099,
+      "engine_r80_mean_cm": 32.6117276480856,
+      "seed_sd_mm": 0.0058151132279845585,
+      "residual_mm": -4.872723519144013
+    }
+  ],
+  "fine": [
+    {
+      "energy_MeV": 70.2,
+      "measured_r80_cm": 4.04,
+      "engine_r80_mean_cm": 4.0995030772136865,
+      "seed_sd_mm": 0.0017487467533727282,
+      "residual_mm": 0.5950307721368672
+    },
+    {
+      "energy_MeV": 150.2,
+      "measured_r80_cm": 15.943,
+      "engine_r80_mean_cm": 15.797729865400234,
+      "seed_sd_mm": 0.0178982420537522,
+      "residual_mm": -1.45270134599766
+    },
+    {
+      "energy_MeV": 228.7,
+      "measured_r80_cm": 33.099,
+      "engine_r80_mean_cm": 32.61044248328147,
+      "seed_sd_mm": 0.02835470255358113,
+      "residual_mm": -4.885575167185318
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+protons 70 MeV: peak 3.85, R80 4.07, fall-off 0.34 cm  (2 s)
+protons 150 MeV: peak 15.51, R80 15.74, fall-off 0.38 cm  (4 s)
+protons 230 MeV: peak 32.56, R80 32.92, fall-off 0.55 cm  (5 s)
+insert none: R80 15.74  (3 s)
+insert bone: R80 14.38  (3 s)
+insert lung: R80 20.21  (4 s)

@@ -1,0 +1,165 @@
+ok    range of 150 MeV protons in water, cm  [15.7682 vs 15.8 (tol 0.1)]
+ok    range equals the engine table (ptab)  [15.7682 vs 15.76817502659528 (tol 1e-9)]
+ok    energyFor inverts rangeOf (the engine inverse table is good to a few keV)  [150.0000 vs 150 (tol 0.01 MeV)]
+ok    power law exponent between 1.7 and 1.9  [p = 1.793, alpha = 0.00198, max deviation 3.85%]
+ok    power law within 5% of the table over 10 to 250 MeV
+ok    straggling is about 1.1% of range at 150 MeV  [1.0747 vs 1.1 (tol 0.15%)]
+ok    residual energy beyond the range is zero
+ok    carbon range at the same speed: R_C = (M_C / M_p) / 36 R_p  [0.3308 vs 0.3308345600656937 (tol 0.000001)]
+ok    carbon straggling / range is about 1/3.5 of the proton value
+ok    Highland: 150 MeV proton, 1 cm of water, agrees with the formula worked by hand (7.42 mrad)  [0.0074 vs 0.007420216555136252 (tol 0.000001 rad)]
+ok    Highland grows with thickness
+ok    pencil width at 8.1 cm: Fermi-Eyges with the engine scattering vs engine Monte Carlo within 15%  [model 0.111 cm, MC 0.118 cm]
+ok    pencil width at 12.1 cm: Fermi-Eyges with the engine scattering vs engine Monte Carlo within 15%  [model 0.214 cm, MC 0.231 cm]
+ok    WET of 2 cm of bone is its thickness times about 1.69  [WET 3.386 cm]
+ok    WET of 6 cm of lung is about 1.55 cm  [1.547 cm]
+ok    rangeThrough bone + water gives the table range less the WET shift  [14.3861 vs 14.382385112236179 (tol 0.02)]
+ok    energyToReach inverts rangeThrough
+ok    fast curve R80 vs Monte Carlo at 150 MeV (60000 histories, SE 0.0009 cm)  [15.7560 vs 15.756837952945224 (tol 0.1 cm)]
+ok    peak to entrance at 150 MeV within 5%  [fast 5.89, MC 5.84 +- 0.01]
+ok    fall-off 80-20 at 150 MeV within 12%  [fast 2.23 mm, MC 2.33 mm; 2359 ms]
+ok    fast curve R80 vs Monte Carlo at 70 MeV (40000 histories, SE 0.0001 cm)  [4.0714 vs 4.069184458231951 (tol 0.1 cm)]
+ok    peak to entrance at 70 MeV within 9%  [fast 6.59, MC 6.12 +- 0.02]
+ok    fall-off 80-20 at 70 MeV within 30%  [fast 0.62 mm, MC 0.78 mm; 513 ms]
+ok    fast curve R80 vs Monte Carlo at 230 MeV (30000 histories, SE 0.0044 cm)  [32.9249 vs 32.921678614826206 (tol 0.1 cm)]
+ok    peak to entrance at 230 MeV within 5%  [fast 4.83, MC 4.85 +- 0.02]
+ok    fall-off 80-20 at 230 MeV within 12%  [fast 4.46 mm, MC 4.50 mm; 2343 ms]
+ok    with 1% energy spread: R80  [15.7590 vs 15.756364411162147 (tol 0.1 cm)]
+ok    with 1% energy spread: fall-off within 12%  [4.25 vs 4.39 mm]
+ok    energy spread widens the fall-off
+ok    150 MeV behind 2 cm of bone: R80, the engine bench gave 14.43 cm  [14.3711 vs 14.43 (tol 0.1 cm)]
+ok    150 MeV behind 6 cm of lung: R80, the engine bench gave 20.28 cm  [20.1986 vs 20.28 (tol 0.1 cm)]
+ok    bone: Monte Carlo range shift equals the WET prediction  [1.3971 vs 1.3857899143591013 (tol 0.06 cm)]
+ok    lung: Monte Carlo range shift equals the WET prediction  [-4.4304 vs -4.453431919749491 (tol 0.08 cm)]
+      bone R80 14.371 +- 0.003 cm, WET predicts 14.382; lung R80 20.199 +- 0.001 cm, WET predicts 20.222
+ok    NNLS returns non-negative weights and a residual no larger than the obvious solution  [1.000 2.000 1.000 0.000]
+ok    NNLS solves a consistent problem exactly  [1.9999999999933333 2.999999999973333]
+ok    NNLS never returns a negative weight (all-negative target gives zeros)
+ok    SOBP range 12 cm, modulation 5 cm: flat within 2% of the plateau mean  [flatness 0.60%, entrance 57%, p90 to d90 5.51 cm, 26 peaks]
+ok       weights non-negative and the distal 90% at the range (+-0.1 cm)  [d90 11.957]
+ok    SOBP range 15 cm, modulation 8 cm: flat within 2% of the plateau mean  [flatness 0.56%, entrance 64%, p90 to d90 8.71 cm, 41 peaks]
+ok       weights non-negative and the distal 90% at the range (+-0.1 cm)  [d90 14.969]
+ok    SOBP range 20 cm, modulation 10 cm: flat within 2% of the plateau mean  [flatness 0.44%, entrance 63%, p90 to d90 10.87 cm, 50 peaks]
+ok       weights non-negative and the distal 90% at the range (+-0.1 cm)  [d90 19.958]
+ok    SOBP range 25 cm, modulation 12 cm: flat within 2% of the plateau mean  [flatness 0.83%, entrance 64%, p90 to d90 13.36 cm, 59 peaks]
+ok       weights non-negative and the distal 90% at the range (+-0.1 cm)  [d90 24.963]
+ok    SOBP range 10 cm, modulation 3 cm: flat within 2% of the plateau mean  [flatness 1.54%, entrance 47%, p90 to d90 3.16 cm, 15 peaks]
+ok       weights non-negative and the distal 90% at the range (+-0.1 cm)  [d90 9.975]
+ok    entrance dose rises with modulation width  [43% -> 78%]
+ok    SOBP entrance dose is far above a pristine peak entrance dose
+ok    five peaks leave a plateau ripple of more than 5%  [62.0%]
+ok    80-20 penumbra of a Gaussian edge is 1.683 sigma  [1.6832 vs 1.683 (tol 0.001)]
+ok    spot sigma in air falls with energy (constant emittance)
+ok    a range shifter and gap widen the spot and shorten the range
+ok    a longer air gap widens the spot more
+ok    ripple is tiny at 1.5 sigma and 2% at the spacing the function returns  [spacing for 2% = 1.93 sigma]
+ok    ripple on a square grid is about twice the line value
+ok    compensator without smearing: zero overshoot and the exact water equivalent
+ok    smearing: overshoot is never negative and at most slope x radius
+ok    range uncertainty 3.5% + 1 mm of 15 cm  [0.6250 vs 0.625 (tol 1e-9 cm)]
+ok    under-range lowers the dose at the end of the target and over-range raises the dose beyond it
+ok    dose-averaged LET rises toward the peak (entrance < 1, maximum > 5 keV/um)  [0.54 -> 27.0 keV/um]
+ok    LET of 100 MeV protons over the last 2 cm: within 0.5% of a fine sum, and it only rises  [0.16%, 0 steps down]
+ok    LET of 150 MeV protons over the last 2 cm: within 0.5% of a fine sum, and it only rises  [0.31%, 0 steps down]
+ok    LET of 200 MeV protons over the last 2 cm: within 0.5% of a fine sum, and it only rises  [0.38%, 0 steps down]
+ok    water is 0 HU and relative stopping power 1
+ok    bone and lung relative stopping powers are sensible (1.6 to 1.8, 0.24 to 0.28)  [1.690 and 0.258]
+ok    calibration passes through its points  [1.0000 vs 1 (tol 1e-12)]
+ok    ...and interpolates linearly  [1.3448 vs 1.3448 (tol 0.001)]
+ok    a 1% curve error over 15 cm of water equivalent is 1.5 mm  [1.5000 vs 1.5 (tol 1e-9 mm)]
+ok    preset #particles-range opens without errors
+ok    preset #particles-bragg opens without errors
+ok    preset #particles-sobp opens without errors
+ok    preset #particles-scattering opens without errors
+ok    preset #particles-scanning opens without errors
+ok    preset #particles-robust opens without errors
+ok    preset #particles-let opens without errors
+ok    preset #particles-hu opens without errors
+ok    preset #particles-carbon opens without errors
+ok    all nine presets are registered
+ok    tab range builds
+ok    tab bragg builds
+ok    tab sobp builds
+ok    tab delivery builds
+ok    tab robust builds
+ok    tab biology builds
+ok    tab ct builds
+ok    tab ions builds
+ok    tab dosimetry builds
+ok    range page responds to the energy field (200 MeV: about 25.9 cm)  [200 MeV protons stop at 25.96 cm in water, and 24.56 cm belo]
+ok    hand-weighted SOBP: sliders, equal weights and copy of the fit work
+ok    Bragg page runs the Monte Carlo and shows its table with uncertainties  [Done: 20,000 histories, source energy 15]
+ok    robust page runs the bone insert
+ok    scanning page updates the ripple with spacing
+ok    CT page recalculates when a point is removed
+ok    the topics are the topic row of the workbench
+ok    the stage is the dark one, not the page surface
+ok    a change of topic keeps the parts of the toolbar
+ok    each topic has one lead read-out
+ok    the toolbar names what each topic shows  [9]
+ok    the address follows the topic  [#particles-hu]
+ok    ...and the technique  [#particles-scanning]
+ok    a calibration point keeps its check box when the table is drawn again
+ok    a press on a topic starts no run
+ok    Run becomes Stop, and Stop stops  [Stopped before the end: the curve is the fast one.]
+ok    a finished run is still there after a look at another topic  [R9015.697cm± 0.003 (1 SE)]
+ok    the tiles show the engine: range at 150 MeV
+ok    the tiles show the engine: range at 200 MeV
+ok    the tiles show the engine: Bragg peak, fast curve at 150 MeV
+ok    the tiles show the engine: Bragg peak, fast curve at 100 MeV
+ok    the tiles show the Monte Carlo after a run  [R90 7.667, R80 7.69 for 7.667, 7.690]
+ok    the table says the grid and the groups of the run
+ok    the tiles show the engine: spread-out peak 12 and 5 cm
+ok    the tiles show the engine: spread-out peak 20 and 8 cm
+ok    the tiles show the engine: passive scattering at 150 MeV
+ok    the tiles show the engine: passive scattering at 200 MeV
+ok    the tiles show the engine: scanning at 0.5 cm
+ok    a ripple under 0.01% is called flat  [Spot spacing is 1.24 times the spot sigma: the dose is flat on a line of spots.]
+ok    the tiles show the engine: scanning at 0.9 cm
+ok    the tiles show the engine: range error at 12 cm
+ok    the tiles show the engine: range error at 20 cm and 2%
+ok    the tiles show the engine: the organ beside the edge, worst shift
+ok    the tiles show the engine: LET at the defaults
+ok    LET just beyond the peak is above that of the plateau  [2.49 and 11.32]
+ok    LET at 20 cm and a slope of 0.1
+ok    the tiles show the engine: CT calibration at the defaults
+ok    the tiles show the engine: CT calibration without bone, 2% over 20 cm
+ok    the calibration points are chosen in the controls
+ok    the depth behind a slab names the surface and the water  [150 MeV protons stop at 15.77 cm in water, and 14.38 cm below the surface when the first 2.0 cm are bone (12.38 cm of water behind it).]
+ok    a beam that stops in the slab is said to  [10 MeV protons stop at 0.12 cm in water. With the slab they stop inside the bone, at 0.07 cm.]
+ok    crossed fit limits: the other box is put right and the page says so  [330]
+ok    ...and the lower one  [4]
+ok    scanning: Trace reads the line of spots, not the hidden penumbra  [pt-pane-line]
+ok    ...and the penumbra once that is chosen  [pt-pane-edge]
+ok    ...and the line again, though both stay in view  [pt-pane-line]
+ok    two panes: Trace reads the first  [pt-pane-depth]
+ok    scattering: Trace reads the second chart once it has the focus, and the first again after a click there  [pt-pane-comp, pt-pane-edge]
+ok    robust: Trace reads the second chart once it has the focus, and the first again after a click there  [pt-pane-lat, pt-pane-depth]
+ok    let: Trace reads the second chart once it has the focus, and the first again after a click there  [pt-pane-rbe, pt-pane-let]
+ok    hu: Trace reads the second chart once it has the focus, and the first again after a click there  [pt-pane-err, pt-pane-cal]
+ok    an open trace stays with its chart when the Tab key passes the other one  [pt-pane-depth]
+ok    ...and moves there, still open, on a click  [pt-pane-lat, 1]
+ok    ...closed, the next key on a chart takes that chart  [pt-pane-depth]
+ok    only the spot map in view: no Trace  [none]
+ok    ...and Trace comes with a curve  [pt-pane-line]
+ok    weights set by hand are kept over a look at another topic  [6.29, 11.97, 11.97]
+ok    ...and over another modulation
+ok    ...and Back brings them back  [11.97]
+ok    another number of peaks replaces them, and the page says so
+ok    Back restores the values of every topic  [120, 200]
+ok    a change on a topic opened from the row is marked, and Reset is there  [false, true, true]
+ok    ...weights set by hand count too
+ok    inactive hand weights no longer mark a fitted curve
+ok    switching back recovers the edited weights
+ok    ...and Reset puts the set-up back  [12]
+ok    a run after a press on a topic is stored under that topic  [bragg, Proton and ion lab · A pristine Bragg peak from the Monte Carlo]
+ok    Stop brings the finished run of the same settings back  [Stopped. The curve and the numbers are those of the finished run before.]
+ok    a finished run is not shown for other settings  [Monte Carlo not run yet: the curve is the fast one.]
+ok    a press on another topic stops the run  [true, null]
+ok    a run that fails does not leave the stage busy  [The run ended with an error: the curve is the fast one.]
+ok    a density run leaves the lamp of the stage alone
+ok    ...and after a stop the table is said to be older  [Stopped. The table below is from the runs before.]
+ok    a page that was left holds no listener on the document  [0]
+ok    leaving the page raises no error
+
+all 162 checks passed

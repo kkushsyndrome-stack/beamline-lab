@@ -1,0 +1,7 @@
+pass check_bank                 0 s    q_mrphys.json                36  19.4% (7)       chance 14.6%         12  41.7% (5) |   q_special.json               68  14.7% (10)      chance 15.4%         24  41.7% (10) |   ALL FILES                  1427  12.8% (1
+pass smoke                     37 s  cross-links: strict (a broken link fails the smoke test) | smoke ok. 159 files, 828 of 828 pages opened, 121 modules, 172 tutorials, 2033 questions.
+pass t_brachy_a19.mjs           1 s  ok fresh own-data setup restores chamber temperature with no Changed mark | ok fresh own-data setup keeps imported scan and typed readings | 49 checks, 0 failures
+pass t_brachy_gen.mjs           0 s  {}
+pass t_brachy.mjs              56 s  ok    page logged no errors  [0 ] |  | 176 of 176 checks passed
+
+5 of 5 passed

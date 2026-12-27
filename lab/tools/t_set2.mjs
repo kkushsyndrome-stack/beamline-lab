@@ -202,8 +202,9 @@ const mcb = (E, spr, hist, seed) => { const job = P.mcJob({ E, sigE: E * spr / 1
   ok(Math.abs(r.m.r90 - r.m.r80 + 0.055) < 0.02, 'R80 - R90 = 0.55 mm: ' + f(10 * (r.m.r80 - r.m.r90), 2) + ' mm');
   // the page, driven: 60 000 histories at 150 MeV
   app.visit('particles-bragg'); await app.until(() => /Done/.test(app.text('#pt-bragg-status')), 90000);
+  app.input('#pt-bragg-E', '150'); app.input('#pt-bragg-spread', '0');
   app.input('#pt-bragg-n', '60000'); app.click('#pt-bragg-run'); await app.until(() => /Done/.test(app.text('#pt-bragg-status')) && /60[   ,]?000/.test(app.text('#pt-bragg-status')), 90000);
-  ok(/15\.7[56]/.test(app.text('#pt-bragg-tbl')) && /149\.1/.test(app.text('#pt-bragg-status')), 'the Bragg page table shows R80 15.76 and the source energy 149.1: ' + app.text('#pt-bragg-status').slice(0, 120));
+  ok(/15\.75[34]/.test(app.text('#pt-bragg-tbl')) && /source energy 150\.00 MeV/.test(app.text('#pt-bragg-status')), 'the Bragg page at 150 MeV, zero spread and 60000 histories shows R80 about 15.754 cm and source energy 150.00 MeV: ' + app.text('#pt-bragg-status').slice(0, 120));
   app.visit('home');
 }
 // ---- ptsobp

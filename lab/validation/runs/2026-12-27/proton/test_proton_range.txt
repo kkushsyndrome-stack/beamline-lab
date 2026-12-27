@@ -1,0 +1,192 @@
+ok   air endpoint anchors and clamps
+ok   air subcutoff terminal range remains linear and nonnegative
+ok   air upper energy ULP neighbors stay finite and bounded
+ok   air exact-step and ULP-overstep residuals never become negative
+ok   water endpoint anchors and clamps
+ok   water subcutoff terminal range remains linear and nonnegative
+ok   water upper energy ULP neighbors stay finite and bounded
+ok   water exact-step and ULP-overstep residuals never become negative
+ok   plastic endpoint anchors and clamps
+ok   plastic subcutoff terminal range remains linear and nonnegative
+ok   plastic upper energy ULP neighbors stay finite and bounded
+ok   plastic exact-step and ULP-overstep residuals never become negative
+ok   graphite endpoint anchors and clamps
+ok   graphite subcutoff terminal range remains linear and nonnegative
+ok   graphite upper energy ULP neighbors stay finite and bounded
+ok   graphite exact-step and ULP-overstep residuals never become negative
+ok   concrete endpoint anchors and clamps
+ok   concrete subcutoff terminal range remains linear and nonnegative
+ok   concrete upper energy ULP neighbors stay finite and bounded
+ok   concrete exact-step and ULP-overstep residuals never become negative
+ok   aluminium endpoint anchors and clamps
+ok   aluminium subcutoff terminal range remains linear and nonnegative
+ok   aluminium upper energy ULP neighbors stay finite and bounded
+ok   aluminium exact-step and ULP-overstep residuals never become negative
+ok   iron endpoint anchors and clamps
+ok   iron subcutoff terminal range remains linear and nonnegative
+ok   iron upper energy ULP neighbors stay finite and bounded
+ok   iron exact-step and ULP-overstep residuals never become negative
+ok   copper endpoint anchors and clamps
+ok   copper subcutoff terminal range remains linear and nonnegative
+ok   copper upper energy ULP neighbors stay finite and bounded
+ok   copper exact-step and ULP-overstep residuals never become negative
+ok   lead endpoint anchors and clamps
+ok   lead subcutoff terminal range remains linear and nonnegative
+ok   lead upper energy ULP neighbors stay finite and bounded
+ok   lead exact-step and ULP-overstep residuals never become negative
+ok   tungsten endpoint anchors and clamps
+ok   tungsten subcutoff terminal range remains linear and nonnegative
+ok   tungsten upper energy ULP neighbors stay finite and bounded
+ok   tungsten exact-step and ULP-overstep residuals never become negative
+ok   detector endpoint anchors and clamps
+ok   detector subcutoff terminal range remains linear and nonnegative
+ok   detector upper energy ULP neighbors stay finite and bounded
+ok   detector exact-step and ULP-overstep residuals never become negative
+ok   crystal endpoint anchors and clamps
+ok   crystal subcutoff terminal range remains linear and nonnegative
+ok   crystal upper energy ULP neighbors stay finite and bounded
+ok   crystal exact-step and ULP-overstep residuals never become negative
+ok   lung endpoint anchors and clamps
+ok   lung subcutoff terminal range remains linear and nonnegative
+ok   lung upper energy ULP neighbors stay finite and bounded
+ok   lung exact-step and ULP-overstep residuals never become negative
+ok   bone endpoint anchors and clamps
+ok   bone subcutoff terminal range remains linear and nonnegative
+ok   bone upper energy ULP neighbors stay finite and bounded
+ok   bone exact-step and ULP-overstep residuals never become negative
+ok   pmma endpoint anchors and clamps
+ok   pmma subcutoff terminal range remains linear and nonnegative
+ok   pmma upper energy ULP neighbors stay finite and bounded
+ok   pmma exact-step and ULP-overstep residuals never become negative
+ok   vapour endpoint anchors and clamps
+ok   vapour subcutoff terminal range remains linear and nonnegative
+ok   vapour upper energy ULP neighbors stay finite and bounded
+ok   vapour exact-step and ULP-overstep residuals never become negative
+upper tabulated energy 329.99999999999994 MeV; nominal 330 MeV
+ok   all material range table anchors retained to rounding precision  1.5434161835260272e-15
+ok   all material energy roundtrips on active proton domain  1.0983447694133292e-15
+ok   all material range roundtrips on active proton domain  1.6963142334856618e-15
+ok   water 1.000001 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 1.000001 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 1.000001 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 1.000001 MeV: step-size convergence
+ok   water 10.000000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 10.000000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 10.000000 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 10.000000 MeV: step-size convergence
+ok   water 70.200000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 70.200000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 70.200000 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 70.200000 MeV: step-size convergence
+ok   water 150.200000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 150.200000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 150.200000 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 150.200000 MeV: step-size convergence
+ok   water 228.700000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 228.700000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 228.700000 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 228.700000 MeV: step-size convergence
+ok   water 330.000000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 330.000000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   water 330.000000 MeV: 1000 range decrements conserve path  terminal 0.9999999986 MeV
+ok   water 330.000000 MeV: step-size convergence
+ok   bone 1.000001 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 1.000001 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 1.000001 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 1.000001 MeV: step-size convergence
+ok   bone 10.000000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 10.000000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 10.000000 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 10.000000 MeV: step-size convergence
+ok   bone 70.200000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 70.200000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 70.200000 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 70.200000 MeV: step-size convergence
+ok   bone 150.200000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 150.200000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 150.200000 MeV: 1000 range decrements conserve path  terminal 0.9999999998 MeV
+ok   bone 150.200000 MeV: step-size convergence
+ok   bone 228.700000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 228.700000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 228.700000 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 228.700000 MeV: step-size convergence
+ok   bone 330.000000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   bone 330.000000 MeV: 100 range decrements conserve path  terminal 0.9999999998 MeV
+ok   bone 330.000000 MeV: 1000 range decrements conserve path  terminal 0.9999999994 MeV
+ok   bone 330.000000 MeV: step-size convergence
+ok   lung 1.000001 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   lung 1.000001 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   lung 1.000001 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   lung 1.000001 MeV: step-size convergence
+ok   lung 10.000000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   lung 10.000000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   lung 10.000000 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   lung 10.000000 MeV: step-size convergence
+ok   lung 70.200000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   lung 70.200000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   lung 70.200000 MeV: 1000 range decrements conserve path  terminal 0.9999999999 MeV
+ok   lung 70.200000 MeV: step-size convergence
+ok   lung 150.200000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   lung 150.200000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   lung 150.200000 MeV: 1000 range decrements conserve path  terminal 0.9999999999 MeV
+ok   lung 150.200000 MeV: step-size convergence
+ok   lung 228.700000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   lung 228.700000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   lung 228.700000 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   lung 228.700000 MeV: step-size convergence
+ok   lung 330.000000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   lung 330.000000 MeV: 100 range decrements conserve path  terminal 0.9999999997 MeV
+ok   lung 330.000000 MeV: 1000 range decrements conserve path  terminal 0.9999999985 MeV
+ok   lung 330.000000 MeV: step-size convergence
+ok   aluminium 1.000001 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   aluminium 1.000001 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   aluminium 1.000001 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   aluminium 1.000001 MeV: step-size convergence
+ok   aluminium 10.000000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   aluminium 10.000000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   aluminium 10.000000 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   aluminium 10.000000 MeV: step-size convergence
+ok   aluminium 70.200000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   aluminium 70.200000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   aluminium 70.200000 MeV: 1000 range decrements conserve path  terminal 0.9999999999 MeV
+ok   aluminium 70.200000 MeV: step-size convergence
+ok   aluminium 150.200000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   aluminium 150.200000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   aluminium 150.200000 MeV: 1000 range decrements conserve path  terminal 0.9999999999 MeV
+ok   aluminium 150.200000 MeV: step-size convergence
+ok   aluminium 228.700000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   aluminium 228.700000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   aluminium 228.700000 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   aluminium 228.700000 MeV: step-size convergence
+ok   aluminium 330.000000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   aluminium 330.000000 MeV: 100 range decrements conserve path  terminal 0.9999999999 MeV
+ok   aluminium 330.000000 MeV: 1000 range decrements conserve path  terminal 0.9999999990 MeV
+ok   aluminium 330.000000 MeV: step-size convergence
+ok   lead 1.000001 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 1.000001 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 1.000001 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 1.000001 MeV: step-size convergence
+ok   lead 10.000000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 10.000000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 10.000000 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 10.000000 MeV: step-size convergence
+ok   lead 70.200000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 70.200000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 70.200000 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 70.200000 MeV: step-size convergence
+ok   lead 150.200000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 150.200000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 150.200000 MeV: 1000 range decrements conserve path  terminal 0.9999999999 MeV
+ok   lead 150.200000 MeV: step-size convergence
+ok   lead 228.700000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 228.700000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 228.700000 MeV: 1000 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 228.700000 MeV: step-size convergence
+ok   lead 330.000000 MeV: 10 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 330.000000 MeV: 100 range decrements conserve path  terminal 1.000000000 MeV
+ok   lead 330.000000 MeV: 1000 range decrements conserve path  terminal 0.9999999998 MeV
+ok   lead 330.000000 MeV: step-size convergence
+ok   bench assignment loads without errors
+ok   water and inserts use the recorded bench ranges
+ok   bone stopping power follows the shift in the two measurements
+all proton range checks passed

@@ -1,0 +1,211 @@
+--- registration ---
+ok   section registered
+ok   view registered
+
+--- every sub-page opens ---
+ok   #about  2613 characters
+ok   #about-validation  84944 characters
+ok   #about-limits  5537 characters
+ok   #about-sources  103136 characters
+ok   #about-instructors  8440 characters
+ok   #about-progress  7606 characters
+ok   #about-access  5322 characters
+ok   an unknown argument shows the About page
+ok   tab selected matches the page
+ok   tabs navigate
+ok   a tab writes its address in place, and the page keeps its name  #about-sources
+
+--- ids: one of each, and none is an address of the program (a browser scrolls to it on a fresh load) ---
+ok   #about: ids  twice: ; as a route:
+ok   #about: one h1, and no text style of its own  1 h1
+ok   #about-validation: ids  twice: ; as a route:
+ok   #about-validation: one h1, and no text style of its own  1 h1
+ok   #about-limits: ids  twice: ; as a route:
+ok   #about-limits: one h1, and no text style of its own  1 h1
+ok   #about-sources: ids  twice: ; as a route:
+ok   #about-sources: one h1, and no text style of its own  1 h1
+ok   #about-instructors: ids  twice: ; as a route:
+ok   #about-instructors: one h1, and no text style of its own  1 h1
+ok   #about-progress: ids  twice: ; as a route:
+ok   #about-progress: one h1, and no text style of its own  1 h1
+ok   #about-access: ids  twice: ; as a route:
+ok   #about-access: one h1, and no text style of its own  1 h1
+ok   #data: ids  twice: ; as a route:
+ok   #data: one h1, and no text style of its own  1 h1
+ok   #data-electron: ids  twice: ; as a route:
+ok   #data-electron: one h1, and no text style of its own  1 h1
+ok   #data-proton: ids  twice: ; as a route:
+ok   #data-proton: one h1, and no text style of its own  1 h1
+ok   #validation: ids  twice: ; as a route:
+ok   #validation: one h1, and no text style of its own  1 h1
+
+--- accessibility page: the standard aimed at, what was checked, what was not; no claim to meet it ---
+ok   names the standard and does not claim it
+ok   says when the results were measured
+ok   gives each check with where it was made and what was found
+ok   leaves out no fault the check found
+ok   says what has not been tested
+ok   the About page points to it and makes no claim of its own
+
+--- the data page: the tables, the read-offs and the sections ---
+ok   the page is named Data and opens the photon table
+ok   every section is on the page
+ok   a value of the table is the engine’s own  0.07072 and 0.07072
+ok   a column keeps its precision: three figures in every half-value layer  0.130 0.856 1.85 3.05 3.77 4.06 5.06 7.16 9.80 14.0 22.9 25.0 31.2 38.2 | 25.0
+ok   the row of the chosen energy is in the table and marked  60.027700.0180636.125.0
+ok   the material reads as a word inside the title  Photon coefficients of water
+ok   the tab panel holds the look-up only
+ok   a tab changes the table and the address  #data-electron
+ok   22 MeV electrons stay at 22 MeV when the page is opened again  22
+ok   an energy beyond the table is marked at its end  25
+ok   Erase my progress on Data also sets the display again, at the second press  1
+ok   an unknown part says so
+
+--- the validation centre: one id for its limits, a benchmark with points first, an outline ---
+ok   it opens on the first benchmark whose points make a curve  BM-KNIST-001
+ok   one #valc-limits, the panel has its own id
+ok   the outline stands beside the content, or in one closed line where there is no room  expanded
+ok   the outline marks one part, the first on arrival  valc-go-find
+ok   and the part chosen from it  valc-go-all-panel
+ok   how the whole set stands comes first, with every count
+ok   an address shows its own benchmark, whatever kind was kept
+ok   a kind that leaves the benchmark out takes another, and the address follows  #validation-bm-xs-001 BM-XS-001 BM-XS-001Photo
+ok   a kind that holds it keeps it  #validation-bm-xs-001 BM-XS-001 BM-XS-001Photo
+ok   a search does the same once the typing rests  #validation-bm-fano-001 BM-FANO-001 BM-FANO-001Fan
+ok   plain-text symbols are set as symbols, and the registry is not changed
+ok   the outline has an entry for each part, and each part is there  9 entries
+ok   an unknown benchmark says so
+
+--- about page ---
+ok   says it is not a medical device or for clinical use
+ok   says it is not endorsed by or affiliated with the named bodies
+ok   says the questions are original practice material, not official
+ok   development build text when BL.VERSION is absent
+ok   version and build date shown when present
+
+--- validation report ---
+ok   the registry is embedded in this harness  25 benchmarks
+ok   one table row per registry benchmark  25 rows, 25 benchmarks
+ok   every row carries the registry title, its recorded result and a link to its page
+ok   the tiles count the registry
+ok   no hand-typed result table is left in the source
+ok   no registry: empty state, no table, no error
+ok   registry back: the table returns
+ok   method paragraphs present
+ok   the live panel is there
+ok   beam rows card handles models without rows
+
+--- the three live checks, run to the end in Node ---
+ok   live check atten passes  Measured transmission: 0.4684 ± 0.002; exp(−μx), μ = 0.06323 cm⁻¹, x = 12 cm: 0.4682; Difference: +0.1 standard errors; Histories: 60,000 (511 ms)
+ok   live check kerma passes  Kerma from interactions ÷ fluence × μen/ρ: 0.997; Photon energy: 1.26 MeV (bin centre); Share of kerma radiated away: 0.15%; Histories: 100,000 (1790 ms)
+ok   live check r50 passes  R50 from this run: 4.183 cm; EGS4, Rogers and Bielajew (1986): 4.138 cm; Difference: +1.1%; Histories: 32,000 (4240 ms)
+ok   slices are short  29 slices, longest 20 ms
+ok   result carries numbers  expected 0.4682
+--- the same checks driven through the page ---
+ok   the page finishes the run  3 of 3 checks passed. Each further run uses a new seed. When you open the page again, the runs repeat from the first seed.
+ok   all three chips show Pass  Pass, Pass, Pass
+ok   numbers are shown
+ok   run again is offered
+ok   leaving stops the run
+
+--- beam validation rows are read lazily ---
+ok   rows from a model with a check list are listed  2 rows; 6 MVTPR20,10 (10 × 10)0.6670.669+0.3%–No tolerance givenPodgorsak E B (ed.) (2005). Radiation Oncology Physics: A Handbook for Teachers and Students. IAEA, Vienna.
+ok   rows of the other models are listed too  204 rows
+ok   an unread source is flagged
+
+--- limits, sources, instructors ---
+ok   limits: slice geometry, and a strip is not a square of twice its width
+ok   limits: coherent scattering sampled with approximate angles, no fluorescence
+ok   limits: condensed history and the Fano bias
+ok   limits: protons without neutrons
+ok   limits: generic beam models
+ok   limits: content at stated editions
+ok   sources: the seven documents of the Data page
+ok   sources: no hospital, patient or vendor-confidential data
+ok   sources: fonts
+ok   sources: reading list from BL.REFS  569 refs
+ok   instructors: four stages
+ok   instructors: every module is linked once  121 modules
+ok   instructors: map, progress file and overlay
+ok   instructors: the file is not an assessment result
+
+--- progress file: round trip ---
+ok   readAll returns what BL.store holds
+ok   export file has the marker, format, time and state  check f219ce6f
+ok   the saved state carries the visit log of the page change (visits, newest first)
+ok   the progress file leaves the visit log out (the page shows it as it is saved, and buildExport of any state)
+ok   download link and copy button exist
+ok   copy sends the file text to the clipboard
+ok   the export parses back
+ok   summary counts  {"q":{"total":2033,"attempted":1,"secure":1,"pathway":null,"attempts":3,"correct":2,"written":1,"calc":0},"levels":{"count":2,"stars":5},"read":0}
+ok   an older { read: true } record is opened, not read; { read, end } is read  [true,false,1]
+ok   a file of another pathway is counted against its own questions  [1016,1016,1257]
+ok   the printable summary shows it
+ok   print button calls window.print
+ok   erase asks first and nothing is erased yet
+ok   keep it leaves the record alone
+ok   after an erase the sidebar is drawn again at once: Pinned is empty and Continue reads Start  bench,1,0,Start: Atomic and nuclear physics
+ok   erase empties the saved state
+ok   the page says so
+ok   import shows what the file holds and asks to confirm
+ok   cancel changes nothing
+ok   confirmed import restores the state, in memory and in storage
+ok   the view is redrawn from the new state
+ok   after an import the sidebar is drawn from the imported state at once (Pinned)  #linac
+ok   look at a file shows the contents without changing anything
+ok   import from a file round-trips
+ok   a file made before the rule (with visits and a check over them) is accepted
+ok   and imports: the records come back
+ok   and its visit log is kept on this device
+ok   a new export after that import still leaves the log out
+
+--- malformed files are rejected with a clear message ---
+ok   rejects: empty  Nothing to read: the file or the pasted text is empty.
+ok   rejects: spaces  Nothing to read: the file or the pasted text is empty.
+ok   rejects: not JSON  This is not a readable progress file: it is not valid JSON (Unexpected token 'h', "this is
+ok   rejects: cut off  This is not a readable progress file: it is not valid JSON (Unterminated string in JSON at
+ok   rejects: array  This is valid JSON but not a Beamline Lab progress file: the top level must be an object.
+ok   rejects: a number  This is valid JSON but not a Beamline Lab progress file: the top level must be an object.
+ok   rejects: null  This is valid JSON but not a Beamline Lab progress file: the top level must be an object.
+ok   rejects: no marker  This file was not made by Beamline Lab: it carries no Beamline Lab marker. Nothing was cha
+ok   rejects: wrong marker  This file was not made by Beamline Lab: it carries no Beamline Lab marker. Nothing was cha
+ok   rejects: no format  The file has no format number, so it cannot be read safely. Export a new one from Beamline
+ok   rejects: newer format  This file was made by a newer version of Beamline Lab (format 2; this one reads format 1).
+ok   rejects: format zero  The format number 0 is not one this program knows.
+ok   rejects: no state  The file has no saved state in it (the “state” part is missing or is not an object).
+ok   rejects: state is an array  The file has no saved state in it (the “state” part is missing or is not an object).
+ok   rejects: state is a string  The file has no saved state in it (the “state” part is missing or is not an object).
+ok   rejects: tampered content  The check value in the file does not match its contents, so it was damaged in transit or e
+ok   rejects: quiz is a list  The saved “quiz” entry is not in the form this program writes. The file is damaged or was
+ok   rejects: quiz.seen is a number  The saved question record is not in the form this program writes. The file is damaged or w
+ok   rejects: newer format number inside the state (W1R-12)  The saved state in this file was made by a newer version of Beamline Lab (format 2; this o
+ok   rejects: bad key name  The saved state has an entry with an unusable name (“bad key!”). The file is damaged or wa
+ok   rejects: proto key  The saved state has an entry with an unusable name (“__proto__”). The file is damaged or w
+ok   rejects: huge  The file is larger than 5 MB, which is far more than a progress file holds. It is probably
+ok   an untouched good file is accepted
+ok   a file with no check value is accepted
+ok   Object prototype was not polluted
+ok   the page shows the error and offers no import
+ok   a newer-format file is explained
+ok   a rejected file left the saved state alone
+
+--- storage that cannot be read ---
+ok   readAll still returns the window state when storage throws (W1F-01)
+ok   the export area still offers the file, and says nothing about "nothing to export"
+
+--- dates are the local calendar day ---
+ok   the test zone is ahead of UTC (local day 23, UTC day 22)  Wed Dec 23 2026 06:00:00 GMT+1000 (Australian Eastern Standard Time)
+ok   the progress file is named by the local day  beamline-lab-progress-2026-12-23.json
+ok   the printed summary carries the local day  2026-12-23 · Beamline Lab progress summary · Version 2.0, built 2026-12-01
+ok   the file keeps its full ISO time (UTC)  2026-12-22T20:00:00.000Z
+ok   the outcomes CSV is named by the local day  beamline-lab-outcomes-teap-2026-12-23.csv
+ok   the import page says the file was exported on the local day  Exported 2026-12-23 by version 2
+
+--- wording ---
+ok   no emoji
+ok   no mention of AI or a language model
+ok   no script-closing text
+ok   no network calls
+ok   file size under 150 KB  89 KB
+
+all passed

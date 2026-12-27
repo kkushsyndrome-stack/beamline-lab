@@ -1,0 +1,27 @@
+{
+  "accessed": "2026-12-27",
+  "page": "https://physics.carleton.ca/clrp/egs_brachy/seed_database/Pd103/TheraSeed_200",
+  "columns": ["radius_cm (A)", "gL (B)", "gP (C)"],
+  "rows": [24, 28, 32, 38],
+  "light": {
+    "url": "https://physics.carleton.ca/sites/default/files/clrp/databases/seed/egs_brachy/Pd103_LDR/TheraSeed_200/Pd103-TheraSeed_200-%28Light%20Seed%29.xlsx",
+    "sha256": "cd3e9e2c6f7f3e287516e84751a466ba17ca3cbf4454f3694a28192e213a7005",
+    "radial_dose": [[3, 0.302675563297, 0.306628738129], [5, 0.0886263897987, 0.0898788903276], [7, 0.0265593655534, 0.0269425725685], [10, 0.00537338412975, 0.00545175854705]],
+    "TO Dose": {"L30": 0.03166, "Y30": 0.000001569}
+  },
+  "heavy": {
+    "url": "https://physics.carleton.ca/sites/default/files/clrp/databases/seed/egs_brachy/Pd103_LDR/TheraSeed_200/Pd103-TheraSeed_200-%28Heavy%20Seeds%29.xlsx",
+    "sha256": "66a9916fcd5e0cfbbdab8234a1a63725675d18a3b06b0abcdc0a42f21d2df022",
+    "radial_dose": [[3, 0.300386633374, 0.304309913028], [5, 0.086501225075, 0.0877236919995], [7, 0.0254354880441, 0.0258024793953], [10, 0.0048767541514, 0.00494788488684]]
+  },
+  "taylor2007": {
+    "url": "https://physics.carleton.ca/sites/default/files/clrp/databases/seed/papers/Ta06b.pdf",
+    "table": "II, p. 450 (PDF page 6), Thera 200 columns",
+    "radial_dose": [[3, 0.298, 0.305], [5, 0.0865, 0.0886], [7, 0.0256, 0.0263], [10, 0.00513, 0.00528]]
+  },
+  "seltzer2003": {
+    "url": "https://nvlpubs.nist.gov/nistpubs/jres/108/5/j85sel1.pdf",
+    "table": "4, column f and footnote f, p. 350 (PDF page 14)",
+    "description": "Nominal emergent transaxial spectrum assumed for five Pd-103 source designs, including TheraSeed 200; not a model-specific surface spectrum."
+  }
+}

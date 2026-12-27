@@ -207,11 +207,9 @@ Waiting on the owner:
 - whether to rebuild the setup;
 - whether the old `lab/dist/BeamlineLab-Setup-2.0.exe` may be deleted.
 
-Prioritised roadmap (each item its own session; P1 first). Status of items 1 to 6 as of 14 December 2026:
-1. P1. D-04: **closed** (traced; `pRange` is not built from PSTAR). Open: an independent proton reference
-   (measured ranges, or a Geant4 or TOPAS run; docs/REFERENCE_RUNS.md, BM-PSTAR-001).
-2. P1. D-07: **closed** for R50, 1.133, cobalt-60 and the steel TVL. Open: NIST's own PSTAR table was not
-   opened. TRS-398 Revision 1 was opened on 23 December 2026 (D-11).
+Prioritised roadmap from 14 December 2026, with later updates dated in each entry.
+1. P1. **D-04**. The proton range is calculated independently of PSTAR. On 27 December the forward and inverse interpolations were aligned and the grid-dependence check was repeated. The [water-tank comparison](../lab/validation/runs/2026-12-27/proton/REPORT.md) still lacks a fully matched incident beam.
+2. P1. **D-07**. Source verification is complete for R50, 1.133, cobalt-60, the steel TVL and the six liquid-water CSDA values read directly from [NIST PSTAR](https://physics.nist.gov/PhysRefData/Star/Text/PSTAR-t.html) on 27 December 2026. TRS-398 Revision 1 was checked on 23 December (D-11).
 3. P1. D-06 and D-08: **closed** (table generated from the registry; run files of 14 December recorded with
    `bench_record.mjs`).
 4. P1. D-01: **open**. Cause found (path-length correction); needs the owner's decision on the engine change (item 7);

@@ -190,10 +190,10 @@
   P.spreadAt = function (E0, depth, key, opt) { const c = P.spreadCurve(E0, key, opt); return lerpAt(c.z, c.sig, Math.min(depth, c.R)); };
 
   // ---------- how the engine steps on a grid (see the limits paragraph) ----------
-  /* The engine advances a proton with its range table and the inverse of that table, which interpolate differently
-   * (one in log E, one in E). Each step therefore loses very slightly too little energy, and on a fine grid, where a
-   * proton takes many steps, the range comes out long. This follows the engine's mean energy loss step by step on a
-   * grid of cell size hh and returns the depth reached, so that the size of the effect is known and not guessed. */
+  /* Follow deterministic mean energy loss on cells of size hh, including the terminal transport cutoff.
+   * The forward range interpolation and its inverse are consistent. Any remaining difference from the table
+   * comes from finite terminal steps and the cutoff, not an interpolation energy gain. This calculation omits
+   * scattering, straggling and nuclear interactions, so its path length is not a measured distal dose depth. */
   P.stepRange = function (E, hh, key) {
     const B = BL.B, m = M(key), HC = B.HCUT;
     let x = 0, edge = hh, e = E;
@@ -248,7 +248,7 @@
     const sS = FIT.strag * P.straggling(E, 'water', io), sE = (sigE || 0) / P.stopping(E, 'water', io), sig = Math.sqrt(sS * sS + sE * sE + (hh ? hh * hh / 12 : 0));
     const dz = Math.max(0.004, Math.min(0.02, sig / 6)), pad = 5 * sig + 3 * dz, n0 = Math.ceil(pad / dz), n = Math.ceil((Rm + pad) / dz) + n0;
     const raw = new Float64Array(n), scale = Rc / Rm, lam = w.lamNuc;
-    // residual energy of the mean primary at depth zz (the table, stretched by the detour and the grid effect)
+    // Residual energy of the mean primary, with the deterministic stepping path and scattering detour.
     const eAt = zz => { const r = (Rm - zz) * scale; return r <= 0 ? 0 : P.energyFor(r, 'water', io); };
     const e10 = 10 * kM, z10 = Rm - P.rangeOf(e10, 'water', io) / scale;    // depth where the engine stops sampling collisions
     const surv = zz => (nuc ? Math.exp(-Math.max(0, Math.min(zz, z10)) / lam) : 1);
@@ -1144,7 +1144,7 @@
       if (BL.importer && BL.importer.privacyNote) kids.push(BL.importer.privacyNote());
       ownBox.appendChild(ux.panel('My own depth-dose curve', kids, { id: 'pt-own-panel', span: 'all', help: 'Your file stays in this browser. It is not uploaded, and it is forgotten when you leave the page unless you ticked “keep on this device”.' }));
     }
-    const doneText = r => 'Done: ' + fmt.int(r.n) + ' histories, source energy set to ' + f1(r.Erun, 2) + ' MeV so that the grid reproduces the table range.';
+    const doneText = r => 'Done: ' + fmt.int(r.n) + ' histories, source energy ' + f1(r.Erun, 2) + ' MeV. The deterministic mean path is aligned to the table range. Read R80 and R90 from the dose curve.';
     const runBtn = ux.button({ id: 'pt-bragg-run', label: 'Run Monte Carlo', icon: 'play', kind: 'primary', onClick: () => { if (live.run) ctx.stop('Stopped'); else startRun(); } });
     function startRun() {
       const n = S.bN, key = runKey(), had = !!res, before = res;

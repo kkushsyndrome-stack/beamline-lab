@@ -1,0 +1,3 @@
+light: SHA256 cd3e9e2c6f7f3e287516e84751a466ba17ca3cbf4454f3694a28192e213a7005; radial_dose A/B/C 24/28/32/38 verified; TO Dose L30/Y30 verified
+heavy: SHA256 66a9916fcd5e0cfbbdab8234a1a63725675d18a3b06b0abcdc0a42f21d2df022; radial_dose A/B/C 24/28/32/38 verified
+PASS: exact saved numeric values and workbook hashes match; no workbook saved.

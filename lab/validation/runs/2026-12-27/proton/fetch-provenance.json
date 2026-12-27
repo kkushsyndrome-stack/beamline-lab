@@ -1,0 +1,31 @@
+{
+  "retrieved_utc": "2026-12-27T06:51:37.106958+00:00",
+  "requests_version": "2.34.2",
+  "sources": [
+    {
+      "file": "nist-form.html",
+      "url": "https://physics.nist.gov/PhysRefData/Star/Text/PSTAR-t.html",
+      "status": 200,
+      "sha256": "7f759acdba7710cce9da2d75c897d818085e41aa9f7780faafeb032687a304ac"
+    },
+    {
+      "file": "nist-water-composition.html",
+      "url": "https://physics.nist.gov/cgi-bin/Star/compos.pl?matno=276",
+      "status": 200,
+      "sha256": "18dcad1d28ab67e0e37972c56c3b8269bd300e4b052f7212e3802e69e7c760df"
+    },
+    {
+      "file": "nist-post-response.html",
+      "url": "https://physics.nist.gov/cgi-bin/Star/ap_table-t.pl",
+      "method": "POST",
+      "payload": {
+        "prog": "PSTAR",
+        "matno": "276",
+        "Energies": "10\n50\n100\n150\n200\n250",
+        "ShowDefault": "on"
+      },
+      "status": 200,
+      "sha256": "357d3a667dc96a8f55188a30e661dd51cac37864837f6b5cd5bbc15f0320771e"
+    }
+  ]
+}

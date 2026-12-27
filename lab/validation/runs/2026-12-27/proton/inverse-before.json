@@ -1,0 +1,84 @@
+{
+  "zero_step": [
+    {
+      "E_MeV": 70.2,
+      "zero_step_inverse_MeV": 70.20294117448562,
+      "energy_gain_MeV": 0.0029411744856133737
+    },
+    {
+      "E_MeV": 150.2,
+      "zero_step_inverse_MeV": 150.20067198907336,
+      "energy_gain_MeV": 0.0006719890733677403
+    },
+    {
+      "E_MeV": 228.7,
+      "zero_step_inverse_MeV": 228.72364723324532,
+      "energy_gain_MeV": 0.02364723324532747
+    }
+  ],
+  "deterministic": [
+    {
+      "E0_MeV": 70.2,
+      "step_cm": 0.25,
+      "total_path_cm": 4.099714692596514,
+      "reference_csda_cm": 4.095897466792058,
+      "steps": 33
+    },
+    {
+      "E0_MeV": 70.2,
+      "step_cm": 0.05,
+      "total_path_cm": 4.117509916155546,
+      "reference_csda_cm": 4.095897466792058,
+      "steps": 92
+    },
+    {
+      "E0_MeV": 70.2,
+      "step_cm": 0.01,
+      "total_path_cm": 4.208173323255348,
+      "reference_csda_cm": 4.095897466792058,
+      "steps": 424
+    },
+    {
+      "E0_MeV": 150.2,
+      "step_cm": 0.25,
+      "total_path_cm": 15.864850712936523,
+      "reference_csda_cm": 15.804089643810803,
+      "steps": 80
+    },
+    {
+      "E0_MeV": 150.2,
+      "step_cm": 0.05,
+      "total_path_cm": 16.12647548912366,
+      "reference_csda_cm": 15.804089643810803,
+      "steps": 332
+    },
+    {
+      "E0_MeV": 150.2,
+      "step_cm": 0.01,
+      "total_path_cm": 17.671259783365535,
+      "reference_csda_cm": 15.804089643810803,
+      "steps": 1770
+    },
+    {
+      "E0_MeV": 228.7,
+      "step_cm": 0.25,
+      "total_path_cm": 32.8958681584603,
+      "reference_csda_cm": 32.63536430371386,
+      "steps": 148
+    },
+    {
+      "E0_MeV": 228.7,
+      "step_cm": 0.05,
+      "total_path_cm": 34.02002843633743,
+      "reference_csda_cm": 32.63536430371386,
+      "steps": 690
+    },
+    {
+      "E0_MeV": 228.7,
+      "step_cm": 0.01,
+      "total_path_cm": 42.52999325247693,
+      "reference_csda_cm": 32.63536430371386,
+      "steps": 4256
+    }
+  ]
+}

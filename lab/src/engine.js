@@ -677,17 +677,24 @@
   function gi(E) { let x = (Math.log(E) - LOG0) * INV_DLOG; if (x < 0) x = 0; else if (x > NG - 1.0001) x = NG - 1.0001; return x; }
   function tab(arr, E) { const x = gi(E), i = x | 0; return arr[i] + (x - i) * (arr[i + 1] - arr[i]); }
   function ptab(arr, E) {
-    let x = (Math.log(E) - LOGP0) * INV_DLOGP;
-    if (x < 0) x = 0; else if (x > NP - 1.0001) x = NP - 1.0001;
-    const i = x | 0;
+    if (E <= PGRID[0]) return arr[0];
+    if (E >= PGRID[NP - 1]) return arr[NP - 1];
+    const x = Math.max(0, Math.min(NP - 1, (Math.log(E) - LOGP0) * INV_DLOGP));
+    // log(E) can round to the last index even for an energy one ULP below it.
+    const i = Math.min(NP - 2, x | 0);
     return arr[i] + (x - i) * (arr[i + 1] - arr[i]);
   }
   function pinv(range, r) {              // proton energy that has residual range r
+    if (r <= 0) return 0;
+    // Below the transport cutoff, retain the linear terminal-range approximation.
     if (r <= range[0]) return PGRID[0] * r / range[0];
     let lo = 0, hi = NP - 1;
     if (r >= range[hi]) return PGRID[hi];
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (range[mid] <= r) lo = mid; else hi = mid; }
-    return PGRID[lo] + (PGRID[hi] - PGRID[lo]) * (r - range[lo]) / (range[hi] - range[lo]);
+    // ptab is linear in log(E), so its inverse must also use log(E). A linear-E
+    // inverse adds energy at each cell boundary and makes the range grow as cells shrink.
+    const f = (r - range[lo]) / (range[hi] - range[lo]);
+    return PGRID[lo] * Math.exp(f * Math.log(PGRID[hi] / PGRID[lo]));
   }
 
   // ---------- world ----------

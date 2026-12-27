@@ -1,0 +1,70 @@
+Historical pd_ff.txt SHA256: 6700f3643c75435a5d4cb6541256418a0e2b7d2e7a21270578535144adc683d5
+Rerun: node lab/validation/runs/2026-12-23/mu_between/pd_ff.mjs 4000000 20261230
+All six printed ratio/SE rows reproduced exactly; rejection weight above 1 = 0.
+Radii: 3, 5, 7, 10 cm. Printed ratio q = point-source g / historical consensus gL.
+
+light: reference gL / historical consensus gL - 1 (%): 0.224, -0.083, 1.372, -12.628
+cone, soft lines only
+  point g / reference gP (scaled printed SE): 1.057787 (0.000985), 1.093467 (0.000987), 1.105663 (0.002917), 0.964505 (0.004512)
+  point g / reference gL (unmatched geometry): 1.071603, 1.108920, 1.121616, 0.978573
+cone, with 295 to 497 keV, soft escape 1
+  point g / reference gP (scaled printed SE): 1.059757 (0.000985), 1.100375 (0.000987), 1.129001 (0.002917), 1.078441 (0.004512)
+  point g / reference gL (unmatched geometry): 1.073598, 1.115926, 1.145291, 1.094171
+cone, with 295 to 497 keV, soft escape 0.6
+  point g / reference gP (scaled printed SE): 1.060742 (0.000985), 1.104323 (0.000987), 1.144560 (0.002917), 1.152894 (0.004512)
+  point g / reference gL (unmatched geometry): 1.074596, 1.119929, 1.161074, 1.169710
+ff, soft lines only
+  point g / reference gP (scaled printed SE): 1.041044 (0.000985), 1.047083 (0.000987), 1.021061 (0.002917), 0.851698 (0.005640)
+  point g / reference gL (unmatched geometry): 1.054641, 1.061881, 1.035793, 0.864120
+ff, with 295 to 497 keV, soft escape 1
+  point g / reference gP (scaled printed SE): 1.043014 (0.000985), 1.053005 (0.000987), 1.044399 (0.002917), 0.963377 (0.005640)
+  point g / reference gL (unmatched geometry): 1.056636, 1.067886, 1.059468, 0.977429
+ff, with 295 to 497 keV, soft escape 0.6
+  point g / reference gP (scaled printed SE): 1.043999 (0.000985), 1.057939 (0.000987), 1.059958 (0.002917), 1.037830 (0.005640)
+  point g / reference gL (unmatched geometry): 1.057634, 1.072890, 1.075252, 1.052968
+
+heavy: reference gL / historical consensus gL - 1 (%): -0.534, -2.479, -2.918, -20.703
+cone, soft lines only
+  point g / reference gP (scaled printed SE): 1.065848 (0.000992), 1.120331 (0.001011), 1.154517 (0.003046), 1.062727 (0.004972)
+  point g / reference gL (unmatched geometry): 1.079768, 1.136164, 1.171175, 1.078227
+cone, with 295 to 497 keV, soft escape 1
+  point g / reference gP (scaled printed SE): 1.067832 (0.000992), 1.127409 (0.001011), 1.178887 (0.003046), 1.188265 (0.004972)
+  point g / reference gL (unmatched geometry): 1.081779, 1.143342, 1.195896, 1.205597
+cone, with 295 to 497 keV, soft escape 0.6
+  point g / reference gP (scaled printed SE): 1.068825 (0.000992), 1.131454 (0.001011), 1.195133 (0.003046), 1.270300 (0.004972)
+  point g / reference gL (unmatched geometry): 1.082785, 1.147444, 1.212377, 1.288829
+ff, soft lines only
+  point g / reference gP (scaled printed SE): 1.048977 (0.000992), 1.072808 (0.001011), 1.066177 (0.003046), 0.938431 (0.006215)
+  point g / reference gL (unmatched geometry): 1.062677, 1.087970, 1.081560, 0.952119
+ff, with 295 to 497 keV, soft escape 1
+  point g / reference gP (scaled printed SE): 1.050961 (0.000992), 1.078875 (0.001011), 1.090546 (0.003046), 1.061484 (0.006215)
+  point g / reference gL (unmatched geometry): 1.064688, 1.094122, 1.106281, 1.076966
+ff, with 295 to 497 keV, soft escape 0.6
+  point g / reference gP (scaled printed SE): 1.051954 (0.000992), 1.083931 (0.001011), 1.106793 (0.003046), 1.143519 (0.006215)
+  point g / reference gL (unmatched geometry): 1.065693, 1.099249, 1.122762, 1.160198
+
+taylor2007: reference gL / historical consensus gL - 1 (%): -1.325, -2.480, -2.290, -16.585
+cone, soft lines only
+  point g / reference gP (scaled printed SE): 1.063436 (0.000990), 1.109251 (0.001001), 1.132677 (0.002989), 0.995881 (0.004659)
+  point g / reference gL (unmatched geometry): 1.088416, 1.136180, 1.163648, 1.025000
+cone, with 295 to 497 keV, soft escape 1
+  point g / reference gP (scaled printed SE): 1.065416 (0.000990), 1.116258 (0.001001), 1.156586 (0.002989), 1.113523 (0.004659)
+  point g / reference gL (unmatched geometry): 1.090443, 1.143358, 1.188211, 1.146082
+cone, with 295 to 497 keV, soft escape 0.6
+  point g / reference gP (scaled printed SE): 1.066407 (0.000990), 1.120263 (0.001001), 1.172525 (0.002989), 1.190398 (0.004659)
+  point g / reference gL (unmatched geometry): 1.091456, 1.147460, 1.204586, 1.225205
+ff, soft lines only
+  point g / reference gP (scaled printed SE): 1.046603 (0.000990), 1.062198 (0.001001), 1.046008 (0.002989), 0.879403 (0.005824)
+  point g / reference gL (unmatched geometry): 1.071188, 1.087985, 1.074609, 0.905117
+ff, with 295 to 497 keV, soft escape 1
+  point g / reference gP (scaled printed SE): 1.048584 (0.000990), 1.068204 (0.001001), 1.069916 (0.002989), 0.994716 (0.005824)
+  point g / reference gL (unmatched geometry): 1.073215, 1.094138, 1.099172, 1.023801
+ff, with 295 to 497 keV, soft escape 0.6
+  point g / reference gP (scaled printed SE): 1.049574 (0.000990), 1.073210 (0.001001), 1.085856 (0.002989), 1.071591 (0.005824)
+  point g / reference gL (unmatched geometry): 1.074228, 1.099265, 1.115547, 1.102924
+
+Light TO Dose implied gP10 = 100*Y30/L30 = 0.0049557801642451
+Light radial_dose C38 = 0.00545175854705 ; TO implied / C38 - 1 (%) = -9.098
+Rounded inputs only: q is printed to .001; q rounding adds at most .0005*cons/reference to each rebased ratio.
+SE is likewise printed, then rescaled; it excludes reference uncertainty and systematic model error.
+No PSS dose values used as matching radial-dose references. D-19 stays open; no pass gate is claimed.

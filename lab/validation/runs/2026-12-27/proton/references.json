@@ -1,0 +1,111 @@
+{
+  "nist": [
+    {
+      "energy_MeV": 10.0,
+      "electronic_MeV_cm2_g": 45.64,
+      "total_MeV_cm2_g": 45.67,
+      "csda_g_cm2": 0.123,
+      "projected_g_cm2": 0.1228
+    },
+    {
+      "energy_MeV": 50.0,
+      "electronic_MeV_cm2_g": 12.44,
+      "total_MeV_cm2_g": 12.45,
+      "csda_g_cm2": 2.227,
+      "projected_g_cm2": 2.224
+    },
+    {
+      "energy_MeV": 100.0,
+      "electronic_MeV_cm2_g": 7.286,
+      "total_MeV_cm2_g": 7.289,
+      "csda_g_cm2": 7.718,
+      "projected_g_cm2": 7.707
+    },
+    {
+      "energy_MeV": 150.0,
+      "electronic_MeV_cm2_g": 5.443,
+      "total_MeV_cm2_g": 5.445,
+      "csda_g_cm2": 15.77,
+      "projected_g_cm2": 15.76
+    },
+    {
+      "energy_MeV": 200.0,
+      "electronic_MeV_cm2_g": 4.491,
+      "total_MeV_cm2_g": 4.492,
+      "csda_g_cm2": 25.96,
+      "projected_g_cm2": 25.93
+    },
+    {
+      "energy_MeV": 250.0,
+      "electronic_MeV_cm2_g": 3.91,
+      "total_MeV_cm2_g": 3.911,
+      "csda_g_cm2": 37.94,
+      "projected_g_cm2": 37.9
+    }
+  ],
+  "measured": [
+    {
+      "energy_MeV": 70.2,
+      "peak_cm": 3.992,
+      "r90_cm": 4.025,
+      "r80_cm": 4.04
+    },
+    {
+      "energy_MeV": 81.8,
+      "peak_cm": 5.319,
+      "r90_cm": 5.361,
+      "r80_cm": 5.382
+    },
+    {
+      "energy_MeV": 94.6,
+      "peak_cm": 6.92,
+      "r90_cm": 6.976,
+      "r80_cm": 6.999
+    },
+    {
+      "energy_MeV": 116.4,
+      "peak_cm": 10.038,
+      "r90_cm": 10.111,
+      "r80_cm": 10.142
+    },
+    {
+      "energy_MeV": 142.4,
+      "peak_cm": 14.373,
+      "r90_cm": 14.49,
+      "r80_cm": 14.534
+    },
+    {
+      "energy_MeV": 150.2,
+      "peak_cm": 15.762,
+      "r90_cm": 15.89,
+      "r80_cm": 15.943
+    },
+    {
+      "energy_MeV": 168.0,
+      "peak_cm": 19.153,
+      "r90_cm": 19.325,
+      "r80_cm": 19.386
+    },
+    {
+      "energy_MeV": 187.5,
+      "peak_cm": 23.202,
+      "r90_cm": 23.39,
+      "r80_cm": 23.461
+    },
+    {
+      "energy_MeV": 208.3,
+      "peak_cm": 27.898,
+      "r90_cm": 28.084,
+      "r80_cm": 28.167
+    },
+    {
+      "energy_MeV": 228.7,
+      "peak_cm": 32.778,
+      "r90_cm": 33.003,
+      "r80_cm": 33.099
+    }
+  ],
+  "measured_source": "https://journals.sagepub.com/doi/10.1177/15330338241262610",
+  "measured_table": 1,
+  "measured_note": "PTW MP3 water tank and PTW 34089 ionization chamber, Table 1; manually transcribed and checked against publisher full text. Nominal beamline energies. No water-tank uncertainties given in table."
+}
