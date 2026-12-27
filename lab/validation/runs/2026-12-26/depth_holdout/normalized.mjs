@@ -1,4 +1,4 @@
-import {normalizedSource,materializeInputs} from './reproduce.mjs';
+import {normalizedSource,transport} from './reproduce.mjs';
 import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -16,6 +16,4 @@ if(process.argv[2]==='freeze'){
 }
 const beam=process.argv[2],{source:code,rule}=normalizedSource(beam);
 if(process.argv.includes('--dry-run')){console.log(JSON.stringify({beam,histories:rule.histories,seed:rule.seeds[beam],scorerSha256:createHash('sha256').update(code).digest('hex'),transport:false}));process.exit(0);}
-materializeInputs();
-process.argv=[process.argv[0],process.argv[1],beam,String(rule.histories),String(rule.seeds[beam])];
-const file=resolve(local,beam+'.normalized.mjs');writeFileSync(file,code);await import(pathToFileURL(file).href);
+await transport(code,beam,{histories:rule.histories,seed:rule.seeds[beam]});

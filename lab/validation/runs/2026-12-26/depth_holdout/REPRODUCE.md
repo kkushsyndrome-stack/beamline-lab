@@ -1,20 +1,43 @@
-# Frozen normalized and symmetry scorer reproduction
+# Reproducing the depth and width experiments
 
-The normalized and symmetry entry points now reconstruct their scorer from tracked frozen rules and the historical Git source, rather than executing an unchecked ignored scorer. This repair changes no frozen inputs, scored data or previous conclusions.
+Run these commands from the repository root with Node.js 24 and Git. The checkout must include commits `79aa88645dea93b144200d98e2fecd373bf76970` and `bf9039fb43cc9926c6530e8ecadfd9b0973de173`. A shallow checkout may lack these objects.
 
-From the repository root, the following commands verify inputs and regenerate scorer text in memory without importing the generated module, transporting histories or writing generated files:
+## Check the inputs
 
 ```powershell
-node lab/validation/runs/2026-12-26/depth_holdout/normalized.mjs co60 --dry-run
-node lab/validation/runs/2026-12-26/depth_holdout/normalized.mjs mrl7 --dry-run
-node lab/validation/runs/2026-12-26/depth_holdout/symmetry5m.mjs --dry-run
-node lab/validation/runs/2026-12-26/depth_holdout/reproduce-check.mjs
+$d = 'lab/validation/runs/2026-12-26/depth_holdout'
+node "$d/reproduce-check.mjs"
 ```
 
-Observed checks on 26 December 2026: all three dry runs succeeded. The regenerated normalized Co-60 scorer SHA-256 was `35fefcc64743b20fb12820589147714c8358ce41c1d5766ab78c44b12445a9c0`, exactly the pre-existing symmetry freeze. The regenerated MRL scorer SHA-256 was `ad13c9c32a870069d8ab54c50a2543c52a38b73b54c6d82d7b92a84186c3ce8c`, equal to the existing generated file; this MRL hash was observed during repair and is not a new preregistration. Tracked-only reconstruction, bypassing all ignored caches, matched both scorers byte for byte. The negative checks rejected modified engine, spectrum and normalized scorer bytes and absent/duplicate substitution markers. No new transport was run, so no numerical dose or uncertainty rerun is claimed.
+This checks the reconstructed scorers, tests rejection of changed inputs and missing or duplicated markers, and invokes all nine entry points in dry-run mode. Each entry point reports its beam, seed, history count and scorer digest without transporting particles. The check compares the first three fields with the corresponding saved result.
 
-`reproduce.mjs` verifies the tracked engine and spectrum against `frozen.json` before execution, and verifies any existing local copies as well. It obtains `lab/tools/strip_square.mjs` from Git commit `79aa88645dea93b144200d98e2fecd373bf76970`, restores the original CRLF snapshot encoding, and requires the frozen scorer hash. Current `lab/tools/strip_square.mjs` has later parity-check changes and does not match that historical frozen hash. Every instrumentation substitution and the scorer truncation marker must occur exactly once. Existing ignored base and normalized scorers must match reconstruction if present. The original normalized anchors are used directly from `normalized/frozen.json`; the changed production TPS formula is not executed to recreate historical anchors.
+## Repeat the calculations
 
-For an intentional future transport, omit `--dry-run` from the appropriate command. Missing ignored engine and spectrum files are materialized from verified tracked inputs, and the generated scorer is written under `lab/local/finish/depth` before execution. Existing mismatching caches stop execution and must be investigated; they are never silently trusted or overwritten. These transport entry points print JSON to stdout as before; they do not overwrite saved result JSON automatically.
+Omit `--dry-run` on a command below to print one fresh result as JSON. None of the commands overwrites the saved results. For a clean checkout, complete the first calculation before running others in parallel so that the shared input snapshots are ready.
 
-Limits: the pinned Git commit must be available locally, so a shallow clone may need its history restored. Frozen byte hashes reflect Windows CRLF input files; altered checkout encodings fail explicitly. The legacy normalized scorer hash includes absolute workspace paths, so the symmetry freeze is reproducible at the recorded `C:/Users/nefar/beamline-lab` location and fails explicitly after relocation. This repair does not redefine that frozen hash. The dry runs validate provenance and generated scorer text, not transport performance or scientific acceptance gates. Historical freeze modes retain their existing refusal to overwrite frozen rules.
+```powershell
+node "$d/run.mjs" co60 --dry-run
+node "$d/run.mjs" mrl7 --dry-run
+node "$d/parity.mjs" co60 --dry-run
+node "$d/parity.mjs" mrl7 --dry-run
+node "$d/normalized.mjs" co60 --dry-run
+node "$d/normalized.mjs" mrl7 --dry-run
+node "$d/symmetry5m.mjs" --dry-run
+node "$d/wide/run.mjs" prior_seed --dry-run
+node "$d/wide/run.mjs" independent --dry-run
+```
+
+The two base results are `co60.json` and `mrl7.json`. Sparse parity uses the same seeds and adds `_parity` to those names. The other results are in `normalized/`, `symmetry5m/` and `wide/`. Compare parsed JSON with only `cpuSeconds` excluded. Preserve the signs, reported uncertainties and failure flags. The original protocols and acceptance gates remain in their respective `frozen.json` files. Freeze commands refuse to overwrite them.
+
+## How the replay works
+
+- The engine, spectrum and original strip scorer come from `79aa886`. The engine and strip scorer use the original CRLF encoding and the spectrum uses LF. Each byte sequence must match its SHA-256 in the frozen specification. Changes to the current production engine and planning formula do not enter these calculations.
+- The rules, including the original normalized anchors, are compared with `bf9039f` after normalizing line endings. The old checkout label comes from the reproduction note in that commit. It is used only to reconstruct the original scorer text for digest verification. No file is opened at the recorded location.
+- The normalized cobalt scorer has SHA-256 `35fefcc64743b20fb12820589147714c8358ce41c1d5766ab78c44b12445a9c0` and the wide scorer has `46e62d77840ac617141e410d84454763cc1e618252b295a944530bd108e740d5`. The normalized MR digest `ad13c9c32a870069d8ab54c50a2543c52a38b73b54c6d82d7b92a84186c3ce8c` was observed during reconstruction and was never a preregistered gate.
+- The runtime substitutes exactly two local helper imports and the two verified engine and spectrum paths. Reversing those four substitutions must restore the original text exactly. Transport materializes missing input snapshots under `lab/local/finish/depth/` and runs the reconstructed scorer in memory. Existing snapshots and applicable generated files must match. Investigate any mismatch before proceeding. Cached generated programs are never imported.
+
+## Replay on 27 December 2026
+
+On Windows with Node.js 24.19.0, a separate LF checkout started with no ignored snapshots and a path containing spaces, an apostrophe and a number sign. All nine full calculations reproduced every saved JSON field except CPU time. They covered 17 million particle histories including repeated seeds, 935 dose rows and 102 symmetry rows. The normalized cobalt run retained three symmetry failures out of 17 and the separate five-million-history symmetry run retained one. Both wider-volume runs retained zero symmetry failures. The unchanged failures are part of the result.
+
+This checks reproduction of these historical calculations on the tested platform. It provides no new independent reference data and leaves the original conclusions and tolerances unchanged.

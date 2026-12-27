@@ -1,14 +1,15 @@
 // Repeat the same holdout seeds with the stock sparse depth scorer. No new fitting.
-import {readFileSync,writeFileSync} from 'node:fs';
-import {dirname,resolve} from 'node:path';
-import {fileURLToPath,pathToFileURL} from 'node:url';
+import {frozenRule,normalizedSource,replaceOnce,sha,transport} from './reproduce.mjs';
 import assert from 'node:assert/strict';
-const here=dirname(fileURLToPath(import.meta.url)),local=resolve(here,'../../../../local/finish/depth'),beam=process.argv[2];
-assert(['co60','mrl7'].includes(beam));
-let code=readFileSync(resolve(local,beam+'.mjs'),'utf8'),stock=readFileSync(resolve(local,'strip_square.source.txt'),'utf8');
+const beam=process.argv[2],{base,stock}=normalizedSource(beam);
+let code=base;
 for(const marker of ['const NR =','const at = (c,']) {
- const old=code.split('\n').find(l=>l.startsWith(marker)),replacement=stock.split('\n').find(l=>l.startsWith(marker));assert(old&&replacement);code=code.replace(old,replacement);
+ const old=code.split('\n').find(l=>l.startsWith(marker)),replacement=stock.split('\n').find(l=>l.startsWith(marker));
+ assert(old&&replacement);
+ code=replaceOnce(code,old,replacement);
 }
-code=code.replace('for(const d of RULE.depths)','for(const d of [5,10,20])');
-const path=resolve(local,beam+'.parity.mjs');writeFileSync(path,code);process.argv=[process.argv[0],process.argv[1],beam,'1000000',beam==='co60'?'6261301':'6261302'];
-await import(pathToFileURL(path).href);
+code=replaceOnce(code,'for(const d of RULE.depths)','for(const d of [5,10,20])');
+const run={histories:frozenRule.histories,seed:frozenRule.seeds[beam]};
+if(process.argv.includes('--dry-run')){
+ console.log(JSON.stringify({beam,...run,scorerSha256:sha(code),transport:false}));
+}else await transport(code,beam,run);
