@@ -574,6 +574,14 @@ void main() {
     oC = vec4(pow(C0, vec3(0.4545)) * k, k); BLOOM(C0 * k * 0.5, 0.0); return;    // glow volumes are large: half weight, or they haze the view (the planning beams)
   }
   vec3 col;
+#ifdef STUDIO
+  // Studio supplies the colour of the opaque model. Keep this pass for depth,
+  // the actual field footprint, laser planes, collision light and selection.
+  if (uMode == 5) {
+    col = pow(texelFetch(uTex, ivec2(gl_FragCoord.xy), 0).rgb, vec3(2.2)) + uEmit;
+    fg = 0.0;
+  } else
+#endif
   if (uMode == 2) col = C0 + uEmit;
   else {
     float hemi = 0.5 + 0.5 * n.y; vec3 amb = mix(uGnd, uSky, hemi);
@@ -616,7 +624,7 @@ void main() {
     l = max(l, band(d.x, aa.x * 1.1, max(0.05, aa.x * 0.3)) * step(0.15, 1.0 - abs(n.x)));
     l = max(l, band(d.y, aa.y * 1.1, max(0.05, aa.y * 0.3)) * step(0.15, 1.0 - abs(n.y)));
     l = max(l, band(d.z, aa.z * 1.1, max(0.05, aa.z * 0.3)) * step(0.15, 1.0 - abs(n.z)));
-    col = mix(col, uLasCol * 1.15, l * 0.85); gb = uLasCol * l * 1.2;
+    col = mix(col, uLasCol * 1.15, l * 0.85); gb = uLasCol * l * (uMode == 5 ? 0.46 : 1.2);
   }
   col = mix(col, uFogCol, fg);
   oC = vec4(uData > 0.5 ? encS(col) : pow(clamp(col, 0.0, 1.0), vec3(0.4545)), a);
@@ -692,7 +700,14 @@ void main() {
 }`;
   const BG_VS = HEAD + `out vec2 vP; void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); vP = p; gl_Position = vec4(p * 2.0 - 1.0, 0.9999, 1.0); }`;
   const BG_FS = HEAD + `in vec2 vP; uniform vec3 uTop, uBot; uniform float uVig;
-` + OUT + `void main() { vec3 c = mix(uBot, uTop, smoothstep(0.0, 1.0, vP.y)); float v = length((vP - vec2(0.5, 0.6)) * vec2(1.0, 1.25)); c *= 1.0 - uVig * smoothstep(0.3, 1.05, v); oC = vec4(c, 1.0); BLOOM(vec3(0.0), 0.0); }`;
+#ifdef STUDIO
+uniform bool uUseStudio; uniform sampler2D uStudio;
+#endif
+` + OUT + `void main() {
+#ifdef STUDIO
+  if (uUseStudio) { oC = vec4(texelFetch(uStudio, ivec2(gl_FragCoord.xy), 0).rgb, 1.0); BLOOM(vec3(0.0), 0.0); return; }
+#endif
+  vec3 c = mix(uBot, uTop, smoothstep(0.0, 1.0, vP.y)); float v = length((vP - vec2(0.5, 0.6)) * vec2(1.0, 1.25)); c *= 1.0 - uVig * smoothstep(0.3, 1.05, v); oC = vec4(c, 1.0); BLOOM(vec3(0.0), 0.0); }`;
   // ---- the post path: a full-screen triangle; the bloom's half-size steps down and up (a dual filter); the composite
   const FS_VS = HEAD + `out vec2 vUv; void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); vUv = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
   const DOWN_FS = HEAD + `in vec2 vUv; uniform sampler2D uSrc; uniform vec2 uTx; out vec4 oC;
@@ -730,10 +745,18 @@ void main() {
   // ================================================================ styles
   const CSS = `
 .gl-wrap { position: relative; width: 100%; background: var(--screen); overflow: hidden; }
+.gl-wrap[data-studio="loading"]::after, .gl-wrap[data-studio="restoring"]::after {
+  content: "Preparing Studio…"; position: absolute; left: 10px; top: 10px;
+  padding: 4px 8px; border-radius: 4px; background: rgba(11, 16, 24, .86);
+  color: var(--screen-ink); font: 500 12px/1.3 var(--font-b); pointer-events: none;
+}
+.gl-wrap[data-studio="restoring"]::after { content: "Restoring Studio…"; }
 .gl-canvas { display: block; width: 100%; touch-action: none; cursor: grab; outline: none; -webkit-tap-highlight-color: transparent; }
 .gl-canvas.is-drag { cursor: grabbing; }
 .gl-canvas:focus-visible { outline: 2px solid var(--lamp); outline-offset: -2px; }
 .gl-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.gl-leader { position:absolute; left:0; top:0; height:1px; background:rgba(228,248,250,.76); box-shadow:0 1px 1px rgba(5,16,24,.6); transform-origin:0 50%; }
+.gl-leader::before { position:absolute; content:""; top:-1.5px; left:-2px; width:4px; height:4px; border-radius:50%; background:#dbfaf4; box-shadow:0 0 2px #0b1018; }
 .gl-label { position: absolute; left: 0; top: 0; white-space: nowrap; font: 500 12px/1.25 var(--font-b); color: var(--screen-ink); background: rgba(11, 16, 24, .74); border: 1px solid var(--screen-line); border-radius: 5px; padding: 2px 7px; will-change: transform; }
 .gl-label.dim { color: var(--screen-dim); }
 .gl-label.warn { color: #ffd2d6; border-color: rgba(255, 77, 94, .7); background: rgba(60, 10, 18, .82); }
@@ -815,7 +838,8 @@ void main() {
     }
     function init() {
       const d = post ? '#define POST 1' : '';
-      P = { lit: compile(LIT_VS, LIT_FS, 'lit', d), depth: compile(DEPTH_VS, DEPTH_FS, 'depth'), line: compile(LINE_VS, LINE_FS, 'line', d), pt: compile(PT_VS, PT_FS, 'point', d), vol: compile(VOL_VS, VOL_FS, 'volume', d), bg: compile(BG_VS, BG_FS, 'background', d) };
+      const surface = o.studio ? d + '\n#define STUDIO 1' : d;
+      P = { lit: compile(LIT_VS, LIT_FS, 'lit', surface), depth: compile(DEPTH_VS, DEPTH_FS, 'depth'), line: compile(LINE_VS, LINE_FS, 'line', d), pt: compile(PT_VS, PT_FS, 'point', d), vol: compile(VOL_VS, VOL_FS, 'volume', d), bg: compile(BG_VS, BG_FS, 'background', surface) };
       if (post) postInit();
       R = {};
       R.bgVao = gl.createVertexArray();
@@ -1007,7 +1031,11 @@ void main() {
       Object.assign(this.mat, p); if (p.layer) this.layer = p.layer; if (p.order !== undefined) this.order = p.order; this.resolve(); V.dirty = true; if (p.texture || p.textureVersion !== undefined) this.texDirty = true; schedule(); return this;
     };
     Node.prototype.show = function (on) { if (this.visible !== !!on) { this.visible = !!on; V.dirty = true; shadowDirty = true; schedule(); } return this; };
-    Node.prototype.setData = function (d) { freeGpu(this); this.data = d; V.dirty = true; shadowDirty = true; schedule(); return this; };
+    Node.prototype.setData = function (d) {
+      freeGpu(this); this.data = d;
+      if (o.studio) this.geometryVersion = (this.geometryVersion || 0) + 1;
+      V.dirty = true; shadowDirty = true; schedule(); return this;
+    };
     Node.prototype.remove = function () { freeGpu(this); const i = V.nodes.indexOf(this); if (i >= 0) V.nodes.splice(i, 1); V.dirty = true; shadowDirty = true; schedule(); };
     function freeGpu(n) {
       const g = n.gpu; n.gpu = null;
@@ -1095,11 +1123,13 @@ void main() {
       const el = h('div', { class: 'gl-label' + (lo.class ? ' ' + lo.class : '') }, text);
       labelsEl.appendChild(el);
       if (ro) ro.observe(el);
-      const L = { el: el, p: p.slice(), o: lo, vis: true, x: -1e9, y: -1e9, w: 0, hgt: 0,
+      const line = lo.leader ? h('span', { class: 'gl-leader', hidden: true }) : null;
+      if (line) labelsEl.insertBefore(line, labelsEl.firstChild);
+      const L = { el: el, line: line, p: p.slice(), o: lo, vis: true, x: -1e9, y: -1e9, w: 0, hgt: 0,
         set(t, cls) { if (el.textContent !== t) { el.textContent = t; L.w = 0; } if (cls !== undefined) el.className = 'gl-label' + (cls ? ' ' + cls : ''); schedule(); return L; },
         move(q) { L.p = q.slice(); V.dirty = true; schedule(); return L; },
         show(on) { L.vis = !!on; V.dirty = true; schedule(); return L; },
-        remove() { if (ro) ro.unobserve(el); el.remove(); const i = V.labels.indexOf(L); if (i >= 0) V.labels.splice(i, 1); } };
+        remove() { if (ro) ro.unobserve(el); if (line) line.remove(); el.remove(); const i = V.labels.indexOf(L); if (i >= 0) V.labels.splice(i, 1); } };
       V.labels.push(L); V.dirty = true; schedule();
       return L;
     };
@@ -1274,12 +1304,12 @@ void main() {
       LVP = m4.mul(m4.ortho(-r, r, -r, r, r * 0.2, r * 4), m4.lookAt(eye, c, Math.abs(dir[1]) > 0.95 ? [0, 0, -1] : [0, 1, 0]));
       SHT = R.shSize ? 2 * r / R.shSize : 0;
     }
-    function lit(p, n) {
+    function lit(p, n, useStudio) {
       if (!n.gpu) upload(n);
       gl.uniformMatrix4fv(p.u('uModel'), false, n.M); gl.uniformMatrix3fv(p.u('uNrmM'), false, n.N);
       const m = n.mat;
       gl.uniform3fv(p.u('uCol'), n.col); gl.uniform1f(p.u('uAlpha'), n.alpha); gl.uniform3fv(p.u('uEmit'), n.emit);
-      gl.uniform2f(p.u('uSpec'), m.spec ? m.spec[0] : 0.25, m.spec ? m.spec[1] : 40); gl.uniform1f(p.u('uRim'), m.rim === undefined ? 0.12 : m.rim); gl.uniform1i(p.u('uMode'), n.mode);
+      gl.uniform2f(p.u('uSpec'), m.spec ? m.spec[0] : 0.25, m.spec ? m.spec[1] : 40); gl.uniform1f(p.u('uRim'), m.rim === undefined ? 0.12 : m.rim); gl.uniform1i(p.u('uMode'), useStudio ? 5 : n.mode);
       gl.uniform1f(p.u('uFld'), field && m.field ? 1 : 0);
       gl.uniform4f(p.u('uLas'), lasers ? lasers.iso[0] : 0, lasers ? lasers.iso[1] : 0, lasers ? lasers.iso[2] : 0, lasers && m.lasers !== false && n.mode === 0 ? 1 : 0);
       gl.uniform1f(p.u('uClipOn'), clip && m.clip ? 1 : 0);
@@ -1288,7 +1318,8 @@ void main() {
       const gw = m.glow; gl.uniform4f(p.u('uGlow'), gw ? gw[0] : 0, gw ? gw[1] : 0, gw ? gw[2] : 0, gw ? gw[3] : 0);
       gl.uniform1f(p.u('uShOn'), R.shFbo && o.shadows && m.receive !== false ? 1 : 0);
       gl.uniform1f(p.u('uData'), n.isData); gl.uniform1f(p.u('uHl'), n.isData ? 0 : n.hl || 0); gl.uniform1i(p.u('uInst'), n.inst ? (n.inst.col ? 2 : 1) : 0);
-      if (n.mode >= 3) { if (!n.gpu.tex || n.texDirty) uploadTex(n); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, n.gpu.tex); }
+      if (useStudio) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.studioTex); }
+      else if (n.mode >= 3) { if (!n.gpu.tex || n.texDirty) uploadTex(n); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, n.gpu.tex); }
       else { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.white); }
     }
     function frameUniforms(p, c) {
@@ -1347,7 +1378,7 @@ void main() {
         p = P.lit; gl.useProgram(p.p); frameUniforms(p, c);
         for (const n of L) {
           if (n.mat.cull === false || n.mode === 3) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); }
-          lit(p, n); drawMesh(n);
+          lit(p, n, R.studioTex && layer === 'main' && !isD && n.mat.studio); drawMesh(n);
         }
       };
       // translucent meshes: back faces of all, then front faces in reverse order (nested shells composite correctly)
@@ -1456,7 +1487,7 @@ void main() {
       if (!V.lost) {
         for (const n of V.nodes) freeGpu(n);
         for (const set of [P, PP]) if (set) for (const k of Object.keys(set)) if (set[k] && set[k].p) gl.deleteProgram(set[k].p);
-        if (R) { if (R.bgVao) gl.deleteVertexArray(R.bgVao); if (R.quad) gl.deleteBuffer(R.quad); for (const t of ['noShadow', 'white', 'shTex']) if (R[t]) gl.deleteTexture(R[t]); if (R.shFbo) gl.deleteFramebuffer(R.shFbo); }
+        if (R) { if (R.bgVao) gl.deleteVertexArray(R.bgVao); if (R.quad) gl.deleteBuffer(R.quad); for (const t of ['noShadow', 'white', 'shTex', 'studioTex']) if (R[t]) gl.deleteTexture(R[t]); if (R.shFbo) gl.deleteFramebuffer(R.shFbo); }
       }
       P = null; R = null; PP = null;
     }
@@ -1481,6 +1512,38 @@ void main() {
       placeLabels();
       for (const f of V.afterDraw) { try { f(); } catch (e) { console.error(e); } }
     }
+    // A display-only renderer can supply an opaque background for this frame.
+    // Cache it across object hovers, labels and other changes to the overlays.
+    // The inset, data meshes, transparency and exports use the same path as before.
+    function studioFrame(c, W, H) {
+      try {
+        const layer = V.studio && V.studio.frame(c, W, H, !R.studioTex);
+        if (layer) {
+          if (!R.studioTex || layer.changed) {
+            if (layer.canvas.width !== W || layer.canvas.height !== H) throw new Error('Mismatched Studio viewport');
+            gl.activeTexture(gl.TEXTURE0);
+            if (!R.studioTex) {
+              R.studioTex = gl.createTexture();
+              if (!R.studioTex) throw new Error('Cannot allocate a Studio frame');
+              gl.bindTexture(gl.TEXTURE_2D, R.studioTex);
+              gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+              gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+            } else gl.bindTexture(gl.TEXTURE_2D, R.studioTex);
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+            try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, layer.canvas); }
+            finally { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); }
+            // A failed allocation sets a WebGL error without throwing. Do not
+            // announce Studio, or reuse a stale colour frame, after that failure.
+            const error = gl.getError();
+            if (error === gl.CONTEXT_LOST_WEBGL || gl.isContextLost()) return;
+            if (error !== gl.NO_ERROR) throw new Error('Studio upload failed (' + error + ').');
+            V.studio.uploaded();
+          }
+          return;
+        }
+      } catch (e) { V.studio.fail(e); }
+      if (R.studioTex) { gl.deleteTexture(R.studioTex); R.studioTex = null; }
+    }
     function draw() {
       const W = canvas.width, H = canvas.height, c = camMats(cam, W / H);
       let insetPx = null;                       // the inset's rectangle in device pixels (clipped to the canvas), for the post path
@@ -1488,11 +1551,16 @@ void main() {
       if (post) { try { postSize(W, H); } catch (e) { dropPost(e); } }      // (before the shadow: a dropped post path makes everything again)
       if (B8) { try { b8Size(W, H); } catch (e) { console.error(e && e.message ? e.message : e); b8Free(); B8 = null; } }
       if (shadowDirty) renderShadow();
+      if (o.studio) studioFrame(c, W, H);
       gl.bindFramebuffer(gl.FRAMEBUFFER, post ? T.ms : B8 ? B8.ms : null); gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST);
       gl.colorMask(true, true, true, true); gl.depthMask(true);
       clearAll(TH.bot);
       // the background: a soft gradient with a vignette
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(P.bg.p); gl.uniform3fv(P.bg.u('uTop'), TH.top); gl.uniform3fv(P.bg.u('uBot'), TH.bot); gl.uniform1f(P.bg.u('uVig'), o.vignette === undefined ? 0.35 : o.vignette);
+      if (o.studio) {
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.studioTex || R.white);
+        gl.uniform1i(P.bg.u('uStudio'), 0); gl.uniform1i(P.bg.u('uUseStudio'), R.studioTex ? 1 : 0);
+      }
       gl.bindVertexArray(R.bgVao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
       scene(c, 'main', [0, 0, W, H]);
       // the inset (a beam's-eye view, for example): its own camera, in a corner
@@ -1580,13 +1648,22 @@ void main() {
         if (show) {
           if (!L.w) { L.el.hidden = false; L.w = L.el.offsetWidth || 60; L.hgt = L.el.offsetHeight || 18; }
           const al = L.o.align || 'center', left = al === 'left' ? x : al === 'right' ? x - L.w : x - L.w / 2;
-          const cl = clamp(left, 4, Math.max(4, V.w - L.w - 4));
+          const bound = xx => clamp(xx, 4, Math.max(4, V.w - L.w - 4));
+          let cl = bound(left);
           let top = clamp(y - L.hgt, 4, Math.max(4, V.h - L.hgt - 4));
           show = y > -20 && y < V.h + 40 && x > -40 && x < V.w + 40;
           const free = (xx, yy) => !(ins && xx < ins.x + ins.w + 4 && xx + L.w > ins.x - 4 && yy < ins.y + ins.h + 4 && yy + L.hgt > ins.y - 4) && !boxes.some(b => xx < b[0] + b[2] && xx + L.w > b[0] && yy < b[1] + b[3] && yy + L.hgt > b[1]);
           if (show) {
             let ok = false;
-            for (const d of [0, L.hgt + 3, -(L.hgt + 3)]) { const ty = clamp(top + d, 4, Math.max(4, V.h - L.hgt - 4)); if (free(cl, ty)) { top = ty; ok = true; break; } }
+            // A leader lets a label cross to the other side of its anchor
+            // when the inset and higher-priority labels fill its column.
+            const step = L.hgt + (L.o.leader ? 6 : 3);
+            const anchor = x - (L.o.dx || 0), columns = [cl];
+            if (L.o.leader) columns.push(bound(anchor - L.w - 12), bound(anchor + 12));
+            outer: for (const tx of columns) for (const d of (L.o.leader ? [0, step, -step, 2 * step, -2 * step, 3 * step, -3 * step] : [0, step, -step])) {
+              const ty = clamp(top + d, 4, Math.max(4, V.h - L.hgt - 4));
+              if (free(tx, ty)) { cl = tx; top = ty; ok = true; break outer; }
+            }
             if (!ok && !L.o.always) show = false;
           }
           if (show) {
@@ -1595,6 +1672,17 @@ void main() {
           }
         }
         if (L.el.hidden === show) L.el.hidden = !show;
+        if (L.line) {
+          const a = V.project(L.p);
+          const bx = clamp(a[0], L.x, L.x + L.w), by = clamp(a[1], L.y, L.y + L.hgt);
+          const dx = bx - a[0], dy = by - a[1], len = Math.hypot(dx, dy);
+          L.line.hidden = !show || len < 12 || !a[3] || (ins && a[0] > ins.x && a[1] < ins.y + ins.h);
+          if (!L.line.hidden) {
+            L.ends = [a[0], a[1], bx, by];
+            L.line.style.width = len.toFixed(1) + 'px';
+            L.line.style.transform = 'translate(' + a[0].toFixed(1) + 'px,' + a[1].toFixed(1) + 'px) rotate(' + Math.atan2(dy, dx) + 'rad)';
+          }
+        }
       }
     }
 
@@ -1628,6 +1716,11 @@ void main() {
       const s = scale || 1, out = into || document.createElement('canvas'), ow = Math.round(canvas.width * s), oh = Math.round(canvas.height * s);
       if (out.width !== ow || out.height !== oh) { out.width = ow; out.height = oh; }
       const x = out.getContext('2d'), k = V.dpr * s; x.drawImage(canvas, 0, 0, out.width, out.height);
+      for (const L of V.labels) if (L.line && !L.line.hidden && L.ends && L.vis) {
+        const [x0, y0, x1, y1] = L.ends;
+        x.strokeStyle = 'rgba(228,248,250,.76)'; x.lineWidth = k;
+        x.beginPath(); x.moveTo(x0 * k, y0 * k); x.lineTo(x1 * k, y1 * k); x.stroke();
+      }
       x.font = '500 ' + Math.round(12 * k) + 'px ' + (BL.css('--font-b') || 'sans-serif'); x.textBaseline = 'middle';
       for (const L of V.labels) {
         if (L.el.hidden || !L.vis) continue;
@@ -1660,6 +1753,7 @@ void main() {
     V.destroy = function () {
       if (V.dead) return;
       V.dead = true; offLeave(); if (raf) cancelAnimationFrame(raf); raf = 0; V.anims.clear();
+      if (V.studio) { V.studio.dispose(); V.studio = null; }
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp);
       canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('keydown', onKey); canvas.removeEventListener('dblclick', onDbl); canvas.removeEventListener('contextmenu', noMenu);
       canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onRestored);

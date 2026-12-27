@@ -7,6 +7,8 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 const here = dirname(fileURLToPath(import.meta.url)), src = join(here, 'src');
 const read = f => readFileSync(join(src, f), 'utf8');
 const safe = (s, name) => { if (/<\/script/i.test(s)) throw new Error(name + ' contains a closing script tag'); return s; };
@@ -17,6 +19,15 @@ const isolate = (f, code) => '// ---- ' + f + '\ntry {\n' + code + '\n} catch (e
 
 import { sources, styleSheet } from './tools/files.mjs';
 const ORDER = sources();
+// A pinned, self-contained browser bundle. Normal builds need only Node. The page
+// leaves it compressed until a Studio view is requested. Keep the digest in code,
+// separate from the inert data, so a damaged payload never runs as a script.
+const vendor = name => readFileSync(join(here, 'vendor', 'studio', name));
+const studio = vendor('babylon.min.js');
+const studioHash = createHash('sha256').update(studio).digest('hex');
+if (studioHash !== vendor('babylon.sha256').toString().trim()) throw new Error('Studio bundle checksum mismatch. See vendor/studio.');
+const studioLicence = ['NOTICE.babylon.txt', 'LICENSE.babylon.txt', 'LICENSE.esbuild.txt']
+  .map(f => safe(vendor(f).toString('utf8'), f)).join('\n\n');
 // the program's version, kept in one place (lab/VERSION); tools/t_release.mjs checks the installer and documents agree
 const VERSION = readFileSync(join(here, 'VERSION'), 'utf8').trim();
 if (!/^\d+\.\d+(\.\d+)?$/.test(VERSION)) throw new Error('lab/VERSION must hold a version such as 2.1');
@@ -41,7 +52,8 @@ try {
 const parts = [], leftOut = [];
 for (const f of ORDER) {
   if (!existsSync(join(src, f))) { console.log('  (no ' + f + ' yet)'); if (f === 'app.js') leftOut.push(f); continue; }
-  const code = safe(read(f), f), part = isolate(f, code);
+  const source = f === 'studio.js' ? read(f).replace('__STUDIO_SHA256__', studioHash) : read(f);
+  const code = safe(source, f), part = isolate(f, code);
   const err = parses(code, f) || parses(part, f);
   if (err) { console.log('  LEFT OUT ' + f + ': ' + err.message); leftOut.push(f); continue; }
   parts.push(part);
@@ -73,6 +85,9 @@ const fontCss = '/* Barlow Semi Condensed: Copyright 2017 The Barlow Project Aut
 put('<!--__FONTS__-->', fonts.length ? '<style id="bl-fonts">' + fontCss + '</style>' : '');
 // the style sheet: src/styles/*.css joined in name order (tools/files.mjs)
 put('/*__STYLES__*/', styleSheet());
+put('<!--__STUDIO__-->', '<script type="application/octet-stream" id="bl-studio-data">' +
+  gzipSync(studio, { level: 9 }).toString('base64') + '</script>\n<script type="text/plain" id="bl-studio-licence">' +
+  studioLicence + '</script>');
 put('/*__ENGINE__*/', safe(read('engine.js'), 'engine.js'));
 put('/*__LEVELS__*/', safe(read('levels.js'), 'levels.js'));
 put('/*__SCRIPTS__*/', joined);

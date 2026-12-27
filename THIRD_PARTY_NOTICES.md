@@ -1,5 +1,17 @@
 # Third-party notices
 
+## Studio renderer
+
+Studio uses a selective browser bundle of [Babylon.js](https://github.com/BabylonJS/Babylon.js)
+(`@babylonjs/core` 9.40.0), copyright 2023 The Babylon.js team.
+The [Apache License 2.0](lab/vendor/studio/LICENSE.babylon.txt) and
+[upstream notices](lab/vendor/studio/NOTICE.babylon.txt) accompany the bundle.
+The page includes both texts and the [esbuild licence](lab/vendor/studio/LICENSE.esbuild.txt).
+Open **About** in the program to read them offline.
+
+The [bundle recipe](lab/vendor/studio/README.md) lists the selected modules and build tool.
+The upstream source is bundled and minified. Beamline Lab supplies its own scenes and controls.
+
 ## Fonts
 
 The fonts below are embedded in the program by the build (files in `lab/src/fonts`, unchanged WOFF2 subsets as served

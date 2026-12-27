@@ -4,6 +4,11 @@
 
 A new interface around the same program, lit figures in the lessons, and many corrected numbers and facts. If you learnt or quoted a value from 3.0.2, read the last block.
 
+Studio views
+- The treatment room, CT scanner and particle tracks have optional Studio lighting and materials. The switch keeps the camera, set-up and results in place.
+- The water tank now shows the sensitive volume of the selected detector and the points used for averaging. The three projections work without 3D graphics.
+- Studio is included in the offline page. The simulation and image calculations are unchanged.
+
 Finding your way
 - The 43 sections sit in nine areas. The sidebar is a full list from 1280 px, a rail from 1024 px, and a drawer below. `\` folds it.
 - All labs: a tile for each of the 42 sections other than Home, "Filter by name", chips for My pathway and Pinned, and `.` to pin.

@@ -2,3 +2,6 @@
 *.woff2 binary
 *.ico binary
 *.gz binary
+lab/vendor/studio/babylon.min.js -text -diff
+lab/vendor/studio/babylon.sha256 text eol=lf
+lab/vendor/studio/*.txt -text whitespace=cr-at-eol

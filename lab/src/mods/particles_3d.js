@@ -100,7 +100,7 @@
       N.ticks = view.lines(t.done(), {});
       const b = G.segs(); b.add([-L / 2 - 6, 0.05, 0], [-L / 2, 0.05, 0], lampC, 0.9, 3); N.beam = view.lines(b.done(), { add: true, glow: 0.6, pick: { id: 'source', name: 'Beam source' } });
       for (let x = 0; x <= L + 1e-9; x += 5) LB['t' + x] = view.label(x ? x + ' cm' : '0', [x - L / 2, 0, Wd / 2 + 0.8], { class: 'plain', dy: 16, priority: 1 });
-      LB.beam = view.label(K().name + ', ' + Ek() + ' MeV', [-L / 2 - 6, 0.05, 0], { class: 'lamp', align: 'right', dx: -6, dy: 8, priority: 5 });
+      LB.beam = view.label(K().name + ', ' + Ek() + ' MeV', [-L / 2 - 6, 0.05, 0], { class: 'lamp', align: 'right', dx: -6, dy: -19, leader: true, priority: 5 });
       LB.water = view.label('Water', [L / 2 - 1, -0.8, -Wd / 2], { class: 'dim', align: 'right', priority: 1 });
       view.setHome({ target: [0, 1.5, 0], dist: 1.15 * L + 12 }); view.reset(false);
     }
@@ -225,7 +225,7 @@
     ctx.toolbar(h('span', { class: 'wb-status' }, lamp));
     ctx.toolbar(h('span', { class: 'sep' }));
     ctx.stage(holder);
-    view = G && G.view(holder, { id: 'pt-tr-view', hint: 'Drag to turn · Double-click to reset', aspect: 0.56, minH: 260, maxH: 560, radius: 30, dprMax: 2, camera: { target: [0, 1.5, 0], dist: 30, yaw: 16, pitch: 31, fov: 36, minDist: 6, maxDist: 200 }, fog: [24, 90, 0.55], label: 'Particle tracks in water, in 3D', vignette: 0.32 });
+    view = G && G.view(holder, { id: 'pt-tr-view', studio: true, hint: 'Drag to turn · Double-click to reset', aspect: 0.56, minH: 260, maxH: 560, radius: 30, dprMax: 2, camera: { target: [0, 1.5, 0], dist: 30, yaw: 16, pitch: 31, fov: 36, minDist: 6, maxDist: 200 }, fog: [24, 90, 0.55], label: 'Particle tracks in water, in 3D', vignette: 0.32 });
     // scene access: what the view lists, its viewpoints and the clip of the replay
     function access() {
       const d = () => W3(), kinds = { p: ['tracks-p', 'proton', 2], e: ['tracks-e', 'electron', -1], pos: ['tracks-pos', 'positron', 1], g: ['tracks-g', 'photon', 0] };
@@ -241,7 +241,16 @@
         start: () => replay(true), isDone: () => !replayOff, stop: () => { if (replayOff) { replayOff(); replayOff = null; for (const nd of [N.p, N.e, N.pos, N.g]) if (nd) nd.set({ time: 1e9, decay: null }); } } });
       view.enableObjects({ units: 'cm', format: p => 'depth ' + fmt.fix(p[0] + d().L / 2, 1) + ', across ' + fmt.fix(p[2] + d().Wd / 2, 1) + ', height ' + fmt.fix(p[1], 1) + ' cm', axes: 'Depth runs along the beam from the surface of the water, across runs over the bench and height is the relief of the energy deposited. The tracks lie in the plane the engine follows them in.' });
     }
-    if (view) { access(); for (const b of view.tools('pt-tr-3d', 'particle-tracks.png')) ctx.toolbar(b); const offMotion = ux.onMotion ? ux.onMotion(() => { if (replayOff && !replayForced && still()) replay(); }) : null; live.charts.push({ destroy: () => { if (offMotion) offMotion(); if (replayOff) replayOff(); view.destroy(); } }); }
+    if (view) {
+      access();
+      if (view.gl && BL.studio && BL.studio.tracks) {
+        ctx.toolbar(BL.studio.attach(view, 'pt-tr-studio', (B, scene, software) =>
+          BL.studio.tracks(B, scene, software, W3)));
+      }
+      for (const b of view.tools('pt-tr-3d', 'particle-tracks.png')) ctx.toolbar(b);
+      const offMotion = ux.onMotion ? ux.onMotion(() => { if (replayOff && !replayForced && still()) replay(); }) : null;
+      live.charts.push({ destroy: () => { if (offMotion) offMotion(); if (replayOff) replayOff(); view.destroy(); } });
+    }
     else {
       if (G) holder.appendChild(G.note('This browser does not offer WebGL 2, so the tracks are drawn in 2D, in the plane the engine follows them in.', { id: 'pt-tr-nogl' }));
       const cv = h('canvas', { id: 'pt-tr-2d', role: 'img', 'aria-label': 'Particle tracks in the plane of the bench' }); holder.appendChild(cv);
@@ -254,7 +263,7 @@
     BL.addStyle('pttr', '.pt-tr-stage{position:relative}.pt-tr-stage canvas#pt-tr-2d{display:block;width:100%}');
     return h('div', { class: 'wb-slot' },
       ctx.card('Predict, then run', [predBox], { id: 'pt-tr-predict-card' }),
-      ctx.card('What the engine shows', [explain, prose('The tracks are the engine’s own: every step it takes is drawn. Replay shows them in the order it followed them. The relief is built from many more histories than are drawn, so that it is smooth enough to read; it is the energy deposited per cell, smoothed over 3 × 3 cells of 2 mm.')], { id: 'pt-tr-explain-card' }));
+      ctx.card('What the engine shows', [explain, prose('The tracks are the engine’s own: every step it takes is drawn. Replay shows them in the order it followed them. The Studio stand and source guide are visual aids outside the water. The relief is built from many more histories than are drawn, so that it is smooth enough to read; it is the energy deposited per cell, smoothed over 3 × 3 cells of 2 mm.')], { id: 'pt-tr-explain-card' }));
   };
 
 })();

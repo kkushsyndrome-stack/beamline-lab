@@ -1,0 +1,319 @@
+/* A quiet, self-contained geometry workbench. */
+.tank-studio {
+  box-sizing: border-box;
+  width: min(1120px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  margin: auto;
+  padding: 26px;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-b);
+  overflow: auto;
+}
+.tank-studio::backdrop {
+  background: var(--overlay);
+  backdrop-filter: blur(5px);
+}
+.tank-studio-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.tank-studio-header h2 {
+  margin: 3px 0 0;
+  font: 500 var(--t-2xl) / 1.15 var(--font-b);
+}
+.tank-studio-eyebrow {
+  margin: 0;
+  color: var(--accent);
+  font: 500 var(--t-xs) / 1.5 var(--font-d);
+  letter-spacing: 0.08em;
+}
+.tank-studio-description {
+  color: var(--ink-2);
+  font-size: var(--t-m);
+  margin: 13px 0 21px;
+}
+.tank-studio-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 25px;
+}
+.tank-studio-figure {
+  min-width: 0;
+}
+.tank-studio-stage {
+  position: relative;
+  min-height: 330px;
+  height: clamp(280px, 32vw, 400px);
+  overflow: hidden;
+  border: 1px solid var(--screen-line);
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 45%, var(--screen-3), var(--screen));
+  color: var(--screen-ink);
+}
+.tank-studio-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.tank-studio-stage canvas[hidden],
+.tank-studio-waiting[hidden] {
+  display: none;
+}
+.tank-studio-stage canvas:focus-visible {
+  outline: 3px solid var(--screen-focus);
+  outline-offset: -4px;
+}
+.tank-studio-badge {
+  position: absolute;
+  top: 15px;
+  left: 18px;
+  font: 500 var(--t-s) / 1.5 var(--font-b);
+  pointer-events: none;
+}
+.tank-studio-badge:before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: var(--lamp);
+}
+.tank-studio-status {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 12px;
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--screen-dim);
+  pointer-events: none;
+}
+.tank-studio-waiting {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  color: var(--screen-dim);
+  font-size: var(--t-m);
+}
+.tank-studio-orbit {
+  font-size: var(--t-4xl);
+  color: var(--water);
+}
+.tank-studio-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 12px 0;
+}
+.tank-studio-controls .btn {
+  font-size: var(--t-s);
+  white-space: normal;
+}
+.tank-studio-flags {
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+  font-size: var(--t-s);
+  color: var(--ink-2);
+}
+.tank-studio-flags label {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 30px;
+}
+.tank-studio-help {
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+  line-height: 1.6;
+  margin: 7px 0 0;
+}
+.tank-studio-details {
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+}
+.tank-studio-details h3 {
+  font: 500 var(--t-l) / 1.4 var(--font-b);
+  margin: 0 0 12px;
+}
+.tank-studio-details dl {
+  margin: 0 0 22px;
+}
+.tank-studio-details dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--t-s);
+}
+.tank-studio-details dt {
+  color: var(--ink-2);
+}
+.tank-studio-details dd {
+  font-family: var(--font-m);
+  margin: 0;
+  text-align: right;
+}
+.tank-studio-details p {
+  font-size: var(--t-s);
+  line-height: 1.65;
+  color: var(--ink-2);
+  margin: 0 0 14px;
+}
+.tank-studio-projections {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+.tank-studio-projection {
+  margin: 0;
+  border: 1px solid var(--screen-line);
+  border-radius: 8px;
+  background: var(--screen);
+  overflow: hidden;
+  color: var(--screen-ink);
+}
+.tank-studio-projection svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tank-studio-projection figcaption {
+  padding: 7px 14px 10px;
+  font-size: var(--t-s);
+  border-top: 1px solid var(--screen-line);
+}
+.tank-studio-grid {
+  stroke: var(--screen-line);
+  stroke-dasharray: 3 4;
+  fill: none;
+}
+.tank-studio-envelope {
+  fill: var(--water);
+  fill-opacity: 0.16;
+  stroke: var(--ss1);
+  stroke-width: 1;
+}
+.tank-studio-outline {
+  fill: none;
+  stroke: var(--ss1);
+  stroke-width: 1.5;
+}
+.tank-studio-node {
+  fill: var(--lamp);
+  fill-opacity: 0.85;
+}
+.tank-studio-svglabel {
+  fill: var(--screen-dim);
+  font: var(--t-xs) var(--font-b);
+}
+.tank-studio-foot {
+  font-size: var(--t-xs);
+  line-height: 1.65;
+  color: var(--ink-3);
+  margin: 17px 0 0;
+}
+.tank-studio-waiting .tank-studio-projection {
+  border: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tank-studio-waiting svg {
+  height: 85%;
+  width: 90%;
+  max-width: 520px;
+}
+.tank-studio-waiting figcaption {
+  display: none;
+}
+.tank-studio-hide-nodes .tank-studio-node,
+.tank-studio-hide-envelope .tank-studio-envelope,
+.tank-studio-hide-envelope .tank-studio-outline {
+  display: none;
+}
+.tank-studio-projection figcaption {
+  color: var(--screen-ink);
+}
+@media (max-width: 760px) {
+  .tank-studio {
+    padding: 18px;
+  }
+  .tank-studio-layout {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .tank-studio-stage {
+    min-height: 260px;
+  }
+  .tank-studio-details {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 17px 0 0;
+  }
+  .tank-studio-details dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+  }
+  .tank-studio-projections {
+    grid-template-columns: 1fr;
+  }
+  .tank-studio-projection svg {
+    max-height: 240px;
+  }
+  .tank-studio-header {
+    align-items: flex-start;
+  }
+  .tank-studio-header h2 {
+    font-size: var(--t-xl);
+  }
+}
+@media (max-width: 390px) {
+  .tank-studio {
+    padding: 13px;
+  }
+  .tank-studio-details dl {
+    grid-template-columns: 1fr;
+  }
+  .tank-studio-controls {
+    gap: 5px;
+  }
+  .tank-studio-stage {
+    min-height: 240px;
+  }
+}
+@media (forced-colors: active) {
+  .tank-studio-node {
+    fill: Highlight;
+  }
+  .tank-studio-envelope,
+  .tank-studio-outline {
+    stroke: CanvasText;
+    fill: none;
+  }
+  .tank-studio-svglabel {
+    fill: CanvasText;
+  }
+  .tank-studio-projection {
+    border-color: CanvasText;
+  }
+  .tank-studio-grid {
+    stroke: GrayText;
+  }
+}

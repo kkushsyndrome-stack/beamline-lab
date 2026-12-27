@@ -1579,7 +1579,7 @@
     const foot = h('p', { class: 'small', id: 'ct-room-foot' }, h('span', { text: 'Generic CT scanner, schematic: not any manufacturer’s machine. Sizes are typical, in centimetres.' }));
     const panel = U.panel('The scanner room in 3D', [foot, fold('About this view', [h('p', { class: 'small dim', id: 'ct-room-note', text: 'A generic scanner drawn for this page. The front half of the gantry is drawn clear, as in a cut-away, so that the turning tube and detector show; the amber disc is the scanned slice, drawn four times thicker than its thickness under Acquisition so that it can be seen, and the glowing wedge is the fan of x-rays, drawn as light. The scan model on this page traces parallel rays; the fan is the geometry of a clinical scanner. While the page acquires its projections the tube turns once round the bore, and it stays still if motion is reduced. The phantom is drawn as a long elliptic cylinder of the outline the page uses; the model scans one slice of it.' })], 'ct-room-about'), list], { id: 'ct-room', help: 'The room shows where the parts of a CT scanner are and which of them the page’s numbers describe: the slice thickness, the scan field of view and the phantom. Nothing here changes the scan.' });
     wb.panels.appendChild(panel);
-    const v = G && G.view(box, { id: 'ct-room-view', fill: true, hint: false, aspect: 0.6, minH: 160, maxH: 760, radius: 330, dprMax: 1.5,
+    const v = G && G.view(box, { id: 'ct-room-view', studio: true, fill: true, hint: false, aspect: 0.6, minH: 160, maxH: 760, radius: 330, dprMax: 1.5,
       camera: { target: [0, -10, 20], dist: 392, yaw: 48, pitch: 15, fov: 34, minDist: 50, maxDist: 900, minPitch: -5, maxPitch: 89 },
       shadows: { center: [0, -40, 20], radius: 240, dir: [0.18, 1, 0.32] }, fog: [470, 1250, 0.5], label: 'The CT scanner room in 3D', vignette: 0.3 });
     const M = { v: v, el: panel, angle: R.rest, mode: 'rest', view: 0, nproj: 0, N: {}, L: {}, key: '', gkey: '', a: 0, b: 0 };
@@ -1720,6 +1720,8 @@
       v.clipSource({ seconds: 9, fps: 30, file: 'ct-scanner-room', title: 'Record a turn round the room as a video and save it' });
       v.enableObjects({ units: 'cm', axes: 'Positions are in centimetres from the isocentre, the centre of the scanned slice: x to the right and y up as seen from the foot of the couch (the axial image’s own axes), z along the couch, positive towards its foot and away from the gantry. The lasers are an effect on surfaces, so they are listed and not clicked.' });
       furnish(v, 'ct-room-view', V.glRt, v.tools('ct-room', 'ct-scanner-room.png'), list);
+      if (BL.studio && BL.studio.scanner) V.glRt.appendChild(BL.studio.attach(v, 'ct-room-studio', (B, scene, software) =>
+        BL.studio.scanner(B, scene, software, N, R, () => M)));
     }
     // the page's other 3D view updates this one (the phantom, the scan field, the slice thickness), and a press on Scan starts a turn
     const vm = V.vol3d;
@@ -1746,6 +1748,7 @@
   if (BL.missions && BL.missions.on) BL.missions.on(ev => { if (ev && ev.type === 'start' && ev.id === 'ct-tumour3d') BL.store.set('ct3d', { mode: 'composite', clip: 'none', pos: 0, slab: true }); });
   BL.views.ct = { enter: enter, leave: leave };
   BL.ct = { volume: volumeOf, tfOf: tfOf, vol3dText: vol3dText, room3dText: room3dText, ROOM: ROOM, VOL: VOL, project: project, reconstruct: reconstruct, hu: hu, scan: scan, projector: projector, reconstructor: reconstructor, applyNoise: applyNoise, spectrum: spectrum, expectedHU: expectedHU, red: red, density: density,
+    showRoom: () => { if (V && V.panes) V.panes.show(PANE.room); },
     phantom: phantom, profile: profile, wire: wire, fitCurve: fitCurve, redOf: redOf, predictedCurve: predictedCurve, ctdi: ctdi, CTDI100: CTDI100, CTDI_REF: CTDI_REF, bowtie: bowtieT, MATERIALS: MDEF, KERNELS: KERNELS, PHANTOMS: PH, PRESETS: PRESETS, state: () => V,
     own: { image: ownImage, autoCentre: autoCentre, uniformity: uniformity, mtf: ownMtf, calibrate: calibrate, noiseMap: noiseMap, sample: samplePhantom, SAMPLE: SAMPLE, data: OWN, clear: clearOwn } };
 })();

@@ -1,0 +1,1 @@
+{"name":"beamline-studio-vendor","version":"1.0.0","private":true,"type":"module","scripts":{"build":"node rebuild.mjs"},"devDependencies":{"@babylonjs/core":"9.40.0","esbuild":"0.28.2"}}

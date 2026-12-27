@@ -731,6 +731,7 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
     },
     leave() {
       if (!ui) return;
+      if (BL.tankStudio) BL.tankStudio.close();
       kept.set(ui.arg, { cfg: Object.assign({}, S.cfg), fault: S.fault, showTruth: S.showTruth });
       halt();
       if (ui.chart) { ui.chart.destroy(); ui.chart = null; }
@@ -1198,6 +1199,7 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
     el.appendChild(grp('Detector', 'tank-g-detector', [
       ux.select({ id: 'tank-det', label: 'Detector', items: DET_LIST.map(k => [k, DET[k].name]), value: c.det, onChange: v => { S.cfg.det = v; S.cfg.orient = ''; changed(true); } }),
       orientSeg,
+      h('button', { id: 'tank-sensitive-volume', type: 'button', class: 'btn small', 'aria-haspopup': 'dialog', text: 'Explore the sensitive volume', on: { click: () => { if (BL.tankStudio) BL.tankStudio.open(S.cfg); } } }),
       ux.toggle({ id: 'tank-shift', label: 'Apply the effective-point shift', value: !!c.shift, help: 'A cylindrical chamber across the beam reads the dose about 0.6 r upstream of its centre in a photon beam (0.5 r in electrons). With the shift on, the drive places the chamber deeper by that distance so the reading belongs to the plotted depth.', onChange: setKey('shift', false) }),
       h('p', { class: 'ui-hint', id: 'tank-detinfo', text: 'Typical: radius ' + fmt.sig(det.r * 10, 2) + ' mm' + (det.L > 0.05 ? ', length ' + fmt.sig(det.L * 10, 2) + ' mm' : '') + '; shift ' + fmt.fix(e.delta * 10, 1) + ' mm. ' + det.use }),
     ], differs(['det', 'orient', 'shift'])));

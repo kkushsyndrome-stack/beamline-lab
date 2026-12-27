@@ -1021,11 +1021,16 @@
     wb.own(RV.playBtn);
     const holder = h('div', { class: 'mach-room', id: 'machines-room-view' });
     wb.stage.appendChild(holder);
-    const v = BL.gl && BL.gl.view(holder, { id: 'machines-3d', aspect: 0.62, minH: 300, maxH: 760, fill: true, radius: 430, dprMax: 2,
-      camera: { target: [0, -4, -62], dist: 660, yaw: 38, pitch: 15, fov: 36, minDist: 40, maxDist: 1500, minPitch: -12, maxPitch: 89 },
+    const v = BL.gl && BL.gl.view(holder, { id: 'machines-3d', studio: true, aspect: 0.62, minH: 300, maxH: 760, fill: true, radius: 430, dprMax: 2,
+      camera: { target: [0, -21, -46], dist: 723, yaw: 41, pitch: 14, fov: 36, minDist: 40, maxDist: 1500, minPitch: -12, maxPitch: 89 },
       shadows: { center: [0, -55, -40], radius: 340, dir: [0.18, 1, 0.32] }, fog: [520, 1500, 0.5], label: 'Treatment room in 3D' });
     if (v) {
       RV.v = v; roomScene(v); roomAccess(v);
+      if (v.gl && BL.studio && BL.studio.room) {
+        const nodes = RV.nodes;
+        wb.own(BL.studio.attach(v, 'machines-room-studio', (B, scene, software) =>
+          BL.studio.room(B, scene, software, nodes, () => ST.s.room, v)));
+      }
       RV.insetBtn = wb.own(U.button({ id: 'machines-room-inset', label: 'Inset', kind: 'quiet', size: 'small', title: 'Show or hide the beam’s-eye view in the corner', pressed: R.bev, onClick: () => roomSet({ bev: !ST.s.room.bev }) }));
       // the zoom buttons stand last: where the row is narrow the frame moves the last plain buttons into More first, so View and Save stay
       const tb = v.tools('machines-3d', 'treatment-room.png'), zoom = b => /-zoom-(in|out)$/.test(b.id);
@@ -1090,18 +1095,19 @@
     N.iso = v.points(G.pts().add([0, 0, 0], [1, 1, 1], 0.95, 9).done(), { depthTest: false });
     // labels pinned to parts: [anchor in its frame, frame, options]
     const L = (key, text, p, frame, o) => { Lb[key] = v.label(text, p, o); Lb[key].anchor = p; Lb[key].frame = frame; };
-    L('gantry', 'Gantry', [0, 118, -40], 'gantry', { priority: 4 });
-    L('coll', 'Collimator', [31, 48, 0], 'coll', { align: 'left', dx: 6, dy: 4, priority: 4 });
-    L('couch', 'Couch', [26, -60, 112], 'couch', { align: 'left', dx: 6, priority: 4 });
-    // on a phone's stage (under 430 px wide) three labels stand elsewhere, so that the inset and the lamp leave each of them a place at any height
-    const small = () => v.w > 0 && v.w < 430;
-    L('phantom', 'Phantom', [-PHA, 6, 22], 'couch', { align: 'right', dx: -6, get dy() { return small() ? 8 : -8; }, priority: 3 });
-    L('iso', 'Isocentre', [0, 0, 0], 'room', { align: 'left', dx: 12, dy: 18, class: 'lamp', priority: 6 });
-    L('target', 'Target', [-TGT[0], 1, 0], 'couch', { align: 'right', dx: -12, dy: 4, priority: 5 });
+    // Use the space either side of the apparatus for callouts. On narrow
+    // stages the inset leaves less room to the right of the head end.
+    const small = () => v.w > 0 && v.w < 460, wide = () => v.w >= 610 && v.h >= 325;
+    L('gantry', 'Gantry', [0, 118, -40], 'gantry', { leader: true, get dy() { return wide() ? -32 : -8; }, priority: 4 });
+    L('coll', 'Collimator', [31, 48, 0], 'coll', { leader: true, align: 'left', get dx() { return wide() ? 53 : 6; }, dy: -10, priority: 4 });
+    L('couch', 'Couch', [26, -60, 112], 'couch', { leader: true, align: 'left', get dx() { return wide() ? 36 : 6; }, dy: 9, priority: 4 });
+    L('phantom', 'Phantom', [-PHA, 6, 22], 'couch', { leader: true, align: 'right', get dx() { return wide() ? -70 : -6; }, get dy() { return small() ? 8 : wide() ? -28 : -8; }, priority: 4.5 });
+    L('iso', 'Isocentre', [0, 0, 0], 'room', { leader: true, align: 'left', get dx() { return wide() ? 82 : 12; }, dy: 18, class: 'lamp', priority: 6 });
+    L('target', 'Target', [-TGT[0], 1, 0], 'couch', { leader: true, align: 'right', get dx() { return wide() ? -84 : -12; }, dy: 4, priority: 5 });
     // these two tell the trainee which way the patient lies (a mission rests on them), so they go before the names of the machine's
     // parts; on a small stage the head end's stands to the left, clear of the inset
-    L('left', 'Patient’s left', [PHA + 1, -2, 26], 'couch', { align: 'left', dx: 6, get dy() { return small() ? 44 : 34; }, class: 'dim', priority: 5.8 });
-    L('head', 'Head end', [0, PHB + 1, -PHL / 2], 'couch', { get align() { return small() ? 'right' : 'left'; }, get dx() { return small() ? -6 : 6; }, get dy() { return small() ? -10 : 6; }, class: 'dim', priority: 5.7 });
+    L('left', 'Patient’s left', [PHA + 1, -2, 26], 'couch', { leader: true, align: 'left', get dx() { return wide() ? 65 : 6; }, get dy() { return small() ? 44 : wide() ? 56 : 34; }, class: 'dim', priority: 5.8 });
+    L('head', 'Head end', [0, PHB + 1, -PHL / 2], 'couch', { leader: true, get align() { return small() ? 'right' : 'left'; }, get dx() { return small() ? -6 : wide() ? 64 : 6; }, get dy() { return small() ? -10 : 6; }, class: 'dim', priority: 5.7 });
     L('lasers', 'Lasers', [-439, 6, 28], 'room', { class: 'dim', priority: 1 });
     L('warn', 'Collision', [0, 0, 0], 'room', { class: 'warn', priority: 10, always: true }); Lb.warn.show(false);
     // the inset: looking from the source along the beam (the field turns with the collimator; the patient does not)
@@ -1219,8 +1225,14 @@
       N.beam.set({ glow: m.apply(Bm, [0, 0, RM.sad]).concat([70]) });
       v.setLasers(R.lasers ? { iso: [0, 0, 0] } : null);
       roomField();
-      v.setInset(R.bev ? RV.insetSpec : null);
-      roomInsetOutline();
+      // The inset's camera reads the live gantry angle on every draw. Keep
+      // its frame and vector overlay while the projected aperture is unchanged.
+      const insetKey = R.bev ? R.c + '/' + apKey : '';
+      if (insetKey !== RV.insetKey) {
+        RV.insetKey = insetKey;
+        v.setInset(R.bev ? RV.insetSpec : null);
+        roomInsetOutline();
+      }
       // collision: the parts that touch glow red
       const red = '#ff4d5e', gN = [N.head, N.coll, N.arm], cN = [N.top, N.column, N.base, N.phantom, N.phantom, N.phantom];
       for (const n of gN.concat(cN)) n.set({ emit: null });

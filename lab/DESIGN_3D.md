@@ -1,7 +1,7 @@
 # Beamline Lab 3D kit (`BL.gl`, `src/gl.js`)
 
-Real-time 3D in WebGL 2, written for this program: no library, no download, no network. It is loaded right after `ui.js`
-(`tools/files.mjs` BASE) and follows DESIGN.md: the stage is dark in both themes, colour carries data, text is 12 px or
+The lab's WebGL 2 renderer owns the teaching views and works offline. Studio adds an optional Babylon.js lighting pass.
+The 3D kit loads after `ui.js` in `tools/files.mjs` and follows DESIGN.md. The stage is dark in both themes, colour carries data, text is 12 px or
 more, motion respects `prefers-reduced-motion`. Read this before adding a 3D view to a section.
 
 ## 1. Rules
@@ -18,6 +18,36 @@ more, motion respects `prefers-reduced-motion`. Read this before adding a 3D vie
    milliseconds; a CT volume of 112 × 112 × 48 about 5 ms); run Monte Carlo in frame-sized slices.
 5. **Pause when unseen.** A view draws only when something changed or moves, and not at all when it is off screen or the
    page is hidden (IntersectionObserver, `visibilitychange`). Animations go through `view.animate`.
+
+### Studio
+
+The normal build uses the checked-in [Babylon.js bundle](vendor/studio/README.md). Only a maintainer
+updating that bundle needs the vendor toolchain. The build checks its SHA-256, compresses the script
+and includes the licence texts in each page. The first Studio request inflates and checks the bytes
+before executing the script. Concurrent requests share the load. No CDN or model files are needed.
+
+Use `studio: true` on a view and attach its local toolbar button with `BL.studio.attach`. The callback
+builds the scene and returns `key()` for changes to the drawing and `sync(camera)` for the current pose.
+The controller renders only changed frames. An offscreen canvas supplies colour to the main view,
+using the lab's camera and projection matrix. A mesh tagged `mat.studio` keeps its original depth,
+selection and projected illumination. The original lab also draws the transparent geometry, labels,
+beam’s-eye inset, numerical surfaces and export. The additional scene never advances the simulation.
+
+- `machines_studio.js` and `ct_studio.js` reuse the equipment meshes, live transforms and room planes.
+  Put wall trim into the coating texture so that the light and laser overlays meet the drawn surfaces.
+- `particles_studio.js` draws a bench below the water. All track segments, timing, energy and depth
+  marks on the water remain in the original view.
+- `tank_studio.js` is a separate dialog that reads copies of the sampling kernel. It can show the
+  three projections without a GPU. The dimensions describe the sensitive region only.
+
+Automatic loading waits for the view to become visible. Software graphics and `?glbasic` start in
+Classic. A tab-local preference belongs to one view and stays outside the saved set-up and learner
+record. A late load cannot recreate a discarded view. Failure to load or upload a frame leaves
+Classic available. Destroying a view releases its supplementary scene and context.
+
+After `node build.mjs`, run `node tools/t_studio_assets.mjs` and `node tools/browser_tests.mjs studio`.
+The Windows tests exercise software rendering and a browser with WebGL disabled. For hardware
+checks run the individual scripts without `--software`. The detector test also needs `--browser`.
 
 ## 2. Support and the view
 

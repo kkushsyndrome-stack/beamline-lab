@@ -1,7 +1,7 @@
 # Beamline Lab: developer contract
 
-Beamline Lab is an open, offline teaching program for medical physics trainees. It is plain JavaScript with no
-dependencies, built into one HTML file. This document is for a developer who adds a section, changes the interface kit
+Beamline Lab is an open, offline teaching program for medical physics trainees. The application and the pinned
+Studio graphics library are built into one HTML file. This document is for a developer who adds a section, changes the interface kit
 or adds a test. A *section* is one entry of the sidebar, such as the water tank. A *set-up* is a named starting state of
 a section, with its own address.
 
@@ -17,7 +17,8 @@ describe each function and its options.
    derive and check. Never write a number from memory and present it as a quotation from a document. If a value is
    typical rather than sourced, say "typical" in the text. Never invent a measurement, a citation, a page number or a
    result.
-3. **Originality.** Do not copy code or tables from any other code base,
+3. **Originality.** Maintain the bundled graphics library separately with its licence and notices.
+   Write the application and its teaching material here. Do not copy code or tables from any other code base,
    and do not copy text from textbooks, protocols or question banks. Explain in your own words; cite the source.
 4. **Names.** Named commercial machines may be modelled, always as "matched to published data on <machine>", with the
    peer-reviewed or open sources cited and a visible statement that the program is not affiliated with or endorsed by
@@ -44,6 +45,8 @@ lab/
   src/core.js           helpers, store, routing, missions, charts, simulation runner
   src/ui.js             the interface kit, BL.ui
   src/gl.js, gl_scene.js   the 3D kit
+  src/studio.js         offline Studio loading, lighting and shared room finishes
+  vendor/studio/        pinned Babylon.js bundle, notices, licence and rebuild recipe
   src/import.js         the importer for a trainee's own data
   src/bench.js, panels.js, labs.js   the 2D Monte Carlo bench and its experiments
   src/syllabus.js       Home and the lesson page

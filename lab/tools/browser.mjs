@@ -4,7 +4,8 @@
 //
 // Library:   import { launch, findBrowser, VIEWS, openView, decodePng } from './browser.mjs';
 //   findBrowser()                 path of Edge or Chrome, or null (tests then skip with a note); env BL_BROWSER overrides
-//   launch({ headless = true, port, width = 1280, height = 900, dpr = 1, raf = 'auto' })  -> session
+//   launch({ headless = true, port, width = 1280, height = 900, dpr = 1, raf = 'auto', graphics })  -> session
+//   graphics: 'software' or 'off' exercises the local page without a hardware GPU. Omit for the browser's normal choice.
 //   session.open(fileOrUrl, route)   load a built page (a path or file:/// URL; put query flags such as ?nogl in fileOrUrl,
 //                                    the route such as 'machines-room' is the hash); waits for the page to load
 //   session.wait(ms)  session.waitFor(expression, timeoutMs = 15000)  session.eval(expression)  (throws the page's exception text)
@@ -163,6 +164,8 @@ export async function launch(o = {}) {
     // no page kept for going back and no spare page: with them one session held nine copies of the page
     '--disable-features=msEdgeSidebarV2,BackForwardCache,SpareRendererForSitePerProcess,OptimizationHints,Translate,MediaRouter',
     '--window-size=' + opt.width + ',' + opt.height, 'about:blank'];
+  if (opt.graphics === 'software') args.unshift('--use-angle=swiftshader', '--enable-unsafe-swiftshader');
+  if (opt.graphics === 'off') args.unshift('--disable-webgl');
   if (opt.headless) args.unshift('--headless=new');
   const proc = spawn(exe, args, { stdio: 'ignore', windowsHide: true });
   live.set(proc.pid, dir);

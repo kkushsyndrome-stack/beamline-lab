@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export const lab = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const src = join(lab, 'src');
-export const BASE = ['core.js', 'ui.js', 'gl.js', 'gl_scene.js', 'import.js', 'spectra.js', 'bench.js', 'panels.js', 'labs.js', 'linac.js', 'chamber.js', 'quiz.js', 'drills.js', 'assign.js', 'syllabus.js', 'data.js', 'challenges.js'];
+export const BASE = ['core.js', 'ui.js', 'gl.js', 'gl_scene.js', 'studio.js', 'import.js', 'spectra.js', 'bench.js', 'panels.js', 'labs.js', 'linac.js', 'chamber.js', 'quiz.js', 'drills.js', 'assign.js', 'syllabus.js', 'data.js', 'challenges.js'];
 const dir = d => (existsSync(join(src, d)) ? readdirSync(join(src, d)).filter(f => f.endsWith('.js')).sort().map(f => d + '/' + f) : []);
 // the style sheet is kept as files: src/styles/*.css in name order (tokens first; a later file wins at equal specificity).
 export function styles() { return existsSync(join(src, 'styles')) ? readdirSync(join(src, 'styles')).filter(f => f.endsWith('.css')).sort().map(f => 'styles/' + f) : []; }

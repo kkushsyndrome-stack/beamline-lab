@@ -1,4 +1,4 @@
-# Continuous integration for Beamline Lab. The program itself has no dependencies; CI needs only Node.
+# The offline Studio bundle is checked in. CI needs only Node.
 # Jobs: standard (every push and pull request): syntax, build, release and offline checks, every section test, the
 # question bank, navigation and cross-links (smoke, strict); physics (pull requests to main, weekly, or by hand): the
 # three slow physics regression suites. The tests that need a real browser look for Edge or Chrome on Windows, or take the

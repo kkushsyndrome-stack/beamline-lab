@@ -170,6 +170,28 @@ sheet from the bottom on a narrow one. Escape closes it.
 | Sidebar | Automatic, Open, Rail | From 1280 px wide. Automatic folds it in a lab and on All labs. |
 | Single-key shortcuts | switch | Keys such as `/`, `?` and `r`. |
 
+## Studio views
+
+Open Search with **Ctrl+K** and type **Studio** to go straight to any of the four views.
+If you already have that view open, the shortcut keeps your current settings.
+
+**Studio** adds lighting, materials and surface detail. On a computer with hardware graphics it starts
+when the view comes into sight. You can use the controls while it loads. Press **Studio** again to
+return to Classic. Each view remembers that choice until you reload the page. On a small screen,
+look for the stacked layers icon or open **More tools**.
+
+| Where to look | What to try |
+|---|---|
+| Treatment machines → 3D room | Turn the gantry and compare the laser lines with the beam’s-eye inset. Switch lighting halfway through to inspect the same position. |
+| CT → Room | Turn the view to look into the bore. The clear front cover lets you see the tube and detector. The amber slice is exaggerated in thickness for visibility. |
+| Proton and ion lab → Tracks in 3D | Choose the particle and energy, then press **Run**. The tracks lie in the plane followed by the model. Height shows energy deposited in the water. The stand and source guide are visual aids. |
+| Water tank → Detector | Choose a detector and orientation, then select **Explore the sensitive volume**. Rotate the model or use the three projections. Each dot marks one equal-weight sample. The dots are enlarged for visibility. |
+
+Studio uses the copy of Babylon.js inside the page and needs no internet connection.
+With software graphics, the room and track views start in Classic. You can still try Studio.
+If it cannot start, keep using Classic. Without WebGL 2, the lab keeps its existing diagrams or
+image controls, and the water tank offers the three interactive projections.
+
 ## Keyboard
 
 `?` lists every shortcut. `g` then `h`, `l` or `c` goes to Home, All labs or Continue. `r` and `Shift+r` move between the
