@@ -1,0 +1,82 @@
+{
+  "intervention": "Restore d.comp-only selection in memory, retaining the new data; production source unchanged",
+  "failedAssertions": 19,
+  "failures": [
+    {
+      "name": "D-20 rh: 77 held total coefficients within 1%",
+      "info": "1.843596% at 122.50000 keV"
+    },
+    {
+      "name": "D-20 rh: 77 held modeled mu_en coefficients within 1%",
+      "info": "-2.254161% at 26.30000 keV"
+    },
+    {
+      "name": "D-20 rh: 14 edge modeled mu_en coefficients within 1%",
+      "info": "-2.250980% at 26.39312 keV"
+    },
+    {
+      "name": "D-20 ag: 77 held total coefficients within 1%",
+      "info": "1.668604% at 122.50000 keV"
+    },
+    {
+      "name": "D-20 ag: 77 held modeled mu_en coefficients within 1%",
+      "info": "-2.046390% at 34.64000 keV"
+    },
+    {
+      "name": "D-20 ag: 14 edge modeled mu_en coefficients within 1%",
+      "info": "-1.100116% at 27.66622 keV"
+    },
+    {
+      "name": "D-20 se: 77 held total coefficients within 1%",
+      "info": "3.102428% at 122.50000 keV"
+    },
+    {
+      "name": "D-20 se: 77 held modeled mu_en coefficients within 1%",
+      "info": "1.792035% at 173.20000 keV"
+    },
+    {
+      "name": "D-20 br: 77 held total coefficients within 1%",
+      "info": "2.970672% at 122.50000 keV"
+    },
+    {
+      "name": "D-20 br: 77 held modeled mu_en coefficients within 1%",
+      "info": "1.676544% at 173.20000 keV"
+    },
+    {
+      "name": "D-20 i: 77 held total coefficients within 1%",
+      "info": "1.203879% at 122.50000 keV"
+    },
+    {
+      "name": "D-20 i: 77 held modeled mu_en coefficients within 1%",
+      "info": "-1.650339% at 36.20000 keV"
+    },
+    {
+      "name": "D-20 i: 14 edge modeled mu_en coefficients within 1%",
+      "info": "-1.645794% at 36.42494 keV"
+    },
+    {
+      "name": "D-20 cs: 77 held total coefficients within 1%",
+      "info": "1.062422% at 122.50000 keV"
+    },
+    {
+      "name": "D-20 cs: 77 held modeled mu_en coefficients within 1%",
+      "info": "-1.591515% at 44.72000 keV"
+    },
+    {
+      "name": "D-20 ba: 77 held total coefficients within 1%",
+      "info": "1.051001% at 122.50000 keV"
+    },
+    {
+      "name": "D-20 ba: 77 held modeled mu_en coefficients within 1%",
+      "info": "-1.868289% at 44.72000 keV"
+    },
+    {
+      "name": "D-20 f: 77 held total coefficients within 1%",
+      "info": "3.583601% at 24.49000 keV"
+    },
+    {
+      "name": "D-20 f: 77 held modeled mu_en coefficients within 1%",
+      "info": "3.825658% at 69.28000 keV"
+    }
+  ]
+}

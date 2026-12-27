@@ -1,6 +1,7 @@
 // Tests for the x-ray imaging lab (src/mods/xray.js, xray_data.js) and its tutorials (src/content/t_xray.js).
 // Run from the lab folder: node tools/t_xray.mjs
 import { boot } from './dom.mjs';
+import { checkXrayFilters } from './xray_filter_checks.mjs';
 const app = boot({ mods: ['mods/a_beams.js', 'mods/kv.js', 'mods/ct.js', 'mods/xray.js', 'mods/xray_data.js'], content: 'all' });
 if (app.errors.length) { console.log(app.errors); process.exit(1); }
 const BL = app.BL, X = BL.xray;
@@ -8,6 +9,8 @@ let fails = 0;
 const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? '  [' + info + ']' : '')); if (!cond) fails++; };
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const T0 = Date.now();
+
+checkXrayFilters(BL, ok);
 
 // ---- 0. breast tissue between the energies of the NIST tables (D-20): totals from NIST XCOM (read 23 Dec 2026), cm2/g
 for (const [key, E, v] of [['adipose', 24.49, 0.3989], ['breast', 24.49, 0.4633]]) ok(key + ' at ' + E + ' keV: mu/rho within 1 % of XCOM', near(X.mat(key).mu(E) / v, 1, 0.01), X.mat(key).mu(E).toPrecision(4) + ', XCOM ' + v);

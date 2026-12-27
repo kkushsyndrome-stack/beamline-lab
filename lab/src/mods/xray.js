@@ -32,7 +32,7 @@
     const T = BL.xrayData && BL.xrayData.tabs, B = BL.B;
     let m;
     if (T && T[key]) {
-      const d = T[key], mp = parseTab(d.mu), ep = parseTab(d.en), t = d.comp ? B.tableMaterial(d) : null;    // without a composition: straight lines between the points
+      const d = T[key], mp = parseTab(d.mu), ep = parseTab(d.en), t = d.comp || d.coh ? B.tableMaterial(d) : null;    // own scattering tables or composition; Mo retains log-log totals
       m = { key: key, name: d.name, rho: d.rho, mu: E => t ? t.muRho(E / 1000) : B.muAt(mp, E / 1000), en: E => t ? t.muEn(E / 1000) : B.muAt(ep, E / 1000) };
     } else if (MIX[key]) {
       const parts = MIX[key][2].map(p => [mat(p[0]), p[1]]);
