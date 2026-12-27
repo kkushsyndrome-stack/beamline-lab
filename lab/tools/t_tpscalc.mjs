@@ -29,8 +29,38 @@ if (!quick) {
   console.log('--- water commissioning (' + T.TOLERANCES.slice(0, 70) + '...)');
   for (const b of beams) for (const a of ['epl', 'pbc', 'ccc']) {
     const rows = T.commission(b, null, a), bad = rows.filter(r => !r.pass), dd = rows.filter(r => /Depth dose/.test(r.test) && /depth [\d.]+ cm$/.test(r.where) && !/0\.5 cm/.test(r.where)), mx = Math.max.apply(null, dd.map(r => Math.abs(r.diff)));
-    ok(b + ' ' + a + ': commissioning rows pass (all but one)', bad.length <= 1, (rows.length - bad.length) + '/' + rows.length + ' pass, largest depth-dose difference ' + f1(mx) + '%' + (bad.length ? '; failing: ' + bad.map(r => r.test + ' ' + r.where + ' ' + r.diff).join('; ') : ''));
+    ok(b + ' ' + a + ': commissioning rows pass (all 41)', rows.length === 41 && bad.length === 0, (rows.length - bad.length) + '/' + rows.length + ' pass, largest depth-dose difference ' + f1(mx) + '%' + (bad.length ? '; failing: ' + bad.map(r => r.test + ' ' + r.where + ' ' + r.diff).join('; ') : ''));
   }
+}
+
+// Depths and widths between commissioning knots, with both signed MR sides.
+console.log('--- FFF profile interpolation');
+for (const id of ['x6fff', 'x7mrl']) for (const algo of ['pbc', 'ccc']) for (const width of [8.3, 16.7]) {
+  const ph = T._.phys(id), ssd = ph.calSsd, j = T.waterJob(id, width, ssd, { algo, settings: { doseTo: 1 } });
+  const out = T.compute(j), r = { nx: j.grid.nx, h: j.grid.h, d: out.dose };
+  ok(id + ' ' + algo + ': one FFF profile limitation for width ' + width,
+    out.notes.filter(s => s.includes('FFF profile fit')).length === 1);
+  for (const depth of [4.3, 13.7]) {
+    const half = width / 2 * (ssd + depth) / ph.m.sad, row = T._.rowAt(r, depth, 0.1, half * 0.8);
+    const centre = T._.rowAt(r, depth, 0.1, 0)[0][1], ref0 = T.reference(id, 0, depth, width, ssd);
+    const errors = row.map(([x, dose]) => Math.abs(100 * ((dose / centre) / (T.reference(id, x, depth, width, ssd) / ref0) - 1)));
+    const max = Math.max(...errors);
+    ok(id + ' ' + algo + ': both profile sides, width ' + width + ', depth ' + depth,
+      errors.every(Number.isFinite) && max < 2, 'largest interior profile difference ' + f2(max) + '%; 2% teaching tolerance');
+  }
+  j.beams[0].offset = -3.2;
+  const displaced = T.compute(j);
+  ok(id + ' ' + algo + ': displaced FFF field remains finite, width ' + width,
+    displaced.dose.every(v => Number.isFinite(v) && v >= 0));
+}
+
+// Building and using tuned tables must not mutate raw settings or raw dose.
+for (const id of ['x6fff', 'x7mrl']) for (const algo of ['pbc', 'ccc']) {
+  const ph = T._.phys(id), j = T.waterJob(id, 8.3, ph.calSsd, { algo, settings: { doseTo: 1, tune: 0 } });
+  const before = T.compute(j).dose;
+  T.compute({ ...j, settings: { doseTo: 1, tune: 1 } });
+  const after = T.compute(j).dose;
+  ok(id + ' ' + algo + ': tuning leaves subsequent raw dose unchanged', before.every((v, i) => v === after[i]));
 }
 
 // 3. speed: 240 x 180 cells, 4 beams

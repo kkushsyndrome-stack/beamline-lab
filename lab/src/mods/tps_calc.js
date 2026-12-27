@@ -637,25 +637,35 @@
    * the reference strip (the absolute calibration); f = ratio / N is the fine-tune table. */
   const WN = [0.5, 0.55, 0.6, 0.65, 0.7, 0.775, 0.85, 0.925, 1, 1.125, 1.25, 1.375, 1.5, 1.625, 1.75, 1.875, 2, 2.25, 2.5, 3, 3.5, 4, 5, 7.5, 10, 15, 20], NCD = 160, CD = 0.25, XC = 0.125;   // XC: the centre of a cell next to the axis on the 0.25 cm commissioning grid
   const corrCache = {}, logWidths = WN.map(w => Math.log(w));
+  // FFF fluence changes with depth; MR beams also have a signed lateral response.
+  // Keep the historical flattened-beam width grid and profile correction separate.
+  const FFF_WIDTHS = WN.concat([30, 40]), FFF_LOG_WIDTHS = FFF_WIDTHS.map(Math.log);
+  const FFF_PLANES = [0.125, 0.5, 1, 2, 4, 7, 10, 15, 22, 30, 39.75];
+  const FFF_STEP = 0.0625, FFF_POINTS = 513;
   function corrTable(ph, algo) {
     const key = ph.id + algo;
     if (corrCache[key] && corrCache[key].fp === ph.fp) return corrCache[key];
-    const S = Object.assign(defaults(ph.id), { tune: 0 }), m = ph.m, ssd = ph.calSsd, f = new Float32Array(WN.length * NCD);
+    const S = Object.assign(defaults(ph.id), { tune: 0 }), m = ph.m, ssd = ph.calSsd;
+    const widths = m.fff ? FFF_WIDTHS : WN, logs = m.fff ? FFF_LOG_WIDTHS : logWidths;
+    const f = new Float32Array(widths.length * NCD);
+    const profile = m.fff ? { f: new Float32Array(widths.length * FFF_POINTS * FFF_PLANES.length * (m.B ? 2 : 1)), sides: m.B ? 2 : 1 } : null;
     const depths = []; for (let i = 0; i < NCD; i++) depths.push((i + 0.5) * CD);
     let N = 1;
-    for (let iw = 0; iw < WN.length; iw++) {
-      const w = WN[iw], r = waterRaw(ph, S, algo, w, ssd, 0.25), nx = r.nx, c = nx / 2;
+    for (let iw = 0; iw < widths.length; iw++) {
+      const w = widths[iw], r = waterRaw(ph, S, algo, w, ssd, 0.25), nx = r.nx, c = nx / 2;
+      if (profile) fillFffProfile(profile, iw, r, m, w, ssd);
       for (let i = 0; i < NCD; i++) f[iw * NCD + i] = refSym(m, XC, depths[i], w, ssd) / (0.5 * (r.d[i * nx + c - 1] + r.d[i * nx + c]));
     }
     const iref = WN.indexOf(5), wr = ph.wref;
-    N = corrLook({ f, N: 1 }, ph.calDepth, wr);
+    N = corrLook({ f, N: 1, widths, logs }, ph.calDepth, wr);
     for (let i = 0; i < f.length; i++) f[i] /= N;
-    return (corrCache[key] = { fp: ph.fp, f, N, iref });
+    return (corrCache[key] = { fp: ph.fp, f, N, iref, widths, logs, profile });
   }
   function corrLook(C, d, w) {
-    const lw = Math.log(clamp(w, WN[0], WN[WN.length - 1]));
-    let i = 0; while (i < WN.length - 2 && lw > logWidths[i + 1]) i++;
-    const a = (lw - logWidths[i]) / (logWidths[i + 1] - logWidths[i]);
+    const widths = C.widths || WN, logs = C.logs || logWidths;
+    const lw = Math.log(clamp(w, widths[0], widths[widths.length - 1]));
+    let i = 0; while (i < widths.length - 2 && lw > logs[i + 1]) i++;
+    const a = (lw - logs[i]) / (logs[i + 1] - logs[i]);
     let x = d / CD - 0.5; if (x < 0) x = 0; else if (x > NCD - 1.001) x = NCD - 1.001;
     const k = x | 0, c = x - k, f = C.f;
     return (f[i * NCD + k] * (1 - c) + f[i * NCD + k + 1] * c) * (1 - a) + (f[(i + 1) * NCD + k] * (1 - c) + f[(i + 1) * NCD + k + 1] * c) * a;
@@ -689,6 +699,56 @@
     let x = (e - PE0) / PDE; if (x < 0) x = 0; else if (x > PNE - 1.001) x = PNE - 1.001;
     const k = x | 0, c = x - k, f = P.f;
     return (f[i * PNE + k] * (1 - c) + f[i * PNE + k + 1] * c) * (1 - a) + (f[(i + 1) * PNE + k] * (1 - c) + f[(i + 1) * PNE + k + 1] * c) * a;
+  }
+  // Build depth-resolved FFF ratios from the same raw water dose used by corrTable.
+  // The axial ratio uses the symmetric pair of cells adjacent to the axis. Retain
+  // the signed MR response on each side rather than imposing mirror symmetry.
+  function fillFffProfile(P, iw, r, m, w, ssd) {
+    for (let ip = 0; ip < FFF_PLANES.length; ip++) {
+      const depth = FFF_PLANES[ip], mag = (ssd + depth) / m.sad;
+      const row = rowAt(r, depth, 0.125, w * 1.5 * mag + 14), mid = row.length >> 1;
+      const at = x => {
+        const pos = clamp(mid + x / 0.125, 0, row.length - 1), i = Math.min(row.length - 2, Math.floor(pos));
+        return row[i][1] + (pos - i) * (row[i + 1][1] - row[i][1]);
+      };
+      const c0 = 0.5 * (at(XC) + at(-XC)), o0 = symOar(m, XC, depth, w, ssd);
+      for (let side = 0; side < P.sides; side++) {
+        const off = ((iw * P.sides + side) * FFF_PLANES.length + ip) * FFF_POINTS;
+        for (let k = 0; k < FFF_POINTS; k++) {
+          const x = (side ? -1 : 1) * k * FFF_STEP * mag;
+          const calc = Math.max(1e-6, at(x) / c0);
+          const want = (P.sides === 2 ? m.oar(x, depth, w, ssd) : symOar(m, x, depth, w, ssd)) / o0;
+          P.f[off + k] = clamp(want / calc, 0.05, 4);
+        }
+      }
+    }
+  }
+  // Interpolate widths in log space. Inside the aperture, match fractional field
+  // position; beyond its edge, match distance from the edge to retain penumbra.
+  function fffFieldProfile(P, w) {
+    const lw = Math.log(clamp(w, FFF_WIDTHS[0], FFF_WIDTHS[FFF_WIDTHS.length - 1]));
+    let i = 0; while (i < FFF_WIDTHS.length - 2 && lw > FFF_LOG_WIDTHS[i + 1]) i++;
+    const a = (lw - FFF_LOG_WIDTHS[i]) / (FFF_LOG_WIDTHS[i + 1] - FFF_LOG_WIDTHS[i]);
+    const n = FFF_POINTS * FFF_PLANES.length * P.sides, f = new Float64Array(n);
+    for (let k = 0; k < FFF_POINTS; k++) {
+      const l = k * FFF_STEP, half = w / 2;
+      const at = (iw, base) => {
+        const mapped = l <= half ? l * FFF_WIDTHS[iw] / w : l - half + FFF_WIDTHS[iw] / 2;
+        const pos = clamp(mapped / FFF_STEP, 0, FFF_POINTS - 1), left = Math.min(FFF_POINTS - 2, Math.floor(pos));
+        const j = iw * n + base + left;
+        return P.f[j] + (pos - left) * (P.f[j + 1] - P.f[j]);
+      };
+      for (let base = 0; base < n; base += FFF_POINTS) f[base + k] = (1 - a) * at(i, base) + a * at(i + 1, base);
+    }
+    return { f, sides: P.sides };
+  }
+  function fffProfileLook(P, l, depth) {
+    // Outside the sampled lateral/depth domain, hold the outermost factor.
+    const pos = clamp(Math.abs(l) / FFF_STEP, 0, FFF_POINTS - 1), k = Math.min(FFF_POINTS - 2, Math.floor(pos)), c = pos - k;
+    let i = 0; while (i < FFF_PLANES.length - 2 && depth > FFF_PLANES[i + 1]) i++;
+    const b = clamp((depth - FFF_PLANES[i]) / (FFF_PLANES[i + 1] - FFF_PLANES[i]), 0, 1);
+    const j = (i + (P.sides === 2 && l < 0 ? FFF_PLANES.length : 0)) * FFF_POINTS + k, f = P.f;
+    return (f[j] * (1 - c) + f[j + 1] * c) * (1 - b) + (f[j + FFF_POINTS] * (1 - c) + f[j + FFF_POINTS + 1] * c) * b;
   }
   // the change of scale when the calibration is entered at another depth, and the cGy per MU setting
   function calScale(ph, S) {
@@ -728,15 +788,15 @@
       return out;
     }
     const tt = termaTab(ph, S.hard), ecA = S.econA / 100 * ecNorm(ph, S), ecD = S.econD;
-    const C = S.tune ? corrTable(ph, algo) : null, P = S.tune ? profTable(ph, algo) : null;
+    const C = S.tune ? corrTable(ph, algo) : null, P = C ? (m.fff ? fffFieldProfile(C.profile, o.w) : profTable(ph, algo)) : null;
     if (algo === 'pbc') {
       const pk = pencilKernel(ph, S), nl = F.nl, nz = F.nz, D = new Float32Array(nl * nz), Fl = new Float64Array(nl), Fc = new Float64Array(nl), dep = S.hetero === 0 ? F.dgeo : F.deff;
-      // Every depth on one fan ray uses the same profile and depth scaling.
+      // Flattened beams use one profile per fan ray; FFF profiles also depend on depth.
       const NEAR = 2.5, scale = new Float64Array(nl), profile = P ? new Float64Array(nl) : null;
       for (let j = 0; j < nl; j++) {
         const l = F.lmin + j * F.dl;
         scale[j] = depthScale(o, l);
-        if (P) profile[j] = profLook(P, l - o.off, o.w);
+        if (P && !m.fff) profile[j] = profLook(P, l - o.off, o.w);
       }
       for (let k = 0; k < nz; k++) {
         const za = F.zmin + k * F.dz, mag = za / G.sad, sg = sigmaL(o, za), sp = F.dl * mag, isq = isl(o, za);
@@ -760,15 +820,23 @@
           let v = (s + s2 * stepF) * rs;
           if (ecA) v += ecA * Math.exp(-de / ecD) * Fl[j];
           v *= isq;
-          if (C) v *= corrLook(C, S.hetero === 0 ? de : F.dwater[oo], o.w);
-          if (P) v *= profile[j];
+          if (C && !m.fff) v *= corrLook(C, S.hetero === 0 ? de : F.dwater[oo], o.w);
+          if (P && !m.fff) v *= profile[j];
           D[oo] = v;
         }
       }
       for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
         const rx = (ix + 0.5) * h - G.sx, ry = (iy + 0.5) * h - G.sy, za = rx * G.dx + ry * G.dy;
         if (za < 6) continue;
-        out[iy * nx + ix] = fanAt(F, D, (rx * G.tx + ry * G.ty) * G.sad / za, za);
+        const l = (rx * G.tx + ry * G.ty) * G.sad / za;
+        let v = fanAt(F, D, l, za);
+        if (C && m.fff) {
+          // Apply the water correction after fan interpolation, at the scored
+          // point. Preserve the raw heterogeneous/water response on each ray.
+          const d = fanAt(F, S.hetero === 0 ? F.dgeo : F.dwater, l, za);
+          v *= corrLook(C, d, o.w) * fffProfileLook(P, l - o.off, d / Math.sqrt(1 + (l / m.sad) ** 2));
+        }
+        out[iy * nx + ix] = v;
       }
       return out;
     }
@@ -790,7 +858,16 @@
     }
     const acc = new Float64Array(n);
     cccSweep(nx, ny, h, T, rb, ai, G.axis, makeKernel(ph, S, Math.max(4, Math.round(S.cones))), acc);
-    for (let c = 0; c < n; c++) { let v = acc[c] + (EC ? EC[c] : 0); if (C) { v *= corrLook(C, refDepth[c], o.w); if (P) v *= profLook(P, LL[c] - o.off, o.w); } out[c] = v; }
+    for (let c = 0; c < n; c++) {
+      let v = acc[c] + (EC ? EC[c] : 0);
+      if (C) {
+        v *= corrLook(C, refDepth[c], o.w);
+        if (P) v *= m.fff
+          ? fffProfileLook(P, LL[c] - o.off, refDepth[c] / Math.sqrt(1 + (LL[c] / m.sad) ** 2))
+          : profLook(P, LL[c] - o.off, o.w);
+      }
+      out[c] = v;
+    }
     return out;
   }
 
@@ -831,9 +908,10 @@
       return { dose: r.dose, unc: r.unc, ms: now() - t0, notes: r.notes, histories: r.histories, meanUnc: r.meanUnc };
     }
     const dose = new Float32Array(n);
-    let gridNote = false;
+    let gridNote = false, tunedFff = false;
     for (const b of job.beams) {
       const ph = phys(b.beam), S = merged(b.beam, job.settings), G = geom(grid, b, ph.m.sad);
+      if (job.algo !== 'epl' && ph.m.fff && S.tune) tunedFff = true;
       const rho = densityFor(grid, S, b, G, false), fine = { nx: grid.nx, ny: grid.ny, h: grid.h, rho };
       const g = S.grid / 10, cg = g > grid.h * 1.4 ? coarsen(fine, g) : null;
       if (g < grid.h * 0.7) gridNote = true;
@@ -858,6 +936,7 @@
     if (S0.hetero === 0) notes.push('Heterogeneity correction is off: everything inside the patient is water.');
     notes.push(S0.doseTo === 0 ? 'Dose to medium: the engine computes dose to water of the local density and divides by the water-to-medium stopping-power ratio (approximate).' : 'Dose to water of the local density.');
     if (gridNote) notes.push('The calculation grid asked for is finer than the density map; the map spacing was used.');
+    if (tunedFff) notes.push('The FFF profile fit uses water calculations. Very narrow fields and large offsets can give substantial errors, including in the absolute dose near the surface.');
     if (job.algo !== 'epl' && !S0.tune) notes.push('Commissioning fine-tune tables are off: raw model with the reference-point calibration only.');
     return { dose, unc: null, ms: now() - t0, notes };
   }
@@ -1241,7 +1320,7 @@
   function warm(beamId) {
     const t0 = now(), ph = phys(beamId);
     defaults(beamId);
-    for (const a of ['pbc', 'ccc']) { corrTable(ph, a); profTable(ph, a); }
+    for (const a of ['pbc', 'ccc']) { corrTable(ph, a); if (!ph.m.fff) profTable(ph, a); }
     sprTable(ph);
     return now() - t0;
   }
