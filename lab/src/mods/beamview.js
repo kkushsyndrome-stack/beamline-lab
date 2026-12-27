@@ -503,6 +503,8 @@
     // the tab row close under the purpose line and the chart to the foot of the stage: the stage keeps half of a 1440 x 900 window
     '#beams-topics { margin-top: var(--sp-1); }',
     '#beams-stage-body:not(.has-panes) { min-height: var(--stage-h); }',
+    // Use the spare few pixels below the read-outs on tall desktops; electron read-outs have an extra line.
+    '@media (min-width: 1280px) and (min-height: 860px) { html:not([data-focus="stage"]) #beams-stage-body:not(.has-panes) { min-height: calc(var(--stage-h) + var(--sp-2)); } }',
     '#beams-tiles .ui-tile-sub { line-height: var(--lh-head); }',
     '.beams-prose { max-width: 72ch; }',
     '.beams-models, .beams-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }',

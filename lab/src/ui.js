@@ -1717,9 +1717,10 @@
       // after a reload: the record made when the set-up opened; by a plain address (from the sidebar, say): the one made when the set-up
       // was last opened by name. Values the page kept that differ from it are the trainee's change
       const what = s => s.slice(s.indexOf('|')), book = !restores && current() && entryNo() !== '' && !WBK.snaps.has(k) ? snapBook().filter(x => x && typeof x.k === 'string' && Array.isArray(x.v)) : [];
-      // A named visit may reopen with edited values (a retained topic or a beam shared with another lab).
-      // Compare these with the last recorded starting point, never with a different set-up on the same page.
-      const kept = book.find(x => x.k === k) || book.reverse().find(x => x.a && !x.n && what(x.k) === what(k) && (!isSure() || x.o === null || (x.edited && x.edited === ownState()))) || null;
+      // A fresh named visit to a page that retains its controls starts with the values it now shows.
+      // Only a complete model signature can identify a retained edit across different history entries;
+      // a generic dock record belongs to its original entry (and still survives reload and Back there).
+      const kept = book.find(x => x.k === k) || book.reverse().find(x => x.a && !x.n && what(x.k) === what(k) && (!isSure() || (x.o !== null && x.edited && x.edited === ownState()))) || null;
       if (kept) {
         const r = { set: new Map(kept.v), last: new Map(), text: dockText(), own: typeof kept.o === 'string' ? kept.o : null, sure: !!kept.a }, st = r.own === null ? null : ownState();
         WBK.snaps.set(k, r); if (kept.n && kept.k === k) WBK.noReset.add(k);

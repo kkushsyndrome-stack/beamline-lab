@@ -824,7 +824,10 @@
     // the prediction in the strip's place is as low as the strip: its answer stands beside the question
     + '#view:is([data-tier="expanded"],[data-tier="wide"],[data-tier="ultra"]) .topic-lab .wb-predict-slot .ui-predict{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);column-gap:var(--sp-6)}#view:is([data-tier="expanded"],[data-tier="wide"],[data-tier="ultra"]) .topic-lab .wb-predict-slot :is(.ui-predict-head,.ui-predict-q){grid-column:1}#view:is([data-tier="expanded"],[data-tier="wide"],[data-tier="ultra"]) .topic-lab .wb-predict-slot .ui-predict-row{grid-area:1/2/3/3}#view:is([data-tier="expanded"],[data-tier="wide"],[data-tier="ultra"]) .topic-lab .wb-predict-slot .ui-predict-out{grid-column:1/-1}');
   BL.addStyle('kv', '.kv-work{font-family:var(--font-m);font-size:var(--t-s);line-height:var(--lh);white-space:pre-wrap;overflow-wrap:anywhere}'
-    + '.kv-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-1) var(--sp-3);align-items:baseline}.kv-line .ui-disc{grid-column:1/-1}');
+    + '.kv-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-1) var(--sp-3);align-items:baseline}.kv-line .ui-disc{grid-column:1/-1}'
+    // Dose results wrap their uncertainty and depth-dose read-out onto two lines. The compact heading rhythm
+    // returns their spare height to the automatic stage budget while keeping the whole read-out in the window.
+    + '@media (min-width:1280px) and (min-height:860px){#kv-tiles:has([id^="kv-tile-bw-"]) .ui-tile-sub{line-height:var(--lh-head)}}');
 
   const MATNAME = { aluminium: 'aluminium', copper: 'copper' };
   const DEF = { tab: 'beam', qid: 'k100', kvp: 100, angle: 30, be: 0.8, al0: 0, sn: 0, cu: 0, al: 1, rev: false, lines: true,

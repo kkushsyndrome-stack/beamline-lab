@@ -612,7 +612,8 @@ conservation, symmetry, the Monte Carlo engine.
 **Browser jobs.** Run `node tools/browser_tests.mjs --list` to see the groups, then, after a build, run
 `node tools/browser_tests.mjs reading` or another group. Pushing a `test/` branch runs the groups on Windows.
 Each job requires a browser and the built page. Logs go to `browser-logs/`. One retry is allowed and reported.
-The four page groups split the full route list between them. Add new browser suites to the runner and add
+The four page groups split the full route list between them. The twelve first-view groups distribute
+the visible setup routes by index and check each route at both sizes. Add new browser suites to the runner and add
 any new group to the workflow matrix.
 
 **In a real browser.** `tools/browser.mjs` drives an installed Chromium-based browser on the built page: `launch`, then

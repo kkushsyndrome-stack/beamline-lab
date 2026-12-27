@@ -1538,7 +1538,13 @@
     function update() {
       const d = cfg.data();
       const HELP = 'The share of evaluated points with gamma of 1 or less. Compared here with ' + M.TEACH.pass + ' %, a teaching value; your local protocol sets the real limits.';
-      if (!d) { mG.set(null); wb.strip.clear(); X.stripKey = null; status(X, 'Nothing loaded yet'); X.last = { cmp: null }; return; }
+      if (!d) {
+        mG.set(null);
+        strip(X, [['Gamma pass rate', '—', '%', 'Awaiting input data', { id: id + '-pass', help: 'No comparison has been calculated. ' + cfg.emptyText }],
+          ['Gamma criterion', P.dd + ' / ' + P.dta, '% / mm', P.global ? 'global normalisation' : 'local normalisation'],
+          ['Dose threshold', String(P.thr), '%', 'of the reference maximum']], true);
+        status(X, 'Awaiting input data: no gamma result yet'); X.last = { cmp: null }; return;
+      }
       const r = M.comparePlanes(d.ref, d.evl, { dd: P.dd, dta: P.dta, thr: P.thr, global: P.global }), ok = r.ok, st = ok ? 'good' : 'bad', at = P.dd + ' % / ' + P.dta + ' mm';
       strip(X, [['Gamma pass rate', fmt.fix(100 * r.pass, 1), '%', 'against ' + M.TEACH.pass + ' % (teaching tolerance)', { id: id + '-pass', state: st, stateLabel: ok ? 'Pass' : 'Fail', help: HELP }], ['Largest gamma', M.gammaText(r.max, r.cap), '', 'at ' + at, { id: id + '-gmax' }],
         ['Largest difference', fmt.sig(r.maxDiff, 3), cfg.unit, 'against ' + cfg.names[0].toLowerCase().replace('plane a', 'plane A'), { id: id + '-dmax' }], ['Mean difference', fmt.sig(r.meanDiff, 3), cfg.unit, 'over points evaluated', { id: id + '-dmean' }], ['Points evaluated', String(r.n), '', 'threshold and above', { id: id + '-n' }]]);

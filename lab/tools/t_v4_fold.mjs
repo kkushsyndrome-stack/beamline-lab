@@ -7,7 +7,8 @@
 //     body and the lead read-out lie inside the window (above the bottom bar).
 // Known failures are one file a section, tools/v4_fold_known/<section>.json: { "section", "known": [{ "route", "size", "reason" }] }.
 // A failure not listed fails the test; a listed entry that passes fails it too (remove the entry), so the lists only shrink.
-//   node tools/t_v4_fold.mjs [--only <regex of sections>] [--setups]   (--setups: every set-up route of each lab, not only its own)
+//   node tools/t_v4_fold.mjs [--only <regex of sections>] [--setups] [--shard 1/12]
+// --setups includes every visible setup. --shard takes every nth route at both sizes, starting at the given 1-based index.
 // About 7 minutes for the 31 labs at the two sizes. Expected output: one line a failure, then "ok: all N checks" or "FAILED: k of N checks".
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,6 +17,16 @@ import { lab } from './files.mjs';
 export const LABS = ['bench', 'linac', 'machines', 'accel', 'geom', 'chamber', 'detectors', 'particles', 'mrl', 'beams', 'tank', 'dosimetry',
   'mu', 'small', 'kv', 'qa', 'tps', 'mlc', 'motion', 'radbio', 'xray', 'iq', 'ct', 'nm', 'mrphys', 'imaging', 'brachy', 'hpfield', 'hpdose', 'shielding', 'uncert'];
 export const SIZES = ['1440x900', '375x812'];
+export const FOLD_PARTS = 12;
+export function setupRoutes(labs, presets) {
+  return labs.flatMap(s => [s, ...(presets[s] || []).filter(p => !p.hidden).map(p => s + '-' + p.id)]);
+}
+export function foldPart(routes, spec) {
+  if (spec === null) return routes;
+  const m = /^(\d+)\/(\d+)$/.exec(spec);
+  if (!m || +m[1] < 1 || +m[1] > +m[2] || +m[2] > routes.length) throw new Error('Invalid or empty fold shard: ' + spec);
+  return routes.filter((_, i) => i % +m[2] === +m[1] - 1);
+}
 const KNOWN_DIR = join(lab, 'tools', 'v4_fold_known');
 
 // the known failures: every lab has its file, and an entry names a route of that lab, one of the two sizes and a reason
@@ -91,6 +102,7 @@ export function judge(m, size) {
 
 async function main() {
   const args = process.argv.slice(2), only = args.indexOf('--only') >= 0 ? new RegExp(args[args.indexOf('--only') + 1]) : null, setups = args.includes('--setups');
+  const shard = args.includes('--shard') ? args[args.indexOf('--shard') + 1] : null;
   let n = 0, bad = 0;
   const ok = (c, msg) => { n++; if (!c) { bad++; console.log('FAIL  ' + msg); } };
   const { known, notes } = readKnown();
@@ -104,7 +116,10 @@ async function main() {
     const S = await B.launch({ width: w, height: hh, dpr: 1 });
     try {
       let routes = labs.slice();
-      if (setups) { await S.open(page, 'home'); await S.wait(1200); const P = JSON.parse(await S.eval('JSON.stringify(BL.PRESETS || {})')); routes = []; for (const s of labs) { routes.push(s); for (const p of P[s] || []) if (!p.hidden) routes.push(s + '-' + p.id); } }
+      if (setups) { await S.open(page, 'home'); await S.wait(1200); routes = setupRoutes(labs, JSON.parse(await S.eval('JSON.stringify(BL.PRESETS || {})'))); }
+      routes = foldPart(routes, shard);
+      if (!routes.length) throw new Error('No matching first-view routes');
+      if (shard) console.log(size + ', shard ' + shard + ': ' + routes.join(' '));
       for (const r of routes) {
         await S.open(page, r); await S.wait(1800);
         const ran = await S.eval(RUN);
@@ -115,7 +130,7 @@ async function main() {
       }
     } finally { await S.close(); }
   }
-  if (!only && !setups) for (const k of known.keys()) ok(seen.has(k) || /-/.test(k.split('@')[0]), 'listed but not measured: ' + k);
+  if (!only && !setups && !shard) for (const k of known.keys()) ok(seen.has(k) || /-/.test(k.split('@')[0]), 'listed but not measured: ' + k);
   console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: all ' + n + ' checks');
   return bad ? 1 : 0;
 }

@@ -1,6 +1,7 @@
 // The platform: canvases that paint nothing.   node tools/t_w1_paint.mjs [--keys]
 // Opens every route (every section, set-up, module, tutorial, assignment and bench experiment, as the smoke test does),
-// lets it settle (6 frames, 20 ms, 4 frames) with ResizeObserver and IntersectionObserver reporting once as a browser's do,
+// lets it settle (6 frames, 20 ms, 4 frames, then completion of any active spin simulation)
+// with ResizeObserver and IntersectionObserver reporting once as a browser's do,
 // and lists the canvases that made no drawing call (tools/dom.mjs counts fill, stroke, fillRect, strokeRect, fillText,
 // strokeText, drawImage and putImageData). WebGL canvases are left out. A canvas inside a hidden element is counted apart:
 // it cannot be seen until the trainee opens what holds it. A visible canvas that painted nothing fails the test unless it
@@ -40,7 +41,16 @@ let total = 0, gl = 0, painted = 0;
 const blank = [], hidden = {}, allowed = {}, used = new Set(), black = {};
 for (const r of routes) {
   const sec = r.split('-')[0];
-  try { app.visit(r); app.pump(6); await app.sleep(20); app.pump(4); }
+  try {
+    app.visit(r); app.pump(6); await app.sleep(20); app.pump(4);
+    // The spin simulation advances in 8 ms slices. Ten frames do not guarantee
+    // that the signal is ready to draw, especially on the 8,000-spin GRE page.
+    const spin = sec === 'mrphys' && BL.mr.spins.page();
+    if (spin && !spin.ready) {
+      if (!await app.until(() => spin.ready, 20000)) throw new Error('spin simulation did not finish');
+      app.pump(4);
+    }
+  }
   catch (e) { blank.push({ r, name: '(the page threw: ' + e.message + ')' }); continue; }
   for (const c of app.canvasReport()) {
     total++;

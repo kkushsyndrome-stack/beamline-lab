@@ -59,15 +59,20 @@ async function watchRun(s) {
     if (window.__runObserver) window.__runObserver.disconnect();
     window.__runStarted = false;
     const I = BL.ui.workbenchNow(), stage = I && I.wb && I.wb.stageEl;
+    // Scan increments CT's acquisition seed in its real handler. Capture it before input so an opening scan or an
+    // existing result cannot count as this press, even if acquisition starts and finishes between browser samples.
+    window.__runCT = BL.route().name === 'ct' && BL.ct.state();
+    window.__runCTSeed = window.__runCT ? window.__runCT.st.seed : null;
     if (!stage) throw new Error('No workbench stage to observe before Run');
     window.__runObserver = new MutationObserver(records => {
-      if (records.some(r => r.oldValue === 'true' || r.target.getAttribute('aria-busy') === 'true')) window.__runStarted = true;
+      const busy = records.some(r => r.target === stage && (r.oldValue === 'true' || stage.getAttribute('aria-busy') === 'true'));
+      if (busy) window.__runStarted = true;
     });
     window.__runObserver.observe(stage, { attributes: true, attributeFilter: ['aria-busy'], attributeOldValue: true });
     return true;
   })()`);
 }
-const RAN = 'window.__runStarted === true';
+const RAN = '(window.__runCT ? BL.ct.state() === window.__runCT && window.__runCT.st.seed === window.__runCTSeed + 1 : window.__runStarted === true)';
 // what the card and its hole look like now
 const CARD = `(() => { const T = BL.ui.tour, i = T.step(), st = T.steps()[i], sel = st && st.target ? (typeof st.target === 'function' ? st.target() : st.target) : null;
   const el = sel ? document.querySelector(sel) : null, R = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };

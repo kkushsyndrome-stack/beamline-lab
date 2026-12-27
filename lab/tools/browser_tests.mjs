@@ -7,15 +7,12 @@ import { existsSync, mkdirSync, writeFileSync, readdirSync, readFileSync } from 
 import { join } from 'node:path';
 import { lab } from './files.mjs';
 import { findBrowser } from './browser.mjs';
-import { LABS } from './t_v4_fold.mjs';
+import { FOLD_PARTS } from './t_v4_fold.mjs';
 
-// Every setup at two sizes takes over 40 minutes in a single browser. Partition the
-// canonical section list rather than maintaining a second, incomplete route list.
-const folds = Object.fromEntries(Array.from({ length: 6 }, (_, i) => {
-  const own = LABS.filter((s, k) => k % 6 === i);
-  if (!own.length || own.some(s => !/^[a-z0-9]+$/.test(s))) throw new Error('Invalid fold group');
-  return ['fold-' + (i + 1), ['t_v4_fold.mjs --setups --only ^(' + own.join('|') + ')$']];
-}));
+// Bench alone has over fifty routes. Spread its long simulations across jobs
+// and keep both viewport checks for each route together.
+const folds = Object.fromEntries(Array.from({ length: FOLD_PARTS }, (_, i) =>
+  ['fold-' + (i + 1), ['t_v4_fold.mjs --setups --shard ' + (i + 1) + '/' + FOLD_PARTS]]));
 
 export const GROUPS = {
   'settle-1': ['t_v4_settle.mjs --only reach', 't_v4_settle.mjs --only keys'],
