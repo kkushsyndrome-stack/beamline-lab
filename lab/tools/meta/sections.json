@@ -419,7 +419,7 @@
    ],
    "setups": 7,
    "missions": 4,
-   "has3d": false,
+   "has3d": true,
    "roles": [
     "romp"
    ],

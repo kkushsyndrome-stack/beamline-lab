@@ -163,5 +163,24 @@ for (const file of ['beamline-lab.html', 'Beamline-Lab-desktop.html']) {
     assert.deepEqual(bad.calls.external, []);
   });
 }
+await check('built-page harness exposes inert data and still reports executable script errors', async () => {
+  const { bootPage } = await import('./dom.mjs');
+  const original = console.error;
+  try {
+    const page = bootPage([
+      '<script>window.steps = ["before"]</script>',
+      '<script type="application/octet-stream" id="bl-studio-data">binary data</script>',
+      '<script type="text/plain" id="bl-studio-licence">window.steps.push("wrong")</script>',
+      '<script type="text/javascript">throw Error("expected script error")</script>',
+      '<script>window.steps.push("after")</script>'
+    ].join('\n'), { quiet: true });
+    assert.equal(page.$('#bl-studio-data').textContent, 'binary data');
+    assert.equal(page.$('#bl-studio-licence').textContent, 'window.steps.push("wrong")');
+    assert.deepEqual(page.window.steps, ['before', 'after']);
+    assert.deepEqual(page.errors.map(e => e.error.message), ['expected script error']);
+  } finally {
+    console.error = original;
+  }
+});
 console.log('Studio assets: ' + passed + ' passed, ' + failed + ' failed');
 if (failed) process.exitCode = 1;

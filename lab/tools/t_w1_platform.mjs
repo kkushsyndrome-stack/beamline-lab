@@ -443,6 +443,9 @@ function tree(name, files) {
   copyFileSync(join(lab, 'build.mjs'), join(root, 'build.mjs'));
   if (existsSync(join(lab, 'VERSION'))) copyFileSync(join(lab, 'VERSION'), join(root, 'VERSION'));   // the build reads the version from lab/VERSION
   copyFileSync(join(lab, 'tools', 'files.mjs'), join(root, 'tools', 'files.mjs'));
+  mkdirSync(join(root, 'vendor', 'studio'), { recursive: true });
+  for (const f of ['babylon.min.js', 'babylon.sha256', 'NOTICE.babylon.txt', 'LICENSE.babylon.txt', 'LICENSE.esbuild.txt'])
+    copyFileSync(join(lab, 'vendor', 'studio', f), join(root, 'vendor', 'studio', f));
   for (const f of ['page.html', 'core.js', 'ui.js', 'app.js', 'engine.js', 'levels.js']) copyFileSync(join(lab, 'src', f), join(root, 'src', f));
   for (const f of Object.keys(files)) writeFileSync(join(root, 'src', f), files[f]);
   return root;

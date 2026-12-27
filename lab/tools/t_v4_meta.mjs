@@ -1,7 +1,7 @@
 // Section facts, glyphs and the lit window: src/mods/a_meta.js, made by tools/make_meta.mjs.
 //   1. the file is what a fresh run of the tool gives from its two tracked inputs (a changed input is seen); the tool is repeatable
 //   2. BL.meta(id) exists for exactly the ids of BL.sections(null, true), in sidebar order; the nine groups; names after the one rename;
-//      set-up and mission counts agree with the running program; has3d agrees with the sources that call BL.gl
+//      set-up and mission counts agree with the running program; has3d agrees with the section renderers
 //   3. blurbs: at most 110 characters, one plain sentence
 //   4. BL.glyph and BL.litWindow in the stand-in browser: grammar, one accent at most, no colour of its own, the neutral glyph and one note
 //   5. the style file: tokens only (no colour, no text size, no duration)
@@ -127,18 +127,29 @@ ok('the program loads with no load error', app.errors.length === 0 && !(globalTh
   const misBad = BL.meta.all().filter(m => m.missions !== BL.MISSIONS.filter(x => x.section === m.id).length).map(m => m.id);
   ok('missions equals the number of BL.MISSIONS whose section is the id', !misBad.length, misBad.join());
   ok('the totals: ' + BL.meta.all().reduce((a, m) => a + m.setups, 0) + ' set-ups, ' + BL.meta.all().reduce((a, m) => a + m.missions, 0) + ' missions', BL.meta.all().reduce((a, m) => a + m.setups, 0) === Object.values(BL.PRESETS).reduce((a, l) => a + l.length, 0) - Object.keys(BL.PRESETS).filter(k => !sec[k]).reduce((a, k) => a + BL.PRESETS[k].length, 0));
-  // has3d: the sources that call BL.gl, each belonging to one section
-  const OWNER = { 'mods/machines.js': 'machines', 'mods/ct.js': 'ct', 'mods/tps_3d.js': 'tps', 'mods/particles_3d.js': 'particles', 'mods/mrphys_spins.js': 'mrphys' };
+  // has3d: every section renderer has an explicit owner, including Studio companions.
+  const OWNER = { 'mods/machines.js': 'machines', 'mods/machines_studio.js': 'machines', 'mods/ct.js': 'ct', 'mods/ct_studio.js': 'ct', 'mods/tps_3d.js': 'tps', 'mods/particles_3d.js': 'particles', 'mods/particles_studio.js': 'particles', 'mods/mrphys_spins.js': 'mrphys' };
+  // Detector sampling creates its own Babylon scene rather than calling BL.gl.
+  const SCENE_OWNER = { 'mods/tank_studio.js': 'tank' };
   const files = ['app.js', 'core.js', 'ui.js', 'bench.js', 'panels.js', 'labs.js', 'linac.js', 'chamber.js', 'quiz.js', 'drills.js', 'assign.js', 'syllabus.js', 'data.js', 'challenges.js']
     .concat(readdirSync(join(LAB, 'src', 'mods')).filter(f => f.endsWith('.js')).map(f => 'mods/' + f), readdirSync(join(LAB, 'src', 'content')).filter(f => f.endsWith('.js')).map(f => 'content/' + f));
   // sources that use BL.gl only to ask whether WebGL works (BL.gl && BL.gl.supported()) and draw no 3D view of a section
   const PROBE = { 'mods/visual.js': 'the stage\'s line drawing for the bench replay: WebGL 2 when BL.gl.supported(), else Canvas 2D' };
   const probeOnly = f => !/\bBL\.gl\b/.test(read('src/' + f).replace(/\bBL\.gl\s*&&\s*BL\.gl\.supported\(\)/g, ''));
   ok('the sources that only probe BL.gl (' + Object.keys(PROBE).join() + ') do nothing else with it', Object.keys(PROBE).every(f => /\bBL\.gl\b/.test(read('src/' + f)) && probeOnly(f)));
-  const callers = files.filter(f => /\bBL\.gl\b/.test(read('src/' + f)) && f !== 'mods/a_meta.js' && !(PROBE[f] && probeOnly(f)));
+  // Access only parses the local Studio flag. Any additional BL.gl use must fail this exception.
+  const ACCESS = 'mods/studio_access.js';
+  const accessOnly = code => !/\bBL\.gl\b/.test(code.replace(/\bBL\.gl\s*&&\s*BL\.gl\.urlFlag\(window\.location\?\.search,\s*'studio'\)/g, ''));
+  const accessCode = read('src/' + ACCESS);
+  ok('studio_access only uses BL.gl for its Studio URL flag', /\bBL\.gl\b/.test(accessCode) && accessOnly(accessCode));
+  ok('the URL-helper exception rejects an added 3D call', !accessOnly(accessCode + '\nBL.gl.view(box);'));
+  const callers = files.filter(f => /\bBL\.gl\b/.test(read('src/' + f)) && f !== 'mods/a_meta.js' && !(PROBE[f] && probeOnly(f)) && !(f === ACCESS && accessOnly(accessCode)));
   ok('every source that calls BL.gl is one this test maps to a section (a new 3D file must be added to the map)', callers.every(f => OWNER[f]) && Object.keys(OWNER).every(f => callers.includes(f)), callers.join());
-  const want = new Set(Object.values(OWNER));
-  ok('has3d is true for exactly machines, ct, tps, particles and mrphys', BL.meta.all().every(m => m.has3d === want.has(m.id)) && BL.meta.all().filter(m => m.has3d).length === 5);
+  const sceneCallers = files.filter(f => /\bnew B\.Scene\s*\(/.test(read('src/' + f)));
+  ok('every independent Studio scene has an exact section owner', sceneCallers.every(f => SCENE_OWNER[f]) && Object.keys(SCENE_OWNER).every(f => sceneCallers.includes(f)), sceneCallers.join());
+  ok('all 3D source owners are registered sections and the access helper owns none', [...Object.values(OWNER), ...Object.values(SCENE_OWNER)].every(id => sec[id]) && !OWNER[ACCESS] && !SCENE_OWNER[ACCESS]);
+  const want = new Set([...Object.values(OWNER), ...Object.values(SCENE_OWNER)]);
+  ok('has3d is true for exactly machines, ct, tank, tps, particles and mrphys', BL.meta.all().every(m => m.has3d === want.has(m.id)) && BL.meta.all().filter(m => m.has3d).length === 6);
   ok('every section has keywords, a kind and a blurb', BL.meta.all().every(m => m.keywords.length >= 3 && m.kind && m.blurb));
   // ids of the tutorials, missions and presets must not have been touched: the section list is as before
   ok('there are still 43 sections (BL.meta adds none)', BL.sections(null, true).length === 43);

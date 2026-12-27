@@ -430,8 +430,16 @@ export function bootPage(html, o) {
   console.error = (...a) => { consoleErrors.push(a.map(x => (x && x.stack) || String(x)).join(' ')); if (!o.quiet) realError('[console.error]', ...a); };
   const scripts = [...String(html).matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
   scripts.forEach((m, i) => {
-    const idm = /\sid="([^"]+)"/.exec(m[1] || '');
-    if (idm) mk('script', idm[1]).textContent = m[2];
+    const attrs = m[1] || '', idm = /\sid\s*=\s*["']([^"']+)["']/i.exec(attrs);
+    const type = (/\stype\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1] || '').toLowerCase();
+    if (idm) {
+      const script = mk('script', idm[1]);
+      if (type) script.setAttribute('type', type);
+      script.textContent = m[2];
+    }
+    // The offline bundle and notices are data blocks. Keep their source text
+    // available to the page without executing it as a classic script.
+    if (type === 'application/octet-stream' || type === 'text/plain') return;
     try { vm.runInThisContext(m[2], { filename: 'page-script-' + (idm ? idm[1] : i) }); }
     catch (e) { errors.push({ file: 'page-script-' + i, error: e }); G.dispatchEvent(makeEvent('error', { error: e, message: String(e && e.message ? e.message : e), bubbles: false })); }
   });
