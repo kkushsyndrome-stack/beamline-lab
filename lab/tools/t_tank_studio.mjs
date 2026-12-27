@@ -1,7 +1,9 @@
 // Numerical geometry checks, plus opt-in real-browser acceptance through the tank page.
 // node tools/t_tank_studio.mjs [--browser --page local/.../Beamline-Lab-desktop.html] [--2d]
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { lab } from './files.mjs';
 import { boot } from './dom.mjs';
 const NativeEvent = globalThis.Event;
 const app = boot({ mods: ['mods/a_beams.js', 'mods/tank.js', 'mods/tank_studio.js'] });
@@ -46,7 +48,9 @@ if (process.argv.includes('--browser') || process.argv.includes('--no-webgl')) {
   globalThis.Event = NativeEvent;
   const { launch } = await import('./browser.mjs');
   const idx = process.argv.indexOf('--page'),
-    page = resolve(idx >= 0 ? process.argv[idx + 1] : 'Beamline-Lab-desktop.html');
+    page = idx >= 0 ? resolve(process.argv[idx + 1]) : join(lab, 'Beamline-Lab-desktop.html'),
+    out = join(lab, 'local', 'studio', 'detector');
+  mkdirSync(out, { recursive: true });
   const noGL = process.argv.includes('--no-webgl'),
     twoD = process.argv.includes('--2d') || noGL,
     s = await launch({ width: 1440, height: 1000, graphics: noGL ? 'off' : process.argv.includes('--software') ? 'software' : undefined });
@@ -97,7 +101,7 @@ if (process.argv.includes('--browser') || process.argv.includes('--no-webgl')) {
       assert.equal(await s.eval('BL.tankStudio.snapshot().yaw'), -0.65);
       assert.equal(await s.eval('document.querySelector(".tank-studio-controls [aria-pressed=true]").textContent'), 'Oblique');
     }
-    await s.screenshot(resolve('local/studio/detector/' + (twoD ? 'fallback' : 'webgl') + '-1440.png'));
+    await s.screenshot(join(out, (twoD ? 'fallback' : 'webgl') + '-1440.png'));
     for (const width of [760, 390, 320]) {
       await s.send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
       await s.wait(120);
@@ -105,7 +109,7 @@ if (process.argv.includes('--browser') || process.argv.includes('--no-webgl')) {
         await s.eval('(()=>{const d=document.getElementById("tank-studio");return d.scrollWidth<=d.clientWidth+1})()'),
         'no modal horizontal overflow at ' + width
       );
-      await s.screenshot(resolve('local/studio/detector/' + (twoD ? 'fallback' : 'webgl') + '-' + width + '.png'));
+      await s.screenshot(join(out, (twoD ? 'fallback' : 'webgl') + '-' + width + '.png'));
     }
     await s.eval("document.documentElement.dataset.text='150'; document.documentElement.dataset.space='roomy'");
     for (const width of [320, 391, 760]) {
