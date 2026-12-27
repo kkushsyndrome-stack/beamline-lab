@@ -1,5 +1,6 @@
 // Tests for the kilovoltage section: node tools/t_kv.mjs
 import { boot } from './dom.mjs';
+import { ASKED, part, enReference } from './xcom_reference.mjs';
 const app = boot({ mods: ['mods/a_beams.js', 'mods/a_machines.js', 'mods/kv.js'], quiet: true });
 if (app.errors.length) { console.log(app.errors); process.exit(1); }
 const BL = app.BL, K = BL.kv;
@@ -43,6 +44,36 @@ for (const [E, key] of [[30, 'aluminium'], [60, 'aluminium'], [100, 'aluminium']
   ok(ratio(b) < 0.5 * ratio(a), 'tin K edge at 29.2 keV: counts above / below the edge ' + ratio(a).toFixed(3) + ' without tin, ' + ratio(b).toFixed(3) + ' with 0.4 mm tin');
   const good = K.build({ ...o, sn: 0.4, cu: 0.25, al: 1 }), rev = K.build({ ...o, sn: 0.4, cu: 0.25, al: 1, rev: true });
   ok(rev.fluor > 5 * good.fluor && rev.fluor > 0.001, 'reversed order lets tin K x-rays out: fraction of photons ' + (100 * good.fluor).toExponential(1) + '% (correct order) against ' + (100 * rev.fluor).toFixed(2) + '% (reversed)');
+}
+// D-20. Published tin values, MeV, mu/rho and mu_en/rho in cm2/g. The two identical energies
+// give the lower and upper K limits. https://physics.nist.gov/PhysRefData/XrayMassCoef/ElemTab/z50.html
+{
+  const sn = K.mat('tin'), comp = { 50: 1 };
+  const rows = [[0.01, 138.4, 132.7], [0.015, 46.64, 44.13], [0.02, 21.46, 19.9], [0.0292001, 7.76, 6.876],
+    [0.0292001, 43.6, 15.14], [0.03, 41.21, 14.9], [0.04, 19.42, 9.835], [0.05, 10.7, 6.314],
+    [0.06, 6.564, 4.211], [0.08, 3.029, 2.101], [0.1, 1.676, 1.189], [0.15, 0.6091, 0.4119],
+    [0.2, 0.326, 0.199], [0.3, 0.1639, 0.08179], [0.4, 0.1156, 0.05138], [0.5, 0.09374, 0.0398]];
+  const absorption = rows.map(([E, mu, en]) => [E, en]);
+  let anchor = 0, worstMu = 0, worstEn = 0;
+  for (const [i, [E, mu, en]] of rows.entries()) {
+    const keV = 1000 * (rows[i + 1]?.[0] === E ? E * (1 - 1e-12) : E);
+    anchor = Math.max(anchor, Math.abs(sn.mu(keV) / mu - 1), Math.abs(sn.en(keV) / en - 1));
+  }
+  ok(anchor < 1e-7, 'tin: all 16 NIST rows including both K-edge limits, max relative difference ' + anchor.toExponential(2));
+  const grid = ASKED.filter(E => E > rows[0][0] && E < rows.at(-1)[0]);
+  for (const E of grid) {
+    worstMu = Math.max(worstMu, Math.abs(sn.mu(1000 * E) / part(comp, E, 5) - 1));
+    worstEn = Math.max(worstEn, Math.abs(sn.en(1000 * E) / enReference(comp, absorption, E) - 1));
+  }
+  ok(grid.length === 44 && worstMu < 0.01, 'tin: 44 XCOM attenuation comparisons, worst ' + (100 * worstMu).toFixed(4) + '%');
+  ok(grid.length === 44 && worstEn < 0.01, 'tin: 44 derived absorption comparisons, worst ' + (100 * worstEn).toFixed(4) + '%');
+  let valid = true, last = Infinity;
+  for (let i = 0; i <= 10000; i++) {
+    const E = 29.2001 * Math.pow(500 / 29.2001, i / 10000), mu = sn.mu(E), en = sn.en(E);
+    if (!(mu <= last * (1 + 1e-12) && en > 0 && en <= mu && Number.isFinite(mu))) valid = false;
+    last = mu;
+  }
+  ok(valid, 'tin: positive coefficients, absorption at most total, and falling attenuation from the K edge to 500 keV');
 }
 // 5. tissue and shielding functions
 {
@@ -248,7 +279,8 @@ for (const [E, key] of [[30, 'aluminium'], [60, 'aluminium'], [100, 'aluminium']
   ok(/50 kV/.test(app.text('#kv-qrail')), 'the quality picker is grouped'); ok(/\d/.test(app.text('#kv-tile-hvl1')), 'the headline tiles are on every page');
 }
 
-// Regression curves recorded after D-20; independent coefficient checks are in t_mu_between.
+// The two views share the 250 kV Sn curve. Recomputed after the D-20 K-edge change on
+// 27 December 2026. The coefficient comparisons above are separate from this plot regression.
 // Reproduce with validation/runs/2026-12-26/deferred/kv_snapshot.mjs.
 {
   const digest = s => { let a = 2166136261; for (const ch of JSON.stringify(s)) { a ^= ch.charCodeAt(0); a = Math.imul(a, 16777619) >>> 0; } return a.toString(16); };
@@ -276,13 +308,13 @@ for (const [E, key] of [[30, 'aluminium'], [60, 'aluminium'], [100, 'aluminium']
     "Lead transmission | Selected beam": "41:a0e8b3c3",
     "Lead transmission | 50 kV": "41:ecadb6d1",
     "Lead transmission | 100 kV": "41:a0e8b3c3",
-    "Lead transmission | 250 kV Sn": "41:143340f7"
+    "Lead transmission | 250 kV Sn": "41:49586a11"
   },
   "kv-lead": {
     "Lead transmission | Selected beam": "41:a0e8b3c3",
     "Lead transmission | 50 kV": "41:ecadb6d1",
     "Lead transmission | 100 kV": "41:a0e8b3c3",
-    "Lead transmission | 250 kV Sn": "41:143340f7",
+    "Lead transmission | 250 kV Sn": "41:49586a11",
     "Bone and muscle to water energy-absorption ratios | Bone / water": "146:cb25131f",
     "Bone and muscle to water energy-absorption ratios | Muscle / water": "146:9ff4de62"
   }

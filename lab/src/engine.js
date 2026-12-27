@@ -261,16 +261,44 @@
   // energies and both sides of an edge stay the table's. Where the rest is not positive (rounding of the table) it is taken as
   // linear in ln E. Above 1 MeV the rest first falls and then rises: there photoelectric absorption goes on as the power law
   // from 0.6 to 1 MeV (left out where it is under 1 % of the total at 0.6 MeV), and pair is linear in ln E between the energies.
-  // A table without a point at 1 MeV (one that ends below it) has no such branch: it is read log-log all the way.
-  // mu.rest(E): the rest alone.
-  function totalOf(pts, coh, inc) {
+  // Optional for a single element with a K edge and a table ending below pair threshold. After the last
+  // edge, use a natural cubic spline of log(photoelectric remainder) against log(energy). The second
+  // derivatives z at both ends are zero. Do not fit across an edge or include the pair branch.
+  // Method and scope: https://physics.nist.gov/PhysRefData/Xcom/Text/chap3.html
+  // All existing knots are retained. No coefficients are fitted to reference test energies.
+  function cubicRest(pts, R) {
+    let start = -1;
+    for (let i = 1; i < pts.length; i++) if (pts[i][0] === pts[i - 1][0]) start = i;
+    if (start < 0 || pts[pts.length - 1][0] >= 2 * ME || pts.length - start < 3 || R.slice(start).some(v => !(v > 0))) return null;
+    const x = pts.slice(start).map(p => Math.log(p[0])), y = R.slice(start).map(Math.log);
+    const n = x.length, z = new Float64Array(n), u = new Float64Array(n);
+    // Eliminate the lower diagonal of the spline equations, then back-substitute.
+    for (let i = 1; i < n - 1; i++) {
+      const s = (x[i] - x[i - 1]) / (x[i + 1] - x[i - 1]), p = s * z[i - 1] + 2;
+      z[i] = (s - 1) / p;
+      const left = (y[i] - y[i - 1]) / (x[i] - x[i - 1]), right = (y[i + 1] - y[i]) / (x[i + 1] - x[i]);
+      u[i] = (6 * (right - left) / (x[i + 1] - x[i - 1]) - s * u[i - 1]) / p;
+    }
+    for (let i = n - 2; i >= 0; i--) z[i] = z[i] * z[i + 1] + u[i];
+    return { edge: pts[start][0], at: E => {
+      const e = Math.log(E); let i = 0;
+      while (i < n - 2 && x[i + 1] <= e) i++;
+      const h = x[i + 1] - x[i], a = (x[i + 1] - e) / h, b = (e - x[i]) / h;
+      return Math.exp(a * y[i] + b * y[i + 1] + ((a * a * a - a) * z[i] + (b * b * b - b) * z[i + 1]) * h * h / 6);
+    } };
+  }
+  // The remainder below the K edge or in a shorter, unflagged table keeps the power-law interpolation.
+  // mu.rest(E) supplies the remainder alone to absorptionOf.
+  function totalOf(pts, coh, inc, smoothAboveEdge) {
     const n = pts.length, R = pts.map(p => p[1] - coh(p[0]) - inc(p[0]));
+    const cubic = smoothAboveEdge ? cubicRest(pts, R) : null;
     const at = e => { const i = pts.findIndex(p => p[0] === e); return i < 0 ? n : i; }, i6 = at(0.6), i1 = at(1);
     const r6 = R[i6], r1 = R[i1], pw = i6 < n && r1 > 0 && r6 > 0.01 * pts[i6][1] ? Math.log(r6 / r1) / Math.log(1 / 0.6) : 0;
     const pe = E => pw ? r1 * Math.pow(E, -pw) : 0;
     const rest = E => {
       if (E <= pts[0][0]) return R[0];
       if (E >= pts[n - 1][0]) return R[n - 1];
+      if (cubic && E >= cubic.edge) return cubic.at(E);
       let j = 0;
       while (j < n - 2 && pts[j + 1][0] <= E) j++;
       const a = pts[j][0], b = pts[j + 1][0];
@@ -312,10 +340,11 @@
   function mixture(els) { let E0 = NaN, v = 0; return E => { if (E !== E0) { v = 0; for (const q of els) v += q[0] * muAt(q[1], E); E0 = E; } return v; }; }
   // A material that is not in the list below, read the same way: d.mu and d.en are its NIST tables as text, and the scattering
   // comes from d.comp (mass shares of elements that the engine holds) or from its own XCOM tables as text, d.coh and d.inc.
+  // d.cubicAboveEdge opts a single-element, sub-pair-threshold table into the upper K-branch spline.
   // Returns { muRho, muEn }, cm2/g against MeV.
   function tableMaterial(d) {
     const part = (own, table) => mixture(own ? [[1, parseMu(own)]] : Object.keys(d.comp).map(zs => [d.comp[zs], table(+zs)]));
-    const inc = part(d.inc, incohTable), muRho = totalOf(parseMu(d.mu), part(d.coh, cohTable), inc);
+    const inc = part(d.inc, incohTable), muRho = totalOf(parseMu(d.mu), part(d.coh, cohTable), inc, d.cubicAboveEdge === true);
     return { muRho: muRho, muEn: d.en ? absorptionOf(parseMu(d.en), muRho, inc) : null };
   }
   const muElement = {};                  // total of one element, by atomic number (elements of ELEMENT_MU only)
