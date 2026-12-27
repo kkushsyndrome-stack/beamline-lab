@@ -139,6 +139,24 @@ try {
   ok(await S.eval("!document.getElementById('mod-stopped')"), 'a lesson read to its end offers no place to carry on from');
 
   // ---- 6. a phone ----
+  // Also open a saved lesson. Its two actions must fit above the bottom bar
+  // without pushing the first table out of view on a short phone.
+  await go('home'); await size(320, 640);
+  await S.eval("BL.store.set('readAt', { photonbeams: { i: 5, id: 'syl-sec-5', t: Date.now() } }); true");
+  await go(L);
+  await S.waitFor('!!document.getElementById("mod-stopped-go")');
+  const resume = await J(`(() => {
+    const rect = s => document.querySelector(s).getBoundingClientRect();
+    const lab = rect('.rd-try-line a'), carry = rect('#mod-stopped-go'), row = rect('#mod-lesson table tr');
+    const bottom = innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tab-h')) || 0);
+    return { atTop: scrollY === 0, targets: [lab, carry].every(r => r.top >= 48 && r.bottom <= bottom && r.height >= 36),
+      headerBottom: row.bottom, bottom };
+  })()`);
+  ok(resume.atTop && resume.targets && resume.headerBottom <= resume.bottom,
+    '320 px: lab link, saved place and first table heading fit above the phone bar', resume);
+  await S.eval("document.getElementById('mod-stopped-go').click()");
+  await S.waitFor('document.activeElement === document.querySelector("#syl-sec-5 h2")');
+  await go('home');
   await clean(); await size(375, 812); await S.open(PAGE, L); await sleep(600);
   const ph = await J(BOX), lines = await J(`(() => { const out = []; for (const p of [...document.querySelectorAll('.syl-lesson .prose > p')].slice(0, 6)) { const t = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), by = {}, R = document.createRange(); let x; while ((x = t.nextNode())) for (let i = 0; i < x.length; i++) { R.setStart(x, i); R.setEnd(x, i + 1); const b = R.getClientRects()[0]; if (b) { const k = Math.round((b.bottom) / 28); by[k] = (by[k] || 0) + 1; } } out.push(...Object.values(by).filter(v => v > 12).slice(0, -1)); } return out; })()`);
   const mean = lines.reduce((a, b) => a + b, 0) / lines.length;

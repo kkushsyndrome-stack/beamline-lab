@@ -112,6 +112,19 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] .rd-at-
 .rd-plate .gl .a { stroke: var(--screen-accent); } .rd-plate .gl .a[fill] { fill: var(--screen-accent); }
 .rd-try.is-lit .rd-try-x { padding: var(--sp-3); }
 .rd-try-go { display: inline-flex; align-items: center; gap: var(--sp-1); margin-top: var(--sp-2); font: var(--w-head) var(--t-s)/var(--lh-head) var(--font-d); color: var(--accent); }
+/* On a phone, keep both the lab shortcut and the saved reading place above
+   the lesson. The full lab description is repeated in the block after it. */
+@media (max-width: 599.98px) {
+  #mod:has(.rd-stop) { padding-top: var(--sp-2); }
+  #mod:has(.rd-stop) .rd-head { gap: var(--sp-1); }
+  #mod:has(.rd-stop) .rd-meta { margin-top: 0; }
+  #mod:has(.rd-stop) :is(.rd-head, .rd-sub, .rd-try-line, .rd-stop) { margin-bottom: var(--sp-2); }
+  #mod:has(.rd-stop) .rd-try-line { grid-template-columns: var(--row) minmax(0, 1fr); padding: 0 var(--sp-2) 0 0; }
+  #mod:has(.rd-stop) .rd-try-line .gl-lit { width: var(--row); height: var(--row); }
+  #mod:has(.rd-stop) .rd-try-line .gl { width: 80%; height: 80%; }
+  #mod:has(.rd-stop) .rd-try-line .rd-try-t { min-height: var(--row); }
+  #mod:has(.rd-stop) .rd-try-line .rd-try-s { display: none; }
+}
 .rd-check { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); }
 .rd-check .btn { white-space: normal; }
 .rd-terms { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); margin: 0; }
