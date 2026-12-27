@@ -565,6 +565,12 @@
 .ct-gl-host, .ct-chart { height: 100%; min-width: 0; }
 .ct-gl-tools { position: absolute; left: var(--sp-2); bottom: var(--sp-2); z-index: 2; display: flex; flex-wrap: wrap; gap: var(--sp-1); background: var(--screen); border: 1px solid var(--screen-line); border-radius: var(--r-s); }
 .ct-gl-tools:empty { display: none; }
+/* Keep the scanner labels above the floating controls on narrow phones.
+   Leave wrapping available for larger text and the extra recording control. */
+@media (max-width: 399.98px) {
+  #ct-room-stage .ct-gl-tools { left: var(--sp-1); right: var(--sp-1); column-gap: 0; justify-content: space-between; }
+  #ct-room-stage .ct-gl-tools .btn:not(.icon-only) { padding-inline: var(--sp-1); column-gap: var(--sp-1); }
+}
 .ct-mark { fill: none; stroke: var(--ss3); stroke-width: 1.5; stroke-dasharray: 3 3; }
 .img-over text.ct-mark-n { fill: var(--ss3); stroke: var(--screen); stroke-width: 3; paint-order: stroke; }
 .ct-own-drop { min-height: 64px; }

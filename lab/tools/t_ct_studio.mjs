@@ -58,6 +58,31 @@ try {
   check(await S.eval("['housingF','rotor','phantom','fan','plane'].every(k=>!__ct.N[k].mat.studio)"), 'clear housing, rotor and diagnostic teaching surfaces stay in original renderer');
   const poseCheck = `(() => { let worst=0; for(const k of ['tube','coll','det','top','column','floor','wallB','wallL']) { const q=__ctScene.getMeshByName(k), n=__ct.N[k]; q.computeWorldMatrix(true); const a=q.getWorldMatrix().asArray(); for(let i=0;i<16;i++)worst=Math.max(worst,Math.abs(a[i]-n.M[i])); if(q.getTotalVertices()!==n.data.pos.length/3) return {ok:false,key:k}; } return {ok:worst<1e-5,worst}; })()`;
   await shot('studio-home');
+  // A second row of floating controls hides the detector and couch labels.
+  // Check the real buttons, including their named, visible touch targets.
+  for (const width of [320, 390]) {
+    await S.send('Emulation.setDeviceMetricsOverride', { width, height: 760, deviceScaleFactor: 1, mobile: false });
+    await S.eval('BL.ct.showRoom()');
+    await S.waitFor('innerWidth === ' + width + ' && __ct.v.w > 0 && __ct.v.w < innerWidth');
+    await settle();
+    const toolbar = await S.eval(`(() => {
+      const bar = document.querySelector('#ct-room-stage .ct-gl-tools');
+      const buttons = ['zoom-in','zoom-out','views','save','studio'].map(id => document.getElementById('ct-room-' + id));
+      const bounds = bar.parentElement.getBoundingClientRect();
+      const rects = buttons.map(b => b.getBoundingClientRect());
+      return {
+        rows: new Set(rects.map(r => Math.round(r.top))).size,
+        minTarget: Math.min(...rects.map(r => Math.min(r.width, r.height))),
+        fits: rects.every(r => r.left >= bounds.left && r.right <= bounds.right && r.bottom <= bounds.bottom),
+        labels: buttons.slice(2).map(b => b.innerText.trim()).join(' ')
+      };
+    })()`);
+    check(toolbar.rows === 1 && toolbar.minTarget >= 36 && toolbar.fits && toolbar.labels === 'View Save Studio',
+      'scanner tools fit one row with visible labels at ' + width + ' px', toolbar);
+  }
+  await S.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await S.waitFor('innerWidth === 1440 && __ct.v.w > 390');
+  await settle();
   for (const angle of [0, 90, 217, 359]) {
     await S.eval(`__ct.turn(${angle}); __ct.v.redraw()`); await settle();
     const pose = await S.eval(poseCheck); check(pose.ok, 'live source and detector pose matches at ' + angle + ' degrees', pose);
