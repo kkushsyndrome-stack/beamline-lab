@@ -114,12 +114,18 @@ try {
   await S.send('Network.enable');
   await S.send('Network.setBlockedURLs', { urls: ['http://*', 'https://*', 'ws://*', 'wss://*'] });
   await S.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-  await S.send('Emulation.setEmulatedMedia', { features: [
-    { name: 'prefers-reduced-motion', value: 'no-preference' }, { name: 'prefers-color-scheme', value: 'dark' }
+  const setMotion = value => S.send('Emulation.setEmulatedMedia', { features: [
+    { name: 'prefers-reduced-motion', value }, { name: 'prefers-color-scheme', value: 'dark' }
   ] });
+  await setMotion('no-preference');
   await S.open(page, 'machines-room');
   check(S.url.startsWith('file:'), 'normal room route opens an offline HTML file', S.url);
+  // setTheme replaces all emulated media features with the colour scheme.
+  // Set both again so the host's accessibility setting cannot select the test path.
   await S.setTheme('dark');
+  await setMotion('no-preference');
+  check(await S.eval('!BL.ui.motionPaused() && matchMedia("(prefers-color-scheme: dark)").matches'),
+    'the room starts with the requested motion and colour preferences');
   await S.waitView();
   await S.waitFor('BL.machlab.roomState() && BL.gl.views[0].nodes.length > 10');
   check(await S.eval('typeof BL.studio?.load === "function"'), 'Studio exposes its asynchronous load API');
@@ -263,6 +269,16 @@ try {
   check(new Set(beamFrames).size >= 2, 'Studio draws the beam on at multiple intermediate gantry angles', beamFrames);
   const arc = await S.eval('({ g: BL.machlab.roomState().room.g, hit: BL.machlab.roomState().hit, status: BL.machlab.roomState().status })');
   check(Math.abs(arc.g - 24) < 0.01 && !arc.hit, 'safe arc reaches the requested stop angle', arc);
+  await setMotion('reduce');
+  const reduced = await S.eval(`(() => {
+    BL.machlab.roomSet({ g: 0 });
+    document.getElementById('machines-room-play').click();
+    const { playing, room, hit } = BL.machlab.roomState();
+    return { paused: BL.ui.motionPaused(), playing, g: room.g, hit };
+  })()`);
+  check(reduced.paused && !reduced.playing && Math.abs(reduced.g - arc.g) < 0.01 && !reduced.hit,
+    'reduced motion goes straight to the same safe stop angle', reduced);
+  await setMotion('no-preference');
 
   // The toolbar may finish restoring its idle height while toBlob is pending.
   // Compare with the resolution at the synchronous capture, not a later resize.
