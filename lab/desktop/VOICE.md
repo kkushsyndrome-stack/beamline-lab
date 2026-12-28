@@ -61,6 +61,9 @@ own retention rules apply to the data it receives.
   and server events. `--unit` runs just the host checks. Evidence is saved under
   `lab/local/desktop/voice-test`. These tests do not establish live provider access,
   real-device audio quality, latency or account billing.
+- After building, `node lab/desktop/test/voice-device.mjs` checks microphone permissions,
+  audio capture and response playback using a silent Chromium test input and a local
+  WebSocket server. It also checks that the transcript and buttons fit a 920 × 660 window.
 
 ## Technical references
 

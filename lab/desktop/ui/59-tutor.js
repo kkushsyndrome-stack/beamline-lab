@@ -4,7 +4,8 @@
   BL.desktop.mountTutor=(container,{onTopic}={})=>{
     const api=window.studioVoice;
     const box=document.createElement('section');box.className='ds-tutor';box.setAttribute('aria-label','Optional voice tutor');
-    const note=document.createElement('p');note.textContent='Live answers use a synthetic voice and cost API credits. Ask about this model only. Keep personal and clinical information out of your question.';
+    const warning='Live answers use a synthetic voice and cost API credits. Ask about this model only. Keep personal and clinical information out of your question.';
+    const note=document.createElement('p');note.textContent=warning;
     note.hidden=true;
     const status=document.createElement('p');status.className='ds-tutor-status';status.setAttribute('role','status');status.textContent='Checking availability…';
     const enable=document.createElement('button');enable.type='button';enable.textContent='Enable voice for this session';enable.disabled=true;
@@ -13,7 +14,7 @@
     const transcript=document.createElement('div');transcript.className='ds-tutor-transcript';transcript.setAttribute('role','log');transcript.setAttribute('aria-label','Voice transcript');transcript.setAttribute('aria-live','polite');transcript.tabIndex=0;
     const actions=document.createElement('div');actions.className='ds-tutor-actions';actions.hidden=true;
     actions.append(enable,talk,stop);box.append(note,status,actions,transcript);container.append(box);
-    let activeTurnId=null,disposed=false,enabled=false,consenting=false,awaitingResponse=false,held=false,starting=false,epoch=0,stream=null,capture=null,processor=null,source=null,playback=null,next=0,timer=null,speaker=null,line=null;
+    let activeTurnId=null,disposed=false,enabled=false,consenting=false,awaitingResponse=false,held=false,starting=false,epoch=0,stream=null,capture=null,processor=null,source=null,playback=null,next=0,timer=null,questionLine=null,answerLine=null;
     const players=new Set();
     function snapshot(){
       const state=BL.machlab?.roomState?.(),r=state?.room,j=state?.ap?.jaws;
@@ -40,10 +41,20 @@
       status.textContent=players.size?'Tutor is speaking. Stop voice to interrupt.':'Ready for another question.';
     }
     function append(who,text){
-      if(speaker!==who||!line){line=document.createElement('p');const label=document.createElement('strong');label.textContent=who+': ';line.append(label,document.createTextNode(''));transcript.append(line);speaker=who;while(transcript.children.length>12)transcript.firstElementChild.remove();}
+      const question=who==='You';
+      let line=question?questionLine:answerLine;
+      if(!line){
+        line=document.createElement('p');
+        const label=document.createElement('strong');label.textContent=who+': ';
+        line.append(label,document.createTextNode(''));
+        // The input transcription may arrive during or after the answer.
+        if(question){questionLine=line;transcript.insertBefore(line,answerLine);}
+        else{answerLine=line;transcript.append(line);}
+        while(transcript.children.length>12)transcript.firstElementChild.remove();
+      }
       const node=line.lastChild;node.textContent=(node.textContent+text).slice(0,16000);transcript.scrollTop=transcript.scrollHeight;
     }
-    async function halt(disable=false){const stoppedId=activeTurnId;activeTurnId=null;epoch++;starting=false;awaitingResponse=false;releaseMic();silence();if(disable){enabled=false;consenting=false;enable.disabled=false;enable.hidden=false;}talk.disabled=!enabled;stop.disabled=true;status.textContent='Voice stopped.';await (disable?api?.disable():stoppedId?api?.stop(stoppedId):undefined);}
+    async function halt(disable=false){const stoppedId=activeTurnId;activeTurnId=null;epoch++;starting=false;awaitingResponse=false;releaseMic();silence();if(disable){enabled=false;consenting=false;enable.disabled=false;enable.hidden=false;note.textContent=warning;}talk.disabled=!enabled;stop.disabled=true;status.textContent='Voice stopped.';await (disable?api?.disable():stoppedId?api?.stop(stoppedId):undefined);}
     const unsubscribe=api?.subscribe(event=>{
       if(disposed||!activeTurnId||event.turnId!==activeTurnId)return;
       if(event.type==='topic'&&['beam','leaves','field'].includes(event.topic)){try{onTopic?.(event.topic);}catch{}return;}
@@ -66,16 +77,17 @@
       }
     });
     enable.addEventListener('click',async()=>{
-      if(disposed)return;consenting=true;enable.disabled=true;status.textContent='Review the native consent dialog.';
+      if(disposed)return;data.open=false;consenting=true;enable.disabled=true;status.textContent='Review the native consent dialog.';
       try{
         const result=await api.enable(room);consenting=false;if(disposed){await api.disable();return;}
         enabled=!!result.ok;talk.disabled=!enabled;enable.hidden=enabled;enable.disabled=false;
+        note.textContent=enabled?'Paid session. Ask about the model only.':warning;
         status.textContent=enabled?'Enabled for five minutes using the original room settings. Hold to ask and release to send.':result.reason==='unconfigured'?'Live voice is not configured. Listen works offline.':'Kept offline. You can continue with the explanation.';
       }catch{consenting=false;status.textContent='Voice unavailable. Continue with the offline explanation.';enable.disabled=false;}
     });
     async function begin(event){
       if(!event.isTrusted||disposed||!enabled||talk.disabled||starting||held)return;
-      event.preventDefault();const turnId=activeTurnId=crypto.randomUUID();held=true;starting=true;awaitingResponse=true;const token=++epoch;silence();speaker=null;line=null;stop.disabled=false;talk.setAttribute('aria-pressed','true');status.textContent='Connecting… keep holding to talk.';
+      event.preventDefault();const turnId=activeTurnId=crypto.randomUUID();held=true;starting=true;awaitingResponse=true;const token=++epoch;silence();questionLine=null;answerLine=null;stop.disabled=false;talk.setAttribute('aria-pressed','true');status.textContent='Connecting… keep holding to talk.';
       try{
         const ok=await api.begin(turnId);if(disposed||token!==epoch||!held){await api.stop(turnId);return;}
         if(!ok){await halt(true);status.textContent='Voice unavailable or consent expired. Enable again to retry.';return;}
@@ -115,6 +127,7 @@
     else api.status(room).then(s=>{
       if(disposed)return;
       actions.hidden=note.hidden=data.hidden=enable.disabled=!s.configured;
+      if(s.configured)box.dataset.configured='true';
       if(s.configured)payload.textContent=s.endpoint+'\n\n'+JSON.stringify(s.payload,null,2)+
         '\n\nEach question sends chunks of 24 kHz mono PCM16 audio via input_audio_buffer.append, followed by input_audio_buffer.commit and response.create.'+
         ' One show_topic request may send the server call ID and {"shown":true} via conversation.item.create, then response.create with tool_choice set to none.'+

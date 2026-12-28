@@ -65,6 +65,14 @@ dialog.ds-explain::backdrop { background:rgb(2 9 14 / .73); backdrop-filter:blur
 .ds-explain-live summary:hover { color:var(--ink); }
 .ds-explain-voice { margin-block:10px 0; }
 .ds-explain-voice .ds-tutor { padding-block:3px; font-size:.84rem; }
+/* A configured voice session uses the guide's text column. Closing the
+   disclosure restores the same topic and all of its offline controls. */
+.ds-explain-return { display:none; }
+.ds-explain-side:has(.ds-explain-live[open] .ds-tutor[data-configured]) :is(.ds-explain-text,.ds-explain-hint,.ds-explain-audio,.ds-explain-move,.ds-explain-ask) { display:none; }
+.ds-explain-live[open]:has(.ds-tutor[data-configured]) .ds-explain-return { display:inline; color:var(--accent); }
+.ds-explain-voice .ds-tutor-status { margin-block:.4rem; }
+.ds-explain-voice .ds-tutor-transcript { max-height:clamp(96px,18dvh,180px); }
+.ds-explain-voice .ds-tutor-transcript p+p { margin-top:.45rem; }
 .ds-explain-move { display:flex; gap:10px; padding-top:4px; align-items:center; margin-top:auto; }
 .ds-explain-move button { min-height:38px; }
 #ds-explain-next { margin-inline-start:auto; padding-inline:16px; color:#07231f; background:#88e1c8; border-color:transparent; }

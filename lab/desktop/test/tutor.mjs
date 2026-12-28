@@ -140,6 +140,7 @@ try{
   assert.equal(await s.ev("document.querySelector('.ds-tutor-actions button:nth-child(2)').disabled"),true);
   assert.equal(await s.ev("document.querySelector('.ds-tutor-actions button:nth-child(3)').disabled"),false);
   assert(await s.ev("document.querySelector('.ds-tutor-transcript').textContent.includes('Late question transcript')"));
+  assert.deepEqual(await s.ev("Array.from(document.querySelectorAll('.ds-tutor-transcript strong'),e=>e.textContent.trim())"),['You:','Tutor:']);
   await s.ev('__players[0].onended();true');assert.equal(await s.ev("document.querySelector('.ds-tutor-actions button:nth-child(2)').disabled"),true);
   await s.ev('__players[1].onended();true');await s.wait("document.querySelector('.ds-tutor-status').textContent.includes('Ready for another')");
   assert.deepEqual(await s.ev('__topics'),['field']);assert.equal(await s.ev('__audio.stopped'),1);assert.equal(await s.ev('__audio.played'),2);assert.equal(await s.ev("document.querySelector('.ds-tutor-transcript img')===null"),true);

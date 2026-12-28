@@ -13,7 +13,16 @@ mkdirSync(out, { recursive: true });
 const arg = process.argv.indexOf('--page');
 const page = resolve(arg < 0 ? join(lab, 'Beamline-Lab-desktop.html') : process.argv[arg + 1]);
 const fixture = join(out, 'desktop-models.html');
-writeFileSync(fixture, readFileSync(page, 'utf8').replace(/<html\b/, '<html data-desktop="studio"'));
+// The installed renderer reads its fittings over beamline://. Feed the same
+// file to its normal loader as a data URL for this offline file:// fixture.
+const detail=readFileSync(join(lab,'desktop/assets/room-detail.json'));
+const batches=JSON.parse(detail).batches;
+const loader=readFileSync(join(lab,'desktop/ui/55-room-detail.js'),'utf8')
+  .replace("'assets/room-detail.json'","'data:application/json;base64,"+detail.toString('base64')+"'");
+const markup=readFileSync(page,'utf8'),start='// ---- app.js\ntry {';
+assert(markup.includes(start)&&loader.includes('data:application/json;base64,'));
+writeFileSync(fixture,markup.replace(/<html\b/,'<html data-desktop="studio"')
+  .replace(start,()=>'window.BL.desktop={};\n'+loader+'\n'+start));
 const rows = [], results = []; let checks = 0;
 function check(ok, label, evidence) {
   console.log((ok ? 'PASS ' : 'FAIL ') + label + (evidence === undefined ? '' : ' ' + JSON.stringify(evidence)));
@@ -72,13 +81,17 @@ try {
   // Pair named surfaces with the same canonical order used by room construction.
   await S.eval(`__model.nodes=Object.fromEntries(['floor','wallB','wallL','stand','drum','arm','head','band','coll','win','cross','turn','ring','base','column','top','rails'].map((k,i)=>[k,__model.v.nodes.filter(n=>n.mat.studio)[i]])); void 0;`);
   await geometry('treatment: exact canonical vertices and live matrices retained');
-  check(await S.eval('__model.scene.materials.some(m=>m.name==="Desktop pearl enamel")'), 'treatment: desktop construction gate enabled');
+  await S.waitFor('BL.desktop.roomDetail.revision===1 && __model.scene.meshes.some(m=>m.name.startsWith("Craft/"))');
+  const installed=await S.eval(`__model.scene.meshes.filter(m=>m.name.startsWith("Craft/")).map(m=>[m.name,m.getTotalVertices(),m.getTotalIndices(),m.isPickable]).sort()`);
+  const expected=batches.map(b=>[['Craft',b.frame,b.group,b.material].join('/'),b.pos.length/3,b.idx.length,false]).sort();
+  check(batches.length===22&&JSON.stringify(installed)===JSON.stringify(expected),'treatment: all 22 desktop groups use the supplied geometry and stay outside picking');
+  check(await S.eval('__model.scene.materials.some(m=>m.name==="Craft pearl enamel")'), 'treatment: desktop construction gate enabled');
   await S.eval('__model.v.setCamera({yaw:34,pitch:14,dist:660,target:[0,-9,-25]},false)');
   await shot('treatment-hero');
   await S.eval('BL.machlab.roomSet({g:112,c:33,t:24});void 0'); await frame();
   await geometry('treatment: rotated gantry, collimator and couch match');
   await S.eval('__model.nodes.head.show(false); __model.v.redraw()'); await frame();
-  check(await S.eval('(()=>{const q=__model.scene.meshes.filter(q=>q.name.split("/")[1]==="head");return q.length>0&&q.every(q=>!q.isVisible)})()'), 'treatment: hidden head hides decorative panels');
+  check(await S.eval('(()=>{const q=__model.scene.meshes.filter(q=>q.name.startsWith("Craft/gantry/head/"));return q.length===4&&q.every(q=>!q.isVisible)})()'), 'treatment: hidden head hides all four decorative panels');
   await S.open(fixture, 'ct-thorax');
   await S.waitFor('!!BL.ct.state()?.room3d?.v',90000);
   await S.eval(`BL.ct.showRoom(); window.__model={v:BL.ct.state().room3d.v,anchor:'housing',nodes:{}};
@@ -107,7 +120,7 @@ try {
   // The same build, without the desktop marker, must not instantiate new trim.
   await S.open(page, 'machines-room'); await S.waitView();
   await S.eval('window.__model={v:BL.gl.views[0],anchor:"stand"};void 0'); await enable('machines-room-studio');
-  check(await S.eval('!__model.scene.materials.some(m=>m.name.startsWith("Desktop "))'), 'web: desktop materials and trim stay absent');
+  check(await S.eval('!__model.scene.materials.some(m=>/^(Desktop|Craft) /.test(m.name))&&!__model.scene.meshes.some(m=>m.name.startsWith("Craft/")||m.name==="Equipment cart")'), 'web: desktop materials and trim stay absent');
   writeFileSync(join(out, 'report.json'), JSON.stringify({ checks, browser: S.version, offline: true,
     method: 'Ordinary routes in file HTML with HTTP/HTTPS/WS/WSS blocked and browser network emulated offline; exact position arrays and live canonical matrices compared.',
     tolerances: { localVerticesCm: 1e-5, canonicalMatrix: .002, waterSupportCm: 1e-5 }, results, rows }, null, 2));

@@ -119,6 +119,7 @@ node test/leaves.mjs --off
 node test/explain.mjs
 node test/explain.mjs --small --off
 node test/tutor.mjs
+node test/voice-device.mjs
 ```
 
 The `--off` tests explicitly deny WebGL context creation before the program
@@ -126,8 +127,10 @@ starts. The exports test uses an instrumented copy of the assembled app,
 substituting a chooser to exercise real saves, cancellations and write failures
 without opening a system dialog. The progress test uses synthetic data and
 intercepts the clipboard. Evidence goes under `../local/desktop`.
-The tutor tests use a separate, instrumented build with simulated consent,
-audio devices and service responses. They do not send a live question.
+The tutor tests use isolated copies with simulated consent, audio devices
+and service responses. The device test exercises the packaged WebSocket
+client against a loopback server with a silent test input. The checks
+do not use a live API account or a physical microphone.
 
 ```powershell
 $setup = (Resolve-Path '../dist/studio/Beamline-Lab-Studio-Setup.exe').Path

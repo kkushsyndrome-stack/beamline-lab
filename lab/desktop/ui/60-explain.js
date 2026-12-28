@@ -137,11 +137,12 @@
     });
     const back=btn('ds-explain-back','Back',()=>show(current-1));
     const next=btn('ds-explain-next','Next',()=>current===steps.length-1?dialog.close():show(current+1));
-    const live=el('details','ds-explain-live',h('summary',{text:'Ask a question by voice'}));
+    const live=el('details','ds-explain-live',h('summary',{},
+      el('span','ds-explain-ask','Ask a question by voice'),el('span','ds-explain-return','Back to explanation')));
     const liveHost=el('div','ds-explain-voice');live.append(liveHost);
     function endVoice(){voice?.dispose();voice=null;}
     live.addEventListener('toggle',()=>{
-      if(!live.open||!dialog.isOpen){endVoice();return;}
+      if(!live.open||!dialog.isOpen){endVoice();if(dialog.isOpen)dialog.body.scrollTop=0;return;}
       narrator.stop();mounted?.pause();
       voice=D.mountTutor(liveHost,{onTopic:id=>{
         const index=steps.findIndex(x=>x.id===id);
