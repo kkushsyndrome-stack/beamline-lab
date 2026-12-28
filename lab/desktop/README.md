@@ -23,6 +23,13 @@ launcher and a browser have separate storage. Uninstalling Studio keeps this
 profile. See [setup and rollback](../installer/desktop/README.md) and
 [the user guide](../../docs/USER_GUIDE.md) for details.
 
+### Explore the treatment room
+
+Select **Explain** for the beam, moving leaves and field comparison. The angle and margin
+controls change a preview. The three **Listen** recordings, captions, room surfaces and models
+are included in the application. [Live voice](VOICE.md) is a separate, optional paid service
+that requires a dedicated key and confirmation. The installed guide is `Voice guide.txt`.
+
 ## Build the application
 
 Run from this directory on Windows x64 with Node.js 24, npm and Windows PowerShell.
@@ -69,6 +76,14 @@ build separately by its payload manifest. No command above publishes a release.
 - `test/art.mjs --save` captures launcher artwork directly from the running
   scenes. `node test/icon.mjs` builds the Windows icon from the vector mark.
   These are deliberate asset updates. Routine builds use the checked-in files.
+- `art/room_detail.py` builds the local fittings in Blender. `art/cart.mjs` converts
+  the fixed source model into a static mesh and texture. The decorative parts are
+  excluded from picking, beam projection and clearance calculations. The room keeps
+  its original floor and wall geometry for the laser intersections. See the
+  [material credits](../../THIRD_PARTY_NOTICES.md#treatment-room-materials).
+- The optional tutor connects from the host after consent and a held Talk press.
+  `node build-voice-client.mjs --check` verifies the bundled transport against the
+  lockfile dependencies. No Node modules are loaded from a learner's computer.
 
 ## Run the checks
 
@@ -97,6 +112,13 @@ node test/progress.mjs
 node test/recordings.mjs
 node test/recordings.mjs --software
 node test/exports.mjs
+node test/room-detail.mjs
+node test/room-detail.mjs --software
+node test/leaves.mjs
+node test/leaves.mjs --off
+node test/explain.mjs
+node test/explain.mjs --small --off
+node test/tutor.mjs
 ```
 
 The `--off` tests explicitly deny WebGL context creation before the program
@@ -104,6 +126,8 @@ starts. The exports test uses an instrumented copy of the assembled app,
 substituting a chooser to exercise real saves, cancellations and write failures
 without opening a system dialog. The progress test uses synthetic data and
 intercepts the clipboard. Evidence goes under `../local/desktop`.
+The tutor tests use a separate, instrumented build with simulated consent,
+audio devices and service responses. They do not send a live question.
 
 ```powershell
 $setup = (Resolve-Path '../dist/studio/Beamline-Lab-Studio-Setup.exe').Path

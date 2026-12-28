@@ -5,11 +5,13 @@ const { app, BrowserWindow, dialog, ipcMain, Menu, protocol, session, shell } = 
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {saver,format} = require('./exports.cjs');
+const {createVoice} = require('./voice.cjs');
 const { readFile } = require('node:fs/promises');
 const { URL } = require('node:url');
 const manifest = require('./bundle.json');
 const appUrl = 'beamline://studio/';
 let mainWindow;
+let voice;
 protocol.registerSchemesAsPrivileged([{ scheme: 'beamline', privileges: {
   standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true
 } }]);
@@ -28,7 +30,7 @@ function contentType(name) {
     '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
     '.html': 'text/html; charset=utf-8', '.json': 'application/json',
     '.woff2': 'font/woff2', '.webp': 'image/webp', '.jpg': 'image/jpeg',
-    '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon'
+    '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mp3':'audio/mpeg', '.ogg':'audio/ogg'
   }[path.extname(name)];
   return type || 'application/octet-stream';
 }
@@ -50,10 +52,36 @@ async function asset(req) {
 }
 function protect(ses) {
   const trusted = wc => !!wc && wc === mainWindow?.webContents && sameApp(wc.getURL());
+  const frame = ev => trusted(ev.sender) && ev.senderFrame === ev.sender.mainFrame && ev.senderFrame?.origin === 'beamline://studio';
+  voice = createVoice({
+    getKey:()=>process.env.BEAMLINE_OPENAI_API_KEY || '',
+    emit:event=>{if(mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('studio:voice:event',event);},
+    confirm:async ({snapshot,limits})=>{
+      if(!mainWindow || mainWindow.isDestroyed())return false;
+      const win=mainWindow;
+      const result=await dialog.showMessageBox(win,{
+        type:'warning',title:'Enable paid voice tutor?',message:'Send push-to-talk audio to OpenAI for this session?',
+        detail:'OpenAI bills your API account for audio, transcription and text. ChatGPT subscriptions do not cover this. There is no dollar cap.\n\n'+
+          'For five minutes, each question sends up to '+limits.recordMs/1000+' seconds of audio while you hold Talk, the fixed instructions and this room data.\n'+
+          (Object.keys(snapshot).length ? JSON.stringify(snapshot) : 'No room settings available.')+'\n\n'+
+          'No files or prior questions are sent. OpenAI data policies apply. The synthetic voice can make mistakes. For teaching only. Never share personal or clinical information.',
+        buttons:['Keep offline','Enable paid voice'],defaultId:0,cancelId:0,noLink:true
+      });
+      return result.response===1 && mainWindow===win && !win.isDestroyed();
+    }
+  });
   const copy = (wc,name) => name === 'clipboard-sanitized-write' && trusted(wc);
-  ses.setPermissionRequestHandler((wc,name,answer,details) =>
-    answer(copy(wc,name) && details.isMainFrame !== false && sameApp(details.requestingUrl || wc.getURL())));
-  ses.setPermissionCheckHandler((wc,name,origin) => copy(wc,name) && sameApp(origin));
+  ses.setPermissionRequestHandler((wc,name,answer,details) => {
+    const mic=name==='media' && voice.microphone() && trusted(wc) && details.isMainFrame===true &&
+      sameApp(details.requestingUrl || '') && details.mediaTypes?.length===1 && details.mediaTypes[0]==='audio';
+    answer(mic || (copy(wc,name) && details.isMainFrame !== false && sameApp(details.requestingUrl || wc.getURL())));
+  });
+  ses.setPermissionCheckHandler((wc,name,origin,details) =>
+    (copy(wc,name) && sameApp(origin)) || (name==='media' && voice.microphone() && trusted(wc) && sameApp(origin) &&
+      details.isMainFrame===true && details.mediaType==='audio'));
+  for(const operation of ['status','enable','begin','end','stop','disable'])
+    ipcMain.handle('studio:voice:'+operation,(ev,arg)=>frame(ev)?voice[operation](arg):false);
+  ipcMain.on('studio:voice:audio',(ev,bytes,turnId)=>{if(frame(ev))voice.audio(bytes,turnId);});
   const save = saver((win,opts)=>dialog.showSaveDialog(win,opts),app.getPath('downloads'));
   ipcMain.handle('studio:save', (ev, name, bytes) => {
     if (!trusted(ev.sender) || !ev.senderFrame || ev.senderFrame !== ev.sender.mainFrame ||
@@ -77,7 +105,7 @@ function protect(ses) {
     });
   });
 }
-// Opening a cited source is an explicit action. The app itself stays offline.
+// Opening a cited source requires a separate choice in the system browser flow.
 let confirming = false;
 async function reference(raw) {
   if (confirming || !/^https:\/\//i.test(raw) || raw.length > 3000 || !mainWindow) return;
@@ -110,6 +138,11 @@ function openWindow() {
     }
   });
   const wc = win.webContents;
+  win.on('blur',()=>voice?.stop());
+  win.on('hide',()=>voice?.disable());
+  wc.on('did-start-navigation',(_ev,_url,inPlace,isMain)=>{if(isMain&&!inPlace)voice?.disable();});
+  wc.on('render-process-gone',()=>voice?.disable());
+  win.once('closed',()=>voice?.disable());
   wc.on('will-attach-webview', ev => ev.preventDefault());
   wc.setWindowOpenHandler(({ url }) => { void reference(url); return { action: 'deny' }; });
   wc.on('will-navigate', (ev, url) => { ev.preventDefault(); void reference(url); });

@@ -8,6 +8,25 @@ The runtime's MIT licence is supplied as `LICENSE` beside the executable. See
 The `licenses` folder contains the Beamline Lab code and content licences, font licences and
 Studio renderer notices. The browser edition does not distribute Electron.
 
+The optional desktop voice connection uses the client from [ws](https://github.com/websockets/ws)
+8.23.4. Its [MIT licence](lab/desktop/LICENSE.ws.txt) is included in the client and as
+`licenses/LICENSE.ws.txt` in the Windows distribution.
+
+## Treatment room materials
+
+The Windows treatment room uses four [CC0 assets from Poly Haven](https://polyhaven.com/license).
+Each is stored locally. The room also appears in the launcher and installer artwork.
+
+| Asset | Author | Use |
+|---|---|---|
+| [Terrazzo Tiles](https://polyhaven.com/a/terrazzo_tiles) | Amal Kumar | Floor colour, normals and surface response |
+| [White Oak Veneer](https://polyhaven.com/a/white_oak_veneer) | Jenelle van Heerden | Wall slats |
+| [Studio Small 09](https://polyhaven.com/a/studio_small_09) | Sergej Majboroda | Reflections on the equipment |
+| [Qwantani Dusk 1](https://polyhaven.com/a/qwantani_dusk_1) | Greg Zaal and Jarod Guest | Framed panorama |
+
+The two environments are resized WebP copies. The floor and wood maps are tiled and
+tinted in the scene. The panorama is cropped in the wall material.
+
 ## Studio renderer
 
 Studio uses a selective browser bundle of [Babylon.js](https://github.com/BabylonJS/Babylon.js)

@@ -9,6 +9,14 @@ Drag a model to rotate it. In most views, hold Ctrl and use the wheel to zoom.
 Use Controls to change the setup and Information to learn about the experiment.
 Open Results to inspect readings and Model & limits for assumptions.
 
+In the treatment room, choose Explain. Turn the gantry, inspect the leaves and
+compare the field outlines. Listen follows the text with a local recording.
+Press Esc to return to your original setup.
+
+Live voice questions are optional and billed separately by OpenAI. They need a
+dedicated API key and your permission. See Voice guide.txt in this folder.
+Never share personal or clinical information. Listen works without a key.
+
 Use Labs to find a section or a particular setup. Pin a favourite beside its name.
 Study contains the syllabus and tutorials. Practice contains questions and cases.
 Press Ctrl + K to search, Alt + Left to go back and ? for keyboard shortcuts.

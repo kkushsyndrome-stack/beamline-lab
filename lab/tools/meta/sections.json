@@ -274,7 +274,7 @@
    ],
    "setups": 24,
    "missions": 3,
-   "has3d": false,
+   "has3d": true,
    "roles": null,
    "source": "src/mods/geom.js:660"
   },

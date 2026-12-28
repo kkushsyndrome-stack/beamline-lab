@@ -11,6 +11,7 @@
       m = G.m4,
       g = G.geo,
       D = Math.PI / 180;
+    const desktop = document.documentElement.dataset.desktop === 'studio';
     const palette = BL.studio.appearance(B, scene, software);
     const { surface, place, shell, bone, aluminum, titanium, carbon, ink, glaze, jade, mint, steel, chalk, panel, slate, seam, color } = palette;
     const objects = [],
@@ -73,79 +74,53 @@
       const M = m.chain(m.RZ(i * 10 * D), m.T(0, 91, -139.4));
       details('drum', g.box(i % 9 === 0 ? 1.65 : 0.9, i % 9 === 0 ? 4.5 : 2.6, 0.75), i % 9 === 0 ? glaze : titanium, M, 'gantry');
     }
-    block('arm', 0, 107, -87, 61, 9, 94, steel, 3, 'gantry');
+    if (!desktop) block('arm', 0, 107, -87, 61, 9, 94, steel, 3, 'gantry');
     block('head', 0, 66.4, -3, 73.1, 1.15, 75.3, jade, 0.55, 'gantry');
-    block('head', 0, 87, 34.1, 45, 15, 1.65, carbon, 0.8, 'gantry');
-    block('head', -14.5, 87, 35.1, 8, 1.4, 0.55, jade, 0.27, 'gantry');
-    for (let j = 0; j < 5; j++) block('head', -2 + j * 3.6, 87, 35.1, 1.45, 5.8, 0.58, titanium, 0.28, 'gantry');
-    for (let j = 0; j < 8; j++) block('head', 36.05, 88, -18 + j * 3.9, 0.6, 11.2, 1.6, titanium, 0.25, 'gantry');
+    if (!desktop) {
+      block('head', 0, 87, 34.1, 45, 15, 1.65, carbon, 0.8, 'gantry');
+      block('head', -14.5, 87, 35.1, 8, 1.4, 0.55, jade, 0.27, 'gantry');
+      for (let j = 0; j < 5; j++) block('head', -2 + j * 3.6, 87, 35.1, 1.45, 5.8, 0.58, titanium, 0.28, 'gantry');
+      for (let j = 0; j < 8; j++) block('head', 36.05, 88, -18 + j * 3.9, 0.6, 11.2, 1.6, titanium, 0.25, 'gantry');
+    }
     details('coll', g.torus(29.45, 0.82, 80, 8), steel, m.T(0, 47, 0), 'coll');
     details('coll', g.torus(21.8, 0.55, 80, 8), mint, m.T(0, 41.8, 0), 'coll');
     for (const side of [-1, 1]) {
       block('rails', side * 27.6, -13.33, 45, 0.62, 0.82, 176, jade, 0.25, 'couch');
       block('top', side * 24, -16.5, 104, 7, 5, 41, ink, 1.4, 'couch');
-      block('base', side * 32.1, -103, 99, 1, 34, 49, aluminum, 0.45, 'couch');
+      if (!desktop) block('base', side * 32.1, -103, 99, 1, 34, 49, aluminum, 0.45, 'couch');
     }
     block('base', 0, -125, 100, 68, 7, 86, carbon, 3, 'couch');
     block('column', 0, -69.5, 105, 54, 5, 57, steel, 2.3, 'couch');
     block('column', 0, -18.8, 104, 49, 8, 55, ink, 3.4, 'couch');
-    block('base', 0, -97.4, 140.1, 32, 15, 1.65, carbon, 0.8, 'couch');
-    for (let j = 0; j < 4; j++) block('base', -9 + j * 6, -97.3, 141, 3, 2, 0.9, j === 0 ? jade : aluminum, 0.42, 'couch');
+    if (!desktop) {
+      block('base', 0, -97.4, 140.1, 32, 15, 1.65, carbon, 0.8, 'couch');
+      for (let j = 0; j < 4; j++) block('base', -9 + j * 6, -97.3, 141, 3, 2, 0.9, j === 0 ? jade : aluminum, 0.42, 'couch');
+    }
     for (let i = 0; i < 48; i++) {
       const M = m.chain(m.RY(i * 7.5 * D), m.T(0, -128.54, 114.7));
       details('turn', g.box(0.77, 0.1, i % 4 === 0 ? 6 : 3), i % 4 === 0 ? mint : aluminum, M, 'couch');
     }
     details('turn', g.torus(118.2, 0.34, 160, 8), jade, m.T(0, -128.75, 0), 'couch');
-    if (document.documentElement.dataset.desktop === 'studio') {
-      // Cosmetic construction only. Each detail shares its teaching part's
-      // visibility and rigid frame; none changes the registered apparatus.
-      const enamel = palette.enamel('Desktop pearl enamel', '#b7cbd0', .09, .43);
-      const recess = palette.enamel('Desktop graphite recess', '#233841', .12, .63);
-      const satin = palette.enamel('Desktop machined alloy', '#bed0d4', .52, .31);
-      const warm = palette.enamel('Desktop warm diffuser', '#f1dbba', .02, .45, .24);
-      // Flatten a fully rounded casing after tessellation, retaining a real
-      // corner radius across the panel face even when its skin is very thin.
-      function skin(group, x, y, z, w, h, d, mat, side, frame = 'room') {
-        const shape = g.roundBox(side ? 8 : w, h, side ? d : 8, 2.6, 5);
-        details(group, shape, mat, m.chain(m.T(x, y, z), m.S(side ? w / 8 : 1, 1, side ? 1 : d / 8)), frame);
+    let fitted = false;
+    function fitCraft() {
+      const asset = desktop && BL.desktop?.roomDetail?.data;
+      if (!asset || fitted) return;
+      fitted = true;
+      const materials = {
+        pearl: palette.enamel('Craft pearl enamel', '#beced0', .12, .32),
+        recess: palette.enamel('Craft graphite gasket', '#21333c', .1, .62),
+        alloy: palette.enamel('Craft bead blasted alloy', '#b3c8d0', .58, .3),
+        warm: palette.enamel('Craft warm diffuser', '#f3d7b2', .02, .5, .16),
+        mint: palette.enamel('Craft status lens', '#94decf', .04, .38, .3)
+      };
+      for (const batch of asset.batches) {
+        if (!nodes[batch.group] || !materials[batch.material]) continue;
+        const q = surface('Craft/' + batch.frame + '/' + batch.group + '/' + batch.material,
+          batch, materials[batch.material], false);
+        objects.push({ q, group: batch.group, frame: batch.frame });
       }
-      for (const side of [-1, 1]) {
-        // Split cabinet skins and side ventilation cartridges.
-        skin('stand', side * 84, 4, -149.7, 20, 200, .65, recess, false);
-        skin('stand', side * 84, 4, -149.15, 18.6, 198.6, .5, enamel, false);
-        skin('stand', side * 105.15, -4, -208, .6, 100, 57, recess, true);
-        skin('stand', side * 105.55, -4, -208, .35, 96, 53, titanium, true);
-        for (let j = 0; j < 14; j++)
-          block('stand', side * 105.8, -42 + j * 5.8, -208, .2, 1.45, 43, recess, .09);
-        block('stand', side * 83, 113, -150.1, 13, 1.05, .4, warm, .18);
-        for (const y of [-88, 96]) {
-          details('stand', g.cylinder(.85, .85, .3, 16), satin,
-            m.chain(m.T(side * 84, y, -148.7), m.RX(Math.PI / 2)));
-          block('stand', side * 84, y, -148.48, .85, .18, .08, recess);
-        }
-        // Flush arm access inserts sit on the existing opaque side faces.
-        skin('arm', side * 30.15, 108, -88, .5, 13.6, 67, recess, true, 'gantry');
-        skin('arm', side * 30.5, 108, -88, .28, 12.3, 65.5, enamel, true, 'gantry');
-        // The head seam follows the lower opaque housing, above the aperture.
-        block('head', side * 35.7, 76, -3, .35, .48, 40, recess, .16, 'gantry');
-        block('head', side * 35.65, 95, -25, .4, 7, 1.2, satin, .18, 'gantry');
-        // Removable couch service cassettes and telescoping column reveals.
-        skin('base', side * 32.8, -103, 99, .36, 30, 45, recess, true, 'couch');
-        skin('base', side * 33.05, -103, 99, .2, 28.3, 43.3, enamel, true, 'couch');
-        for (let j = 0; j < 7; j++)
-          block('base', side * 33.23, -102, 83 + j * 5.2, .16, 11, 1.1, recess, .07, 'couch');
-        block('column', side * 24.3, -45, 105, .32, .8, 36, recess, .14, 'couch');
-        block('column', side * 24.3, -59, 105, .32, .65, 36, recess, .14, 'couch');
-        block('rails', side * 27.6, -15.1, 64, .68, .65, 80, satin, .28, 'couch');
-      }
-      // Layer the front control recess without adding labels or a fake screen.
-      block('base', 0, -97.4, 141.02, 29, 12.2, .3, recess, .14, 'couch');
-      block('base', 0, -104, 141.1, 18, .6, .3, satin, .14, 'couch');
-      const key = scene.lights.find(l => l.name === 'Ceiling panels');
-      const rim = scene.lights.find(l => l.name === 'Cool rim');
-      if (key) { key.diffuse = color('#fff0da'); key.intensity = 1.55; }
-      if (rim) { rim.diffuse = color('#a1d9ed'); rim.intensity = 1.08; }
     }
+    fitCraft();
     function pool(name, x, y, z, w, h, opacity, frameName) {
       const tex = new B.DynamicTexture(name + ' shadow', { width: 256, height: 256 }, scene, true);
       const ctx = tex.getContext(),
@@ -178,6 +153,13 @@
     pool('Outer contact', 0, -129.48, 110, 178, 188, 0.48, 'couch');
     pool('Turntable shadows', 0, -129.61, 0, 343, 343, 0.36, 'room');
     pool('Phantom contact', 0, -10.9, 0, 49, 108, 0.66, 'couch');
+    if (desktop && BL.desktop?.roomMaterials) {
+      const cart = BL.desktop.roomMaterials.trolley(B, scene, palette, software);
+      if (cart) {
+        objects.push({ q: cart, group: 'floor', frame: 'room' });
+        pool('Cart contact', cart.position.x, -129.76, cart.position.z, 149, 107, .79, 'room');
+      }
+    }
     for (const batch of batches.values()) {
       const q = surface(batch.id, g.merge(batch.pieces), batch.mat, false);
       objects.push({ q, group: batch.group, frame: batch.frame });
@@ -186,9 +168,10 @@
     return {
       key() {
         const r = getRoom();
-        return [r.g, r.c, r.t, walls.key(), parts.key()].join('/');
+        return [r.g, r.c, r.t, walls.key(), parts.key(), desktop ? BL.desktop?.roomDetail?.revision : 0].join('/');
       },
       sync(camera) {
+        fitCraft();
         const r = getRoom(),
           k = BL.machlab.room;
         const gantry = k.gantryM(r.g);

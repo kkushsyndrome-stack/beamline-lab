@@ -24,6 +24,10 @@ tracks, inspect a treatment plan, step through MR spins, examine detector sampli
 treatment head. **Controls**, **Results** and **Information** open when needed. The full catalogue,
 syllabus and questions remain available from **Labs**, **Study** and **Practice**.
 
+In the treatment room, choose **Explain** to turn the gantry, inspect the moving leaves and compare
+the field openings. **Listen** plays the three short explanations offline. The separate
+[live voice tutor](lab/desktop/VOICE.md) needs an API account and explicit consent before use.
+
 The desktop application has its own profile. To bring across older progress, export a progress file in
 your existing copy, then use **Settings and help → Save or load progress** in Studio. Back up existing
 progress before replacing it. See the [Windows build and checks](lab/desktop/README.md) and the

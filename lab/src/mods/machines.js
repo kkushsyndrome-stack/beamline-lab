@@ -1022,6 +1022,13 @@
     RV.playBtn = U.button({ id: 'machines-room-play', label: 'Play arc', icon: 'play', kind: 'primary', onClick: () => { if (!RV.play) return arcPlay(); arcStop('stopped'); U.announce(RV.status.textContent); } });      // the frame says how a run ended; that the trainee stopped it is said here
     RV.status = h('span', { id: 'machines-room-status', text: 'Beam off' }); wb.status(RV.status);
     wb.own(RV.playBtn);
+    if (BL.desktop?.explainRoom) {
+      const explain = U.button({ id: 'machines-room-explain', label: 'Explain', kind: 'quiet', size: 'small',
+        onClick: () => BL.desktop.explainRoom() });
+      explain.setAttribute('aria-haspopup', 'dialog');
+      explain.title = 'Explore the beam, collimator leaves and field shape';
+      wb.own(explain);
+    }
     const holder = h('div', { class: 'mach-room', id: 'machines-room-view' });
     wb.stage.appendChild(holder);
     const v = BL.gl && BL.gl.view(holder, { id: 'machines-3d', studio: true, aspect: 0.62, minH: 300, maxH: 760, fill: true, radius: 430, dprMax: 2,
@@ -1032,7 +1039,7 @@
       if (v.gl && BL.studio && BL.studio.room) {
         const nodes = RV.nodes;
         wb.own(BL.studio.attach(v, 'machines-room-studio', (B, scene, software) =>
-          BL.studio.room(B, scene, software, nodes, () => ST.s.room, v)));
+          BL.studio.room(B, scene, software, nodes, () => RV?.preview?.room || ST.s.room, v)));
       }
       RV.insetBtn = wb.own(U.button({ id: 'machines-room-inset', label: 'Inset', kind: 'quiet', size: 'small', title: 'Show or hide the beam’s-eye view in the corner', pressed: R.bev, onClick: () => roomSet({ bev: !ST.s.room.bev }) }));
       // the zoom buttons stand last: where the row is narrow the frame moves the last plain buttons into More first, so View and Save stay
@@ -1143,7 +1150,7 @@
   }
   // the light field on the surfaces (brighter while its entry in the list is hovered or focused)
   function roomField() {
-    const v = RV.v, R = ST.s.room, ap = RV.ap, m = BL.gl.m4, Bm = beamM(R.g, R.c);
+    const v = RV.v, R = RV.preview?.room || ST.s.room, ap = RV.preview?.ap || RV.ap, m = BL.gl.m4, Bm = beamM(R.g, R.c);
     v.setField(R.field && ap.jaws[1] > ap.jaws[0] ? { src: m.apply(Bm, [0, 0, RM.sad]), inv: m.inv(Bm), sad: RM.sad, jaws: ap.jaws, leaves: ap.leaves, leafW: RM.leafW, leafN: RM.leafN, col: RV.fldHl ? BL.gl.col('--lightfield') : undefined } : null);
   }
   // ---- scene access: the parts that can be picked, the list of objects in the page, viewpoints and the clip
@@ -1206,7 +1213,8 @@
     if (RV.nodes.bevLines) RV.nodes.bevLines.setData(S.done()); else RV.nodes.bevLines = v.lines(S.done(), { layer: 'inset', depthTest: false });
     if (RV.nodes.bevJaws) RV.nodes.bevJaws.setData(sj.done()); else RV.nodes.bevJaws = v.lines(sj.done(), { layer: 'inset', depthTest: false, dash: [0.8, 0.6] });
   }
-  // everything that follows a change: state, scene, check, tiles, missions
+  const roomApKey = r => JSON.stringify([r.shape, r.fx, r.fy, r.margin, r.shape === 'target' ? [r.g, r.c, r.t] : 0]);
+  // Everything that follows a change to the actual setup.
   function roomSet(patch, save2, first) {
     if (!RV) return;
     const R = ST.s.room;
@@ -1214,11 +1222,19 @@
     R.g = norm360(R.g); R.c = norm360(R.c);
     if (save2 !== false) save();
     if (patch && RV.ctl) { for (const k of ['g', 'c', 't', 'bev']) if (k in patch && RV.ctl[k] && RV.ctl[k].value !== R[k]) RV.ctl[k].value = R[k]; }
-    const ap = RV.ap = roomAperture(R), apKey = JSON.stringify([R.shape, R.fx, R.fy, R.margin, R.shape === 'target' ? [R.g, R.c, R.t] : 0]);
+    const ap = RV.ap = roomAperture(R);
     if (RV.ctl) { RV.ctl.fx.setDisabled(R.shape === 'target'); RV.ctl.fy.setDisabled(R.shape === 'target'); RV.ctl.margin.hidden = R.shape !== 'target'; }
     const hit = collide(R.g, R.t, 0), gap = hit ? 0 : clearance(R.g, R.t);
     if (RV.insetBtn) RV.insetBtn.setPressed(R.bev);
     RV.hit = hit;
+    RV.preview = null;
+    drawRoomPose(R, ap, hit, first);
+    roomReadouts(R, ap, hit, gap, first);
+  }
+  // The explainer reuses exactly this projection, without changing settings,
+  // the reported clearance, the learner's records or the running mission.
+  function drawRoomPose(R, ap, hit, first) {
+    const apKey = roomApKey(R);
     if (RV.v) {
       const v = RV.v, m = BL.gl.m4, GM = gantryM(R.g), CM = couchM(R.t), CO = m.mul(GM, m.RY(R.c * D2R)), Bm = beamM(R.g, R.c), N = RV.nodes;
       const frameM = f => (f === 'gantry' ? GM : f === 'coll' ? CO : f === 'couch' ? CM : null);
@@ -1244,15 +1260,33 @@
       for (const k of Object.keys(Lb)) { const l = Lb[k]; if (k === 'warn') continue; const F = frameM(l.frame); l.move(F ? m.apply(F, l.anchor) : l.anchor); l.show(R.labels); }
       Lb.warn.move(hit ? hit.at : [0, 0, 0]); Lb.warn.set(hit ? 'Collision: ' + hit.what : 'Collision'); Lb.warn.show(!!hit);
       Lb.target.show(R.labels); Lb.left.show(R.labels);
-      v.setLabel('Treatment room in 3D: ' + roomSentence());
+      v.setLabel(RV.preview ? 'Gantry preview at ' + fmt.fix(R.g, 0) + '°' : 'Treatment room in 3D: ' + roomSentence());
       if (first) v.setHome({});
       v.updateObjects();
     } else if (RV.st2) RV.st2.redraw();
+  }
+  lab.previewRoomAngle = function (angle) {
+    if (!BL.desktop || !RV || !ST || RV.play) return null;
+    if (angle === null) {
+      if (RV.preview) {
+        RV.preview = null;
+        drawRoomPose(ST.s.room, RV.ap, RV.hit, false);
+      }
+      return null;
+    }
+    if (!Number.isFinite(angle) || angle < 0 || angle > 360) return null;
+    const room = { ...ST.s.room, g: norm360(angle), bev: false, labels: false, lasers: false, field: true };
+    const ap = roomAperture(room), hit = collide(room.g, room.t, 0);
+    RV.preview = { room, ap, hit };
+    drawRoomPose(room, ap, hit, false);
+    return { angle: room.g, collision: hit ? hit.what : '' };
+  };
+  function roomReadouts(R, ap, hit, gap, first) {
     // tiles and the state line
     const T = RV.tiles;
     T.g.update({ value: R.g, sub: '0° is a beam from above' }); T.c.update({ value: R.c, sub: 'field ' + fmt.fix(ap.jaws[1] - ap.jaws[0], 1) + ' × ' + fmt.fix(ap.jaws[3] - ap.jaws[2], 1) + ' cm' }); T.t.update({ value: norm360(R.t), sub: R.t ? (R.t > 0 ? 'foot swung ' + fmt.fix(R.t, 0) + '° to the right' : 'foot swung ' + fmt.fix(-R.t, 0) + '° to the left') : 'along the gantry axis' });
     T.cl.update(hit ? { value: 0, state: 'bad', stateLabel: 'Collision', sub: hit.what } : { value: isFinite(gap) ? fmt.fix(gap, 1) : '> 60', state: gap >= 10 ? 'good' : 'warn', stateLabel: gap >= 10 ? 'Clear' : 'Close', sub: gap < 10 ? 'less than 10 cm: check with care' : 'from the boxes round each part' });
-    if (!RV.play) setStatus(hit ? 'Collision: ' + hit.what : 'Beam off', hit ? ['Collision', 'bad'] : null);
+    if (!RV.play) setStatus(hit ? 'Collision: ' + hit.what : BL.desktop ? 'Beam off · Path preview' : 'Beam off', hit ? ['Collision', 'bad'] : null);
     // the arc ahead: checked when its settings or the couch change (after a pause while a slider moves)
     clearTimeout(RV.ct); RV.ct = setTimeout(roomArcInfo, first ? 0 : 160);
     clearTimeout(RV.mt); RV.mt = setTimeout(() => roomMissions('set'), 450);
@@ -1336,13 +1370,13 @@
   // ---- the 2D view, when there is no WebGL: from the foot of the couch, and from above
   function room2d(c, S) {
     if (!RV) return;
-    const R = ST.s.room, w = S.w, hh = S.h, ink = BL.css('--screen-ink'), dim = BL.css('--screen-dim'), lamp = BL.css('--lamp'), bad = BL.css('--laser'), m = BL.gl.m4;
-    const k = Math.min(w / 2 / 330, hh / 300), hit = RV.hit;
+    const R = RV.preview?.room || ST.s.room, w = S.w, hh = S.h, ink = BL.css('--screen-ink'), dim = BL.css('--screen-dim'), lamp = BL.css('--lamp'), bad = BL.css('--laser'), m = BL.gl.m4;
+    const k = Math.min(w / 2 / 330, hh / 300), hit = RV.preview ? RV.preview.hit : RV.hit;
     const pane = (ox, oy, proj, title) => {
       const P = (p, M) => { const q = proj(M ? m.apply(M, p) : p); return [ox + q[0] * k, oy - q[1] * k]; };
       const boxPoly = (M, b) => { const pts = []; for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) pts.push(P([b[0][0] + sx * b[1][0], b[0][1] + sy * b[1][1], b[0][2] + sz * b[1][2]], M)); return hull2(pts); };
       const fill = (pts, col, st) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = st; c.lineWidth = 1.2; c.stroke(); };
-      const GM = gantryM(R.g), CM = couchM(R.t), Bm = beamM(R.g, R.c), src = P([0, 0, RM.sad], Bm), j = RV.ap ? RV.ap.jaws : [-5, 5, -5, 5];
+      const GM = gantryM(R.g), CM = couchM(R.t), Bm = beamM(R.g, R.c), src = P([0, 0, RM.sad], Bm), j = RV.preview?.ap.jaws || RV.ap?.jaws || [-5, 5, -5, 5];
       CBOX.forEach((b, i) => fill(boxPoly(CM, b), i >= 3 ? BL.css('--water') : BL.css('--screen-3'), hit && hit.ci === i ? bad : dim));
       c.strokeStyle = lamp; c.globalAlpha = 0.8; c.lineWidth = 1.2;
       for (const x of [j[0], j[1]]) { const a = P([x * 1.75, 0, -75], Bm); c.beginPath(); c.moveTo(src[0], src[1]); c.lineTo(a[0], a[1]); c.stroke(); }

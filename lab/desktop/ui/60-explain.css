@@ -1,0 +1,106 @@
+/* In-room explanations keep one subject in view and every other tool closed. */
+dialog.ui-modal.ds-explain {
+  width:min(1110px,calc(100vw - 58px));
+  max-width:none;
+  max-height:min(870px,calc(100dvh - var(--top-h) - 44px));
+  inset-block-start:var(--top-h);
+  border-radius:16px;
+  background:var(--surface);
+  border:1px solid var(--line-2);
+}
+dialog.ds-explain::backdrop { background:rgb(2 9 14 / .73); backdrop-filter:blur(5px); }
+.ds-explain .ui-modal-head { padding:14px 22px; border-bottom:1px solid var(--line); }
+.ds-explain .ui-modal-title { font-size:1rem; font-weight:600; }
+.ds-explain .ui-modal-body { padding:0; overscroll-behavior:contain; }
+.ds-explain-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,32%); align-items:stretch; }
+.ds-explain-visual {
+  min-width:0; display:grid; align-items:center;
+  background:radial-gradient(100% 96% at 50% 45%,#1d313b,#070e15);
+  color:#e6f1f4; position:relative; overflow:hidden;
+}
+.ds-explain-layout[data-topic="beam"] .ds-explain-visual { grid-template-rows:1fr auto; }
+.ds-explain-visual .mach-room { padding:0; width:100%; min-width:0; display:grid; align-items:center; }
+.ds-explain-visual .mach-room > .gl-view,
+.ds-explain-visual #machines-3d {
+  height:auto !important; min-height:0 !important; width:100% !important; max-height:none !important; border:0; border-radius:0;
+}
+.ds-explain-visual .gl-hint { display:none; }
+.ds-explain-visual #machines-room-2d { display:block; width:100%; max-height:435px; object-fit:contain; }
+.ds-explain-visual .ds-leaves { border-radius:0; border:none; margin:0; align-self:stretch; display:flex; flex-direction:column; }
+.ds-explain .ds-leaves-stage { flex:1 1 auto; min-height:256px; height:clamp(260px,43dvh,436px); }
+.ds-explain .ds-leaves-controls { padding:12px 18px; }
+.ds-explain .ds-leaves figcaption { font-size:.8rem; line-height:1.45; padding:0 18px 12px; }
+.ds-explain-side { display:flex; flex-flow:column nowrap; padding:25px 26px; align-items:stretch; min-width:0; gap:16px; }
+.ds-explain-side h3 {
+  color:var(--ink); font:inherit; font-size:clamp(1.35rem,2.1vw,1.78rem);
+  line-height:1.11; text-wrap:balance; font-weight:650; letter-spacing:-.032em; margin:6px 0 0; outline:none;
+}
+.ds-explain-text,.ds-explain-hint,.ds-explain-side p { margin:0; max-width:none; text-wrap:pretty; }
+.ds-explain-text { line-height:1.56; font-size:1rem; color:var(--ink); }
+.ds-explain-text [aria-current="true"] {
+  color:var(--accent); text-decoration:underline; text-underline-offset:.19em; text-decoration-thickness:1px;
+}
+.ds-explain-hint { line-height:1.5; font-size:.87rem; color:var(--ink-2); font-variant-numeric:tabular-nums; }
+.ds-explain-side button,.ds-field label,.ds-explain-live summary { font:inherit; font-size:.93rem; }
+.ds-explain-side button {
+  background:transparent; border:1px solid var(--line-2); color:var(--ink);
+  border-radius:7px; min-height:35px; padding:6px 11px; font-weight:550; cursor:pointer; text-wrap:balance;
+}
+.ds-explain-side button:hover:not(:disabled) { background-color:var(--surface-2); }
+.ds-explain-side button:disabled { opacity:.56; cursor:default; }
+.ds-explain-side button:focus-visible,.ds-explain summary:focus-visible,.ds-field input:focus-visible {
+  outline:2px solid var(--accent); outline-offset:3px;
+}
+.ds-explain-steps { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.ds-explain-steps button { padding:8px 0 4px; text-align:left; min-height:32px; color:var(--ink-2);
+  border:none; border-top:3px solid var(--line-2); border-radius:0; font-size:.86rem; }
+.ds-explain-steps [aria-current="step"] { border-color:var(--accent); color:var(--accent); }
+.ds-explain-audio { display:flex; gap:10px; align-items:center; }
+.ds-explain-feedback { line-height:1.45; font-size:.84rem; color:var(--ink-2); }
+#ds-explain-read { display:inline-flex; align-items:center; justify-content:center; gap:9px; color:var(--ink); }
+#ds-explain-read::before { content:""; width:9px; height:11px; background:currentColor; clip-path:polygon(0% 0%,100% 50%,0% 100%); }
+#ds-explain-read[aria-pressed="true"]::before { clip-path:none; height:9px; }
+.ds-explain-live { margin:0; background:transparent; border:0; padding:0; min-width:0; }
+.ds-explain-live summary { cursor:pointer; color:var(--ink-2); line-height:1.45; }
+.ds-explain-live summary:hover { color:var(--ink); }
+.ds-explain-voice { margin-block:10px 0; }
+.ds-explain-voice .ds-tutor { padding-block:3px; font-size:.84rem; }
+.ds-explain-move { display:flex; gap:10px; padding-top:4px; align-items:center; margin-top:auto; }
+.ds-explain-move button { min-height:38px; }
+#ds-explain-next { margin-inline-start:auto; padding-inline:16px; color:#07231f; background:#88e1c8; border-color:transparent; }
+#ds-explain-next:hover { background:#abefda; }
+.ds-explain-visual .ds-field { display:flex; flex-direction:column; gap:10px; align-items:stretch; width:100%; min-width:0; margin:0; padding:18px 0 0; }
+.ds-field-map { flex:1; min-width:0; }
+.ds-field-map svg { display:block; margin:0 auto; width:100%; height:clamp(234px,37dvh,352px); }
+.ds-field-key { display:flex; gap:18px; justify-content:center; flex-wrap:wrap; line-height:1.25; font-size:.85rem; padding:1px 12px 6px; }
+.ds-field-key span { display:flex; align-items:center; gap:7px; }
+.ds-field-key span::before { content:""; width:16px; border-top:2px solid; }
+.ds-field-key .jaws::before { border-top:2px dashed #b4cddd; }
+.ds-field-key .opening::before { border-color:#f7c078; }
+.ds-field-key .target::before { border-color:#84e6d8; }
+.ds-field figcaption.ds-field-foot {
+  margin:0; padding:12px 23px 17px; background:#101923; border-top:1px solid #2e414d;
+  color:#e3eef4; column-count:1; line-height:1.4; font-variant-numeric:tabular-nums; max-width:none; width:100%;
+}
+.ds-angle-strip { padding:14px 20px; font-size:.9rem; background:#101923; border-top:1px solid #2e414d; }
+.ds-preview-caption { display:block; font-size:.86rem; color:#b9cbd6; line-height:1.4; margin-top:8px; }
+.ds-preview-caption.warning { color:#ffc09e; }
+.ds-field label,.ds-angle-strip label { display:flex; align-items:center; gap:16px; color:inherit; }
+.ds-field input,.ds-angle-strip input { flex:1; min-width:64px; accent-color:#82dfcb; cursor:pointer; }
+.ds-field output,.ds-angle-strip output { color:#9be4d1; font-variant-numeric:tabular-nums; text-align:right; }
+.ds-angle-strip output { min-width:6ch; }
+#ds-field-areas { margin:5px 0 0; max-width:none; white-space:pre-wrap; font-size:.87rem; color:#b9cbd6; }
+@media(max-width:1050px),(max-height:750px) {
+  .ds-explain-side { padding:18px 20px; gap:11px; }
+  .ds-explain .ui-modal-head { padding:9px 17px; }
+  .ds-explain-text { line-height:1.45; }
+}
+@media(max-width:760px) {
+  .ds-explain-layout { grid-template-columns:minmax(0,1fr); }
+  .ds-explain .ds-explain-visual #machines-3d { height:315px !important; min-height:220px !important; }
+  .ds-explain-visual .ds-leaves-stage { height:265px; }
+}
+@media(forced-colors:active) {
+  .ds-explain-steps [aria-current="step"] { text-decoration:underline; border-color:Highlight; }
+  .ds-field-map,.ds-field-key { forced-color-adjust:none; color:#e3eef4; background-color:#0b1824; }
+}

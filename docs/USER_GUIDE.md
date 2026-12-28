@@ -47,6 +47,24 @@ Studio adds the CT volume, treatment plan, MR spins and machine geometry to the 
 for the browser edition. On systems without 3D graphics, the CT image, detector projections and analytical
 geometry views remain available. Equipment drawings and animations are teaching illustrations.
 
+### Inside the treatment room
+
+Choose **Treatment room** on Home, open the room and select **Explain**. You can move through the
+three views in order or select a step. **Listen** plays a local recording and highlights each
+sentence. **Stop** ends playback. The full text is always available.
+
+1. In **Beam**, move the gantry slider. Watch the beam path change around the isocentre. The light
+   shows the field geometry even when the room status says the beam is off.
+2. In **Leaves**, drag the close-up or use the arrow keys to see how opposing pairs shape the opening.
+   Use **Opening** to move them slowly. If your setup uses only jaws, the example fits leaves around
+   the same teaching target.
+3. In **Field**, change the margin. Compare the target with the stepped opening and the enclosing
+   rectangle. The areas are measured at the isocentre. An opening area alone cannot determine dose.
+
+**Back to room** or **Esc** restores the original setup. Previewing an angle or margin does not
+change your saved settings. **Ask a question by voice** is optional and uses a paid online service.
+Read [the voice guide](../lab/desktop/VOICE.md) before enabling it.
+
 The following sections describe the shared learning material and the browser edition's navigation.
 
 ## First run
@@ -260,7 +278,9 @@ on this device". Use phantom or QA data, not patient data.
 
 ## Working offline
 
-The program makes no network calls. Everything is inside the one file.
+The single-file browser edition makes no network calls. The Windows application bundles the lessons,
+models and recordings locally. Opening an external reference requires confirmation. Only a configured
+and approved live voice question uses the online tutor. Keep personal and clinical details out of it.
 
 ## What has been tested for access
 

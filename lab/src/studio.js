@@ -190,6 +190,8 @@
       limit();
       try {
         const B = await studio.load();
+        if (id === 'machines-room-studio' && BL.desktop?.roomMaterials)
+          await BL.desktop.roomMaterials.ready();
         if (!alive()) return;
         const canvas = document.createElement('canvas');
         // First compile on a small surface, keeping the normal view live. Do
@@ -426,6 +428,8 @@
     const X = nodes.wallL.M[12],
       Y = nodes.floor.M[13],
       Z = nodes.wallB.M[14];
+    const room = view.el.id === 'machines-3d' && BL.desktop?.roomMaterials;
+    if (room) room.light(B, scene, palette, software);
     function roomFinish(name) {
       const floor = name === 'floor',
         west = name === 'wallL';
@@ -489,8 +493,9 @@
           rect('#a2b8bf', -205, -33, 2.5, 29);
         }
       }
-      texture.update(false);
       const mat = enamel(name + ' coating', '#ffffff', floor ? 0.13 : 0.04, floor ? 0.69 : 0.72);
+      if (room) room.finish(B, scene, mat, name, ctx, software);
+      texture.update(false);
       mat.albedoTexture = texture;
       return mat;
     }

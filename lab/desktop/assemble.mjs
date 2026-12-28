@@ -83,7 +83,7 @@ export function assemble(target = join(work,'app')) {
   assert.equal(index,2);
   sub(/<\/head>/,styles.map(f=>'<link rel="stylesheet" href="ui/'+f+'">').join('\n')+'\n</head>');
   for(const f of readdirSync(join(here,'assets')).sort()){
-    if(!/\.(png|svg|webp|jpg|ico|json)$/.test(f))continue;
+    if(!/\.(png|svg|webp|jpg|ico|json|mp3|ogg)$/.test(f))continue;
     put('assets/'+f,readFileSync(join(here,'assets',f)));
   }
   put('index.html',html);
@@ -91,8 +91,13 @@ export function assemble(target = join(work,'app')) {
   const json=(p,o)=>writeFileSync(join(target,p),JSON.stringify(o,null,2)+'\n');
   json('bundle.json',{assets,policy});
   json('package.json',{name:'beamline-lab-studio',productName:product,version,main:'main.cjs'});
-  const host=['main.cjs','preload.cjs','exports.cjs'];
-  for (const file of host) writeFileSync(join(target,file),readFileSync(join(here,file)));
+  const host=['main.cjs','preload.cjs','exports.cjs','voice.cjs','studio-ws.cjs'];
+  for (const file of host) {
+    const bytes=readFileSync(join(here,file));
+    if(file==='studio-ws.cjs')
+      assert.equal(sha(bytes.toString('utf8').replace(/\r\n/g,'\n')),from(here,'studio-ws.sha256').trim());
+    writeFileSync(join(target,file),bytes);
+  }
   function check(folder,rel=''){
     for(const e of readdirSync(folder,{withFileTypes:true})){
       const child=join(folder,e.name);

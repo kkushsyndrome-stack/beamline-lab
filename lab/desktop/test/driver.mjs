@@ -35,6 +35,7 @@ export async function launch(options={}) {
     '--test-type=webdriver','--no-first-run','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows'];
   if(options.software)switches.push('--use-angle=swiftshader','--enable-unsafe-swiftshader');
   if(options.off)switches.push('--disable-webgl');
+  if(options.mute)switches.push('--mute-audio');
   if(!program)switches.unshift(resolve(options.app || process.env.BL_STUDIO_APP || join(local,'build','app')));
   const child=spawn(exe,switches,{cwd:dirname(exe),windowsHide:true,stdio:['ignore','pipe','pipe']});
   let diagnostic='',done=false,code=null;

@@ -128,9 +128,15 @@ ok('the program loads with no load error', app.errors.length === 0 && !(globalTh
   ok('missions equals the number of BL.MISSIONS whose section is the id', !misBad.length, misBad.join());
   ok('the totals: ' + BL.meta.all().reduce((a, m) => a + m.setups, 0) + ' set-ups, ' + BL.meta.all().reduce((a, m) => a + m.missions, 0) + ' missions', BL.meta.all().reduce((a, m) => a + m.setups, 0) === Object.values(BL.PRESETS).reduce((a, l) => a + l.length, 0) - Object.keys(BL.PRESETS).filter(k => !sec[k]).reduce((a, k) => a + BL.PRESETS[k].length, 0));
   // has3d: every section renderer has an explicit owner, including Studio companions.
-  const OWNER = { 'mods/machines.js': 'machines', 'mods/machines_studio.js': 'machines', 'mods/ct.js': 'ct', 'mods/ct_studio.js': 'ct', 'mods/tps_3d.js': 'tps', 'mods/particles_3d.js': 'particles', 'mods/particles_studio.js': 'particles', 'mods/mrphys_spins.js': 'mrphys' };
-  // Detector sampling creates its own Babylon scene rather than calling BL.gl.
-  const SCENE_OWNER = { 'mods/tank_studio.js': 'tank' };
+  const OWNER = {
+    'mods/machines.js': 'machines', 'mods/machines_studio.js': 'machines',
+    'mods/ct.js': 'ct', 'mods/ct_studio.js': 'ct', 'mods/ct_volume_studio.js': 'ct',
+    'mods/tps_3d.js': 'tps', 'mods/tps_studio.js': 'tps',
+    'mods/particles_3d.js': 'particles', 'mods/particles_studio.js': 'particles',
+    'mods/mrphys_spins.js': 'mrphys', 'mods/mrphys_studio.js': 'mrphys'
+  };
+  // Detector sampling and analytic geometry each create their own Babylon scene.
+  const SCENE_OWNER = { 'mods/tank_studio.js': 'tank', 'mods/geom_studio.js': 'geom' };
   const files = ['app.js', 'core.js', 'ui.js', 'bench.js', 'panels.js', 'labs.js', 'linac.js', 'chamber.js', 'quiz.js', 'drills.js', 'assign.js', 'syllabus.js', 'data.js', 'challenges.js']
     .concat(readdirSync(join(LAB, 'src', 'mods')).filter(f => f.endsWith('.js')).map(f => 'mods/' + f), readdirSync(join(LAB, 'src', 'content')).filter(f => f.endsWith('.js')).map(f => 'content/' + f));
   // sources that use BL.gl only to ask whether WebGL works (BL.gl && BL.gl.supported()) and draw no 3D view of a section
@@ -149,7 +155,7 @@ ok('the program loads with no load error', app.errors.length === 0 && !(globalTh
   ok('every independent Studio scene has an exact section owner', sceneCallers.every(f => SCENE_OWNER[f]) && Object.keys(SCENE_OWNER).every(f => sceneCallers.includes(f)), sceneCallers.join());
   ok('all 3D source owners are registered sections and the access helper owns none', [...Object.values(OWNER), ...Object.values(SCENE_OWNER)].every(id => sec[id]) && !OWNER[ACCESS] && !SCENE_OWNER[ACCESS]);
   const want = new Set([...Object.values(OWNER), ...Object.values(SCENE_OWNER)]);
-  ok('has3d is true for exactly machines, ct, tank, tps, particles and mrphys', BL.meta.all().every(m => m.has3d === want.has(m.id)) && BL.meta.all().filter(m => m.has3d).length === 6);
+  ok('has3d is true for exactly machines, ct, tank, tps, particles, mrphys and geom', BL.meta.all().every(m => m.has3d === want.has(m.id)) && BL.meta.all().filter(m => m.has3d).length === 7);
   ok('every section has keywords, a kind and a blurb', BL.meta.all().every(m => m.keywords.length >= 3 && m.kind && m.blurb));
   // ids of the tutorials, missions and presets must not have been touched: the section list is as before
   ok('there are still 43 sections (BL.meta adds none)', BL.sections(null, true).length === 43);

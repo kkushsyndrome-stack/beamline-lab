@@ -43,14 +43,16 @@ for (const name of ['LICENSE','LICENSE-CONTENT.md','THIRD_PARTY_NOTICES.md','AUT
   copyFileSync(join(lab,'..',name),join(notices,name));
 for(const name of ['LICENSE.babylon.txt','NOTICE.babylon.txt','LICENSE.esbuild.txt'])
   copyFileSync(join(lab,'vendor','studio',name),join(notices,name));
+copyFileSync(join(here,'LICENSE.ws.txt'),join(notices,'LICENSE.ws.txt'));
 for(const name of ['OFL.txt','README.txt'])copyFileSync(join(lab,'src','fonts',name),join(notices,'fonts-'+name));
 copyFileSync(join(here,'Getting started.txt'),join(portable,'Getting started.txt'));
+copyFileSync(join(here,'VOICE.md'),join(portable,'Voice guide.txt'));
 await createPackage(input,pack);
 const assets=JSON.parse(readFileSync(join(input,'bundle.json'),'utf8')).assets;
 const paths=listPackage(pack).map(x=>x.replaceAll('\\','/').replace(/^\//,''));
 assert(!paths.some(p=>/(node_modules|\/local\/|\.log$|\.map$|\.git\/|^test\/)/.test(p)));
 for (const [name,hash] of Object.entries(assets))assert.equal(sha(extractFile(pack,join('public',name))),hash,name);
-for (const f of ['package.json','bundle.json','main.cjs','preload.cjs','exports.cjs'])
+for (const f of ['package.json','bundle.json','main.cjs','preload.cjs','exports.cjs','voice.cjs','studio-ws.cjs'])
   assert.equal(sha(extractFile(pack,f)),sha(readFileSync(join(input,f))),f);
 const {headerString}=getRawHeader(pack);
 assert.equal(typeof headerString,'string');

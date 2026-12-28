@@ -1,5 +1,5 @@
 // Offline, integrated treatment-room regression. Build separately, then:
-// node tools/t_studio_room.mjs [--page path/to/preview.html] [--software]
+// node tools/t_studio_room.mjs [--page path/to/preview.html] [--software] [--cpu-rate 6]
 // BL_STUDIO_PAGE also selects an existing web or desktop HTML build. No page is built here.
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const arg = process.argv.indexOf('--page');
 const page = resolve(arg >= 0 ? process.argv[arg + 1] : process.env.BL_STUDIO_PAGE || join(here, '..', 'beamline-lab.html'));
+const cpuArg = process.argv.indexOf('--cpu-rate');
+const cpuRate = cpuArg >= 0 ? Number(process.argv[cpuArg + 1]) : 1;
+if (!Number.isFinite(cpuRate) || cpuRate < 1) throw Error('--cpu-rate must be a number >= 1');
 let n = 0, failed = 0;
 const check = (condition, label, evidence) => {
   n++;
@@ -111,6 +114,7 @@ let S;
 try {
   S = await B.launch({ width: 1280, height: 1000, dpr: 1, raf: 'auto',
     graphics: process.argv.includes('--software') ? 'software' : undefined });
+  await S.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
   await S.send('Network.enable');
   await S.send('Network.setBlockedURLs', { urls: ['http://*', 'https://*', 'ws://*', 'wss://*'] });
   await S.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
@@ -160,6 +164,20 @@ try {
     await S.waitFor('__roomTest.v.moving === false', 30000);
     await frame();
   };
+  const visibleRoom = async () => {
+    // Draw scheduling deliberately rests offscreen views. Controls and export
+    // notices can move the canvas outside the viewport, especially on resize.
+    await S.eval(`new Promise((resolve, reject) => {
+      const el = __roomTest.v.el;
+      const timer = setTimeout(() => { observer.disconnect(); reject(Error('Room did not become visible')); }, 30000);
+      const observer = new IntersectionObserver(entries => {
+        if (!entries.some(e => e.isIntersecting && e.intersectionRect.width && e.intersectionRect.height)) return;
+        observer.disconnect(); clearTimeout(timer);
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      });
+      observer.observe(el); el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    })`);
+  };
   const capture = async () => {
     await S.eval('document.getElementById("machines-3d").scrollIntoView({ block: "center" })');
     // Mission notices and the busy toolbar can change the stage budget after
@@ -172,6 +190,16 @@ try {
     return S.pixels(await S.screenshot(null, { clip }));
   };
   const toggle = async renderer => {
+    await visibleRoom();
+    // Observe the ordinary display path, not renderNow(): readiness requires
+    // a real canonical canvas draw after the requested renderer is uploaded.
+    await S.eval(`(() => {
+      const t = __roomTest;
+      t.switchFrames = 0;
+      t.observeSwitch = () => { if (t.v.el.dataset.renderer === ${JSON.stringify(renderer)} &&
+        document.getElementById('machines-room-studio').getAttribute('aria-busy') === 'false') t.switchFrames++; };
+      t.v.afterDraw.push(t.observeSwitch);
+    })()`);
     // More tools holds proxies for folded controls. Open it if needed, then use
     // its accessible Studio item rather than clicking an invisible original.
     const action = await S.eval(`(() => {
@@ -186,6 +214,8 @@ try {
     })()`);
     await S.waitFor('document.getElementById("machines-3d").dataset.renderer === ' + JSON.stringify(renderer), 90000);
     await S.waitFor('document.getElementById("machines-room-studio").getAttribute("aria-pressed") === ' + JSON.stringify(String(renderer === 'studio')));
+    await S.waitFor('__roomTest.switchFrames > 0', 30000);
+    await S.eval('__roomTest.v.afterDraw.splice(__roomTest.v.afterDraw.indexOf(__roomTest.observeSwitch), 1)');
     await settled();
     return action;
   };
@@ -242,6 +272,7 @@ try {
   await S.eval('BL.machlab.roomSet({ lasers: true, field: true, g: 100, t: 90, a0: 100, a1: 140, dir: 1 })');
   await S.waitFor('/collid/i.test(document.getElementById("machines-room-arc-verdict")?.textContent || "")');
   check(await S.eval('!!BL.machlab.roomState().hit && /collid/i.test(document.getElementById("machines-room-arc-verdict").textContent)'), 'unsafe noncoplanar arc retains its collision and visible verdict');
+  await visibleRoom();
   // A short arc can finish between two DevTools requests. Capture the start
   // in the click task and the beam state on frames the scene actually draws.
   const start = await S.eval(`(() => {
@@ -257,9 +288,10 @@ try {
     const button = document.getElementById('machines-room-play');
     button.click();
     const { playing, status } = BL.machlab.roomState();
-    return { playing, status, paused: BL.ui.motionPaused(), disabled: button.disabled };
+    return { playing, status, paused: BL.ui.motionPaused(), disabled: button.disabled,
+      busy: BL.ui.workbenchNow().busy && BL.ui.workbenchNow().wb.stageEl.getAttribute('aria-busy') === 'true' };
   })()`);
-  check(start.playing && !start.paused, 'Play starts the safe arc with motion enabled', start);
+  check(start.playing && start.busy && !start.paused && !start.disabled, 'Play starts the safe arc with motion enabled and visible busy state', start);
   await S.waitFor('!BL.machlab.roomState().playing', 60000);
   const beamFrames = await S.eval(`(() => {
     const t = __roomTest;
@@ -269,6 +301,7 @@ try {
   check(new Set(beamFrames).size >= 2, 'Studio draws the beam on at multiple intermediate gantry angles', beamFrames);
   const arc = await S.eval('({ g: BL.machlab.roomState().room.g, hit: BL.machlab.roomState().hit, status: BL.machlab.roomState().status })');
   check(Math.abs(arc.g - 24) < 0.01 && !arc.hit, 'safe arc reaches the requested stop angle', arc);
+  check(await S.eval('!BL.ui.workbenchNow().busy && !BL.ui.workbenchNow().wb.stageEl.hasAttribute("aria-busy")'), 'completed arc returns the workbench to ready');
   await setMotion('reduce');
   const reduced = await S.eval(`(() => {
     BL.machlab.roomSet({ g: 0 });
@@ -339,6 +372,7 @@ try {
   // A fresh browser with WebGL disabled exercises the genuine capability fallback.
   await S.close();
   S = await B.launch({ width: 1280, height: 1000, dpr: 1, graphics: 'off' });
+  await S.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
   await S.send('Network.enable');
   await S.send('Network.setBlockedURLs', { urls: ['http://*', 'https://*', 'ws://*', 'wss://*'] });
   await S.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
