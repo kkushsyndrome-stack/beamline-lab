@@ -398,6 +398,13 @@
       const chunks = [], fileName = /\.(webm|mp4)$/i.test(o.file) ? o.file.replace(/\.(webm|mp4)$/i, '') : o.file;
       let resolve; const done = new Promise(r => { resolve = r; });
       const R = rec = { t0: performance.now(), lastPaint: 0, cancelled: false, ending: false, frames: 0, yaw0: V.cam.yaw, ctrl: null };
+      // A canvas stream takes a requested frame on a subsequent paint. Repaint
+      // the saved picture without advancing the scene or compositing labels twice.
+      const submitPicture = () => {
+        if (track) track.requestFrame();
+        const ctx = rc.getContext('2d');
+        ctx.save(); ctx.globalCompositeOperation = 'copy'; ctx.drawImage(rc, 0, 0); ctx.restore();
+      };
       const finish = save => {
         // The last paint may still be travelling to the encoder. Cancel and
         // route leave remain effective until the Save dialog actually opens.
@@ -407,20 +414,24 @@
         const i = V.afterDraw.indexOf(hook); if (i >= 0) V.afterDraw.splice(i, 1);
         if (stopAnim) stopAnim();
         if (o.stop) { try { o.stop(); } catch (e) { console.error(e); } }
-        // Yield after the last expensive draw so canvas capture can deliver it
-        // before the encoder is stopped. Keep the stream and surface alive.
-        const deadline = performance.now() + 2000;
+        // The first chunk can be a one-byte WebM header. A cold software
+        // encoder may emit 'start' after the entire animation has finished.
+        // Leave one recorder timeslice after start, with a bounded wait.
+        const finished = performance.now();
+        let repeated = false;
         const stopRecorder = () => {
-          // The encoder may still be starting after a short software-rendered
-          // clip. Give its first picture a bounded chance to arrive.
-          if (!R.cancelled && !chunks.length && mr.state !== 'inactive' && performance.now() < deadline) {
-            if (track) track.requestFrame();
-            setTimeout(stopRecorder, 100); return;
+          if (R.finalized) return;
+          const now = performance.now(), elapsed = now - finished;
+          if (!R.cancelled && mr.state === 'recording' && elapsed < 2000
+              && (elapsed < 150 || !R.startedAt || now - R.startedAt < 250)) {
+            if (!repeated || !R.startedAt) { submitPicture(); repeated = true; }
+            setTimeout(stopRecorder, 75); return;
           }
           if (mr.state !== 'inactive') { try { mr.requestData(); } catch (e) { /* stop sends the rest */ } mr.stop(); } else mr.onstop();
         };
-        setTimeout(stopRecorder, 150);
+        setTimeout(stopRecorder, 0);
       };
+      mr.onstart = () => { R.startedAt = performance.now(); };
       mr.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
       mr.onstop = async () => {
         if (R.finalized) return;
@@ -442,7 +453,7 @@
       };
       const hook = () => {
         const now = performance.now(), el = (now - R.t0) / 1000;
-        if (now - R.lastPaint >= 1000 / fps - 2) { R.lastPaint = now; V.paint(1, rc); if (track) track.requestFrame(); R.frames++; if (!(R.frames % 8)) recText(); }
+        if (now - R.lastPaint >= 1000 / fps - 2) { R.lastPaint = now; if (track) track.requestFrame(); V.paint(1, rc); R.frames++; if (!(R.frames % 8)) recText(); }
         if (el >= maxS || (o.isDone && el > 0.4 && o.isDone())) { if (!R.hold) R.hold = now; if (now - R.hold > 300 || el >= maxS) finish(true); }
       };
       V.afterDraw.push(hook);
@@ -451,7 +462,7 @@
       let stopAnim = V.animate(() => { if (R.ending) return false; if (turn) V.setCamera({ yaw: R.yaw0 + 360 * Math.min(1, (performance.now() - R.t0) / 1000 / maxS) }, false); return true; });
       if (o.start) { try { o.start(); } catch (e) { console.error(e); } }
       mr.start(250);
-      if (track) track.requestFrame();
+      submitPicture();
       recUi(true); if (recEl) recText();
       R.ctrl = { done: done, cancel: () => finish(false), stop: () => finish(true) };
       return R.ctrl;

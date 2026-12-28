@@ -39,10 +39,30 @@ try {
     const pngColours=new Set();
     for(let i=0;i<pngRgb.length;i+=3)pngColours.add((pngRgb[i]>>4)*256+(pngRgb[i+1]>>4)*16+(pngRgb[i+2]>>4));
     assert(pngColours.size>25,name+' decoded PNG content');
-    const clip=await s.ev(`(async()=>{const save=BL.save;let saved=null;BL.save=(file,blob)=>{saved={file,bytes:blob.size}};try{const ctrl=rv.recordClip({seconds:${seconds},fps:20,file:'desktop-${name}'});if(!ctrl)return null;const r=await ctrl.done;const data=await new Promise(resolve=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.readAsDataURL(r.blob)});window.recordingBlob=r.blob;return {...r,blob:undefined,saveCall:saved,data,time:BL.mr.spins.page()?.t}}finally{BL.save=save}})()`);
+    // Keep the actual composited picture when stop is called. Sampling only
+    // after stop avoids giving a slow encoder extra time before the cutoff.
+    const clip=await s.ev('('+async function(seconds,name,short){
+      const save=BL.save,stop=MediaRecorder.prototype.stop;
+      let saved=null,lastImage;
+      BL.save=(file,blob)=>{saved={file,bytes:blob.size}};
+      if(short) MediaRecorder.prototype.stop=function(){
+        const target=this.stream.getVideoTracks()[0].canvas;
+        const result=stop.call(this);
+        lastImage=target.toDataURL('image/png');
+        return result;
+      };
+      try {
+        const ctrl=rv.recordClip({seconds,fps:20,file:'desktop-'+name});
+        if(!ctrl)return null;
+        const r=await ctrl.done;
+        const data=await new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=reject;f.readAsDataURL(r.blob)});
+        window.recordingBlob=r.blob;
+        return {...r,blob:undefined,saveCall:saved,data,lastImage,time:BL.mr.spins.page()?.t};
+      } finally {BL.save=save;if(short)MediaRecorder.prototype.stop=stop}
+    }.toString()+')('+[seconds,JSON.stringify(name),short].join(',')+')');
     assert(clip,name+' has clip source');
     writeFileSync(join(out,mode+'-'+name+'.'+clip.ext),Buffer.from(clip.data.split(',')[1],'base64'));
-    const record={name,mode,...info,pngBytes:pngBytes.length,pngColours:pngColours.size,...clip,data:undefined};
+    const record={name,mode,...info,pngBytes:pngBytes.length,pngColours:pngColours.size,...clip,data:undefined,lastImage:undefined};
     evidence.push(record);
     writeFileSync(join(out,mode+'.json'),JSON.stringify({evidence,errors:s.errors,requests:s.requests},null,2));
     console.log(JSON.stringify(record));
@@ -69,6 +89,25 @@ try {
     assert(decode.minColours>25,name+' decoded nonblank frames');
     assert(decode.unique>=(short?2:3),name+' decoded motion');
     assert(decode.last-decode.first>=(short?.5:2),name+' useful duration');
+    if(short){
+      // Compare the last decoded MR picture against its source, not just a
+      // count of distinct hashes. Lossy VP9 can change even a static picture.
+      const ref=join(out,mode+'-'+name+'-last.png');
+      writeFileSync(ref,Buffer.from(clip.lastImage.split(',')[1],'base64'));
+      const samples=path=>execFileSync('ffmpeg',['-v','error','-i',path,'-vf','scale=320:180','-fps_mode','passthrough','-enc_time_base','1:1000','-f','rawvideo','-pix_fmt','rgb24','-'],{windowsHide:true,maxBuffer:32*1024*1024});
+      const expected=samples(ref),decoded=samples(file);
+      assert.equal(expected.length,320*180*3);assert.equal(decoded.length,expected.length*frames.length);
+      const error=offset=>{
+        let sum=0;
+        for(let i=0;i<expected.length;i++)sum+=(decoded[offset+i]-expected[i])**2;
+        return Math.sqrt(sum/expected.length);
+      };
+      const first=error(0),last=error(decoded.length-expected.length);
+      record.endPicture={width:320,height:180,firstRms:first,lastRms:last,maxRms:4};
+      writeFileSync(join(out,mode+'.json'),JSON.stringify({evidence,errors:s.errors,requests:s.requests},null,2));
+      console.log('PICTURE',name,JSON.stringify(record.endPicture));
+      assert(last<4&&last<first,name+' final picture matches the saved canvas within four RGB levels RMS');
+    }
     if(name==='spins'&&!software&&!short){
       const cancelled=await s.ev(`(async()=>{
         const save=BL.save;
