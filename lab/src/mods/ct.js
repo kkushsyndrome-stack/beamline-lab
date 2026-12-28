@@ -1468,7 +1468,7 @@
     V.r3.appendChild(U.group('Phantom in 3D', [ctl], { id: 'ct-g-3d', collapsible: true, open: false }));
     const panel = U.panel('The phantom in 3D', [foot, fold('About this view', [h('p', { class: 'small dim', id: 'ct-3d-note', text: 'The volume is the phantom as the model defines it, at the CT numbers this scanner gives each material: it is not reconstructed from projections, so it has no noise or artefacts. Shapes run the length of the volume unless the model makes them spheres or rods that end; the scanned slice is marked in amber. The window and level under Display are the transfer function: below the window is clear, above it opaque; in between, brightness follows the window and opacity rises with its square, so the bottom of the window stays nearly clear. The air round the phantom is left out of the volume, so that a wide window does not fill the box with haze.' })], 'ct-3d-about'), list], { id: 'ct-3d', help: 'Maximum intensity projection shows the highest CT number along each ray. Compositing builds up colour and opacity front to back, so the window decides what you see through and what you see.' });
     wb.panels.appendChild(panel);
-    const v = BL.gl && BL.gl.view(box, { id: 'ct-3d-view', fill: true, hint: false, aspect: 0.56, minH: 160, maxH: 760, radius: 30, dprMax: 1.5, camera: { target: [0, 0, 0], dist: 78, yaw: 38, pitch: 22, fov: 36, minDist: 20, maxDist: 300 }, label: 'The CT phantom in 3D', vignette: 0.3 });
+    const v = BL.gl && BL.gl.view(box, { id: 'ct-3d-view', studio: document.documentElement.dataset.desktop === 'studio', fill: true, hint: false, aspect: 0.56, minH: 160, maxH: 760, radius: 30, dprMax: 1.5, camera: { target: [0, 0, 0], dist: 78, yaw: 38, pitch: 22, fov: 36, minDist: 20, maxDist: 300 }, label: 'The CT phantom in 3D', vignette: 0.3 });
     const M = { v: v, el: panel, key: '', used: { mip: S.mode === 'mip' } };
     if (!v) box.appendChild(BL.gl ? BL.gl.note('This browser does not offer WebGL 2, so there is no 3D view; the image is the scan.', { id: 'ct-3d-nogl' }) : h('p', { text: '3D view not available.' }));
     else { access(); furnish(v, 'ct-3d-view', V.glVt, v.tools('ct-3d', 'ct-phantom-3d.png'), list); }
@@ -1497,8 +1497,11 @@
       ctl.appendChild(U.toggle({ id: 'ct-3d-slab', label: 'Mark the scanned slice', value: S.slab, onChange: x => { S.slab = x; save3(); apply(); } }));
     }
     buildCtl();
+    if (v && document.documentElement.dataset.desktop === 'studio' && BL.studio?.ctVolume)
+      V.glVt.appendChild(M.reference = BL.studio.ctVolume(v, () => ({ sfov: V.st.sfov, len: VOL.len })));
     // the volume (rebuilt when the phantom or the beam quality changes) and what the window and the cut do to it
     function apply() {
+      if (M.reference) M.reference.refreshGeometry();
       const s = V.st, key = [s.phantom, s.metal, s.kvp, s.filt, s.sfov].join('|');
       if (key !== M.key) {
         M.key = key; M.vol = volumeOf({ phantom: s.phantom, metal: s.metal, kvp: s.kvp, filt: s.filt, sfov: s.sfov });
@@ -1586,7 +1589,7 @@
     const panel = U.panel('The scanner room in 3D', [foot, fold('About this view', [h('p', { class: 'small dim', id: 'ct-room-note', text: 'A generic scanner drawn for this page. The front half of the gantry is drawn clear, as in a cut-away, so that the turning tube and detector show; the amber disc is the scanned slice, drawn four times thicker than its thickness under Acquisition so that it can be seen, and the glowing wedge is the fan of x-rays, drawn as light. The scan model on this page traces parallel rays; the fan is the geometry of a clinical scanner. While the page acquires its projections the tube turns once round the bore, and it stays still if motion is reduced. The phantom is drawn as a long elliptic cylinder of the outline the page uses; the model scans one slice of it.' })], 'ct-room-about'), list], { id: 'ct-room', help: 'The room shows where the parts of a CT scanner are and which of them the page’s numbers describe: the slice thickness, the scan field of view and the phantom. Nothing here changes the scan.' });
     wb.panels.appendChild(panel);
     const v = G && G.view(box, { id: 'ct-room-view', studio: true, fill: true, hint: false, aspect: 0.6, minH: 160, maxH: 760, radius: 330, dprMax: 1.5,
-      camera: { target: [0, -10, 20], dist: 392, yaw: 48, pitch: 15, fov: 34, minDist: 50, maxDist: 900, minPitch: -5, maxPitch: 89 },
+      camera: { target: [0, -10, 20], dist: BL.desktop ? 482 : 392, yaw: BL.desktop ? 34 : 48, pitch: 15, fov: 34, minDist: 50, maxDist: 900, minPitch: -5, maxPitch: 89 },
       shadows: { center: [0, -40, 20], radius: 240, dir: [0.18, 1, 0.32] }, fog: [470, 1250, 0.5], label: 'The CT scanner room in 3D', vignette: 0.3 });
     const M = { v: v, el: panel, angle: R.rest, mode: 'rest', view: 0, nproj: 0, N: {}, L: {}, key: '', gkey: '', a: 0, b: 0 };
     if (!v) box.appendChild(BL.gl ? BL.gl.note('This browser does not offer WebGL 2, so there is no 3D room; the image is the scan.', { id: 'ct-room-nogl' }) : h('p', { text: '3D room not available.' }));
@@ -1726,6 +1729,16 @@
       v.clipSource({ seconds: 9, fps: 30, file: 'ct-scanner-room', title: 'Record a turn round the room as a video and save it' });
       v.enableObjects({ units: 'cm', axes: 'Positions are in centimetres from the isocentre, the centre of the scanned slice: x to the right and y up as seen from the foot of the couch (the axial image’s own axes), z along the couch, positive towards its foot and away from the gantry. The lasers are an effect on surfaces, so they are listed and not clicked.' });
       furnish(v, 'ct-room-view', V.glRt, v.tools('ct-room', 'ct-scanner-room.png'), list);
+      if (document.documentElement.dataset.desktop === 'studio') {
+        let visible = false;
+        const labels = U.button({ id: 'ct-room-labels', label: 'Labels', kind: 'quiet', size: 'small',
+          title: 'Show the scanner part names', pressed: false, onClick: () => {
+            visible = !visible; labels.setPressed(visible);
+            for (const l of Object.values(L)) l.show(visible);
+          } });
+        for (const l of Object.values(L)) l.show(false);
+        V.glRt.appendChild(labels);
+      }
       if (BL.studio && BL.studio.scanner) V.glRt.appendChild(BL.studio.attach(v, 'ct-room-studio', (B, scene, software) =>
         BL.studio.scanner(B, scene, software, N, R, () => M)));
     }
@@ -1754,6 +1767,12 @@
   if (BL.missions && BL.missions.on) BL.missions.on(ev => { if (ev && ev.type === 'start' && ev.id === 'ct-tumour3d') BL.store.set('ct3d', { mode: 'composite', clip: 'none', pos: 0, slab: true }); });
   BL.views.ct = { enter: enter, leave: leave };
   BL.ct = { volume: volumeOf, tfOf: tfOf, vol3dText: vol3dText, room3dText: room3dText, ROOM: ROOM, VOL: VOL, project: project, reconstruct: reconstruct, hu: hu, scan: scan, projector: projector, reconstructor: reconstructor, applyNoise: applyNoise, spectrum: spectrum, expectedHU: expectedHU, red: red, density: density,
+    showVolume: () => {
+      if (!V || !V.panes) return false;
+      const available = !!V.vol3d?.v;
+      V.panes.show(available ? PANE.volume : PANE.image);
+      return available;
+    },
     showRoom: () => {
       if (!V || !V.panes) return false;
       const available = !!V.room3d?.v;

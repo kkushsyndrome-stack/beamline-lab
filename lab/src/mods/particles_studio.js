@@ -100,6 +100,34 @@
         [.7, .75, .11, carbon], [.88, .71, .1, aluminum], [1.07, .63, .085, amber], [1.21, .6, .08, steel]]) {
         guide(dx, g.torus(r, w, 48, 8), mat);
       }
+      if (document.documentElement.dataset.desktop === 'studio') {
+        // Fine construction remains below the water and outside its measured
+        // extent. Source fittings use the same axial-hide rule as the guide.
+        for (const side of [-1, 1]) {
+          box('Base', ink, 0, -2.27, side * (z + .632), L - .45, .025, .016);
+          box('Base', aluminum, 0, -1.93, side * (z + .57), L - .8, .037, .045, .016);
+          for (const end of [-1, 1]) {
+            const X = side * (x - .36), Z = end * (z - .36);
+            piece('Base', g.torus(.32, .032, 24, 6), titanium, m.T(X, -2.91, Z));
+            piece('Base', g.cylinder(.28, .28, .07, 24), carbon, m.T(X, -2.96, Z));
+            // Captive screw heads and slots on the upper corner clamps.
+            const a = side * x, b = end * (z + .53);
+            piece('Base', g.cylinder(.095, .095, .035, 16), titanium, m.T(a, -1.75, b));
+            box('Base', ink, a, -1.729, b, .11, .008, .025);
+          }
+          box('Source', ink, -x - 5.48, -1.68, side * .69, .57, 1.11, .025, .01);
+          box('Source', titanium, -x - 5.48, -1.68, side * .71, .43, .97, .025, .01);
+          for (let j = 0; j < 4; j++)
+            box('Source', carbon, -x - 5.48, -1.98 + j * .2, side * .728, .29, .045, .018, .008);
+          box('Source', titanium, -x - 5.45, -2.55, side * 1.08, 1.77, .04, .16, .015);
+        }
+        // Three tie rods frame the open source collar without crossing beam.
+        for (let j = 0; j < 3; j++) {
+          const a = (j * 120 + 30) * Math.PI / 180;
+          piece('Source', g.cylinder(.035, .035, .85, 12), aluminum,
+            m.chain(m.T(-x - 5.6, .05 + .91 * Math.cos(a), .91 * Math.sin(a)), m.RZ(Math.PI / 2)));
+        }
+      }
       for (const batch of groups.values()) mount(batch.name, g.merge(batch.parts), batch.mat);
     }
     const key = ({ L, Wd }) => L + '/' + Wd;

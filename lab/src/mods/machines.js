@@ -869,7 +869,10 @@
   // towards the foot of the couch; the isocentre is the origin.
   const D2R = Math.PI / 180;
   const RM = { sad: 100, floor: -130, leafW: 1, leafN: 40, margin: 0.5 };
-  function RDEF() { return { g: 0, c: 0, t: 0, fx: 10, fy: 10, shape: 'jaws', margin: 0.5, a0: 100, a1: 140, dir: 1, speed: 3, lasers: true, field: true, labels: true, bev: true }; }
+  function RDEF() {
+    const guide = typeof document === 'undefined' || document.documentElement?.dataset?.desktop !== 'studio';
+    return { g: 0, c: 0, t: 0, fx: 10, fy: 10, shape: 'jaws', margin: 0.5, a0: 100, a1: 140, dir: 1, speed: 3, lasers: guide, field: true, labels: guide, bev: guide };
+  }
   // collision boxes [centre, half sizes]: in the gantry frame (head above the isocentre at gantry 0) and in the couch frame
   const GBOX = [[[0, 87, -3], [36, 29, 37]], [[0, 50, 0], [29.5, 8, 29.5]], [[0, 108, -88], [30, 16, 57]]];
   const GNAME = ['treatment head', 'collimator', 'gantry arm'];

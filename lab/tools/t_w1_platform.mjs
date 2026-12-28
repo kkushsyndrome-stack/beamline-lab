@@ -150,6 +150,39 @@ const SCENARIOS = {
     check(tag + 'window B’s next save writes only what B changed after the erase', s.quiz === undefined && s.modules === undefined && J(s.navOpen) === J({ learn: true }), J(Object.keys(s)));
     check(tag + 'and B no longer holds the erased records', B.get('quiz') === undefined && B.get('modules') === undefined);
   },
+  // An import must replace pending edits in another window even if that
+  // window tries to save before its storage event is delivered.
+  replaceRecord({ check, boot, data }) {
+    const tag = data.deliver ? '[import, storage event] ' : '[import, pending flush] ';
+    const app = boot({ mods: ['mods/about.js'], quiet: true }), A = app.BL, ls = globalThis.localStorage;
+    const core = readFileSync(join(lab, 'src', 'core.js'), 'utf8'), a = core.indexOf('// ---------- saved state'), b = core.indexOf('// ---------- toasts');
+    const listeners = {}, ctx = vm.createContext({ window: { addEventListener(t, f) { listeners[t] = f; } },
+      localStorage: ls, BL: { $: () => null, views: {}, toast() {} }, h: () => ({}), document: { body: null }, setTimeout: () => 0, clearTimeout() {} });
+    A.store.set('levels', { previous: 1 }); A.store.flush();
+    vm.runInContext(core.slice(a, b), ctx);
+    const B = ctx.BL.store;
+    B.set('owndata', { scratch: 'old synthetic data' });
+    const before = ls.getItem(KEY), write = ls.setItem, visits = [];
+    ls.setItem = (k, v) => {
+      visits.push(v);
+      if (v.length > 2) throw Error('synthetic quota');
+      write.call(ls, k, v);
+    };
+    const contents = { quiz: { seen: { sample: { ok: 1 } } } };
+    check(tag + 'quota refusal leaves the original record intact', !A.about.applyState(contents) && before === ls.getItem(KEY)
+      && A.store.get('levels').previous === 1 && visits.length === 1 && visits[0] !== '{}');
+    ls.setItem = write;
+    for (let step = 1; step <= 2; step++) {
+      B.set('owndata', { scratch: 'old synthetic data' });
+      check(tag + 'write confirmed ' + step, A.about.applyState(contents));
+      if (data.deliver) listeners.storage({ key: KEY, oldValue: before, newValue: ls.getItem(KEY) });
+      B.flush();
+      const saved = JSON.parse(ls.getItem(KEY));
+      check(tag + 'pending edits cannot resurrect replaced records ' + step, !B.get('owndata') && !saved.owndata && !saved.levels && saved.quiz.seen.sample.ok === 1);
+      B.set('navOpen', { learn: true }); B.flush();
+      check(tag + 'edits made after import are retained ' + step, A.store.snapshot().navOpen.learn && !('_blImport' in B.snapshot()));
+    }
+  },
   // W1R-02, the stored copy itself is missing (erased by removing the key, or site data cleared): a missing key is an empty state
   missingkey({ check, boot, data }) {
     const tag = '[' + (data.deliver ? 'two storage events' : 'no events') + '] ';
@@ -432,6 +465,7 @@ for (const mode of ['property', 'methods']) for (const step of ['recover', 'hide
 console.log('\n--- 2b. an erase in one window is an erase in every window (W1R-02) ---');
 for (const page of ['about', 'data']) for (const deliver of [true, false]) await scenario('erase', { page, deliver });
 for (const deliver of [true, false]) await scenario('missingkey', { deliver });
+for (const deliver of [true, false]) await scenario('replaceRecord', { deliver });
 await scenario('erasefull');
 if (process.argv[2] === 'saving') { console.log(failures ? '\n' + failures + ' FAILED' : '\nall saving checks passed'); process.exit(failures ? 1 : 0); }   // node tools/t_w1_platform.mjs saving: sections 2, 2a and 2b only
 

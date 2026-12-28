@@ -385,32 +385,64 @@
       if (!type) { BL.toast('This browser cannot record a clip here.'); return null; }
       const fps = clamp(+o.fps || 30, 5, 60), maxS = clamp(+o.seconds || 6, 0.5, 120), rc = document.createElement('canvas');
       V.renderNow(); V.paint(1, rc);
-      let mr, stream;
+      let mr, stream, track;
       // the canvas's stream is stopped and the canvas emptied when the clip ends, however it ends (saved, cancelled, the view closed)
       const endStream = () => { try { if (stream) for (const t of stream.getTracks()) t.stop(); } catch (e) { /* gone */ } stream = null; rc.width = 0; rc.height = 0; };
-      try { stream = rc.captureStream(fps); mr = new MediaRecorder(stream, { mimeType: type.mime, videoBitsPerSecond: 5e6 }); } catch (e) { console.error(e); endStream(); BL.toast('This browser cannot record a clip here.'); return null; }
+      try {
+        // Submit the painted frame explicitly. Timer-driven canvas capture can
+        // miss draws when a full-size software renderer occupies the thread.
+        stream = rc.captureStream(0); track = stream.getVideoTracks()[0];
+        if (!track || typeof track.requestFrame !== 'function') { endStream(); V.paint(1, rc); stream = rc.captureStream(fps); track = null; }
+        mr = new MediaRecorder(stream, { mimeType: type.mime, videoBitsPerSecond: 5e6 });
+      } catch (e) { console.error(e); endStream(); BL.toast('This browser cannot record a clip here.'); return null; }
       const chunks = [], fileName = /\.(webm|mp4)$/i.test(o.file) ? o.file.replace(/\.(webm|mp4)$/i, '') : o.file;
       let resolve; const done = new Promise(r => { resolve = r; });
       const R = rec = { t0: performance.now(), lastPaint: 0, cancelled: false, ending: false, frames: 0, yaw0: V.cam.yaw, ctrl: null };
       const finish = save => {
-        if (R.ending) return; R.ending = true; R.cancelled = !save;
+        // The last paint may still be travelling to the encoder. Cancel and
+        // route leave remain effective until the Save dialog actually opens.
+        if (!save) R.cancelled = true;
+        if (R.ending) return;
+        R.ending = true;
         const i = V.afterDraw.indexOf(hook); if (i >= 0) V.afterDraw.splice(i, 1);
         if (stopAnim) stopAnim();
         if (o.stop) { try { o.stop(); } catch (e) { console.error(e); } }
-        if (mr.state !== 'inactive') { try { mr.requestData(); } catch (e) { /* stop sends the rest */ } mr.stop(); } else mr.onstop();
+        // Yield after the last expensive draw so canvas capture can deliver it
+        // before the encoder is stopped. Keep the stream and surface alive.
+        const deadline = performance.now() + 2000;
+        const stopRecorder = () => {
+          // The encoder may still be starting after a short software-rendered
+          // clip. Give its first picture a bounded chance to arrive.
+          if (!R.cancelled && !chunks.length && mr.state !== 'inactive' && performance.now() < deadline) {
+            if (track) track.requestFrame();
+            setTimeout(stopRecorder, 100); return;
+          }
+          if (mr.state !== 'inactive') { try { mr.requestData(); } catch (e) { /* stop sends the rest */ } mr.stop(); } else mr.onstop();
+        };
+        setTimeout(stopRecorder, 150);
       };
       mr.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
-      mr.onstop = () => {
+      mr.onstop = async () => {
+        if (R.finalized) return;
+        R.finalized = true;
         rec = null; recUi(false); endStream();
         const secs = (performance.now() - R.t0) / 1000, blob = new Blob(chunks, { type: type.mime.split(';')[0] });
         const res = { saved: false, cancelled: R.cancelled, blob: blob, bytes: blob.size, type: type.mime, ext: type.ext, seconds: secs, frames: R.frames, file: fileName + '.' + type.ext };
-        if (!R.cancelled && blob.size > 0) { res.saved = true; try { BL.save(res.file, blob, blob.type); } catch (e) { console.error(e); } try { BL.toast('Clip saved: ' + res.file); } catch (e) { /* no toast layer */ } }
+        if (!R.cancelled && blob.size > 0) {
+          try {
+            // BL.save may wait for a native dialog. A cancelled or failed save
+            // must never announce success. Legacy synchronous save hooks have
+            // no return value; explicit false is the cancellation contract.
+            res.saved = (await BL.save(res.file, blob, blob.type)) !== false;
+          } catch (e) { console.error(e); }
+          if (res.saved) { try { BL.toast('Clip saved: ' + res.file); } catch (e) { /* no toast layer */ } }
+        }
         else if (!R.cancelled) BL.toast('The clip came out empty. Try again.');
         resolve(res);
       };
       const hook = () => {
         const now = performance.now(), el = (now - R.t0) / 1000;
-        if (now - R.lastPaint >= 1000 / fps - 2) { R.lastPaint = now; V.paint(1, rc); R.frames++; if (!(R.frames % 8)) recText(); }
+        if (now - R.lastPaint >= 1000 / fps - 2) { R.lastPaint = now; V.paint(1, rc); if (track) track.requestFrame(); R.frames++; if (!(R.frames % 8)) recText(); }
         if (el >= maxS || (o.isDone && el > 0.4 && o.isDone())) { if (!R.hold) R.hold = now; if (now - R.hold > 300 || el >= maxS) finish(true); }
       };
       V.afterDraw.push(hook);
@@ -419,6 +451,7 @@
       let stopAnim = V.animate(() => { if (R.ending) return false; if (turn) V.setCamera({ yaw: R.yaw0 + 360 * Math.min(1, (performance.now() - R.t0) / 1000 / maxS) }, false); return true; });
       if (o.start) { try { o.start(); } catch (e) { console.error(e); } }
       mr.start(250);
+      if (track) track.requestFrame();
       recUi(true); if (recEl) recText();
       R.ctrl = { done: done, cancel: () => finish(false), stop: () => finish(true) };
       return R.ctrl;
@@ -448,7 +481,8 @@
         const vb = menuButton(U, prefix + '-views', 'View', null, 'Reset the view, or look from a set viewpoint');
         const ri = out.findIndex(b => b.id === prefix + '-reset'); if (ri >= 0) out.splice(ri, 1);
         U.menu(vb, { id: prefix + '-views-menu', label: 'View', items: () => [{ label: 'Reset view', sub: 'Also 0, or a double-click', preset: 'home', onSelect: () => { V.reset(true); back(vb); } }]
-          .concat(presetList.map(p => ({ label: p.label || p.id, sub: p.sub || null, preset: p.id, current: !!active && active.id === p.id, onSelect: () => { V.applyPreset(p.id); back(vb); } }))) });
+          .concat(presetList.map(p => ({ label: p.label || p.id, sub: p.sub || null, preset: p.id, current: !!active && active.id === p.id, onSelect: () => { V.applyPreset(p.id); back(vb); } })))
+          .concat(BL.desktop?.viewActions?.(vb) || []) });
         out.push(vb);
       }
       if (clipSpec && G.canRecord() && U.menu) {

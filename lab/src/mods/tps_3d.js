@@ -73,7 +73,7 @@
     host.box.appendChild(panel);
     for (const e of [ctl, foot, how, note]) host.controls.appendChild(e);
     if (pred && host.predict) host.predict(pred.el);
-    const v = BL.gl && BL.gl.view(box, { id: 'tps-3d-view', aspect: 0.58, minH: 200, maxH: 820, fill: true, radius: 40, dprMax: 2,
+    const v = BL.gl && BL.gl.view(box, { id: 'tps-3d-view', studio: document.documentElement.dataset.desktop === 'studio', aspect: 0.58, minH: 200, maxH: 820, fill: true, radius: 40, dprMax: 2,
       camera: { target: [0, 0, 0], dist: 105, yaw: 48, pitch: 28, fov: 34, minDist: 25, maxDist: 400 }, label: 'Isodose surfaces in 3D', hint: 'Drag to turn · Ctrl and the wheel to zoom', fog: [90, 260, 0.35], vignette: 0.3 });
     const M = { v: v, el: panel, nodes: {}, labels: [], keys: {}, last: 0, pend: 0, predFor: null, fold: null };
     if (!v) box.appendChild(BL.gl ? BL.gl.note('This browser does not offer WebGL 2, so there is no 3D view; the slice is the calculation.', { id: 'tps-3d-nogl' }) : h('p', { text: '3D view not available.' }));
@@ -82,7 +82,9 @@
       const list = access(); if (list) host.controls.insertBefore(h('div', { class: 'screen' }, list), how);
       box.appendChild(bar);
       for (const b of v.tools('tps-3d', 'planning-3d.png')) bar.appendChild(b);
-      if (U.foldBar) M.fold = U.foldBar(bar, { id: 'tps-3d-bar' });
+      if (document.documentElement.dataset.desktop === 'studio' && BL.studio?.planning)
+        bar.appendChild(M.reference = BL.studio.planning(v, () => BL.tps.grid(), LEN));
+      if (U.foldBar && !BL.desktop) M.fold = U.foldBar(bar, { id: 'tps-3d-bar' });
     }
     // controls: which isodose surfaces, the body, the structures, the beams and a slice plane
     // the plane's reach follows the slice (a new phantom or grid changes it), so the slider is made again when it does
@@ -223,6 +225,7 @@
     // ---- update: called by the planning system after anything changes; cheap when nothing that matters has
     function update(force) {
       st = BL.tps.state();
+      if (M.reference) M.reference.refreshGeometry();
       if (!v) { reveal(); return; }
       const now = performance.now(), r = BL.tps.current(), ok = r && r.dose && r.dose.length && (r.done || r.running || r.stopped);
       if (!force && r && r.running && now - M.last < 350) { clearTimeout(M.pend); M.pend = setTimeout(() => update(true), 360); return; }

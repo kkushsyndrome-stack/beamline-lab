@@ -1487,6 +1487,8 @@
     simulator(W, id, toolbar, end, o.section, { o: o, h1Text: h1Text, head: head, guide: guide, body: body, main: main, read: read, runline: runline, lamp: lamp, lampWord: lampWord,
       status: status, statusText: statusText, statusChip: statusChip, hintDown: hintDown, ready: ready, strip: strip, tilesTitle: tilesTitle, words: words, predict: predict, panelsTitle: panelsTitle,
       wide: wide, learn: learn, topics: topics, noticeSlot: noticeSlot, chips: chips });
+    // The installed Studio keeps the same workbench API and original control nodes.
+    if (document.documentElement.dataset.desktop === 'studio' && ui.desktopWorkbench) ui.desktopWorkbench(W, { id: id, body: body, main: main, read: read, wide: wide, guide: guide, learn: learn, topics: topics });
     return W;
   };
   // The simulator contract on a workbench (not enumerable, so the sixteen keys stay as they are):
@@ -2042,6 +2044,16 @@
       lastFoot = foot;
       const extra = Math.round(statusX + stripX + addX + hOf(K.guide)) - foot;
       let changed = false;
+      if (BL.desktop && root.classList.contains('desktop-workbench') && !root.classList.contains('lab-focused')) {
+        // Measure from the top of the workbench to the picture. Reserve the
+        // first real result row, including wrapped units and enlarged type.
+        const before = W.stage.getBoundingClientRect().top - root.getBoundingClientRect().top;
+        const chrome = Math.max(0, Math.ceil(before + hOf(K.status) + stripH + (stripH ? 26 : 12) - hh - extra)) + 'px';
+        if (root.style.getPropertyValue('--wb-chrome') !== chrome) {
+          root.style.setProperty('--wb-chrome', chrome);
+          changed = true;
+        }
+      }
       if (hh > 0 && hh !== lastHead) { lastHead = hh; root.style.setProperty('--wb-head-h', hh + 'px'); changed = true; }
       if (extra !== lastExtra) { lastExtra = extra; root.style.setProperty('--wb-extra', extra + 'px'); changed = true; }
       if (changed) ui.stageBudget();
@@ -2208,11 +2220,15 @@
       if (b._kitWrote !== undefined && b.getAttribute('title') === b._kitWrote) { if (b._kitTitle === null) b.removeAttribute('title'); else b.setAttribute('title', b._kitTitle); }
       b._kitWrote = undefined; b._kitRetitle = null;
     }
-    const plainBtn = b => b.tagName === 'BUTTON' && b !== kitMore && !b.getAttribute('aria-haspopup') && !b.classList.contains('primary') && !b.classList.contains('ms-tool') && !b.classList.contains('wb-controls') && b.getAttribute('aria-pressed') !== 'true' && !b.hidden && !b.classList.contains('calm2-moved') && b.getAttribute('role') !== 'radio' && b.getAttribute('role') !== 'tab';
+    const studioSwitch = b => BL.desktop && /-(studio|inset)$/.test(b.id);
+    const plainBtn = b => b.tagName === 'BUTTON' && b !== kitMore && !b.getAttribute('aria-haspopup') && !b.classList.contains('primary') && !b.classList.contains('ms-tool') && !b.classList.contains('wb-controls') && (b.getAttribute('aria-pressed') !== 'true' || studioSwitch(b)) && !b.hidden && !b.classList.contains('calm2-moved') && b.getAttribute('role') !== 'radio' && b.getAttribute('role') !== 'tab';
     const skipKid = c => c === end || c.hidden || c.classList.contains('calm2-moved') || c.classList.contains('ui-menu') || c.classList.contains('ui-menu-scrim') || c.classList.contains('vr') || c.classList.contains('sep');
     // in folding order: the end group's plain buttons from the last, then the plain buttons a lab put at the end of the row, from
     // the last back to the first tool that is not one (a lamp, a counter, a switch or a choice stops it)
     function foldOrder() {
+      if (document.documentElement.dataset.desktop === 'studio' && toolbar.closest('.desktop-workbench')) {
+        return Array.from(end.children).filter(b => plainBtn(b) || (b.classList.contains('ms-tool') && !b.hidden)).reverse().concat(Array.from(toolbar.children).filter(plainBtn).reverse());
+      }
       const out = Array.from(end.children).filter(plainBtn).reverse();
       const kids = Array.from(toolbar.children);
       for (let i = kids.length - 1; i >= 0; i--) {
@@ -2266,8 +2282,13 @@
       return toolbar.clientWidth - used;
     }
     function ensureMore() {
-      if (moreBtn()) return;
-      if (!kitMore) { kitMore = ui.button({ id: id + '-tb-more', icon: 'more', kind: 'quiet', size: 'small', title: 'More', ariaLabel: 'More tools' }); ui.menu(kitMore, { id: id + '-tb-more-menu', label: 'More tools', items: () => [] }); }
+      const existing = moreBtn();
+      if (existing) {
+        if (document.documentElement.dataset.desktop === 'studio' && toolbar.closest('.desktop-workbench') && !existing.querySelector('.btn-label') && existing.setLabel) { existing.setLabel('Tools'); existing.classList.remove('icon-only'); }
+        return;
+      }
+      if (!kitMore) { kitMore = ui.button({ id: id + '-tb-more', icon: 'more', label: document.documentElement.dataset.desktop === 'studio' && toolbar.closest('.desktop-workbench') ? 'Tools' : undefined, kind: 'quiet', size: 'small', title: 'More', ariaLabel: 'More tools' }); ui.menu(kitMore, { id: id + '-tb-more-menu', label: 'More tools', items: () => [] }); }
+      if (document.documentElement.dataset.desktop === 'studio' && toolbar.closest('.desktop-workbench')) kitMore.setAttribute('aria-label', 'More tools');
       if (kitMore.parentNode !== end) end.appendChild(kitMore);
     }
     // a tool or a tick box that has the focus is not put away under the trainee's hands: the row scrolls for that moment and folds
@@ -2290,8 +2311,14 @@
       if (labelsOn()) for (const b of Array.from(toolbar.querySelectorAll('.is-wordless'))) setWord(b, false);
       const order = foldOrder();
       const tk = ticks();
+      // Studio reserves the stage bar for its primary action, picture choice and
+      // first secondary action. Existing More items invoke the original controls.
+      const studio = document.documentElement.dataset.desktop === 'studio' && toolbar.closest('.desktop-workbench');
+      const keep = studio ? Array.from(toolbar.children).find(b => plainBtn(b) && !studioSwitch(b) && b.querySelector('.btn-label')) : null;
+      const quiet = studio ? new Set(order.filter(b => b !== keep).concat(tk)) : new Set();
       for (const b of Array.from(toolbar.querySelectorAll('[data-folded]'))) if (order.indexOf(b) < 0 && tk.indexOf(b) < 0) { setFold(b, false); if (b.getClientRects().length) chosen = b; }     // no longer a plain tool
       for (const b of order) if (!b.hasAttribute('data-folded') && b.getClientRects().length) b._kitW = widthOf(b);
+      for (const b of quiet) { if (at && (b === at || b.contains(at))) { waitForFocus(); continue; } setFold(b, true); ensureMore(); }
       const gap = (() => { try { return parseFloat(getComputedStyle(toolbar).columnGap) || 0; } catch (e) { return 0; } })();
       const lab = toolbar.querySelector('.wb-toolbar-label');
       const ms = Array.from(end.querySelectorAll('.ms-tool')).find(b => b.getClientRects().length) || null;
@@ -2321,6 +2348,7 @@
         let s = slack();
         const pics = picSwitch(); if (pics && pics.classList.contains('is-listed') && s + widthOf(pics._pick) - (pics._kitW || 1e4) >= 1) { listPics(pics, false); s = slack(); }
         for (const t of tk) if (t.hasAttribute('data-folded')) {
+          if (quiet.has(t)) continue;
           const last = toolbar.querySelectorAll('[data-folded]').length === 1 && kitMore && kitMore.parentNode === end ? widthOf(kitMore) + gap : 0;
           if (s + last - (t._kitW || 140) - gap < 1) { s = -1; break; }
           setFold(t, false); returned = t; if (last) kitMore.remove(); s = slack();
@@ -2330,6 +2358,7 @@
         if (!(ms && ms.classList.contains('is-squeezed')) && !toolbar.querySelector('.is-wordless') && !tk.some(t => t.hasAttribute('data-folded'))) {
           const folded = order.filter(b => b.hasAttribute('data-folded')).reverse();
           folded.forEach((b, i) => {
+            if (quiet.has(b)) return;
             if (s === null) return;
             const back = i === folded.length - 1 && kitMore && kitMore.parentNode === end ? widthOf(kitMore) + gap : 0;
             const need = (b._kitW || 36) + gap - back;
@@ -2458,7 +2487,12 @@
     for (const e of els) body.appendChild(e);
     const stored = (storeGet('panes', {}) || {})[sec];
     const layouts = po.layouts || (S.list.length > 2 ? ['single', 'two', 'four'] : S.list.length === 2 ? ['single', 'two'] : ['single']);
-    S.layout = stored && layouts.indexOf(stored) >= 0 ? stored : po.layout && layouts.indexOf(po.layout) >= 0 ? po.layout : layouts[layouts.length - 1];
+    // Start a desktop scene with one clear picture. The existing Layout menu
+    // and every explicit saved choice still take priority over this default.
+    const studioSingle = document.documentElement.dataset.desktop === 'studio' && S.list.length > 2 &&
+      layouts.includes('single') && S.list.some(p => p.el?.querySelector?.('.ct-gl, .gl-view, .tps3d-stage') ||
+        p.el?.classList?.contains('ct-gl') || (sec === 'tps' && p.id === '3d') || (sec === 'mrphys' && p.id === 'view'));
+    S.layout = stored && layouts.indexOf(stored) >= 0 ? stored : studioSingle ? 'single' : po.layout && layouts.indexOf(po.layout) >= 0 ? po.layout : layouts[layouts.length - 1];
     // the switch of pane titles (shown when not every pane fits), and the layout control (more than two panes)
     const sw = ui.seg({ id: id + '-pane-switch', ariaLabel: 'Picture shown', size: 'small', items: S.list.map((p, i) => ({ value: String(i), label: p.short || p.title || 'Pane ' + (i + 1), title: p.short && p.title ? p.title : null })), value: '0', onChange: v => { S.shown = +v; apply(true); } });
     sw.classList.add('wb-pane-switch'); sw.hidden = true;

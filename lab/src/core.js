@@ -65,9 +65,22 @@
   const KEY = 'beamline-lab-v1', FORMAT = 1;
   let state = {}, lastRaw = null, saveTimer = 0, saveOk = true, cleared = false, otherTold = false, newer = false;
   const dirty = new Set(), part = new Map();      // the entries changed and not yet saved; for a record saved by its id (BL.store.set), the ids in it that changed
+  // The marker belongs to this device's storage record only. An import
+  // replaces the whole record, including edits pending in other windows.
+  const IMPORT_ID = '_blImport';
+  let importId = 0;
+  function acceptRecord(o) {
+    const id = Number.isSafeInteger(o[IMPORT_ID]) ? o[IMPORT_ID] : 0;
+    delete o[IMPORT_ID];
+    if (id !== importId) {
+      importId = id;
+      dirty.clear(); part.clear(); clearTimeout(saveTimer);
+    }
+    return o;
+  }
   const parseState = raw => { try { const o = JSON.parse(raw || 'null'); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { return null; } };
   const formatOf = o => (o && typeof o._v === 'number' && isFinite(o._v) ? o._v : 0);
-  try { lastRaw = localStorage.getItem(KEY); const o = parseState(lastRaw); if (o) state = o; } catch (e) { state = {}; saveOk = false; }
+  try { lastRaw = localStorage.getItem(KEY); const o = parseState(lastRaw); if (o) state = acceptRecord(o); } catch (e) { state = {}; saveOk = false; }
   const loadedFormat = formatOf(state);
   if (loadedFormat > FORMAT) { newer = true; saveOk = false; }
   // The notice sits above the page. It is made again when the reason changes; "Hide this" hides it for the session.
@@ -80,6 +93,7 @@
     if (!box) {
       const shell = BL.$('shell'), view = BL.$('view');
       const reason = newer ? 'The progress on this device was saved by a newer version of Beamline Lab; this version will not change it, so work in this window is kept only until this window closes. '
+        : BL.desktop ? 'Studio could not write to this profile. New work is kept only until this window closes. '
         : 'This browser refused to store it (its storage may be full, blocked by a policy, or in a private window). Work done from now on is kept only until this window closes. ';
       box = h('div', { class: 'callout warn save-warn', id: 'save-warn', role: 'alert', 'data-why': why },
         h('p', null, h('b', { text: 'Your progress is not being saved. ' }), reason, !newer && BL.views.about ? h('a', { href: '#about-progress', id: 'save-warn-file', text: 'Save progress file' }) : null, !newer && BL.views.about ? ' to keep it.' : ''),
@@ -155,21 +169,44 @@
           if (raw !== lastRaw) {                         // saved by another window (or straight to storage) since this one last read or wrote
             const o = raw === null ? (saveOk ? {} : null) : parseState(raw);      // a missing key is an empty state (another window erased it) while saves are being kept
             if (o && formatOf(o) > FORMAT) { holdNewer(o, raw); return; }
-            if (o) { layMine(o); state = o; }
+            if (o) { acceptRecord(o); layMine(o); state = o; }
             if (!dirty.size) { lastRaw = raw; setOk(true); return; }      // nothing new here: keep what is stored as it is
           }
         }
         // the format number goes with saved work; an empty state is written as {}
         if (Object.keys(state).some(k => k !== '_v')) state._v = FORMAT;
         else delete state._v;
-        const s = JSON.stringify(state);
+        const s = JSON.stringify(importId ? { ...state, [IMPORT_ID]: importId } : state);
         localStorage.setItem(KEY, s);
         if (localStorage.getItem(KEY) !== s) throw new Error('storage did not keep the save');      // accepted and not kept: a failed save
         lastRaw = s; dirty.clear(); part.clear(); cleared = false; setOk(true);
       } catch (e) { setOk(false); }
     },
+    // Commit an import in a single storage write. Clearing the old record first
+    // loses it if the complete replacement is too large for the available space.
+    // Keep this session's unsaved edits intact until storage confirms the write.
+    replace(next) {
+      if (newer || !isRec(next) || formatOf(next) > FORMAT) return false;
+      try {
+        const previous = parseState(localStorage.getItem(KEY));
+        if (formatOf(previous) > FORMAT) return false;
+        const oldId = previous && Number.isSafeInteger(previous[IMPORT_ID]) ? previous[IMPORT_ID] : 0;
+        const id = Math.max(Date.now(), oldId < Number.MAX_SAFE_INTEGER ? oldId + 1 : 1);
+        const data = Object.assign({}, next);
+        delete data[IMPORT_ID];
+        if (Object.keys(data).some(k => k !== '_v')) data._v = FORMAT;
+        else delete data._v;
+        const raw = JSON.stringify({ ...data, [IMPORT_ID]: id });
+        localStorage.setItem(KEY, raw);
+        if (localStorage.getItem(KEY) !== raw) return false;
+        clearTimeout(saveTimer);
+        state = data; lastRaw = raw; importId = id; dirty.clear(); part.clear(); cleared = false;
+        setOk(true);
+        return true;
+      } catch (e) { return false; }
+    },
     // erasing is the trainee's own act, so it also replaces a state a newer program saved
-    reset() { state = {}; dirty.clear(); part.clear(); cleared = true; newer = false; BL.store.flush(); },
+    reset() { state = {}; importId = 0; dirty.clear(); part.clear(); cleared = true; newer = false; BL.store.flush(); },
     ok: () => saveOk,
     newer: () => newer,                  // the state on this device was saved by a newer program and is not written over
     // A deep copy of this window's state (after a flush attempt): what a progress file holds, whether or not storage works.
@@ -179,13 +216,13 @@
   window.addEventListener('storage', ev => {
     if (ev && ev.key !== KEY && ev.key !== null && ev.key !== undefined) return;
     if (newer) return;
-    // only an erase writes an empty state over a stored one (an import erases first), so what this window changed and could not save goes
+    // An erase writes an empty state over a stored one, so what this window changed and could not save goes
     // too, else its next save would bring the erased work back. With nothing stored before (oldValue null) it is no erase: a new window closed.
-    if (ev && ev.key === KEY && ev.newValue === '{}' && ev.oldValue !== null) { state = {}; dirty.clear(); part.clear(); clearTimeout(saveTimer); lastRaw = '{}'; }
+    if (ev && ev.key === KEY && ev.newValue === '{}' && ev.oldValue !== null) { state = {}; importId = 0; dirty.clear(); part.clear(); clearTimeout(saveTimer); lastRaw = '{}'; }
     let raw; try { raw = localStorage.getItem(KEY); } catch (e) { return; }
     const o = raw === null ? (saveOk ? {} : null) : parseState(raw); if (!o) return;           // a missing key is an empty state while saves are being kept
     if (formatOf(o) > FORMAT) { holdNewer(o, raw); return; }
-    layMine(o);
+    acceptRecord(o); layMine(o);
     state = o; lastRaw = raw;
     if (dirty.size) { clearTimeout(saveTimer); saveTimer = setTimeout(BL.store.flush, 400); }
     if (!otherTold) { otherTold = true; try { BL.toast('Beamline Lab is open in another window too. Progress from both windows is kept, but work in one at a time.', 8000); } catch (e) { /* ignore */ } }
@@ -1238,7 +1275,9 @@
     let animate = false;
     try {
       const still = BL.ui ? (BL.ui.motionPaused ? BL.ui.motionPaused() : BL.ui.reduced ? BL.ui.reduced() : false) : false;
-      animate = !first && typeof document.startViewTransition === 'function' && document.visibilityState !== 'hidden' && !still && !document.documentElement.classList.contains('tour-on');
+      // During a document transition Windows hit testing sees the old shell
+      // over the new controls. Make a desktop page interactive on its first frame.
+      animate = !first && !BL.desktop && typeof document.startViewTransition === 'function' && document.visibilityState !== 'hidden' && !still && !document.documentElement.classList.contains('tour-on');
     } catch (e) { animate = false; }
     if (!animate) { run(); return; }
     const root = document.documentElement;

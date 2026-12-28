@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+Beamline Lab Studio for Windows
+- Added a self-contained Windows x64 application with an offline installer, portable folder, upgrade and rollback.
+- Home now opens directly onto a 3D view selector. Labs, Study and Practice have separate pages. Controls and detailed results open on demand.
+- Added Studio lighting to the CT volume, treatment plan, MR spins and solid or layered geometry. The underlying teaching calculations still provide the data.
+- Added native file saving and progress transfer from older copies. The Windows application has its own profile.
+- Fixed empty short recordings on slow graphics devices and cancellation while the last frame is being encoded.
+
+Browser edition and shared changes
+
 A new interface around the same program, lit figures in the lessons, and many corrected numbers and facts. If you learnt or quoted a value from 3.0.2, read the last block.
 
 Studio views

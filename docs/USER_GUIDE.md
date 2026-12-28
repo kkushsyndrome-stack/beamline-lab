@@ -6,7 +6,17 @@ for clinical use: do not use any number from it to plan, check, calibrate or del
 
 ## Installing
 
-**Windows setup.** Run the setup file, `BeamlineLab-Setup-` followed by the version number and `.exe`. Setup shows the
+**Beamline Lab Studio for Windows x64.** Run `Beamline-Lab-Studio-Setup.exe` to install for your Windows
+account. You can also run `Beamline Lab Studio.exe` from the complete `win-unpacked` folder. Keep the
+other files beside it. This build is unsigned. Windows may display a warning. The application includes
+everything it needs to work offline.
+
+Studio keeps a separate learning record in your Windows profile. Save a progress file in the old edition,
+then open **Settings and help → Save or load progress** in Studio. Review the file before importing it.
+Save your current record first if you want to keep a copy of both. Removing Studio leaves your learning
+record in place.
+
+**Earlier Windows launcher.** Run the setup file, `BeamlineLab-Setup-` followed by the version number and `.exe`. Setup shows the
 licence, installs for your Windows user only (no administrator rights) and adds shortcuts and an entry under Settings >
 Apps. Beamline Lab then opens in its own window using Microsoft Edge. The setup program is not digitally signed, so
 Windows may warn you.
@@ -14,7 +24,30 @@ Windows may warn you.
 **Any modern browser.** The whole program is one HTML page; nothing needs installing. It keeps its own record, separate
 from the installed app window.
 
-Removing the program from Settings > Apps also removes the progress saved in it. Save a progress file first.
+Removing the earlier Windows launcher from Settings > Apps can also remove progress stored with it.
+Save a progress file first.
+
+## Finding your way in Studio
+
+Pick a picture on **Home** and use the large button to open that view. Use the left and right arrow keys
+to move between previews. The gallery follows your training pathway. **Settings and help → Training
+pathway** lets you show every section or choose a specialty. Your progress carries over.
+
+- **Labs** searches for sections and individual set-ups. Pin the ones you use often. **Detailed catalogue**
+  opens the full directory.
+- **Study** continues your next lesson or opens the syllabus, tutorials and study overview.
+- **Practice** opens questions, exams, missions, cases and assignments.
+- **Controls** opens the settings for the current experiment. **Results** opens its analysis and tables
+  when available. **Information** explains the task. Open **Model & limits** for assumptions.
+- In a 3D view, drag to rotate. The **View** menu selects a camera position where available. Use **Save**
+  for a picture or a recording in views that support it. The **Tools** menu holds additional actions.
+  **Ctrl+K** searches the full application. **Alt+Left** goes back.
+
+Studio adds the CT volume, treatment plan, MR spins and machine geometry to the four views described
+for the browser edition. On systems without 3D graphics, the CT image, detector projections and analytical
+geometry views remain available. Equipment drawings and animations are teaching illustrations.
+
+The following sections describe the shared learning material and the browser edition's navigation.
 
 ## First run
 

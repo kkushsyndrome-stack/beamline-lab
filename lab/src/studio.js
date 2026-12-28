@@ -8,6 +8,9 @@
   const digest = '__STUDIO_SHA256__'; // build.mjs verifies this against the pinned bundle
   let pending = null;
   async function unpack() {
+    // The standalone application ships the verified library as its own asset.
+    if (document.documentElement?.dataset?.desktop === 'studio' && window.BLStudioEngine?.Scene && window.BLStudioEngine.Engine)
+      return window.BLStudioEngine;
     const data = document.getElementById('bl-studio-data');
     if (!data || !window.DecompressionStream || !window.crypto || !window.crypto.subtle)
       throw new Error('Studio needs a current offline browser.');

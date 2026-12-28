@@ -94,7 +94,7 @@
   };
   const shownEl = el => !!el && el.isConnected !== false && !el.hidden && !(el.closest && el.closest('[hidden]')) && el.getClientRects().length > 0;
   function wanted() {
-    return mq(BAR_MQ) && root.getAttribute('data-focus') !== 'stage' && !root.hasAttribute('data-actionbar');
+    return !BL.desktop && mq(BAR_MQ) && root.getAttribute('data-focus') !== 'stage' && !root.hasAttribute('data-actionbar');
   }
   function refresh() {
     if (!build()) return;

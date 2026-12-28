@@ -1,0 +1,89 @@
+/* Reading and selection pages use a plain list, with one accent action. */
+.ds-page {
+  max-width:1180px; padding:clamp(30px,5.5vh,72px) clamp(24px,4vw,72px) 64px;
+  margin-inline:auto; color:var(--ink); font:400 var(--t-l)/1.5 var(--font-b);
+}
+.ds-small {max-width:940px}
+.ds-heading {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:18px; margin-bottom:clamp(22px,4vh,44px)}
+.ds-heading h1 {
+  margin:0; font:600 calc(clamp(38px,3.8vw,54px) * var(--ts))/1.12 var(--font-d);letter-spacing:-.02em;
+}
+.ds-page h2 {margin:0; font:600 var(--t-xl)/1.28 var(--font-b);letter-spacing:-.015em}
+.ds-page .ds-primary {color:var(--on-accent);background:var(--accent);text-align:center}
+.ds-page .ds-primary:hover {background:var(--accent-2)}
+.ds-primary svg, .ds-page svg {flex-shrink:0}
+.ds-page .ds-note,.ds-page .ds-intro {font-size:var(--t-l); line-height:1.6; color:var(--ink-2); max-width:72ch; margin:24px 0}
+.ds-group + .ds-group,.ds-page>*+.ds-group {margin-top:40px}
+.ds-list {list-style:none; margin:14px 0 0; padding:0}
+.ds-row {display:flex; align-items:center; gap:10px; margin:0; border-bottom:1px solid var(--line)}
+.ds-row>a {
+  flex:1; min-width:0; display:flex; align-items:center; gap:clamp(12px,1.7vw,24px); padding:19px 6px;
+  text-decoration:none; border-radius:7px; color:var(--ink-2);
+}
+.ds-row>a:hover,.ds-row>a:focus-visible {background:var(--surface)}
+.ds-row a:hover strong {color:var(--accent)}
+.ds-row-text {display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}
+.ds-row-text strong {font-size:var(--t-l);line-height:1.34;color:var(--ink);font-weight:600}
+.ds-row-text>span {font-size:var(--t-m);line-height:1.5;color:var(--ink-2);max-width:78ch}
+.ds-glyph {display:grid; place-items:center; width:38px; flex-shrink:0; color:var(--accent)}
+.ds-glyph svg {max-width:100%}
+.ds-path, .ds-more-paths:not([hidden]) {display:flex; align-items:center; gap:20px; padding:16px 10px; cursor:pointer}
+.ds-path {border-block-end:1px solid var(--line)}
+.ds-path:has(input:checked) strong {color:var(--accent)}
+.ds-path:hover {background:var(--surface)}
+.ds-pathways input {width:19px; height:19px; flex-shrink:0; accent-color:var(--accent)}
+.ds-pathways .ds-primary {margin-top:26px}
+.ds-more-paths {font-size:var(--t-m)}
+.ds-next-lesson {background:var(--surface); padding:26px 28px; border-radius:14px; display:flex; gap:20px; align-items:center; justify-content:space-between; flex-wrap:wrap}
+.ds-next-lesson>div {flex:1 1 300px}
+.ds-next-lesson h2 {font:600 var(--t-2xl)/1.25 var(--font-d);letter-spacing:0}
+.ds-kicker {font:500 var(--t-m)/1.4 var(--font-b); color:var(--accent); margin:0 0 6px}
+.ds-syllabus details {border-bottom:1px solid var(--line-2)}
+.ds-syllabus summary {cursor:pointer; padding:19px 6px; font-weight:500; color:var(--ink)}
+.ds-syllabus summary:hover,.ds-syllabus details[open] summary {color:var(--accent)}
+.ds-syllabus summary>span {float:right; color:var(--ink-3);font:400 var(--t-m)/1.7 var(--font-m);margin-inline:12px}
+.ds-syllabus .ds-list {margin:0 0 16px 12px}
+.ds-syllabus .ds-row a {padding-block:13px}
+.ds-syllabus .ds-row-text strong {font-size:var(--t-m);font-weight:500}
+.ds-find {
+  display:flex; align-items:center; gap:10px; max-width:100%; width:350px; padding:0 14px;
+  background:var(--surface); border:1px solid var(--line-ctl); color:var(--ink-2); border-radius:9px;
+}
+.ds-find:focus-within {outline:2px solid var(--focus);outline-offset:2px}
+.ds-find input[type=search] {width:100%;min-width:0; padding:12px 0; font:400 var(--t-l)/1.25 var(--font-b); color:var(--ink); background:transparent; border:0; outline:none}
+.ds-find input[type=search]::placeholder {color:var(--ink-3);opacity:1}
+.ds-browser {display:grid;grid-template-columns:clamp(205px,23%,245px) minmax(0,1fr);gap:clamp(32px,5vw,80px)}
+.ds-choices {align-self:start;position:sticky;top:calc(var(--top-h) + 22px);max-height:calc(100dvh - var(--top-h) - 38px);overflow-y:auto;scrollbar-width:thin}
+.ds-areas {display:flex;flex-direction:column;gap:2px}
+.ds-areas a {
+  display:flex; align-items:center; gap:9px; color:var(--ink-2); padding:10px 13px;
+  border-radius:8px; font-size:var(--t-l); line-height:1.35; font-weight:500; text-decoration:none;
+}
+.ds-areas a:hover {color:var(--ink);background:var(--surface-2)}
+.ds-choices:not(.ds-searching) .ds-areas a[aria-current] {background:var(--tint);color:var(--accent)}
+.ds-views {margin:16px 6px 0;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start}
+.ds-views .ds-link {color:var(--ink-2);padding:7px}
+.ds-views .ds-link:hover {color:var(--accent)}
+.ds-directory {min-width:0}
+.ds-directory h2 {font-size:var(--t-2xl);font-family:var(--font-d);margin:5px 0 4px}
+.ds-directory .ds-list {margin-top:6px}
+.ds-directory .ds-row>a {padding-block:16px}
+.ds-row .ds-pin { display:grid;place-items:center;width:40px;height:40px;background:none;border:0;color:var(--ink-3);cursor:pointer;border-radius:7px }
+.ds-row .ds-pin:hover,.ds-row .ds-pin[aria-pressed=true] {background:var(--tint);color:var(--accent)}
+.ds-row:not(:hover):not(:focus-within) .ds-pin[aria-pressed=false] {opacity:0}
+.ds-choices .ds-category {display:none}
+@media(pointer:coarse) { .ds-row:not(:hover):not(:focus-within) .ds-pin[aria-pressed=false] {opacity:1} }
+@media(max-width:840px), (max-height:620px) {
+  .ds-browser {display:block}
+  .ds-choices {max-height:none;position:static;display:flex;align-items:center;flex-wrap:wrap;gap:8px 22px;margin-bottom:22px}
+  .ds-areas {display:none}
+  .ds-choices .ds-category {display:block;max-width:100%;width:auto}
+  .ds-views {margin:0;padding:0;border:0;flex-flow:row wrap;gap:8px}
+}
+@media(max-width:560px) {
+  .ds-page {padding-inline:18px}
+  .ds-glyph {width:26px}
+  .ds-next-lesson {padding:20px}
+  .ds-row {gap:3px}
+  .ds-strip-head h2 {font-size:var(--t-l)}
+}

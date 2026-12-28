@@ -1,0 +1,20 @@
+{
+  "name": "beamline-lab-desktop-tools",
+  "private": true,
+  "description": "Windows packaging and checks for Beamline Lab Studio",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "node package.mjs",
+    "assets": "node assemble.mjs"
+  },
+  "devDependencies": {
+    "@electron/asar": "4.3.4",
+    "@electron/fuses": "2.1.3",
+    "electron": "45.8.2",
+    "pe-library": "2.0.3",
+    "resedit": "3.1.1"
+  }
+}

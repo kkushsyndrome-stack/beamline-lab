@@ -238,7 +238,7 @@
     const panes = SH().panes(wb, [{ id: 'view', title: 'Magnetisation', short: 'Spins', el: holder, caption: note }, { id: 'chart', title: 'Mz and |Mxy|', short: 'Signal', chart: V.chart }, { id: 'seq', title: 'RF and gradients', short: 'Pulses', el: seqEl }]);
     // the 3D picture's own tools (its viewpoints, save as an image) stand in its title band, so the toolbar keeps the time and the pictures
     const band = V.gl && panes && panes.panes[0] ? panes.panes[0].querySelector('.wb-pane-title') : null;
-    if (V.gl) { const tools = V.gl.v.tools(P + '-3d', 'spins-and-signal.png'); if (band) band.appendChild(h('div', { class: 'wb-pane-tools' }, tools)); else for (const b of tools) wb.own(b); }
+    if (V.gl) { const tools = V.gl.v.tools(P + '-3d', 'spins-and-signal.png'); if (document.documentElement.dataset.desktop === 'studio' && BL.studio?.spins) tools.push(BL.studio.spins(V.gl.v, V.gl)); if (band) band.appendChild(h('div', { class: 'wb-pane-tools' }, tools)); else for (const b of tools) wb.own(b); }
     V.foot = h('span', { id: P + '-foot', text: 'Computing the simulation.' });
     wb.status(V.foot);
     V.scrubBox = h('div', { id: P + '-scrub-box' });
@@ -618,7 +618,7 @@
   function make3d(holder) {
     const G = BL.gl;
     if (!G || !G.supported()) return null;
-    const v = G.view(holder, { id: P + '-3d', height: cw => stageOf(holder, cw * 0.72), minH: 160, maxH: 760, dprMax: 2, radius: 1.7, label: 'Magnetisation in 3D',
+    const v = G.view(holder, { id: P + '-3d', studio: document.documentElement.dataset.desktop === 'studio', height: cw => stageOf(holder, cw * 0.72), minH: 160, maxH: 760, dprMax: 2, radius: 1.7, label: 'Magnetisation in 3D',
       // yaw 120: x' comes towards the viewer and to the left, y' goes to the right, z (B0) is up, as in the 2D view
       camera: { target: [0, 0.05, 0], dist: 4.6, yaw: 120, pitch: 20, fov: 36, minDist: 2, maxDist: 10, minPitch: -60, maxPitch: 89 } });
     if (!v) return null;
@@ -663,7 +663,7 @@
     v.objectInfo('fan', { name: 'Isochromat fan', position: () => { const d = D(); if (!d || !d.iso.length) return [0, 0, 0]; const m = [0, 0, 0]; for (const q of d.iso) for (let a = 0; a < 3; a++) m[a] += q[a] / d.iso.length; return G3(m); }, format: mf, state: () => (D() ? MR3.fan(D().iso.length) : '') });
     v.objectInfo('b1', { name: 'B1 field', position: () => (D() && D().b1 ? G3([D().b1[0] * 1.2, D().b1[1] * 1.2, 0]) : [0, 0, 0]), format: () => (D() && D().b1 ? 'along ' + (lab() ? 'x ' : 'x′ ') + fmt.fix(D().b1[0], 2) + ', ' + (lab() ? 'y ' : 'y′ ') + fmt.fix(D().b1[1], 2) : 'no direction: off'), state: () => MR3.b1(D() && D().b1, lab()) });
     v.objectInfo('trace', { name: 'Path of the tip', position: () => (D() ? G3(D().net) : [0, 0, 0]), format: mf, state: () => MR3.trace(D() ? D().trace.length : 0, !!(V && V.view.trace)) });
-    v.objectInfo('frame', { name: 'Axes and disc', position: () => [0, 0, 0], format: () => 'origin: M = 0', state: () => MR3.frame(lab()) });
+    v.objectInfo('frame', { name: 'Axes and disc', position: () => [0, 0, 0], format: () => 'origin: M = 0', state: () => MR3.frame(lab()) + (document.documentElement.dataset.desktop === 'studio' ? '. Unit reference circles have radius 1 M0; axis ticks are 0.1 M0 apart, longer every 0.5 M0. The base is a display support, with no physical length scale.' : '') });
     const home = () => ({ target: v.home.target.slice(), dist: v.home.dist });
     v.presets([{ id: 'front', label: 'Front', sub: 'Along y′, B0 up', title: 'Look along the y axis: x to the right, B0 up', camera: () => Object.assign(home(), { yaw: 0, pitch: 0 }) },
       { id: 'side', label: 'Side', sub: 'Along x′, B0 up', title: 'Look along the x axis: y to the right, B0 up', camera: () => Object.assign(home(), { yaw: 90, pitch: 0 }) },
@@ -696,6 +696,7 @@
     else { b1.add(o, [0, 0, 1e-6], cB, 0, 1); g.b1head.show(false); }
     g.b1.setData(b1.done()); g.b1.show(!!D.b1);
     g.lx.set(D.lab ? 'x' : 'x′'); g.ly.set(D.lab ? 'y' : 'y′');
+    if (g.studioVectors) g.studioVectors(D);
     g.v.updateObjects();                     // an open list keeps up with the simulation (a short pause between redraws; nothing while it is closed)
   }
 

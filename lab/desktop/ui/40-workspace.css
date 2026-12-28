@@ -1,0 +1,65 @@
+/* One row for choosing a topic or set-up, one for operating the instrument. */
+#view .desktop-workbench .wb-title-row { gap: 6px 12px; flex-wrap: wrap; }
+#view .desktop-workbench .desktop-topic:not([hidden]) { display: inline-flex; gap: 8px; align-items: center; color: var(--ink-2); font-size: var(--t-s); min-width: 0; }
+.desktop-topic-list {
+  field-sizing: content; min-width: 100px; max-width: min(240px,23vw);
+  border: 1px solid var(--line-2); color: var(--ink); background: var(--surface);
+  font: 500 var(--t-s)/1.4 var(--font-b); padding: 5px 10px; border-radius: 6px; min-height: 34px;
+}
+.desktop-topic-list:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 2px; }
+#view .desktop-workbench .setup-open .n,
+#view .desktop-workbench .setup-step { display: none; }
+#view .desktop-workbench .setup-open {
+  border-radius: 6px; flex: 0 1 auto; max-width: min(29vw,340px); min-width: 0;
+  padding-inline: 12px; font-size: var(--t-s); min-height: 34px;
+}
+#view .desktop-workbench .setup-open .nm {
+  display: block; position: static; width: auto; height: auto;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; clip-path: none;
+}
+#view .desktop-workbench .setup-open .nm-short { display: none; }
+#view .desktop-workbench .wb-toolbar .ds-scene-tools {
+  display: flex; align-items: center; position: static; flex-flow: row nowrap; inset: auto;
+  gap: 4px; background: transparent; border: none; padding: 0; margin: 0;
+  z-index: auto; width: auto; height: auto; flex: none;
+}
+#view .desktop-workbench .wb-toolbar .ds-scene-tools .btn { background: transparent; }
+#view .desktop-workbench .wb-toolbar .ds-scene-tools .btn:hover { background: var(--screen-3); }
+#view .desktop-workbench :is(.ct-gl-tools,.tps3d-bar,.wb-pane-tools):has(button[id$="-views"])
+  > :is([id$="-zoom-in"],[id$="-zoom-out"],[id$="-labels"],[id$="-studio"]) { display: none; }
+#view .desktop-workbench .ds-single-scene > .wb-pane-title:not(:has(button:not([hidden]))) { display: none; }
+#view .desktop-workbench :is(.desktop-analysis,.desktop-model,.wb-stage,.wb-panels,.wb-about,.wb-strip,.wb-rail) { scroll-margin-top: 6px; }
+#view .desktop-workbench .desktop-results:not([hidden]) { color: var(--ink-2); }
+#view .desktop-workbench .desktop-controls-button[aria-expanded="true"] { color: var(--accent); background: var(--surface-2); }
+html[data-focus="stage"] #app > .top :is(.ds-nav,.ds-history,#ds-menu,#ds-search,#ds-nav-button) { display: none !important; }
+html[data-focus="stage"] #view .wb.lab-focused > .wb-guide:not(:empty) { top: var(--top-h); }
+html[data-focus="stage"] #view .wb.lab-focused { top: var(--top-h); }
+dialog.tank-studio { max-height: calc(100dvh - var(--top-h) - 36px); inset-block-start: var(--top-h); padding: 22px 26px; }
+.tank-studio .tank-studio-layout { grid-template-columns: minmax(0,1fr); }
+.tank-studio .tank-studio-stage { height: clamp(216px,100dvh - 422px,520px); min-height: 200px; }
+#view .desktop-workbench .wb-toolbar > :is(.vr,.sep) { display: none; }
+.tank-studio .tank-studio-description { margin-block: 8px 15px; }
+.tank-studio .ds-detector-notes { border-top: 1px solid var(--line); margin-top: 16px; }
+.tank-studio .ds-detector-notes summary { cursor: pointer; color: var(--ink-2); padding: 14px 0 2px; font-size: var(--t-m); }
+.tank-studio .ds-detector-notes summary:hover { color: var(--accent); }
+.tank-studio .ds-detector-notes[open] summary { margin-bottom: 12px; }
+@media(min-width:760px) and (max-width:1100px) {
+  html[data-desktop="studio"] #view .desktop-workbench.desktop-controls-open:not(.lab-focused) > .wb-body {
+    grid-template-columns: minmax(0,1fr) minmax(254px,33%); grid-template-areas: "main dock" "read read"; column-gap: 12px;
+  }
+  html[data-desktop="studio"] #view .desktop-workbench:not(.lab-focused) > .wb-body > .wb-rail:not(.is-sheet) {
+    position: sticky; top: calc(var(--top-h) + 8px); max-height: calc(100dvh - var(--top-h) - 16px);
+    border-left: 1px solid var(--line); border-bottom: 0;
+  }
+}
+@media(max-width:1024px) {
+  html[data-desktop="studio"] #view .desktop-workbench { padding: 12px 15px 28px; }
+  #view .desktop-workbench .wb-title-row { gap: 4px 9px; }
+  #view .desktop-workbench .desktop-topic > span, #view .desktop-workbench .setup-ic { display: none; }
+  #view .desktop-workbench .wb-toolbar { gap: 6px; padding-inline: 8px; }
+  #view .desktop-workbench .setup-open { max-width: 23vw; }
+  dialog.tank-studio { padding: 15px 19px; }
+}
+@media (max-height:479px) {
+  html[data-focus="stage"] #view .wb.lab-focused .wb-rail.is-full-dock { top: var(--top-h); max-height: calc(100dvh - var(--top-h)); }
+}

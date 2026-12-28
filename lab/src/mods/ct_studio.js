@@ -65,6 +65,48 @@
     block('Couch foot', 0, F + 2, 105, 61, 4, 88, steel, 1.8, 'room', 'base');
     block('Couch controls', 0, F + 8, 150.8, 27, 6, 1, carbon, .5, 'room', 'base');
     for (let i = 0; i < 4; i++) block('Couch control', -8 + i * 5, F + 8, 151.4, 2.5, 1.2, .4, i ? aluminum : jade, .2, 'room', 'base');
+    if (document.documentElement.dataset.desktop === 'studio') {
+      const pearl = A.enamel('Desktop CT pearl', '#bbced2', .1, .43);
+      const recess = A.enamel('Desktop CT recess', '#233840', .12, .64);
+      const alloy = A.enamel('Desktop CT alloy', '#bdced2', .5, .32);
+      // Rear annulus joints remain behind the clear front housing. The bore,
+      // rotor, fan and scanned slice retain their original unobstructed pass.
+      const rear = -room.half - room.gap - .85;
+      ring('Rear shell seam', room.outer - 17, .24, rear, pearl);
+      ring('Rear circumferential joint', room.outer + .08, .19, -room.gap - room.half / 2, recess);
+      function sideSkin(name, x, y, z, w, h, d, material, radius, frame, group) {
+        detail(name, g.roundBox(6, h, d, radius, 5), material,
+          m.chain(m.T(x, y, z), m.S(w / 6, 1, 1)), frame, group);
+      }
+      for (let i = 0; i < 6; i++) {
+        const angle = (i * 60 + 30) * D;
+        const r = (room.outer + room.bore + 16) / 2;
+        detail('Rear panel joint', g.box(.34, room.outer - room.bore - 24, .28), recess,
+          m.chain(m.RZ(angle), m.T(0, r, rear)), 'room', 'gantry');
+        detail('Rear captive screw', g.cylinder(.55, .55, .3, 16), alloy,
+          m.chain(m.RZ(angle), m.T(0, room.outer - 12, rear - .2), m.RX(Math.PI / 2)), 'room', 'gantry');
+      }
+      for (const side of [-1, 1]) {
+        // Low plinth ventilation and a satin edge stop the large base reading
+        // as one moulded block. These inherit the existing base visibility.
+        block('Base side reveal', side * 32.35, F + 7, 105, .4, 5.6, 61, recess, .18, 'room', 'base');
+        for (let j = 0; j < 9; j++)
+          block('Base side vent', side * 32.68, F + 7, 80 + j * 6.2, .18, 3.3, 1.15, alloy, .08, 'room', 'base');
+        sideSkin('Carriage reveal', side * 20.12, -8.6, 105, .35, 5, 70, recess, 1.7, 'couch', 'carriage');
+        sideSkin('Carriage insert', side * 20.4, -8.6, 105, .2, 3.4, 67, pearl, 1.3, 'couch', 'carriage');
+        // Support faces stay below the couch, at its exact live b offset.
+        block('Couch rail', side * 19, -4.5, 76, 1.1, 1.2, 139, alloy, .45, 'couch', 'top');
+        block('Tube end plate', side * 6.6, 69, 5.55, 1.1, 9, .32, alloy, .15, 'tube', 'tube');
+        for (const y of [65.5, 72.5]) detail('Tube fastener', g.cylinder(.3, .3, .22, 12), recess,
+          m.chain(m.T(side * 5.4, y, 5.8), m.RX(Math.PI / 2)), 'tube', 'tube');
+      }
+      block('Tube inset', 0, 69, 5.6, 7.8, 8.5, .3, pearl, .14, 'tube', 'tube');
+      block('Tube panel seam', 0, 64.7, 5.8, 8, .3, .15, recess, .07, 'tube', 'tube');
+      const key = scene.lights.find(l => l.name === 'Ceiling panels');
+      const rim = scene.lights.find(l => l.name === 'Cool rim');
+      if (key) { key.diffuse = A.color('#fff0dd'); key.intensity = 1.48; }
+      if (rim) { rim.diffuse = A.color('#a5def0'); rim.intensity = 1.04; }
+    }
     for (const batch of batches.values()) objects.push({ q: surface(batch.id, g.merge(batch.pieces), batch.material, false), frame: batch.frame, group: batch.group });
     batches.clear();
     return {
@@ -74,7 +116,7 @@
         walls.sync(camera);
         parts.sync(camera);
         const show = { room: true, ceiling: camera.eye[1] < F + 377, gantry: parts.visible(nodes.housing),
-          tube: parts.visible(nodes.tube), top: parts.visible(nodes.top), base: parts.visible(nodes.base) };
+          tube: parts.visible(nodes.tube), top: parts.visible(nodes.top), carriage: parts.visible(nodes.carriage), base: parts.visible(nodes.base) };
         for (const a of objects) {
           a.q.isVisible = show[a.group];
           if (a.frame === 'tube') place(a.q, nodes.tube.M);

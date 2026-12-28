@@ -815,6 +815,10 @@
       // ----- rendering
       let W = 0, H = 0, cw = 0, ch = 0, B = null, image = null, job = null, raf = 0, sliceR = null, sliceP = null, alive = true, lastV = null, wl = {}, kit = null, painted = 0, cost = 0, slow = false;
       const ictx = img.getContext('2d');
+      // Studio is a desktop display of these same analytic buffers. It never
+      // participates in ray casting, fitting, picking or quantitative read-outs.
+      const studio = document.documentElement?.dataset?.desktop === 'studio' && BL.studio?.geometry
+        ? BL.studio.geometry(box, wb.toolbar, () => { if (alive && image) paint(); }) : null;
       const vis = () => visible(C, st.hidden, st.peel);
       // the pixel buffer takes the shape of the stage as the kit measured it, and about the same number of pixels at every shape
       function size() {
@@ -838,6 +842,7 @@
         else if (st.mode === 'xray') tone(job ? job.V : lastV, B, image.data, st.level, st.window, st.invert);
         else shade(C, job ? job.V : lastV, B, image.data, job ? job.step : 1, selIndex());
         ictx.putImageData(image, 0, 0);
+        if (studio) studio.paint(ictx, C, job ? job.V : lastV, B, st.mode, job ? job.step : 1, selIndex(), SEL);
         painted = performance.now(); cost = painted - t0;
         if (kit) kit.redraw();
       }
@@ -1312,8 +1317,8 @@
       const offTier = ux.onTier ? ux.onTier(() => { if (wl.fold) wl.fold(); }) : null;
       buildParts(); buildView(); drawSelected(); refresh();
       if (st.pin) pinRay();
-      BL.geom.view = { C: C, st: st, refresh: refresh, select: select, setMode: setMode, click: click, size: () => [W, H], slice: () => sliceR, buffers: () => B, view: () => lastV, finish() { while (job) tick(); kit.drawNow(); } };
-      cleanup = () => { alive = false; job = null; state.busy = false; clearTimeout(sayT); if (offTier) offTier(); dropRule(); endSlow(true); if (raf) cancelAnimationFrame(raf); raf = 0; if (kit) kit.destroy(); explode(C, 0); BL.geom.view = null; };
+      BL.geom.view = { C: C, st: st, refresh: refresh, select: select, setMode: setMode, click: click, size: () => [W, H], slice: () => sliceR, buffers: () => B, view: () => lastV, studio: studio, finish() { while (job) tick(); kit.drawNow(); } };
+      cleanup = () => { alive = false; job = null; state.busy = false; clearTimeout(sayT); if (studio) studio.destroy(); if (offTier) offTier(); dropRule(); endSlow(true); if (raf) cancelAnimationFrame(raf); raf = 0; if (kit) kit.destroy(); explode(C, 0); BL.geom.view = null; };
     },
     leave() { if (cleanup) { cleanup(); cleanup = null; } },
   };

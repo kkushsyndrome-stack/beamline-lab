@@ -1,0 +1,26 @@
+Beamline Lab Studio for Windows
+
+Run Beamline Lab Studio.exe with the other files in this folder, or use the
+setup program for a per-user Start menu entry and an optional desktop shortcut.
+The application works offline. A cited website opens only after you confirm.
+
+Choose a picture on Home, then use its main button to open the lab.
+Drag a model to rotate it. In most views, hold Ctrl and use the wheel to zoom.
+Use Controls to change the setup and Information to learn about the experiment.
+Open Results to inspect readings and Model & limits for assumptions.
+
+Use Labs to find a section or a particular setup. Pin a favourite beside its name.
+Study contains the syllabus and tutorials. Practice contains questions and cases.
+Press Ctrl + K to search, Alt + Left to go back and ? for keyboard shortcuts.
+Ctrl + Plus and Ctrl + Minus change the zoom. Ctrl + 0 restores normal size.
+Use Settings and help to change the theme, type size, contrast or training pathway.
+
+Your progress stays in your Windows user profile. To transfer from an earlier
+copy, export a progress file there first. Open Settings and help in Studio,
+choose Save or load progress and inspect the file before importing it.
+An import can replace existing records. Keep a backup of work you want to keep.
+
+The program is for teaching only. It must never be used for clinical decisions.
+See the About page for assumptions, validation notes, authors and references.
+Software and content licences are provided in the licenses folder. The bundled
+runtime also includes LICENSE and LICENSES.chromium.html beside this file.

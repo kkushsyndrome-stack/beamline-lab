@@ -1,0 +1,18 @@
+/* The learner can transfer work without opening a long results table. */
+#about-page .ds-transfer { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,386px),1fr)); align-items: start; gap: 20px; }
+#about-page .ds-transfer .pp { box-shadow: none; margin: 0; min-width: 0; }
+#about-page .ds-transfer .row { flex-wrap: wrap; }
+#about-page .ds-transfer textarea { min-height: 76px; }
+.ds-progress .ds-heading { margin-bottom: 18px; }
+.ds-progress .ds-intro { max-width: 74ch; margin-top: 0; }
+#about-page .ds-record-detail { border-top: 1px solid var(--line); margin-block: 0; min-width: 0; }
+#about-page .ds-record-detail summary { cursor: pointer; padding: 14px 0; color: var(--ink-2); font-weight: 500; font-size: var(--t-l); }
+#about-page .ds-record-detail summary:hover { color: var(--accent); }
+#about-page .ds-record-detail[open] { padding-bottom: 18px; }
+#about-page .ds-record-detail > .stack { max-width: 720px; }
+#about-page #about-progress-status { scroll-margin-block: 12px; }
+@media print {
+  #about-page .ds-record-detail > summary, .ds-progress .about-noprint { display: none !important; }
+  #about-page .ds-record-detail::details-content { content-visibility: visible; }
+  .ds-progress, #about-page .ds-record-detail { padding: 0; margin: 0; border: 0; }
+}

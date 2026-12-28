@@ -96,6 +96,56 @@
       details('turn', g.box(0.77, 0.1, i % 4 === 0 ? 6 : 3), i % 4 === 0 ? mint : aluminum, M, 'couch');
     }
     details('turn', g.torus(118.2, 0.34, 160, 8), jade, m.T(0, -128.75, 0), 'couch');
+    if (document.documentElement.dataset.desktop === 'studio') {
+      // Cosmetic construction only. Each detail shares its teaching part's
+      // visibility and rigid frame; none changes the registered apparatus.
+      const enamel = palette.enamel('Desktop pearl enamel', '#b7cbd0', .09, .43);
+      const recess = palette.enamel('Desktop graphite recess', '#233841', .12, .63);
+      const satin = palette.enamel('Desktop machined alloy', '#bed0d4', .52, .31);
+      const warm = palette.enamel('Desktop warm diffuser', '#f1dbba', .02, .45, .24);
+      // Flatten a fully rounded casing after tessellation, retaining a real
+      // corner radius across the panel face even when its skin is very thin.
+      function skin(group, x, y, z, w, h, d, mat, side, frame = 'room') {
+        const shape = g.roundBox(side ? 8 : w, h, side ? d : 8, 2.6, 5);
+        details(group, shape, mat, m.chain(m.T(x, y, z), m.S(side ? w / 8 : 1, 1, side ? 1 : d / 8)), frame);
+      }
+      for (const side of [-1, 1]) {
+        // Split cabinet skins and side ventilation cartridges.
+        skin('stand', side * 84, 4, -149.7, 20, 200, .65, recess, false);
+        skin('stand', side * 84, 4, -149.15, 18.6, 198.6, .5, enamel, false);
+        skin('stand', side * 105.15, -4, -208, .6, 100, 57, recess, true);
+        skin('stand', side * 105.55, -4, -208, .35, 96, 53, titanium, true);
+        for (let j = 0; j < 14; j++)
+          block('stand', side * 105.8, -42 + j * 5.8, -208, .2, 1.45, 43, recess, .09);
+        block('stand', side * 83, 113, -150.1, 13, 1.05, .4, warm, .18);
+        for (const y of [-88, 96]) {
+          details('stand', g.cylinder(.85, .85, .3, 16), satin,
+            m.chain(m.T(side * 84, y, -148.7), m.RX(Math.PI / 2)));
+          block('stand', side * 84, y, -148.48, .85, .18, .08, recess);
+        }
+        // Flush arm access inserts sit on the existing opaque side faces.
+        skin('arm', side * 30.15, 108, -88, .5, 13.6, 67, recess, true, 'gantry');
+        skin('arm', side * 30.5, 108, -88, .28, 12.3, 65.5, enamel, true, 'gantry');
+        // The head seam follows the lower opaque housing, above the aperture.
+        block('head', side * 35.7, 76, -3, .35, .48, 40, recess, .16, 'gantry');
+        block('head', side * 35.65, 95, -25, .4, 7, 1.2, satin, .18, 'gantry');
+        // Removable couch service cassettes and telescoping column reveals.
+        skin('base', side * 32.8, -103, 99, .36, 30, 45, recess, true, 'couch');
+        skin('base', side * 33.05, -103, 99, .2, 28.3, 43.3, enamel, true, 'couch');
+        for (let j = 0; j < 7; j++)
+          block('base', side * 33.23, -102, 83 + j * 5.2, .16, 11, 1.1, recess, .07, 'couch');
+        block('column', side * 24.3, -45, 105, .32, .8, 36, recess, .14, 'couch');
+        block('column', side * 24.3, -59, 105, .32, .65, 36, recess, .14, 'couch');
+        block('rails', side * 27.6, -15.1, 64, .68, .65, 80, satin, .28, 'couch');
+      }
+      // Layer the front control recess without adding labels or a fake screen.
+      block('base', 0, -97.4, 141.02, 29, 12.2, .3, recess, .14, 'couch');
+      block('base', 0, -104, 141.1, 18, .6, .3, satin, .14, 'couch');
+      const key = scene.lights.find(l => l.name === 'Ceiling panels');
+      const rim = scene.lights.find(l => l.name === 'Cool rim');
+      if (key) { key.diffuse = color('#fff0da'); key.intensity = 1.55; }
+      if (rim) { rim.diffuse = color('#a1d9ed'); rim.intensity = 1.08; }
+    }
     function pool(name, x, y, z, w, h, opacity, frameName) {
       const tex = new B.DynamicTexture(name + ' shadow', { width: 256, height: 256 }, scene, true);
       const ctx = tex.getContext(),

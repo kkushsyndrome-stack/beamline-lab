@@ -285,7 +285,11 @@ check('import shows what the file holds and asks to confirm', !!app.$('#about-im
 app.click('#about-import-cancel');
 check('cancel changes nothing', same(A.readAll(), {}) && !app.$('#about-import-confirm'));
 app.input('#about-import-text', exportText); app.click('#about-import-text-go'); app.click('#about-import-confirm');
-check('confirmed import restores the state, in memory and in storage', same(A.readAll(), original) && same(BL.store.get('quiz'), original.quiz) && same(JSON.parse(G.localStorage.getItem(A.KEY)), original) && BL.store.get('levels').l1 === 3);
+{
+  const { _blImport, ...stored } = JSON.parse(G.localStorage.getItem(A.KEY));
+  check('confirmed import restores the state, in memory and in storage', same(A.readAll(), original) && same(BL.store.get('quiz'), original.quiz) && same(stored, original) && BL.store.get('levels').l1 === 3);
+  check('the replacement marker is local and absent from exports', Number.isSafeInteger(_blImport) && _blImport > 0 && !('_blImport' in A.buildExport(A.readAll()).state));
+}
 check('the view is redrawn from the new state', /Questions attempted/.test(app.text('#about-sheet')) && /1 \/ /.test(app.text('#about-sheet')));
 { // an imported file's pins show in the sidebar at once (another section than the one pinned before the erase)
   const pinView2 = Object.keys(BL.views).find(v => v !== 'home' && v !== pinView && BL.sections(null, true).some(x => x.id === v));

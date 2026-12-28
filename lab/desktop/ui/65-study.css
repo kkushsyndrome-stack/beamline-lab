@@ -1,0 +1,182 @@
+/* Study surfaces in the installed app. Keep the reading frame's measured
+   columns, semantic content, progress observers and theme tokens intact. */
+html[data-desktop="studio"] #view :is(#mod, #tut-page, #questions-page, .quiz-page) {
+  padding-top: clamp(20px, 2.6vw, 36px);
+  padding-bottom: 48px;
+}
+html[data-desktop="studio"] #view :is(#mod, #tut-page) .rd-title {
+  font-size: var(--t-2xl);
+  line-height: 1.2;
+  text-wrap: pretty;
+}
+html[data-desktop="studio"] #view :is(#mod, #tut-page) .rd-lead {
+  font-size: var(--t-l);
+  line-height: var(--lh);
+  max-width: 68ch;
+}
+html[data-desktop="studio"] #view :is(#mod, #tut-page) .rd-head {
+  row-gap: 10px;
+  margin-bottom: 24px;
+}
+html[data-desktop="studio"] #view :is(#mod, #tut-page) .rd-body {
+  line-height: var(--lh-read);
+}
+html[data-desktop="studio"] #view #mod .rd-body h2 {
+  font-size: var(--t-xl);
+  line-height: 1.3;
+}
+html[data-desktop="studio"] #view #tut-step-title {
+  font-size: var(--t-xl);
+  line-height: 1.3;
+}
+html[data-desktop="studio"] #view #mod .rd-side {
+  gap: 24px;
+}
+html[data-desktop="studio"] #view #mod .rd-plate {
+  height: 104px;
+}
+html[data-desktop="studio"] #view :is(#mod, #tut-page) :is(.rd-side, .rd-spine) {
+  overflow-wrap: anywhere;
+}
+html[data-desktop="studio"] #view .quiz {
+  max-width: min(100%, calc(760px * var(--ts)));
+  gap: 20px;
+}
+html[data-desktop="studio"] #view .quiz-body > .q-stem {
+  font-size: var(--t-read);
+  line-height: var(--lh-read);
+  font-weight: var(--w-body);
+}
+html[data-desktop="studio"] #questions-page {
+  max-width: 1200px;
+}
+html[data-desktop="studio"] #quiz-start.item.is-feature {
+  grid-template-columns: 104px minmax(0, 1fr);
+  min-height: 0;
+  gap: 24px;
+}
+html[data-desktop="studio"] #quiz-start .item-lit {
+  width: 104px;
+  height: 104px;
+}
+html[data-desktop="studio"] #quiz-start .item-title {
+  font-size: var(--t-xl);
+  line-height: 1.3;
+}
+html[data-desktop="studio"] #questions-page .quiz-part {
+  padding-top: 24px;
+  gap: 16px;
+  scroll-margin-top: calc(var(--top-h) + 20px);
+}
+html[data-desktop="studio"] #questions-page .quiz-part-h h2 {
+  font-size: var(--t-l);
+  line-height: 1.35;
+}
+html[data-desktop="studio"] #quiz-ways > .items.cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(300px * var(--ts))), 1fr));
+  gap: 12px;
+}
+html[data-desktop="studio"] #quiz-ways .item {
+  min-height: 0;
+  padding: 16px;
+  gap: 12px;
+}
+html[data-desktop="studio"] #quiz-ways :is(.item-title, .item-text, .item-meta) {
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  max-height: none;
+  overflow: visible;
+}
+html[data-desktop="studio"] #quiz-ways .item-title {
+  font-size: var(--t-l);
+  line-height: 1.35;
+}
+html[data-desktop="studio"] #quiz-ways .item-text {
+  font-size: var(--t-m);
+  line-height: var(--lh);
+}
+html[data-desktop="studio"] .study-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+}
+html[data-desktop="studio"] .study-jumps .btn {
+  min-height: 36px;
+  padding: 6px 10px;
+  white-space: normal;
+  font-size: var(--t-s);
+}
+html[data-desktop="studio"] .study-disclosure {
+  min-width: 0;
+  border-block: 1px solid var(--line);
+  font-size: var(--t-m);
+  color: var(--ink-2);
+}
+html[data-desktop="studio"] .study-disclosure > summary {
+  cursor: pointer;
+  padding: 12px 4px;
+  color: var(--ink);
+  line-height: var(--lh);
+}
+html[data-desktop="studio"] .study-disclosure > :not(summary) {
+  margin: 0 4px 16px;
+}
+html[data-desktop="studio"] .study-disclosure > summary:focus-visible {
+  outline: var(--focus-w) solid var(--focus);
+  outline-offset: var(--focus-off);
+}
+html[data-desktop="studio"] #view :is(#tut-filters, #lib-filters) {
+  box-shadow: none;
+  border: 1px solid var(--line);
+}
+html[data-desktop="studio"] #tut-list .item-title {
+  font-size: var(--t-l);
+  line-height: 1.35;
+}
+@media (max-width: 760px) {
+  html[data-desktop="studio"] #view :is(#mod, #tut-page, #questions-page, .quiz-page) {
+    padding-top: 20px;
+  }
+  html[data-desktop="studio"] #questions-page .quiz-first.has-nums {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-desktop="studio"] #quiz-ways > .items.cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 1100px) {
+  html[data-desktop="studio"]:is([data-text="125"], [data-text="150"]) #questions-page .quiz-first.has-nums {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-desktop="studio"]:is([data-text="125"], [data-text="150"]) #view #tut-page > :is(.rd-head, .rd-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-desktop="studio"]:is([data-text="125"], [data-text="150"]) #view #tut-page > .rd-head > * {
+    grid-column: 1;
+  }
+  html[data-desktop="studio"]:is([data-text="125"], [data-text="150"]) #view #tut-page .rd-spine {
+    grid-column: 1;
+    grid-row: 1;
+    position: static;
+    max-height: none;
+  }
+  html[data-desktop="studio"]:is([data-text="125"], [data-text="150"]) #view #tut-page .rd-body {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  html[data-desktop="studio"]:is([data-text="125"], [data-text="150"]) #view #tut-page .rd-side {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  html[data-desktop="studio"]:is([data-text="125"], [data-text="150"]) #view #tut-page .tut-rail {
+    display: none;
+  }
+  html[data-desktop="studio"]:is([data-text="125"], [data-text="150"]) #view #tut-page .tut-step-picker {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+}

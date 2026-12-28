@@ -163,12 +163,13 @@
       syncT = 0;
       if (!isFull()) return;
       let changed = false;
-      const g = byId('-guide-slot'), top = (g && g.getClientRects().length ? Math.round(g.getBoundingClientRect().height) : 0) + 'px';
+      const chrome = BL.desktop ? document.querySelector('#app > .top')?.offsetHeight || 0 : 0;
+      const g = byId('-guide-slot'), top = (chrome + (g && g.getClientRects().length ? Math.round(g.getBoundingClientRect().height) : 0)) + 'px';
       if (root.style.getPropertyValue('--wb-full-top') !== top) { root.style.setProperty('--wb-full-top', top); changed = true; }
       const bare = !tall(byId('-strip')) && !tall(byId('-predict-slot'));
       if (root.classList.contains('wb-full-bare') !== bare) { root.classList.toggle('wb-full-bare', bare); changed = true; }
       // the full window's stage budget on the stage column (inline: only 00-tokens.css declares custom properties in a style file)
-      const main = byId('-main'), sh = 'max(240px, calc(100dvh - var(--tb-h) - var(--status-h)' + (bare ? '' : ' - var(--strip-h)') + ' - var(--wb-extra, 0px)))';
+      const main = byId('-main'), sh = 'max(240px, calc(100dvh - var(--tb-h) - var(--status-h)' + (chrome ? ' - '+chrome+'px' : '') + (bare ? '' : ' - var(--strip-h)') + ' - var(--wb-extra, 0px)))';
       if (main && fullH !== sh) { main.style.setProperty('--stage-h', sh); fullH = sh; changed = true; }
       if (changed && ui.stageBudget) ui.stageBudget();
     }

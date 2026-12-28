@@ -10,18 +10,31 @@
     { id: 'tracks', title: 'Particle tracks in water', route: 'particles-tracks', stage: 'pt-tr-stage', button: 'pt-tr-studio' },
     { id: 'detector', title: 'Detector sampling', route: 'tank', stage: 'tank-sensitive-volume' }
   ];
+  const desktop = document.documentElement?.dataset?.desktop === 'studio';
+  if (desktop) scenes.push(
+    { id: 'volume', title: 'CT volume', route: 'ct-thorax', stage: 'ct-3d-stage', button: 'ct-volume-studio' },
+    { id: 'dose', title: 'Treatment plan', route: 'tps-opposed', stage: 'tps-3d-stage', button: 'tps-3d-studio' },
+    { id: 'spins', title: 'MR spins', route: 'mrphys-spins', stage: 'mrphys-spins-3d', button: 'mrphys-spins-studio' },
+    { id: 'geometry', title: 'Machine geometry', route: 'geom-linachead', stage: 'geom-stagebox', button: 'geom-studio' }
+  );
   let serial = 0;
   function visit(scene, initial) {
     const token = ++serial;
-    const mounted = !!BL.$(scene.stage);
+    const mounted = !!BL.$(scene.stage) || (scene.id === 'dose' && !!BL.$('tpsw-pane-switch-1'));
     const seq = BL.navSeq + (mounted ? 0 : 1);
     if (!mounted && !initial) BL.go(scene.route);
-    let attempts = 0;
+    let attempts = 0, switched = false;
     function reveal() {
       if (token !== serial || BL.navSeq > seq) return;
+      if (BL.navSeq === seq && scene.id === 'dose' && !switched) {
+        const tab = BL.$('tpsw-pane-switch-1');
+        if (tab) { switched = true; tab.click(); }
+      }
       let stage = BL.$(scene.stage);
-      if (BL.navSeq < seq || !stage || (scene.id === 'scanner' && !BL.ct?.state()?.room3d)) {
+      if (BL.navSeq < seq || !stage || (scene.id === 'scanner' && !BL.ct?.state()?.room3d)
+          || (scene.id === 'volume' && !BL.ct?.state()?.vol3d)) {
         if (++attempts < 120) requestAnimationFrame(reveal);
+        else if (desktop && BL.navSeq === seq) BL.toast('The 3D view is unavailable. The lab is still open.');
         return;
       }
       if (scene.id === 'detector') {
@@ -30,18 +43,27 @@
         stage.click();
         return;
       }
-      if (scene.id === 'scanner' && !BL.ct.showRoom()) {
+      if ((scene.id === 'scanner' && !BL.ct.showRoom()) || (scene.id === 'volume' && !BL.ct.showVolume())) {
         // Without WebGL the two 3D panes only contain availability notes.
         stage = BL.$('ct-image');
-        BL.toast('The 3D scanner needs WebGL 2. Showing the CT image instead.');
+        BL.toast('The 3D view needs WebGL 2. Showing the CT image instead.');
       }
-      const button = BL.$(scene.button), wrap = stage.querySelector('[data-studio]');
+      if (!stage) return;
+      const button = BL.$(scene.button), wrap = stage.matches?.('[data-studio]') ? stage : stage.querySelector('[data-studio]');
       if (button && wrap?.dataset.studio === 'off') button.click();
       stage.scrollIntoView({ block: 'nearest' });
       const canvas = stage.querySelector('canvas');
       if (canvas) canvas.focus({ preventScroll: true });
     }
     requestAnimationFrame(reveal);
+  }
+  if (desktop) {
+    BL.studio.scenes = scenes.map(s => Object.freeze({ ...s }));
+    BL.studio.visit = id => {
+      const s = scenes.find(x => x.id === id);
+      if (s) visit(s, false);
+      return !!s;
+    };
   }
   for (const scene of scenes) {
     BL.ui.palette.addAction({ id: 'studio-' + scene.id, label: 'Studio · ' + scene.title, icon: 'layers',

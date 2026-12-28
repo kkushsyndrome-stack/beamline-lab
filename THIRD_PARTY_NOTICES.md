@@ -1,5 +1,13 @@
 # Third-party notices
 
+## Windows desktop runtime
+
+The Windows x64 distribution bundles [Electron](https://github.com/electron/electron) 45.8.2.
+The runtime's MIT licence is supplied as `LICENSE` beside the executable. See
+`LICENSES.chromium.html` in that folder for Chromium and included third-party software.
+The `licenses` folder contains the Beamline Lab code and content licences, font licences and
+Studio renderer notices. The browser edition does not distribute Electron.
+
 ## Studio renderer
 
 Studio uses a selective browser bundle of [Babylon.js](https://github.com/BabylonJS/Babylon.js)

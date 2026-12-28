@@ -306,7 +306,11 @@
         num(m.delta * 10) +
         ' mm upstream for this beam). The three separate extracameral stem samples are outside this sensitive-volume view.'
     );
-    dialog.append(header, desc, layout, projections, foot);
+    if (BL.desktop) {
+      const details = el('details', 'ds-detector-notes');
+      details.append(el('summary', '', 'Dimensions and sampling projections'), aside, projections, foot);
+      dialog.append(header, desc, layout, details);
+    } else dialog.append(header, desc, layout, projections, foot);
     document.body.appendChild(dialog);
     dialog.addEventListener('cancel', ev => {
       ev.preventDefault();
